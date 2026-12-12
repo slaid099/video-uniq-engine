@@ -1,0 +1,27 @@
+# Python
+.venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+build/
+dist/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Coverage
+.coverage
+.coverage.*
+htmlcov/
+coverage.xml
+
+# uv lock is not committed for the library
+uv.lock
+
+# Local configuration and editors
+.env
+.env.*
+!.env.example
+.idea/
+.vscode/
+.DS_Store

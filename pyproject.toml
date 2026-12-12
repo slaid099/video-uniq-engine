@@ -1,0 +1,71 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "video-uniq-engine"
+description = "Deterministic video processing engine with tested effects and quality control"
+readme = "README.md"
+requires-python = ">=3.12"
+dynamic = ["version"]
+dependencies = []
+
+[project.scripts]
+video-uniq-engine = "video_uniq_engine.cli:main"
+
+[dependency-groups]
+dev = [
+  "mypy>=1.13",
+  "pytest>=8.3",
+  "pytest-cov>=6.0",
+  "ruff>=0.12",
+]
+
+[tool.hatch.version]
+path = "src/video_uniq_engine/__init__.py"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/video_uniq_engine"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+src = ["src", "tests"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "SIM", "C4", "PTH"]
+
+[tool.ruff.format]
+quote-style = "double"
+
+[tool.mypy]
+python_version = "3.12"
+files = ["src"]
+strict = true
+warn_unused_configs = true
+pretty = true
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-ra --strict-markers -m 'not live and not e2e' --cov --cov-report=term-missing --cov-fail-under=90"
+markers = [
+  "integration: tests against real local services",
+  "live: tests against real external services (excluded by default)",
+  "e2e: end-to-end tests (excluded by default)",
+]
+
+[tool.coverage.run]
+branch = true
+source = ["src/video_uniq_engine"]
+
+[tool.coverage.report]
+exclude_lines = [
+  "pragma: no cover",
+  "if TYPE_CHECKING:",
+  "raise NotImplementedError",
+]
+
+[tool.audit]
+max_file_lines = 300
+function_length_limit = 50
+dunder_all = "allowed"

@@ -3,14 +3,16 @@
 Deterministic video processing engine with tested effects and quality control.
 
 The project ships a Python library (`video_uniq_engine`) and a CLI
-(`video-uniq-engine`). Video effects arrive in later releases; the bootstrap
-release provides the versioned public entry point that Content Factory and
-other callers will use through the CLI/JSON contract.
+(`video-uniq-engine`). The first vertical slice renders one input file with the
+`segment_speed` effect, verifies the result with an independent QC pass and
+writes a deterministic JSON manifest. Content Factory and other callers use the
+versioned CLI/JSON contract.
 
 ## Requirements
 
 - Python 3.12+
 - [uv](https://docs.astral.sh/uv/)
+- FFmpeg with `ffprobe` on `PATH` (`libx264` and AAC encoders are required)
 
 ## Installation
 
@@ -19,8 +21,69 @@ uv sync --all-groups
 uv run video-uniq-engine --version
 ```
 
-The command prints the package version (`0.1.0` in this release) and works
-offline: it needs no video, FFmpeg, network, or database.
+## Usage
+
+Create a job document with absolute paths. The input must exist, the output and
+result must not exist, and the output directory must already exist.
+
+```json
+{
+  "schema_version": 1,
+  "input": "/absolute/input.mp4",
+  "output": "/absolute/output.mp4",
+  "seed": 42,
+  "recipe": {
+    "effects": [
+      {
+        "name": "segment_speed",
+        "params": {
+          "intensity_min": 0.04,
+          "intensity_max": 0.08,
+          "factor_min": 0.96,
+          "factor_max": 1.04,
+          "distribution": "uniform"
+        }
+      }
+    ]
+  }
+}
+```
+
+Render one job:
+
+```bash
+uv run video-uniq-engine render \
+  --job /absolute/job.json \
+  --result /absolute/result.json
+```
+
+The command runs a single FFmpeg process (`filter_complex` with `trim`/`setpts`,
+`atrim`/`asetpts`/`atempo` and `concat`), writes the output atomically through a
+temporary file in the destination directory, and then writes the result JSON
+with version information, the job seed, SHA-256 digests, durations, segments,
+parameters, QC checks and stage timings.
+
+Exit code `0` means the output was published and QC passed. Any validation,
+FFmpeg, write or QC failure returns a non-zero code and writes a `failed` result
+with an `error.code` and a safe message. Existing output or result files are
+never overwritten.
+
+Segment lengths come from `duration * intensity_min/max`, speeds from
+`factor_min/max`, every boundary is aligned to a frame, and a tail shorter than
+`max(2 / fps, 0.05)` seconds is merged into the previous segment. The effect
+derives its RNG seed from `SHA256("<seed>:segment_speed")`, so the same job and
+seed always produce the same segments and filter graph. Every audio branch is
+padded and trimmed to its scaled segment duration, so per-segment `atempo`
+latency cannot accumulate into A/V drift.
+
+QC derives the acceptable nominal frame-rate band from the planned segment
+speeds, so the full `0.5..2.0` factor range passes while real resampling such as
+30 -> 25 fps still fails.
+
+FFmpeg 8 preserves frame-rate metadata in `setpts` by default, which quantizes
+scaled timestamps to the source rate and drops frames under `-fps_mode vfr`.
+The graph therefore adds `setpts=...:strip_fps=1` on FFmpeg 8 and newer; FFmpeg
+7 keeps its existing finer-timebase behavior.
 
 ## Development
 
@@ -31,25 +94,32 @@ uv run mypy src
 uv run pytest
 ```
 
-Targeted unit run without coverage:
+Targeted runs without coverage:
 
 ```bash
 uv run pytest tests/unit -q --no-cov
+uv run pytest tests/integration -q --no-cov
 ```
 
-The CI workflow runs the same lint, format, type and test commands, plus an
-audit gate that compares the branch with `main` and fails only on new findings
-in changed files.
+Integration tests generate their own synthetic video and audio with FFmpeg and
+do not commit binary fixtures. The CI workflow installs FFmpeg before pytest
+and runs the same lint, format, type and test commands, plus an audit gate that
+compares the branch with `main` and fails only on new findings in changed files.
 
 ## Configuration
 
-No configuration is required for the CLI skeleton. Effect settings will be
-documented together with the first effect.
+There is no global configuration file. Every render reads its job JSON, and
+the CLI stays on `argparse`. Runtime dependencies are `pydantic>=2` for the job
+and result schemas and `numpy>=2` for deterministic QC frame analysis.
 
 ## Tests
 
-- Unit tests live under `tests/unit/`.
+- Unit tests live under `tests/unit/` and cover schemas, seed/RNG order, segment
+  boundaries, FFmpeg argument handling, QC classification and atomic failures.
+- Integration tests live under `tests/integration/` and cover a real render,
+  deterministic segments, video-only input, already-uniform scenes and rejected
+  streams or frame sizes.
 - Coverage is branch-based for `src/video_uniq_engine` and must stay at or
   above 90%.
-- The `integration`, `live` and `e2e` markers are reserved for later tiers;
+- The `integration`, `live` and `e2e` markers are reserved for test tiers;
   `live` and `e2e` tests are excluded from the default run.

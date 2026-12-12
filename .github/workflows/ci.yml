@@ -41,6 +41,13 @@ jobs:
       - name: Types
         run: uv run mypy src
 
+      - name: Install FFmpeg
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends ffmpeg
+          ffmpeg -version
+          ffprobe -version
+
       - name: Tests
         run: uv run pytest
 

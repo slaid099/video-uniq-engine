@@ -1,0 +1,1 @@
+"""result schema domain."""

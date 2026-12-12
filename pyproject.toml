@@ -8,7 +8,10 @@ description = "Deterministic video processing engine with tested effects and qua
 readme = "README.md"
 requires-python = ">=3.12"
 dynamic = ["version"]
-dependencies = []
+dependencies = [
+  "numpy>=2",
+  "pydantic>=2",
+]
 
 [project.scripts]
 video-uniq-engine = "video_uniq_engine.cli:main"
@@ -69,3 +72,9 @@ exclude_lines = [
 max_file_lines = 300
 function_length_limit = 50
 dunder_all = "allowed"
+ignore = [
+  { check_id = "unknown_top_folder", path = "effects", reason = "issue #2 fixes effects/segment_speed as the explicit effect registry" },
+  { check_id = "unknown_top_folder", path = "qc", reason = "issue #2 names the deterministic QC module qc" },
+  { check_id = "unknown_top_folder", path = "render", reason = "issue #2 names the render orchestration module render" },
+  { check_id = "sibling_import", path = "render/service.py", reason = "render composes the issue-mandated qc and effects modules in one pipeline" },
+]

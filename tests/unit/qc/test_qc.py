@@ -1,0 +1,482 @@
+"""Unit tests for deterministic QC checks."""
+
+from __future__ import annotations
+
+import subprocess
+from pathlib import Path
+
+import numpy as np
+import pytest
+from numpy.typing import NDArray
+
+from video_uniq_engine.exceptions import EngineError
+from video_uniq_engine.qc import checks, frames
+from video_uniq_engine.schemas.media.models import MediaInfo
+from video_uniq_engine.schemas.result.models import QcReport, Segment
+from video_uniq_engine.utils import ffmpeg
+
+
+def _info(
+    *,
+    path: str = "/tmp/video.mp4",
+    duration: float = 2.0,
+    width: int = 320,
+    height: int = 240,
+    fps: float = 30.0,
+    nominal_fps: float = 30.0,
+    video_duration: float | None = 2.0,
+    audio_duration: float | None = 2.0,
+    video_streams: int = 1,
+    audio_streams: int = 1,
+    other_streams: int = 0,
+) -> MediaInfo:
+    """Build media info with sensible QC defaults."""
+    return MediaInfo(
+        path=Path(path),
+        duration=duration,
+        width=width,
+        height=height,
+        fps=fps,
+        nominal_fps=nominal_fps,
+        video_duration=video_duration,
+        audio_duration=audio_duration,
+        video_streams=video_streams,
+        audio_streams=audio_streams,
+        other_streams=other_streams,
+    )
+
+
+def _segment(start: float, end: float, speed: float) -> Segment:
+    """Build one segment."""
+    return Segment(start=start, end=end, speed=speed)
+
+
+def _frames(color: tuple[int, int, int], count: int = 4) -> NDArray[np.uint8]:
+    """Return ``count`` identical solid-color 64x64 RGB frames."""
+    sample = np.zeros((count, frames.SAMPLE_SIZE, frames.SAMPLE_SIZE, 3), dtype=np.uint8)
+    sample[:, :, :, :] = color
+    return sample
+
+
+def _ordinary(count: int = 4) -> NDArray[np.uint8]:
+    """Return frames that are neither solid-colored nor near-black."""
+    sample = np.zeros((count, frames.SAMPLE_SIZE, frames.SAMPLE_SIZE, 3), dtype=np.uint8)
+    rows = np.arange(frames.SAMPLE_SIZE, dtype=np.uint8).reshape(1, frames.SAMPLE_SIZE, 1)
+    columns = np.arange(frames.SAMPLE_SIZE, dtype=np.uint8).reshape(1, 1, frames.SAMPLE_SIZE)
+    sample[:, :, :, 0] = (rows * 3) % 255
+    sample[:, :, :, 1] = (columns * 5) % 255
+    sample[:, :, :, 2] = ((rows + columns) * 2) % 255
+    return sample
+
+
+def _completed(stdout: bytes = b"") -> subprocess.CompletedProcess[bytes]:
+    """Build a successful completed process."""
+    return subprocess.CompletedProcess(args=["ffmpeg"], returncode=0, stdout=stdout, stderr=b"")
+
+
+def _status(report: QcReport, name: str) -> str:
+    """Return the status of one named QC check."""
+    return next(check.status for check in report.checks if check.name == name)
+
+
+@pytest.mark.parametrize(
+    ("color", "category"),
+    [
+        ((0, 255, 0), "green"),
+        ((255, 0, 255), "magenta"),
+        ((128, 128, 128), "gray"),
+        ((0, 0, 0), "black"),
+    ],
+)
+def test_classify_frames_detects_solid_colors(
+    color: tuple[int, int, int],
+    category: str,
+) -> None:
+    """Solid green, magenta, gray and black frames are classified."""
+    categories = frames.classify_frames(_frames(color))
+
+    assert categories == [frozenset({category})] * 4
+
+
+def test_classify_frames_accepts_ordinary_content() -> None:
+    """A textured frame is not a uniform-color defect."""
+    assert frames.classify_frames(_ordinary()) == [frozenset()] * 4
+
+
+def test_classify_frames_rejects_wrong_shape() -> None:
+    """The classifier only accepts the documented sample shape."""
+    with pytest.raises(ValueError):
+        frames.classify_frames(np.zeros((4, 32, 32, 3), dtype=np.uint8))
+
+
+@pytest.mark.parametrize(
+    ("flags", "runs"),
+    [
+        ([], []),
+        ([True], []),
+        ([True, False, True], []),
+        ([True, True], [0]),
+        ([False, True, True, False, True, True, True], [1, 4]),
+        ([True, True, True], [0]),
+    ],
+)
+def test_find_suspicious_runs_requires_two_adjacent_frames(
+    flags: list[bool],
+    runs: list[int],
+) -> None:
+    """A defect needs at least two neighbouring sampled frames."""
+    assert frames.find_suspicious_runs(flags) == runs
+
+
+def test_map_output_time_to_source_uses_segment_speeds() -> None:
+    """Output timestamps map through cumulative scaled segment durations."""
+    segments = [_segment(0.0, 2.0, 1.0), _segment(2.0, 4.0, 2.0)]
+
+    assert frames.map_output_time_to_source(0.5, segments) == pytest.approx(0.5)
+    assert frames.map_output_time_to_source(2.5, segments) == pytest.approx(3.0)
+    assert frames.map_output_time_to_source(10.0, segments) == pytest.approx(4.0)
+
+
+def test_map_output_time_requires_segments() -> None:
+    """An empty segment map cannot be mapped."""
+    with pytest.raises(ValueError):
+        frames.map_output_time_to_source(1.0, [])
+
+
+def test_sample_frames_shapes_raw_rgb_output(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Raw RGB24 bytes are reshaped into 64x64 frames."""
+    payload = bytes([255, 0, 0]) * (frames.SAMPLE_SIZE * frames.SAMPLE_SIZE) * 2
+    monkeypatch.setattr(ffmpeg, "run_ffmpeg", lambda args: _completed(stdout=payload))
+
+    sampled = frames.sample_frames(Path("video.mp4"))
+
+    assert sampled.shape == (2, frames.SAMPLE_SIZE, frames.SAMPLE_SIZE, 3)
+    assert sampled.dtype == np.uint8
+
+
+def test_sample_frames_handles_empty_output(monkeypatch: pytest.MonkeyPatch) -> None:
+    """An empty sample stream yields zero frames instead of crashing."""
+    monkeypatch.setattr(ffmpeg, "run_ffmpeg", lambda args: _completed(stdout=b""))
+
+    sampled = frames.sample_frames(Path("video.mp4"))
+
+    assert sampled.shape == (0, frames.SAMPLE_SIZE, frames.SAMPLE_SIZE, 3)
+
+
+def test_sample_frames_rejects_partial_frame(monkeypatch: pytest.MonkeyPatch) -> None:
+    """A truncated RGB stream is a QC error, not silently dropped."""
+    monkeypatch.setattr(ffmpeg, "run_ffmpeg", lambda args: _completed(stdout=b"\x00\x01"))
+
+    with pytest.raises(EngineError) as excinfo:
+        frames.sample_frames(Path("video.mp4"))
+
+    assert excinfo.value.code == "qc_error"
+
+
+def test_decode_check_passes_on_clean_stream(monkeypatch: pytest.MonkeyPatch) -> None:
+    """A successful decode is a passing check."""
+    monkeypatch.setattr(ffmpeg, "run_ffmpeg", lambda args: _completed())
+
+    check = checks._decode_check("video_decode", Path("video.mp4"), "0:v:0")
+
+    assert check.status == "pass"
+
+
+def test_decode_check_fails_on_broken_stream(monkeypatch: pytest.MonkeyPatch) -> None:
+    """A decode error is a failing check with the FFmpeg explanation."""
+
+    def fail(args: object) -> None:
+        raise EngineError("ffmpeg_failed", "invalid data")
+
+    monkeypatch.setattr(ffmpeg, "run_ffmpeg", fail)
+
+    check = checks._decode_check("video_decode", Path("video.mp4"), "0:v:0")
+
+    assert check.status == "fail"
+    assert "invalid data" in check.details
+
+
+def _run_clean_qc(
+    monkeypatch: pytest.MonkeyPatch,
+    *,
+    source: MediaInfo | None = None,
+    output: MediaInfo | None = None,
+    source_frames: NDArray[np.uint8] | None = None,
+    output_frames: NDArray[np.uint8] | None = None,
+    input_sha256: str = "a" * 64,
+    output_sha256: str = "b" * 64,
+    expected_duration: float = 2.0,
+    segments: list[Segment] | None = None,
+) -> QcReport:
+    """Run QC with deterministic frame samples and successful decodes."""
+    source_info = source or _info(path="/tmp/source.mp4")
+    output_info = output or _info(path="/tmp/output.mp4")
+    source_sample = _ordinary() if source_frames is None else source_frames
+    output_sample = _ordinary() if output_frames is None else output_frames
+
+    def sample(path: Path) -> NDArray[np.uint8]:
+        return source_sample if path == source_info.path else output_sample
+
+    monkeypatch.setattr(ffmpeg, "run_ffmpeg", lambda args: _completed())
+    monkeypatch.setattr(frames, "sample_frames", sample)
+    return checks.run_qc(
+        source=source_info,
+        output=output_info,
+        segments=segments or [_segment(0.0, 2.0, 1.0)],
+        expected_duration=expected_duration,
+        input_sha256=input_sha256,
+        output_sha256=output_sha256,
+    )
+
+
+def test_clean_render_passes_qc(monkeypatch: pytest.MonkeyPatch) -> None:
+    """A matching render passes every check."""
+    report = _run_clean_qc(monkeypatch)
+
+    assert report.passed is True
+    assert all(check.status == "pass" for check in report.checks)
+    assert report.suspicious_timestamps == ()
+
+
+def test_qc_fails_when_output_hash_matches_input(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """An unchanged file is never a successful output."""
+    report = _run_clean_qc(
+        monkeypatch,
+        input_sha256="same",
+        output_sha256="same",
+    )
+
+    assert report.passed is False
+    assert _status(report, "output_hash") == "fail"
+
+
+def test_qc_fails_on_duration_mismatch(monkeypatch: pytest.MonkeyPatch) -> None:
+    """A duration outside the tolerance fails QC."""
+    report = _run_clean_qc(
+        monkeypatch,
+        output=_info(path="/tmp/output.mp4", duration=2.5, video_duration=2.5),
+    )
+
+    assert report.passed is False
+    assert _status(report, "duration") == "fail"
+
+
+def test_qc_fails_on_audio_video_mismatch(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Audio and video streams must end within the tolerance."""
+    report = _run_clean_qc(
+        monkeypatch,
+        output=_info(
+            path="/tmp/output.mp4",
+            video_duration=2.0,
+            audio_duration=2.6,
+        ),
+    )
+
+    assert report.passed is False
+    assert _status(report, "av_duration") == "fail"
+
+
+def test_qc_fails_when_expected_audio_is_missing(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Input with audio requires output with audio."""
+    report = _run_clean_qc(
+        monkeypatch,
+        output=_info(
+            path="/tmp/output.mp4",
+            audio_streams=0,
+            audio_duration=None,
+        ),
+    )
+
+    assert report.passed is False
+    assert _status(report, "audio_stream") == "fail"
+    assert _status(report, "audio_decode") == "warn"
+    assert _status(report, "av_duration") == "warn"
+
+
+def test_qc_fails_on_extra_video_stream(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Unexpected extra streams are a failure."""
+    report = _run_clean_qc(
+        monkeypatch,
+        output=_info(path="/tmp/output.mp4", video_streams=2),
+    )
+
+    assert report.passed is False
+    assert _status(report, "video_stream") == "fail"
+
+
+def test_qc_fails_on_frame_size_and_rate_changes(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Geometry and nominal frame rate must survive the render."""
+    report = _run_clean_qc(
+        monkeypatch,
+        output=_info(
+            path="/tmp/output.mp4",
+            width=640,
+            height=480,
+            nominal_fps=25.0,
+        ),
+    )
+
+    assert report.passed is False
+    assert _status(report, "frame_size") == "fail"
+    assert _status(report, "frame_rate") == "fail"
+
+
+@pytest.mark.parametrize(("speed", "output_rate"), [(0.5, 15.0), (2.0, 60.0)])
+def test_qc_frame_rate_accepts_planned_speed_extremes(
+    monkeypatch: pytest.MonkeyPatch,
+    speed: float,
+    output_rate: float,
+) -> None:
+    """The allowed 0.5 and 2.0 speed factors are not frame-rate drift."""
+    report = _run_clean_qc(
+        monkeypatch,
+        output=_info(
+            path="/tmp/output.mp4",
+            duration=4.0,
+            fps=output_rate,
+            nominal_fps=output_rate,
+            video_duration=4.0,
+            audio_duration=4.0,
+        ),
+        expected_duration=4.0,
+        segments=[_segment(0.0, 2.0, speed)],
+    )
+
+    assert _status(report, "frame_rate") == "pass"
+
+
+def test_qc_frame_rate_accepts_vfr_inside_the_planned_range(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Mixed speeds keep the nominal rate inside the planned VFR band."""
+    report = _run_clean_qc(
+        monkeypatch,
+        output=_info(path="/tmp/output.mp4", nominal_fps=29.666667),
+        segments=[
+            _segment(0.0, 1.0, 0.96),
+            _segment(1.0, 2.0, 1.04),
+        ],
+    )
+
+    assert _status(report, "frame_rate") == "pass"
+
+
+def test_qc_frame_rate_rejects_resampling_outside_the_planned_range(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """A 25 fps CFR output still fails when the plan requires 60 fps."""
+    report = _run_clean_qc(
+        monkeypatch,
+        output=_info(
+            path="/tmp/output.mp4",
+            duration=2.0,
+            fps=25.0,
+            nominal_fps=25.0,
+            video_duration=2.0,
+            audio_duration=2.0,
+        ),
+        expected_duration=2.0,
+        segments=[_segment(0.0, 2.0, 2.0)],
+    )
+
+    assert report.passed is False
+    assert _status(report, "frame_rate") == "fail"
+
+
+def test_qc_frame_rate_warns_without_a_segment_map() -> None:
+    """An absent plan cannot prove frame-rate drift, so QC warns."""
+    check = checks._frame_rate_check(
+        _info(),
+        _info(path="/tmp/output.mp4"),
+        [],
+    )
+
+    assert check.status == "warn"
+
+
+def test_qc_fails_on_new_solid_color_run(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Two new adjacent solid-color frames fail QC with timestamps."""
+    output_frames = np.concatenate([_ordinary(1), _frames((0, 255, 0), 3)])
+    report = _run_clean_qc(monkeypatch, output_frames=output_frames)
+
+    assert report.passed is False
+    assert _status(report, "uniform_frames") == "fail"
+    assert report.suspicious_timestamps == (0.5,)
+
+
+def test_source_solid_scene_is_not_a_false_positive(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """A uniform scene already present in the source passes QC."""
+    green = _frames((0, 255, 0), 5)
+    report = _run_clean_qc(monkeypatch, source_frames=green, output_frames=green)
+
+    assert report.passed is True
+    assert _status(report, "uniform_frames") == "pass"
+
+
+def test_sampling_failure_is_a_warning(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Unreliable comparison is a warning, never a failure."""
+
+    def fail(path: Path) -> NDArray[np.uint8]:
+        raise EngineError("ffmpeg_failed", "sampling broke")
+
+    monkeypatch.setattr(ffmpeg, "run_ffmpeg", lambda args: _completed())
+    monkeypatch.setattr(frames, "sample_frames", fail)
+    report = checks.run_qc(
+        source=_info(path="/tmp/source.mp4"),
+        output=_info(path="/tmp/output.mp4"),
+        segments=[_segment(0.0, 2.0, 1.0)],
+        expected_duration=2.0,
+        input_sha256="a" * 64,
+        output_sha256="b" * 64,
+    )
+
+    assert report.passed is True
+    assert _status(report, "uniform_frames") == "warn"
+
+
+def test_empty_sampling_is_a_warning(monkeypatch: pytest.MonkeyPatch) -> None:
+    """No sampled frames cannot prove a defect, so QC warns."""
+    empty = np.empty((0, frames.SAMPLE_SIZE, frames.SAMPLE_SIZE, 3), dtype=np.uint8)
+    report = _run_clean_qc(monkeypatch, source_frames=empty, output_frames=empty)
+
+    assert report.passed is True
+    assert _status(report, "uniform_frames") == "warn"
+
+
+def test_unmatched_source_frames_are_a_warning(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Frames without a reliable source position downgrade to a warning."""
+    report = _run_clean_qc(
+        monkeypatch,
+        source_frames=_ordinary(1),
+        output_frames=_frames((0, 255, 0), 4),
+    )
+
+    assert report.passed is True
+    assert _status(report, "uniform_frames") == "warn"
+
+
+def test_missing_stream_durations_are_a_warning(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Unreported stream durations cannot prove A/V drift."""
+    report = _run_clean_qc(
+        monkeypatch,
+        output=_info(
+            path="/tmp/output.mp4",
+            video_duration=None,
+            audio_duration=None,
+        ),
+    )
+
+    assert report.passed is True
+    assert _status(report, "av_duration") == "warn"

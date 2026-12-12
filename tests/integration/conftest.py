@@ -1,0 +1,123 @@
+"""Shared media fixtures generated with the local FFmpeg build."""
+
+from __future__ import annotations
+
+import shutil
+import subprocess
+from pathlib import Path
+
+import pytest
+
+pytestmark = pytest.mark.integration
+
+
+def _generate(
+    ffmpeg: str,
+    destination: Path,
+    *,
+    video_source: str,
+    audio_sources: tuple[str, ...] = (),
+    pixel_format: str = "yuv420p",
+    video_codec: str = "libx264",
+) -> Path:
+    """Encode one synthetic source entirely from FFmpeg lavfi inputs."""
+    args = [ffmpeg, "-v", "error", "-y", "-f", "lavfi", "-i", video_source]
+    for source in audio_sources:
+        args.extend(["-f", "lavfi", "-i", source])
+    args.extend(["-map", "0:v:0"])
+    for index in range(len(audio_sources)):
+        args.extend(["-map", f"{index + 1}:a:0"])
+    args.extend(["-c:v", video_codec])
+    if video_codec == "libx264":
+        args.extend(["-preset", "ultrafast"])
+    args.extend(["-pix_fmt", pixel_format])
+    if audio_sources:
+        args.extend(["-c:a", "aac", "-b:a", "128k", "-shortest"])
+    args.append(str(destination))
+    subprocess.run(args, check=True, capture_output=True)
+    return destination
+
+
+@pytest.fixture(scope="session")
+def ffmpeg_path() -> str:
+    """Resolve FFmpeg or fail with an actionable message."""
+    path = shutil.which("ffmpeg")
+    if path is None:
+        pytest.fail("integration tests require ffmpeg and ffprobe on PATH")
+    return path
+
+
+@pytest.fixture(scope="session")
+def synthetic_source(tmp_path_factory: pytest.TempPathFactory, ffmpeg_path: str) -> Path:
+    """A moving three-second video with one audio stream."""
+    directory = tmp_path_factory.mktemp("synthetic")
+    return _generate(
+        ffmpeg_path,
+        directory / "synthetic.mp4",
+        video_source="testsrc2=size=320x240:rate=30:duration=3",
+        audio_sources=("sine=frequency=440:sample_rate=48000:duration=3",),
+    )
+
+
+@pytest.fixture(scope="session")
+def silent_source(tmp_path_factory: pytest.TempPathFactory, ffmpeg_path: str) -> Path:
+    """A moving two-second video without audio."""
+    directory = tmp_path_factory.mktemp("silent")
+    return _generate(
+        ffmpeg_path,
+        directory / "silent.mp4",
+        video_source="testsrc2=size=320x240:rate=30:duration=2",
+    )
+
+
+@pytest.fixture(scope="session")
+def green_source(tmp_path_factory: pytest.TempPathFactory, ffmpeg_path: str) -> Path:
+    """A source that is uniformly green, to prove no QC false positive."""
+    directory = tmp_path_factory.mktemp("green")
+    return _generate(
+        ffmpeg_path,
+        directory / "green.mp4",
+        video_source="color=c=green:size=320x240:rate=30:duration=2",
+        audio_sources=("sine=frequency=440:sample_rate=48000:duration=2",),
+    )
+
+
+@pytest.fixture(scope="session")
+def short_source(tmp_path_factory: pytest.TempPathFactory, ffmpeg_path: str) -> Path:
+    """A 0.2-second video with audio, close to the frame minimum."""
+    directory = tmp_path_factory.mktemp("short")
+    return _generate(
+        ffmpeg_path,
+        directory / "short.mp4",
+        video_source="testsrc2=size=320x240:rate=30:duration=0.2",
+        audio_sources=("sine=frequency=440:sample_rate=48000:duration=0.2",),
+    )
+
+
+@pytest.fixture(scope="session")
+def odd_source(tmp_path_factory: pytest.TempPathFactory, ffmpeg_path: str) -> Path:
+    """A source with an odd frame width."""
+    directory = tmp_path_factory.mktemp("odd")
+    return _generate(
+        ffmpeg_path,
+        directory / "odd.mkv",
+        video_source="testsrc=size=321x240:rate=30:duration=1",
+        audio_sources=("sine=frequency=440:sample_rate=48000:duration=1",),
+        pixel_format="yuv444p",
+        video_codec="ffv1",
+    )
+
+
+@pytest.fixture(scope="session")
+def multi_audio_source(tmp_path_factory: pytest.TempPathFactory, ffmpeg_path: str) -> Path:
+    """A source with two audio streams that the engine must reject."""
+    directory = tmp_path_factory.mktemp("multi-audio")
+    return _generate(
+        ffmpeg_path,
+        directory / "multi-audio.mp4",
+        video_source="testsrc2=size=320x240:rate=30:duration=1",
+        audio_sources=(
+            "sine=frequency=440:sample_rate=48000:duration=1",
+            "sine=frequency=880:sample_rate=48000:duration=1",
+        ),
+    )

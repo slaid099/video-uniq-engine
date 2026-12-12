@@ -5,7 +5,6 @@ from __future__ import annotations
 import hashlib
 import json
 from collections.abc import Sequence
-from dataclasses import dataclass
 
 from pydantic import ValidationError
 
@@ -13,6 +12,7 @@ from video_uniq_engine.effects import EFFECT_REGISTRY
 from video_uniq_engine.exceptions import EngineError
 from video_uniq_engine.schemas.common.validation import format_validation_error
 from video_uniq_engine.schemas.job.models import Job, ProfileEffect
+from video_uniq_engine.schemas.profile.models import Profile
 
 __all__ = [
     "LEGACY_PROFILE_ID",
@@ -27,15 +27,6 @@ __all__ = [
 ]
 
 LEGACY_PROFILE_ID = "legacy/job-v1"
-
-
-@dataclass(frozen=True)
-class Profile:
-    """Engine-owned recipe: id, deterministic version and ordered effects."""
-
-    id: str
-    recipe_version: str
-    effects: tuple[ProfileEffect, ...]
 
 
 PROFILE_REGISTRY: dict[str, Profile] = {}

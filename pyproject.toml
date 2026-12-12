@@ -77,4 +77,7 @@ ignore = [
   { check_id = "unknown_top_folder", path = "qc", reason = "issue #2 names the deterministic QC module qc" },
   { check_id = "unknown_top_folder", path = "render", reason = "issue #2 names the render orchestration module render" },
   { check_id = "sibling_import", path = "render/service.py", reason = "render composes the issue-mandated qc and effects modules in one pipeline" },
+  { check_id = "sibling_import", path = "render/planning.py", reason = "effect planning is orchestration over the explicit effects registry" },
+  { check_id = "sibling_import", path = "render/profiles.py", reason = "profile validation reads the explicit effect registry" },
+  { check_id = "sibling_import", path = "render/qc_stage.py", reason = "render orchestrates the issue-mandated qc checks" },
 ]

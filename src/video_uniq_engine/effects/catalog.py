@@ -7,15 +7,18 @@ plugin import exists, and the render service never names a concrete effect.
 from __future__ import annotations
 
 from collections.abc import Sequence
-from dataclasses import dataclass
 from typing import Literal
 
-from pydantic import BaseModel, ValidationError
+from pydantic import ValidationError
 
-from video_uniq_engine.effects.plan import EffectContext, EffectPlan, EffectPlanner
 from video_uniq_engine.effects.segment_speed import plan_segment_speed
 from video_uniq_engine.exceptions import EngineError
 from video_uniq_engine.schemas.common.validation import format_validation_error
+from video_uniq_engine.schemas.effect.models import (
+    EffectContext,
+    EffectDefinition,
+    EffectPlan,
+)
 from video_uniq_engine.schemas.job.models import ProfileEffect, SegmentSpeedParams
 from video_uniq_engine.schemas.qc.models import QcProfile
 
@@ -26,14 +29,6 @@ __all__ = [
     "merge_qc_profiles",
     "plan_effect",
 ]
-
-
-@dataclass(frozen=True)
-class EffectDefinition:
-    """Typed parameters and planner of one registered effect."""
-
-    params_model: type[BaseModel]
-    planner: EffectPlanner
 
 
 EFFECT_REGISTRY: dict[str, EffectDefinition] = {

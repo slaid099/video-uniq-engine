@@ -3,12 +3,12 @@
 from __future__ import annotations
 
 import math
-from pathlib import Path
 from typing import Any, Literal, Self
 
-from pydantic import Field, field_validator, model_validator
+from pydantic import Field, model_validator
 
 from video_uniq_engine.schemas.common.models import StrictModel
+from video_uniq_engine.schemas.common.validation import AbsolutePath
 
 __all__ = [
     "EffectSpec",
@@ -64,18 +64,10 @@ class Job(StrictModel):
     """A complete render job loaded from a legacy v1 JSON document."""
 
     schema_version: Literal[1]
-    input: Path
-    output: Path
+    input: AbsolutePath
+    output: AbsolutePath
     seed: int = Field(strict=True)
     recipe: Recipe
-
-    @field_validator("input", "output")
-    @classmethod
-    def _must_be_absolute(cls, value: Path) -> Path:
-        """Require absolute job paths so the working directory cannot change them."""
-        if not value.is_absolute():
-            raise ValueError("path must be absolute")
-        return value
 
 
 class ProfileEffect(StrictModel):
@@ -93,17 +85,9 @@ class RenderRequest(StrictModel):
     """
 
     schema_version: Literal[2] = 2
-    input: Path
-    output: Path
+    input: AbsolutePath
+    output: AbsolutePath
     profile: str = Field(min_length=1)
     copy_index: int = Field(ge=0)
     attempt: int = Field(ge=0)
-    result: Path
-
-    @field_validator("input", "output", "result")
-    @classmethod
-    def _must_be_absolute(cls, value: Path) -> Path:
-        """Require absolute paths so the working directory cannot change them."""
-        if not value.is_absolute():
-            raise ValueError("path must be absolute")
-        return value
+    result: AbsolutePath

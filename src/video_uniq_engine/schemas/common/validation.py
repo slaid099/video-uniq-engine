@@ -1,10 +1,23 @@
-"""Formatting helpers shared by schema loaders and registries."""
+"""Formatting and annotated field helpers shared by schemas."""
 
 from __future__ import annotations
 
-from pydantic import ValidationError
+from pathlib import Path
+from typing import Annotated
 
-__all__ = ["format_validation_error"]
+from pydantic import AfterValidator, ValidationError
+
+__all__ = ["AbsolutePath", "format_validation_error"]
+
+
+def _require_absolute(value: Path) -> Path:
+    """Reject a path that the working directory could silently change."""
+    if not value.is_absolute():
+        raise ValueError("path must be absolute")
+    return value
+
+
+AbsolutePath = Annotated[Path, AfterValidator(_require_absolute)]
 
 
 def format_validation_error(error: ValidationError) -> str:

@@ -3,33 +3,16 @@
 from __future__ import annotations
 
 import math
-from dataclasses import dataclass
 
-from video_uniq_engine.effects import (
-    EffectContext,
-    EffectPlan,
-    merge_qc_profiles,
-    plan_effect,
-)
+from video_uniq_engine.effects import EffectContext, EffectPlan, merge_qc_profiles, plan_effect
 from video_uniq_engine.exceptions import EngineError
 from video_uniq_engine.render.profiles import Profile
+from video_uniq_engine.schemas.effect.models import ProfilePlan
 from video_uniq_engine.schemas.media.models import MediaInfo
-from video_uniq_engine.schemas.qc.models import QcProfile
 from video_uniq_engine.schemas.result.models import AppliedEffect, Segment
 from video_uniq_engine.utils.ffmpeg import setpts_strip_fps_supported
 
 __all__ = ["ProfilePlan", "plan_profile"]
-
-
-@dataclass(frozen=True)
-class ProfilePlan:
-    """All effects of one profile planned in order."""
-
-    plans: tuple[EffectPlan, ...]
-    segments: tuple[Segment, ...] | None
-    expected_duration: float
-    qc_profile: QcProfile
-    effects: tuple[AppliedEffect, ...]
 
 
 def plan_profile(

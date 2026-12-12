@@ -315,13 +315,14 @@ def test_qc_fails_on_extra_video_stream(monkeypatch: pytest.MonkeyPatch) -> None
 def test_qc_fails_on_frame_size_and_rate_changes(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """Geometry and nominal frame rate must survive the render."""
+    """Geometry and effective frame rate must survive the render."""
     report = _run_clean_qc(
         monkeypatch,
         output=_info(
             path="/tmp/output.mp4",
             width=640,
             height=480,
+            fps=25.0,
             nominal_fps=25.0,
         ),
     )
@@ -358,10 +359,14 @@ def test_qc_frame_rate_accepts_planned_speed_extremes(
 def test_qc_frame_rate_accepts_vfr_inside_the_planned_range(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """Mixed speeds keep the nominal rate inside the planned VFR band."""
+    """Mixed speeds keep the average rate inside the planned VFR band."""
     report = _run_clean_qc(
         monkeypatch,
-        output=_info(path="/tmp/output.mp4", nominal_fps=29.666667),
+        output=_info(
+            path="/tmp/output.mp4",
+            fps=29.666667,
+            nominal_fps=29.666667,
+        ),
         segments=[
             _segment(0.0, 1.0, 0.96),
             _segment(1.0, 2.0, 1.04),
@@ -369,6 +374,48 @@ def test_qc_frame_rate_accepts_vfr_inside_the_planned_range(
     )
 
     assert _status(report, "frame_rate") == "pass"
+
+
+def test_qc_frame_rate_ignores_guessed_maximum_fps(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """FFmpeg 8 VFR output without audio reports a guessed 1000000 r_frame_rate."""
+    report = _run_clean_qc(
+        monkeypatch,
+        output=_info(
+            path="/tmp/output.mp4",
+            fps=30.0,
+            nominal_fps=1_000_000.0,
+        ),
+        segments=[
+            _segment(0.0, 1.0, 0.96),
+            _segment(1.0, 2.0, 1.04),
+        ],
+    )
+
+    assert _status(report, "frame_rate") == "pass"
+
+
+def test_qc_frame_rate_falls_back_to_average_when_nominal_is_guessed(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """The average still fails a real rate change behind a guessed nominal rate."""
+    report = _run_clean_qc(
+        monkeypatch,
+        output=_info(
+            path="/tmp/output.mp4",
+            duration=2.0,
+            fps=30.0,
+            nominal_fps=1_000_000.0,
+            video_duration=2.0,
+            audio_duration=2.0,
+        ),
+        expected_duration=2.0,
+        segments=[_segment(0.0, 2.0, 2.0)],
+    )
+
+    assert report.passed is False
+    assert _status(report, "frame_rate") == "fail"
 
 
 def test_qc_frame_rate_rejects_resampling_outside_the_planned_range(

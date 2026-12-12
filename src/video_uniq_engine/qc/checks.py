@@ -124,13 +124,14 @@ def _frame_rate_check(
     output: MediaInfo,
     segments: Sequence[Segment],
 ) -> QcCheck:
-    """Check the nominal output rate against the rate planned by the effect.
+    """Check the effective output rate against the rate planned by the effect.
 
     Segment speed scales timestamp spacing, so a valid VFR concat keeps its
-    nominal rate between ``source_fps * min_speed`` and ``source_fps *
-    max_speed``; a two-times segment legitimately produces 60 fps from a
-    30 fps source, and half speed produces 15 fps. A five percent band around
-    the planned range still rejects real resampling such as 30 -> 25 fps.
+    rate between ``source_fps * min_speed`` and ``source_fps * max_speed``.
+    A five percent band around the planned range still rejects real
+    resampling such as 30 -> 25 fps. The nominal rate is checked first, but
+    FFmpeg 8 guesses ``r_frame_rate`` as 1000000 fps for VFR output without
+    audio, so the measured average replaces a value that cannot belong here.
     """
     speeds = [segment.speed for segment in segments]
     if not speeds:
@@ -143,12 +144,15 @@ def _frame_rate_check(
     slowest = source_rate * min(speeds)
     fastest = source_rate * max(speeds)
     tolerance = max(0.01, fastest * 0.05)
-    planned = slowest - tolerance <= output.nominal_fps <= fastest + tolerance
+    # The average is too noisy for very short clips to be the default.
+    rate = output.fps if output.nominal_fps > fastest * 4.0 else output.nominal_fps
+    planned = slowest - tolerance <= rate <= fastest + tolerance
     return _check(
         "frame_rate",
         planned,
-        f"planned {slowest:.6f}..{fastest:.6f} fps, "
-        f"output {output.nominal_fps:.6f} fps, tolerance {tolerance:.6f}",
+        f"planned {slowest:.6f}..{fastest:.6f} fps, output {rate:.6f} fps "
+        f"(nominal {output.nominal_fps:.6f}, average {output.fps:.6f}), "
+        f"tolerance {tolerance:.6f}",
     )
 
 

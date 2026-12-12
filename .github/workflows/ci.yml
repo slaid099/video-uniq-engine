@@ -22,9 +22,12 @@ jobs:
         with:
           python-version: "3.12"
 
+      # A dedicated cache suffix keeps this clean dependency cache apart from
+      # the audit job, whose uv cache must never be restored or saved.
       - uses: astral-sh/setup-uv@v10.4.0
         with:
           enable-cache: true
+          cache-suffix: check
 
       - name: Install
         run: uv sync --all-groups
@@ -64,9 +67,14 @@ jobs:
         with:
           python-version: "3.12"
 
-      # No uv cache here: the engine is cloned through an authenticated git
-      # rewrite and must not leak into a reusable cache.
+      # setup-uv defaults enable-cache to auto, which would upload the uv cache
+      # with the private engine clone/wheel fetched through ENGINE_GIT_TOKEN
+      # and restore PR-scoped caches. Disable restore and save explicitly.
       - uses: astral-sh/setup-uv@v10.4.0
+        with:
+          enable-cache: false
+          restore-cache: false
+          save-cache: false
 
       # The gate base is the merge-base with main, not HEAD: for a PR it is
       # the branch point, for a push to main the diff is empty and the gate is

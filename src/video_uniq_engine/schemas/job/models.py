@@ -1,16 +1,23 @@
-"""Job schemas: one input, one ``segment_speed`` effect, one output."""
+"""Job and request schemas: legacy v1 jobs and production v2 requests."""
 
 from __future__ import annotations
 
 import math
-from pathlib import Path
-from typing import Literal, Self
+from typing import Any, Literal, Self
 
-from pydantic import Field, field_validator, model_validator
+from pydantic import Field, model_validator
 
 from video_uniq_engine.schemas.common.models import StrictModel
+from video_uniq_engine.schemas.common.validation import AbsolutePath
 
-__all__ = ["EffectSpec", "Job", "Recipe", "SegmentSpeedParams"]
+__all__ = [
+    "EffectSpec",
+    "Job",
+    "ProfileEffect",
+    "Recipe",
+    "RenderRequest",
+    "SegmentSpeedParams",
+]
 
 
 class SegmentSpeedParams(StrictModel):
@@ -41,7 +48,7 @@ class SegmentSpeedParams(StrictModel):
 
 
 class EffectSpec(StrictModel):
-    """One effect entry of a recipe."""
+    """One effect entry of a legacy v1 recipe."""
 
     name: Literal["segment_speed"]
     params: SegmentSpeedParams = Field(default_factory=SegmentSpeedParams)
@@ -54,18 +61,33 @@ class Recipe(StrictModel):
 
 
 class Job(StrictModel):
-    """A complete render job loaded from JSON."""
+    """A complete render job loaded from a legacy v1 JSON document."""
 
     schema_version: Literal[1]
-    input: Path
-    output: Path
+    input: AbsolutePath
+    output: AbsolutePath
     seed: int = Field(strict=True)
     recipe: Recipe
 
-    @field_validator("input", "output")
-    @classmethod
-    def _must_be_absolute(cls, value: Path) -> Path:
-        """Require absolute job paths so the working directory cannot change them."""
-        if not value.is_absolute():
-            raise ValueError("path must be absolute")
-        return value
+
+class ProfileEffect(StrictModel):
+    """One effect entry of an engine-owned profile."""
+
+    name: str = Field(min_length=1)
+    params: dict[str, Any] = Field(default_factory=dict)
+
+
+class RenderRequest(StrictModel):
+    """Production render request assembled from explicit CLI arguments.
+
+    The caller supplies only paths, a profile id, a copy index and an attempt
+    number. Effects, ranges, seeds and FFmpeg settings stay inside the engine.
+    """
+
+    schema_version: Literal[2] = 2
+    input: AbsolutePath
+    output: AbsolutePath
+    profile: str = Field(min_length=1)
+    copy_index: int = Field(ge=0)
+    attempt: int = Field(ge=0)
+    result: AbsolutePath

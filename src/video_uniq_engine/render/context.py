@@ -1,16 +1,19 @@
-"""Mutable run state and result-document construction."""
+"""Mutable run state and version 2 result-document construction."""
 
 from __future__ import annotations
 
 import time
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 from pathlib import Path
 
 from video_uniq_engine import __version__
-from video_uniq_engine.exceptions import EngineError
-from video_uniq_engine.schemas.job.models import Job
+from video_uniq_engine.exceptions import EngineError, is_retryable
+from video_uniq_engine.render.profiles import Profile
+from video_uniq_engine.schemas.job.models import Job, RenderRequest
 from video_uniq_engine.schemas.media.models import MediaInfo
+from video_uniq_engine.schemas.qc.models import QcProfile
 from video_uniq_engine.schemas.result.models import (
+    AppliedEffect,
     ErrorInfo,
     QcReport,
     RenderResult,
@@ -25,71 +28,117 @@ __all__ = ["completed_result", "elapsed_ms", "failed_result", "timings"]
 class _RunContext:
     """Mutable state of one render run, used to build a success or failure result."""
 
-    job_path: Path
     result_path: Path
     started: float
+    request: RenderRequest | None = None
     job: Job | None = None
+    profile: Profile | None = None
+    profile_id: str | None = None
+    copy_index: int | None = None
+    attempt: int | None = None
+    recipe_version: str | None = None
+    seed: int | None = None
     source: MediaInfo | None = None
-    segments: list[Segment] = field(default_factory=list)
+    segments: tuple[Segment, ...] | None = None
     filter_complex: str | None = None
     expected_duration: float | None = None
-    input_sha256: str | None = None
+    source_sha256: str | None = None
     output_sha256: str | None = None
     duration_after: float | None = None
     qc: QcReport | None = None
+    qc_profile: QcProfile | None = None
     ffmpeg_version: str | None = None
     probe_ms: int = 0
     render_ms: int = 0
     qc_ms: int = 0
     total_ms: int = 0
     output_published: bool = False
+    applied_effects: tuple[AppliedEffect, ...] = ()
 
 
 def completed_result(context: _RunContext) -> RenderResult:
-    """Build a completed result from a fully successful context."""
-    job = context.job
+    """Build a completed v2 result from a fully successful context."""
     source = context.source
-    assert job is not None and source is not None
-    assert context.output_sha256 is not None and context.qc is not None
+    assert source is not None and context.qc is not None
+    assert context.profile_id is not None and context.recipe_version is not None
+    assert context.copy_index is not None and context.attempt is not None
+    assert context.seed is not None and context.source_sha256 is not None
+    assert context.output_sha256 is not None
     assert context.filter_complex is not None and context.expected_duration is not None
+    effects = _effect_entries(context, error_code=None)
+    assert effects
     return RenderResult(
         status="completed",
         engine_version=__version__,
         ffmpeg_version=context.ffmpeg_version,
-        seed=job.seed,
-        input_sha256=context.input_sha256,
+        profile=context.profile_id,
+        recipe_version=context.recipe_version,
+        copy_index=context.copy_index,
+        attempt=context.attempt,
+        seed=context.seed,
+        source_sha256=context.source_sha256,
         output_sha256=context.output_sha256,
         duration_before=source.duration,
         duration_after=context.duration_after,
         expected_duration=context.expected_duration,
-        segments=tuple(context.segments),
+        segments=context.segments,
         filter_complex=context.filter_complex,
-        params=job.recipe.effects[0].params,
+        params=effects[0].params,
+        effects=effects,
         qc=context.qc,
         timings_ms=timings(context),
     )
 
 
 def failed_result(context: _RunContext, error: EngineError) -> RenderResult:
-    """Build a failed result from whatever the run managed to collect."""
-    job = context.job
-    params = job.recipe.effects[0].params if job is not None else None
+    """Build a failed v2 result from whatever the run managed to collect."""
+    effects = _effect_entries(context, error_code=error.code)
     return RenderResult(
         status="failed",
         engine_version=__version__,
         ffmpeg_version=context.ffmpeg_version,
-        seed=job.seed if job is not None else None,
-        input_sha256=context.input_sha256,
+        profile=context.profile_id,
+        recipe_version=context.recipe_version,
+        copy_index=context.copy_index,
+        attempt=context.attempt,
+        seed=context.seed,
+        source_sha256=context.source_sha256,
         output_sha256=context.output_sha256,
         duration_before=context.source.duration if context.source is not None else None,
         duration_after=context.duration_after,
         expected_duration=context.expected_duration,
-        segments=tuple(context.segments),
+        segments=context.segments,
         filter_complex=context.filter_complex,
-        params=params,
+        params=effects[0].params if effects else None,
+        effects=effects,
         qc=context.qc,
         timings_ms=timings(context),
-        error=ErrorInfo(code=error.code, message=error.message),
+        error=ErrorInfo(
+            code=error.code,
+            message=error.message,
+            retryable=is_retryable(error.code),
+        ),
+    )
+
+
+def _effect_entries(
+    context: _RunContext,
+    *,
+    error_code: str | None,
+) -> tuple[AppliedEffect, ...]:
+    """List profile effects, marking unplanned ones with an explicit reason."""
+    if context.profile is None:
+        return context.applied_effects
+    applied = {effect.name for effect in context.applied_effects}
+    reason = error_code or "not_applied"
+    return tuple(
+        AppliedEffect(
+            name=effect.name,
+            params=effect.params,
+            applied=effect.name in applied,
+            reason=None if effect.name in applied else reason,
+        )
+        for effect in context.profile.effects
     )
 
 

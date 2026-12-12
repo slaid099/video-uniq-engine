@@ -1,8 +1,20 @@
-"""Engine failures carrying a stable machine-readable code."""
+"""Engine failures carrying a stable machine-readable code and retryability."""
 
 from __future__ import annotations
 
-__all__ = ["EngineError"]
+__all__ = ["RETRYABLE_CODES", "EngineError", "is_retryable"]
+
+RETRYABLE_CODES = frozenset(
+    {
+        "ffmpeg_timeout",
+        "ffmpeg_failed",
+        "qc_failed",
+        "read_failed",
+        "result_write_failed",
+        "temp_create_failed",
+        "output_write_failed",
+    }
+)
 
 
 class EngineError(Exception):
@@ -13,3 +25,8 @@ class EngineError(Exception):
         super().__init__(message)
         self.code = code
         self.message = message
+
+
+def is_retryable(code: str) -> bool:
+    """Return whether a failure code describes a transient render failure."""
+    return code in RETRYABLE_CODES

@@ -1,16 +1,16 @@
-"""Result schemas written to the JSON manifest after a render."""
+"""Result schema written to the JSON manifest after a render (version 2)."""
 
 from __future__ import annotations
 
 import math
-from typing import Literal, Self
+from typing import Any, Literal, Self
 
 from pydantic import Field, model_validator
 
 from video_uniq_engine.schemas.common.models import StrictModel
-from video_uniq_engine.schemas.job.models import SegmentSpeedParams
 
 __all__ = [
+    "AppliedEffect",
     "ErrorInfo",
     "QcCheck",
     "QcReport",
@@ -65,28 +65,56 @@ class TimingsMs(StrictModel):
 
 
 class ErrorInfo(StrictModel):
-    """Machine-readable failure category and a message safe for logs."""
+    """Machine-readable failure category, message and retryability."""
 
     code: str
     message: str
+    retryable: bool
+
+
+class AppliedEffect(StrictModel):
+    """One profile effect and its exact parameters inside a result document.
+
+    An applied effect never carries a reason. A skipped effect always carries
+    a machine-readable reason, so no skip can happen silently.
+    """
+
+    name: str
+    params: dict[str, Any]
+    applied: bool
+    reason: str | None = None
+
+    @model_validator(mode="after")
+    def _check_reason(self) -> Self:
+        """Require a reason exactly when the effect was not applied."""
+        if self.applied and self.reason is not None:
+            raise ValueError("applied effect cannot carry a reason")
+        if not self.applied and not self.reason:
+            raise ValueError("skipped effect requires a machine-readable reason")
+        return self
 
 
 class RenderResult(StrictModel):
-    """Result document written next to a render job."""
+    """Result document written after a render, always schema version 2."""
 
-    schema_version: Literal[1] = 1
+    schema_version: Literal[2] = 2
     status: Literal["completed", "failed"]
     engine_version: str
     ffmpeg_version: str | None = None
+    profile: str | None = None
+    recipe_version: str | None = None
+    copy_index: int | None = None
+    attempt: int | None = None
     seed: int | None = None
-    input_sha256: str | None = None
+    source_sha256: str | None = None
     output_sha256: str | None = None
     duration_before: float | None = None
     duration_after: float | None = None
     expected_duration: float | None = None
-    segments: tuple[Segment, ...] = ()
+    segments: tuple[Segment, ...] | None = None
     filter_complex: str | None = None
-    params: SegmentSpeedParams | None = None
+    params: dict[str, Any] | None = None
+    effects: tuple[AppliedEffect, ...] = ()
     qc: QcReport | None = None
     timings_ms: TimingsMs
     error: ErrorInfo | None = None
@@ -97,18 +125,32 @@ class RenderResult(StrictModel):
         if self.status == "failed" and self.error is None:
             raise ValueError("failed result requires error")
         if self.status == "completed":
-            required = (
-                self.ffmpeg_version,
-                self.input_sha256,
-                self.output_sha256,
-                self.duration_before,
-                self.duration_after,
-                self.filter_complex,
-                self.params,
-                self.qc,
-            )
-            if any(value is None for value in required):
-                raise ValueError("completed result requires all render fields")
-            if self.error is not None:
-                raise ValueError("completed result cannot carry an error")
+            self._check_completed()
         return self
+
+    def _check_completed(self) -> None:
+        """Require every v2 render field on a completed result."""
+        required = (
+            self.ffmpeg_version,
+            self.profile,
+            self.recipe_version,
+            self.copy_index,
+            self.attempt,
+            self.seed,
+            self.source_sha256,
+            self.output_sha256,
+            self.duration_before,
+            self.duration_after,
+            self.expected_duration,
+            self.filter_complex,
+            self.params,
+            self.qc,
+        )
+        if any(value is None for value in required):
+            raise ValueError("completed result requires all render fields")
+        if not self.effects:
+            raise ValueError("completed result requires at least one effect")
+        if self.qc is not None and not self.qc.passed:
+            raise ValueError("completed result requires a passing QC report")
+        if self.error is not None:
+            raise ValueError("completed result cannot carry an error")

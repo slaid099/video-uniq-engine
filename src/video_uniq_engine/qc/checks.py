@@ -7,7 +7,9 @@ from pathlib import Path
 
 from video_uniq_engine.exceptions import EngineError
 from video_uniq_engine.qc import frames
+from video_uniq_engine.qc.expectations import expected_audio, expected_geometry, mapping_segments
 from video_uniq_engine.schemas.media.models import MediaInfo
+from video_uniq_engine.schemas.qc.models import QcProfile
 from video_uniq_engine.schemas.result.models import QcCheck, QcReport, Segment
 from video_uniq_engine.utils import ffmpeg
 
@@ -21,10 +23,11 @@ def run_qc(
     *,
     source: MediaInfo,
     output: MediaInfo,
-    segments: Sequence[Segment],
+    segments: Sequence[Segment] | None,
     expected_duration: float,
     input_sha256: str,
     output_sha256: str,
+    qc_profile: QcProfile | None = None,
 ) -> QcReport:
     """Run every deterministic QC check on the rendered output.
 
@@ -35,19 +38,23 @@ def run_qc(
         expected_duration: Duration implied by the segment speeds, in seconds.
         input_sha256: SHA-256 of the input file.
         output_sha256: SHA-256 of the rendered file.
+        qc_profile: Effect-declared timing, geometry and audio expectations.
+            ``None`` keeps the original segment-speed behavior.
 
     Returns:
         A report whose ``passed`` flag is false only when a check fails.
     """
+    mapping = mapping_segments(source, segments, qc_profile)
     checks = _basic_checks(
         source,
         output,
-        segments,
+        mapping,
         expected_duration,
         input_sha256,
         output_sha256,
+        qc_profile,
     )
-    uniform, suspicious = _uniform_frame_check(source, output, segments)
+    uniform, suspicious = _uniform_frame_check(source, output, mapping)
     checks.append(uniform)
     return QcReport(
         passed=all(check.status != "fail" for check in checks),
@@ -63,8 +70,11 @@ def _basic_checks(
     expected_duration: float,
     input_sha256: str,
     output_sha256: str,
+    qc_profile: QcProfile | None,
 ) -> list[QcCheck]:
     """Build the stream, geometry, timing and decode checks."""
+    audio = expected_audio(source, qc_profile)
+    width, height = expected_geometry(source, qc_profile)
     checks: list[QcCheck] = [
         _check(
             "video_stream",
@@ -73,13 +83,13 @@ def _basic_checks(
         ),
         _check(
             "audio_stream",
-            output.has_audio == source.has_audio,
-            f"source audio={source.has_audio}, output audio={output.has_audio}",
+            output.has_audio == audio,
+            f"expected audio={audio}, output audio={output.has_audio}",
         ),
         _check(
             "frame_size",
-            output.width == source.width and output.height == source.height,
-            f"source {source.width}x{source.height}, output {output.width}x{output.height}",
+            output.width == width and output.height == height,
+            f"expected {width}x{height}, output {output.width}x{output.height}",
         ),
         _frame_rate_check(source, output, segments),
         _duration_check(output, expected_duration),
@@ -114,13 +124,14 @@ def _frame_rate_check(
     output: MediaInfo,
     segments: Sequence[Segment],
 ) -> QcCheck:
-    """Check the nominal output rate against the rate planned by the effect.
+    """Check the effective output rate against the rate planned by the effect.
 
     Segment speed scales timestamp spacing, so a valid VFR concat keeps its
-    nominal rate between ``source_fps * min_speed`` and ``source_fps *
-    max_speed``; a two-times segment legitimately produces 60 fps from a
-    30 fps source, and half speed produces 15 fps. A five percent band around
-    the planned range still rejects real resampling such as 30 -> 25 fps.
+    rate between ``source_fps * min_speed`` and ``source_fps * max_speed``.
+    A five percent band around the planned range still rejects real
+    resampling such as 30 -> 25 fps. The nominal rate is checked first, but
+    FFmpeg 8 guesses ``r_frame_rate`` as 1000000 fps for VFR output without
+    audio, so the measured average replaces a value that cannot belong here.
     """
     speeds = [segment.speed for segment in segments]
     if not speeds:
@@ -133,12 +144,15 @@ def _frame_rate_check(
     slowest = source_rate * min(speeds)
     fastest = source_rate * max(speeds)
     tolerance = max(0.01, fastest * 0.05)
-    planned = slowest - tolerance <= output.nominal_fps <= fastest + tolerance
+    # The average is too noisy for very short clips to be the default.
+    rate = output.fps if output.nominal_fps > fastest * 4.0 else output.nominal_fps
+    planned = slowest - tolerance <= rate <= fastest + tolerance
     return _check(
         "frame_rate",
         planned,
-        f"planned {slowest:.6f}..{fastest:.6f} fps, "
-        f"output {output.nominal_fps:.6f} fps, tolerance {tolerance:.6f}",
+        f"planned {slowest:.6f}..{fastest:.6f} fps, output {rate:.6f} fps "
+        f"(nominal {output.nominal_fps:.6f}, average {output.fps:.6f}), "
+        f"tolerance {tolerance:.6f}",
     )
 
 
@@ -189,6 +203,15 @@ def _uniform_frame_check(
     segments: Sequence[Segment],
 ) -> tuple[QcCheck, tuple[float, ...]]:
     """Detect new runs of solid-color frames that the source did not have."""
+    if not segments:
+        return (
+            QcCheck(
+                name="uniform_frames",
+                status="warn",
+                details="no timeline mapping for frame comparison",
+            ),
+            (),
+        )
     try:
         source_frames = frames.sample_frames(source.path)
         output_frames = frames.sample_frames(output.path)

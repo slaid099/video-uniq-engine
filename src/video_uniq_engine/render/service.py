@@ -1,15 +1,14 @@
-"""Render orchestration: prepare, one FFmpeg pass, QC and result publication."""
+"""Render orchestration: plan, one FFmpeg pass, QC and result publication."""
 
 from __future__ import annotations
 
 import sys
 import time
+from collections.abc import Callable
 from pathlib import Path
 
-from video_uniq_engine.effects import EFFECT_REGISTRY
-from video_uniq_engine.effects.segment_speed import build_filter
+from video_uniq_engine.effects import compose_filter
 from video_uniq_engine.exceptions import EngineError
-from video_uniq_engine.qc.checks import run_qc
 from video_uniq_engine.render.context import (
     _RunContext,
     completed_result,
@@ -17,43 +16,69 @@ from video_uniq_engine.render.context import (
     failed_result,
 )
 from video_uniq_engine.render.ffmpeg_cmd import run_render_ffmpeg
-from video_uniq_engine.render.publish import (
-    create_temp,
-    publish_exclusive,
-    sha256_file,
-    write_result,
+from video_uniq_engine.render.planning import plan_profile
+from video_uniq_engine.render.profiles import (
+    LEGACY_PROFILE_ID,
+    profile_from_job,
+    resolve_profile,
 )
-from video_uniq_engine.render.validate import load_job, validate_paths, validate_source
-from video_uniq_engine.schemas.result.models import QcReport
-from video_uniq_engine.utils.ffmpeg import (
-    ffmpeg_version,
-    probe_media,
-    setpts_strip_fps_supported,
+from video_uniq_engine.render.publish import create_temp, sha256_file, write_result
+from video_uniq_engine.render.qc_stage import run_qc_stage
+from video_uniq_engine.render.seed import derive_seed
+from video_uniq_engine.render.validate import (
+    load_job,
+    validate_paths,
+    validate_render_paths,
+    validate_source,
 )
+from video_uniq_engine.schemas.job.models import RenderRequest
+from video_uniq_engine.utils.ffmpeg import ffmpeg_version, probe_media
 
-__all__ = ["run_render"]
+__all__ = ["run_render", "run_render_request", "run_request_failure"]
 
 _EXIT_OK = 0
 _EXIT_FAILURE = 1
 
 
 def run_render(job_path: Path, result_path: Path) -> int:
-    """Run one render job and return the process exit code.
+    """Run one legacy version 1 job and return the process exit code."""
+    context = _RunContext(result_path=result_path, started=time.perf_counter())
+    return _execute(context, lambda: _prepare_job(context, job_path))
 
-    Args:
-        job_path: JSON job document.
-        result_path: Destination of the result JSON, which must not exist.
 
-    Returns:
-        ``0`` only when the output was published and QC passed, ``1`` otherwise.
-    """
+def run_render_request(request: RenderRequest) -> int:
+    """Run one production request and return the process exit code."""
     context = _RunContext(
-        job_path=job_path,
+        result_path=request.result,
+        started=time.perf_counter(),
+        request=request,
+        profile_id=request.profile,
+        copy_index=request.copy_index,
+        attempt=request.attempt,
+    )
+    return _execute(context, lambda: _prepare_request(context, request))
+
+
+def run_request_failure(
+    result_path: Path,
+    error: EngineError,
+    *,
+    profile: str | None = None,
+) -> int:
+    """Write a failed result for arguments rejected before a request exists."""
+    context = _RunContext(
         result_path=result_path,
         started=time.perf_counter(),
+        profile_id=profile,
     )
+    _write_failure(context, error)
+    return _EXIT_FAILURE
+
+
+def _execute(context: _RunContext, prepare: Callable[[], None]) -> int:
+    """Run prepare, render and finish with fail-closed result publication."""
     try:
-        _prepare(context)
+        prepare()
         _render(context)
         _finish(context)
     except EngineError as exc:
@@ -63,90 +88,85 @@ def run_render(job_path: Path, result_path: Path) -> int:
     except Exception as exc:  # noqa: BLE001 - the CLI must fail closed, never return success
         _diagnose(f"unexpected render failure: {type(exc).__name__}: {exc}")
         _discard_published_output(context)
-        _write_failure(context, EngineError("internal_error", f"{type(exc).__name__}: {exc}"))
+        failure = EngineError("internal_error", f"{type(exc).__name__}: {exc}")
+        _write_failure(context, failure)
         return _EXIT_FAILURE
     return _EXIT_OK
 
 
-def _prepare(context: _RunContext) -> None:
-    """Load the job, validate every path and probe the source before FFmpeg."""
-    job = load_job(context.job_path)
+def _prepare_job(context: _RunContext, job_path: Path) -> None:
+    """Load a legacy job, validate paths and derive its internal profile."""
+    job = load_job(job_path)
     context.job = job
     validate_paths(job, context.result_path)
+    profile = profile_from_job(job)
+    context.profile = profile
+    context.profile_id = LEGACY_PROFILE_ID
+    context.recipe_version = profile.recipe_version
+    context.copy_index = 0
+    context.attempt = 0
+    context.seed = job.seed
+    _probe_source(context, job.input)
+
+
+def _prepare_request(context: _RunContext, request: RenderRequest) -> None:
+    """Resolve the profile, validate paths, probe the source and derive the seed."""
+    profile = resolve_profile(request.profile)
+    context.profile = profile
+    context.recipe_version = profile.recipe_version
+    validate_render_paths(request.input, request.output, request.result)
+    _probe_source(context, request.input)
+    assert context.source_sha256 is not None
+    context.seed = derive_seed(
+        context.source_sha256,
+        profile.id,
+        profile.recipe_version,
+        request.copy_index,
+        request.attempt,
+    )
+
+
+def _probe_source(context: _RunContext, path: Path) -> None:
+    """Probe and validate the source and record its digest."""
     context.ffmpeg_version = ffmpeg_version()
     probe_started = time.perf_counter()
-    context.source = probe_media(job.input)
+    source = probe_media(path)
     context.probe_ms = elapsed_ms(probe_started)
-    validate_source(context.source)
+    context.source = source
+    validate_source(source)
+    context.source_sha256 = sha256_file(path)
 
 
 def _render(context: _RunContext) -> None:
-    """Plan the effect, build the graph and render one temporary file."""
-    job = context.job
+    """Plan every profile effect and render one temporary file."""
     source = context.source
-    assert job is not None and source is not None
-    effect = job.recipe.effects[0]
-    builder = EFFECT_REGISTRY.get(effect.name)
-    if builder is None:
-        raise EngineError("unknown_effect", f"unknown effect: {effect.name}")
-    context.segments = builder(source.timeline_duration, source.fps, effect.params, job.seed)
+    profile = context.profile
+    seed = context.seed
     version = context.ffmpeg_version
-    assert version is not None
-    context.filter_complex = build_filter(
-        context.segments,
-        source.has_audio,
-        strip_fps=setpts_strip_fps_supported(version),
-    )
-    context.expected_duration = sum(
-        (segment.end - segment.start) / segment.speed for segment in context.segments
-    )
-    context.input_sha256 = sha256_file(job.input)
-
-    temporary = create_temp(job.output)
+    assert source is not None and profile is not None
+    assert seed is not None and version is not None
+    plan = plan_profile(source, profile, seed, version)
+    context.segments = plan.segments
+    context.expected_duration = plan.expected_duration
+    context.qc_profile = plan.qc_profile
+    context.applied_effects = plan.effects
+    context.filter_complex = compose_filter(plan.plans, has_audio=source.has_audio)
+    temporary = create_temp(_output_path(context))
+    output = _output_path(context)
     try:
         render_started = time.perf_counter()
         try:
-            run_render_ffmpeg(job, temporary, context.filter_complex, source.has_audio)
+            run_render_ffmpeg(
+                _input_path(context),
+                temporary,
+                context.filter_complex,
+                source.has_audio,
+            )
         finally:
             context.render_ms = elapsed_ms(render_started)
-        _run_qc_stage(context, temporary)
+        run_qc_stage(context, temporary, output)
     finally:
         temporary.unlink(missing_ok=True)
-
-
-def _run_qc_stage(context: _RunContext, temporary: Path) -> None:
-    """Probe and QC the temporary output, publishing it only when QC passes."""
-    job = context.job
-    source = context.source
-    expected = context.expected_duration
-    input_sha256 = context.input_sha256
-    assert job is not None and source is not None
-    assert expected is not None and input_sha256 is not None
-    qc_started = time.perf_counter()
-    rendered = probe_media(temporary)
-    rendered_sha256 = sha256_file(temporary)
-    report: QcReport = run_qc(
-        source=source,
-        output=rendered,
-        segments=context.segments,
-        expected_duration=expected,
-        input_sha256=input_sha256,
-        output_sha256=rendered_sha256,
-    )
-    context.qc = report
-    context.duration_after = rendered.duration
-    context.qc_ms = elapsed_ms(qc_started)
-    if not report.passed:
-        failed = ", ".join(check.name for check in report.checks if check.status == "fail")
-        raise EngineError("qc_failed", f"quality control failed: {failed}")
-    publish_exclusive(
-        temporary,
-        job.output,
-        exists_code="output_exists",
-        failure_code="output_write_failed",
-    )
-    context.output_sha256 = rendered_sha256
-    context.output_published = True
 
 
 def _finish(context: _RunContext) -> None:
@@ -167,13 +187,29 @@ def _write_failure(context: _RunContext, error: EngineError) -> None:
 
 def _discard_published_output(context: _RunContext) -> None:
     """Remove an output published earlier when a later stage fails."""
-    if not context.output_published or context.job is None:
+    if not context.output_published:
         return
     try:
-        context.job.output.unlink(missing_ok=True)
+        _output_path(context).unlink(missing_ok=True)
     except OSError as exc:
         _diagnose(f"could not remove published output: {exc}")
     context.output_published = False
+
+
+def _input_path(context: _RunContext) -> Path:
+    """Return the input path of either input mode."""
+    if context.request is not None:
+        return context.request.input
+    assert context.job is not None
+    return context.job.input
+
+
+def _output_path(context: _RunContext) -> Path:
+    """Return the output path of either input mode."""
+    if context.request is not None:
+        return context.request.output
+    assert context.job is not None
+    return context.job.output
 
 
 def _diagnose(message: str) -> None:

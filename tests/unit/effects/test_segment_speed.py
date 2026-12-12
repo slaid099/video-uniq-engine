@@ -2,17 +2,21 @@
 
 import hashlib
 import random
+from pathlib import Path
 
 import pytest
 
-from video_uniq_engine.effects import EFFECT_REGISTRY
+from video_uniq_engine.effects import EFFECT_REGISTRY, EffectContext
 from video_uniq_engine.effects.segment_speed import (
     build_filter,
     build_segments,
     effect_seed,
+    plan_segment_speed,
 )
 from video_uniq_engine.exceptions import EngineError
 from video_uniq_engine.schemas.job.models import SegmentSpeedParams
+from video_uniq_engine.schemas.media.models import MediaInfo
+from video_uniq_engine.schemas.qc.models import Geometry
 from video_uniq_engine.schemas.result.models import Segment
 
 
@@ -207,4 +211,44 @@ def test_empty_segment_list_is_rejected() -> None:
 def test_registry_is_an_explicit_single_effect_dictionary() -> None:
     """The registry maps the one supported effect without plugin imports."""
     assert set(EFFECT_REGISTRY) == {"segment_speed"}
-    assert EFFECT_REGISTRY["segment_speed"] is build_segments
+    definition = EFFECT_REGISTRY["segment_speed"]
+    assert definition.params_model is SegmentSpeedParams
+    assert definition.planner is plan_segment_speed
+
+
+def test_plan_segment_speed_returns_a_composable_effect_plan() -> None:
+    """The effect exposes segments, a stage graph, geometry and QC expectations."""
+    source = MediaInfo(
+        path=Path("/tmp/input.mp4"),
+        duration=2.0,
+        width=320,
+        height=240,
+        fps=30.0,
+        nominal_fps=30.0,
+        video_duration=2.0,
+        audio_duration=2.0,
+        video_streams=1,
+        audio_streams=1,
+        other_streams=0,
+    )
+    context = EffectContext(
+        source=source,
+        input_duration=2.0,
+        seed=42,
+        strip_fps=True,
+        has_audio=True,
+    )
+
+    plan = plan_segment_speed(context, _params())
+
+    assert plan.segments == tuple(build_segments(2.0, 30.0, _params(), 42))
+    assert plan.filter_complex is not None
+    assert "[vin]" in plan.filter_complex
+    assert "[0:v:0]" not in plan.filter_complex
+    assert plan.filter_complex.count(":strip_fps=1") == len(plan.segments)
+    expected = sum((segment.end - segment.start) / segment.speed for segment in plan.segments)
+    assert plan.expected_duration == pytest.approx(expected)
+    assert 1.9 < plan.expected_duration < 2.1
+    assert plan.geometry == Geometry(width=320, height=240)
+    assert plan.qc_profile.temporal_mapping == "segment_map"
+    assert plan.qc_profile.audio == "preserve"

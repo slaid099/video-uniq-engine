@@ -12,6 +12,7 @@ from numpy.typing import NDArray
 from video_uniq_engine.exceptions import EngineError
 from video_uniq_engine.qc import checks, frames
 from video_uniq_engine.schemas.media.models import MediaInfo
+from video_uniq_engine.schemas.qc.models import Geometry, QcProfile
 from video_uniq_engine.schemas.result.models import QcReport, Segment
 from video_uniq_engine.utils import ffmpeg
 
@@ -207,6 +208,7 @@ def _run_clean_qc(
     output_sha256: str = "b" * 64,
     expected_duration: float = 2.0,
     segments: list[Segment] | None = None,
+    qc_profile: QcProfile | None = None,
 ) -> QcReport:
     """Run QC with deterministic frame samples and successful decodes."""
     source_info = source or _info(path="/tmp/source.mp4")
@@ -217,15 +219,17 @@ def _run_clean_qc(
     def sample(path: Path) -> NDArray[np.uint8]:
         return source_sample if path == source_info.path else output_sample
 
+    mapping = segments if segments is not None else [_segment(0.0, 2.0, 1.0)]
     monkeypatch.setattr(ffmpeg, "run_ffmpeg", lambda args: _completed())
     monkeypatch.setattr(frames, "sample_frames", sample)
     return checks.run_qc(
         source=source_info,
         output=output_info,
-        segments=segments or [_segment(0.0, 2.0, 1.0)],
+        segments=mapping,
         expected_duration=expected_duration,
         input_sha256=input_sha256,
         output_sha256=output_sha256,
+        qc_profile=qc_profile,
     )
 
 
@@ -480,3 +484,77 @@ def test_missing_stream_durations_are_a_warning(
 
     assert report.passed is True
     assert _status(report, "av_duration") == "warn"
+
+
+def test_identity_qc_profile_maps_frames_without_a_segment_plan(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """An identity profile compares output frames linearly with the source."""
+    profile = QcProfile(temporal_mapping="identity", audio="preserve")
+    report = _run_clean_qc(monkeypatch, segments=[], qc_profile=profile)
+
+    assert report.passed is True
+    assert _status(report, "frame_rate") == "pass"
+    assert _status(report, "uniform_frames") == "pass"
+
+
+def test_qc_profile_overrides_expected_geometry(monkeypatch: pytest.MonkeyPatch) -> None:
+    """A profile geometry expectation replaces the source frame size."""
+    profile = QcProfile(
+        temporal_mapping="identity",
+        expected_geometry=Geometry(width=640, height=480),
+    )
+    report = _run_clean_qc(monkeypatch, qc_profile=profile)
+
+    assert report.passed is False
+    assert _status(report, "frame_size") == "fail"
+
+
+def test_qc_profile_accepts_a_dropped_audio_stream(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """An effect that drops audio declares the expected silent output."""
+    profile = QcProfile(temporal_mapping="identity", audio="drop")
+    report = _run_clean_qc(
+        monkeypatch,
+        output=_info(path="/tmp/output.mp4", audio_streams=0, audio_duration=None),
+        qc_profile=profile,
+    )
+
+    assert report.passed is True
+    assert _status(report, "audio_stream") == "pass"
+
+
+def test_qc_profile_rejects_unexpected_audio_presence(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """A dropped-audio profile fails when the output still carries audio."""
+    profile = QcProfile(temporal_mapping="identity", audio="drop")
+    report = _run_clean_qc(monkeypatch, qc_profile=profile)
+
+    assert report.passed is False
+    assert _status(report, "audio_stream") == "fail"
+
+
+def test_segment_map_profile_still_uses_the_planned_speeds(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """An explicit segment-map profile keeps the planned frame-rate band."""
+    profile = QcProfile(temporal_mapping="segment_map", audio="preserve")
+    report = _run_clean_qc(
+        monkeypatch,
+        output=_info(
+            path="/tmp/output.mp4",
+            duration=4.0,
+            fps=60.0,
+            nominal_fps=60.0,
+            video_duration=4.0,
+            audio_duration=4.0,
+        ),
+        expected_duration=4.0,
+        segments=[_segment(0.0, 2.0, 2.0)],
+        qc_profile=profile,
+    )
+
+    assert report.passed is True
+    assert _status(report, "frame_rate") == "pass"

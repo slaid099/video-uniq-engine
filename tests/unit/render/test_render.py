@@ -11,9 +11,11 @@ from typing import Any
 import pytest
 
 from video_uniq_engine.exceptions import EngineError
-from video_uniq_engine.render import ffmpeg_cmd, publish, service, validate
+from video_uniq_engine.render import ffmpeg_cmd, publish, qc_stage, service, validate
 from video_uniq_engine.render.context import _RunContext
 from video_uniq_engine.render.ffmpeg_cmd import render_ffmpeg_args
+from video_uniq_engine.render.profiles import LEGACY_PROFILE_ID
+from video_uniq_engine.schemas.job.models import SegmentSpeedParams
 from video_uniq_engine.schemas.media.models import MediaInfo
 from video_uniq_engine.schemas.result.models import QcCheck, QcReport, RenderResult
 
@@ -115,8 +117,9 @@ def _install_success_mocks(
 
     monkeypatch.setattr(service, "ffmpeg_version", lambda: "7.0.2-test")
     monkeypatch.setattr(service, "probe_media", probe)
+    monkeypatch.setattr(qc_stage, "probe_media", probe)
     monkeypatch.setattr(ffmpeg_cmd, "run_ffmpeg", fake_ffmpeg)
-    monkeypatch.setattr(service, "run_qc", lambda **kwargs: report)
+    monkeypatch.setattr(qc_stage, "run_qc", lambda **kwargs: report)
 
 
 def test_load_job_reads_a_valid_document(tmp_path: Path) -> None:
@@ -381,10 +384,9 @@ def test_render_args_map_video_and_audio_to_the_filter_graph(tmp_path: Path) -> 
     """The one FFmpeg command maps both graph outputs and writes the temp path."""
     source = tmp_path / "input.mp4"
     source.write_bytes(b"source")
-    job = validate.load_job(_write_job(tmp_path / "job.json", source, tmp_path / "output.mp4"))
     temporary = tmp_path / "temp.mp4"
 
-    args = render_ffmpeg_args(job, temporary, "graph", has_audio=True)
+    args = render_ffmpeg_args(source, temporary, "graph", has_audio=True)
 
     assert args[-1] == str(temporary)
     assert args[args.index("-filter_complex") + 1] == "graph"
@@ -403,9 +405,7 @@ def test_render_args_omit_audio_for_a_silent_source(tmp_path: Path) -> None:
     """A silent job maps video only and never sets an audio codec."""
     source = tmp_path / "input.mp4"
     source.write_bytes(b"source")
-    job = validate.load_job(_write_job(tmp_path / "job.json", source, tmp_path / "output.mp4"))
-
-    args = render_ffmpeg_args(job, tmp_path / "temp.mp4", "graph", has_audio=False)
+    args = render_ffmpeg_args(source, tmp_path / "temp.mp4", "graph", has_audio=False)
 
     assert "[aout]" not in args
     assert "-c:a" not in args
@@ -427,10 +427,13 @@ def test_run_render_completes_a_job(
     payload = _read_result(result_path)
 
     assert payload["status"] == "completed"
+    assert payload["schema_version"] == 2
+    assert payload["profile"] == LEGACY_PROFILE_ID
     assert payload["qc"]["passed"] is True
     assert payload["segments"]
     assert payload["filter_complex"]
-    assert payload["input_sha256"] == hashlib.sha256(b"source bytes").hexdigest()
+    assert payload["effects"][0]["name"] == "segment_speed"
+    assert payload["source_sha256"] == hashlib.sha256(b"source bytes").hexdigest()
     assert payload["output_sha256"] == hashlib.sha256(b"rendered bytes").hexdigest()
     assert output.read_bytes() == b"rendered bytes"
     assert source.read_bytes() == b"source bytes"
@@ -606,12 +609,11 @@ def test_discard_output_ignores_removal_errors(tmp_path: Path) -> None:
         _write_job(tmp_path / "job.json", tmp_path / "input.mp4", tmp_path / "output.mp4")
     )
     context = _RunContext(
-        job_path=tmp_path / "job.json",
         result_path=tmp_path / "result.json",
         started=0.0,
         job=job,
         output_published=True,
-        segments=[],
+        segments=None,
     )
     context.job = job.model_copy(update={"output": tmp_path})
 
@@ -621,21 +623,35 @@ def test_discard_output_ignores_removal_errors(tmp_path: Path) -> None:
 
 
 def _build_result() -> RenderResult:
-    """Build a minimal valid completed result for atomic write tests."""
+    """Build a minimal valid completed v2 result for atomic write tests."""
+    params = SegmentSpeedParams().model_dump()
     return RenderResult.model_validate(
         {
+            "schema_version": 2,
             "status": "completed",
             "engine_version": "0.1.0",
             "ffmpeg_version": "7.0.2",
+            "profile": LEGACY_PROFILE_ID,
+            "recipe_version": "c" * 64,
+            "copy_index": 0,
+            "attempt": 0,
             "seed": 1,
-            "input_sha256": "a" * 64,
+            "source_sha256": "a" * 64,
             "output_sha256": "b" * 64,
             "duration_before": 1.0,
             "duration_after": 1.0,
             "expected_duration": 1.0,
             "segments": [{"start": 0.0, "end": 1.0, "speed": 1.0}],
             "filter_complex": "graph",
-            "params": {"intensity_min": 0.04, "intensity_max": 0.08},
+            "params": params,
+            "effects": [
+                {
+                    "name": "segment_speed",
+                    "params": params,
+                    "applied": True,
+                    "reason": None,
+                }
+            ],
             "qc": {"passed": True, "checks": [], "suspicious_timestamps": []},
             "timings_ms": {"probe": 0, "render": 0, "qc": 0, "total": 0},
         }

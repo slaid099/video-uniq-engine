@@ -1,4 +1,4 @@
-"""Unit tests for job and result schemas."""
+"""Unit tests for job, request and result schemas."""
 
 from __future__ import annotations
 
@@ -7,8 +7,15 @@ from typing import Any
 import pytest
 from pydantic import ValidationError
 
-from video_uniq_engine.schemas.job.models import Job, SegmentSpeedParams
-from video_uniq_engine.schemas.result.models import QcCheck, RenderResult, Segment, TimingsMs
+from video_uniq_engine.schemas.job.models import Job, RenderRequest, SegmentSpeedParams
+from video_uniq_engine.schemas.result.models import (
+    AppliedEffect,
+    ErrorInfo,
+    QcCheck,
+    RenderResult,
+    Segment,
+    TimingsMs,
+)
 
 
 def _effect(**param_overrides: Any) -> dict[str, Any]:
@@ -25,7 +32,7 @@ def _effect(**param_overrides: Any) -> dict[str, Any]:
 
 
 def _job_payload(**overrides: Any) -> dict[str, Any]:
-    """Build a valid job document with optional top-level overrides."""
+    """Build a valid legacy job document with optional top-level overrides."""
     payload: dict[str, Any] = {
         "schema_version": 1,
         "input": "/tmp/input.mp4",
@@ -39,20 +46,33 @@ def _job_payload(**overrides: Any) -> dict[str, Any]:
 
 def _completed_payload(**overrides: Any) -> dict[str, Any]:
     """Build a valid completed result document with optional overrides."""
+    params = SegmentSpeedParams().model_dump()
     payload: dict[str, Any] = {
-        "schema_version": 1,
+        "schema_version": 2,
         "status": "completed",
         "engine_version": "0.1.0",
         "ffmpeg_version": "7.0.2",
+        "profile": "test/profile",
+        "recipe_version": "c" * 64,
+        "copy_index": 3,
+        "attempt": 1,
         "seed": 42,
-        "input_sha256": "a" * 64,
+        "source_sha256": "a" * 64,
         "output_sha256": "b" * 64,
         "duration_before": 2.0,
         "duration_after": 2.0,
         "expected_duration": 2.0,
         "segments": [{"start": 0.0, "end": 2.0, "speed": 1.0}],
         "filter_complex": "[0:v:0]trim=start=0:end=2[c]",
-        "params": SegmentSpeedParams().model_dump(),
+        "params": params,
+        "effects": [
+            {
+                "name": "segment_speed",
+                "params": params,
+                "applied": True,
+                "reason": None,
+            }
+        ],
         "qc": {"passed": True, "checks": [], "suspicious_timestamps": []},
         "timings_ms": {"probe": 1, "render": 2, "qc": 3, "total": 6},
         "error": None,
@@ -86,7 +106,7 @@ def _completed_payload(**overrides: Any) -> dict[str, Any]:
     ],
 )
 def test_invalid_jobs_are_rejected_before_render(payload: dict[str, Any]) -> None:
-    """Malformed or out-of-contract jobs fail schema validation."""
+    """Malformed or out-of-contract legacy jobs fail schema validation."""
     with pytest.raises(ValidationError):
         Job.model_validate(payload)
 
@@ -101,6 +121,53 @@ def test_job_defaults_match_the_documented_parameters() -> None:
     assert params.factor_min == 0.96
     assert params.factor_max == 1.04
     assert params.distribution == "uniform"
+
+
+def _request_payload(**overrides: Any) -> dict[str, Any]:
+    """Build a valid production request document."""
+    payload: dict[str, Any] = {
+        "schema_version": 2,
+        "input": "/tmp/input.mp4",
+        "output": "/tmp/output.mp4",
+        "profile": "test/profile",
+        "copy_index": 3,
+        "attempt": 1,
+        "result": "/tmp/result.json",
+    }
+    payload.update(overrides)
+    return payload
+
+
+def test_request_accepts_cli_strings_and_defaults_to_v2() -> None:
+    """The new request has an explicit version and parses CLI integer strings."""
+    request = RenderRequest.model_validate(
+        _request_payload(copy_index="3", attempt="1", schema_version=2)
+    )
+
+    assert request.schema_version == 2
+    assert request.copy_index == 3
+    assert request.attempt == 1
+
+
+@pytest.mark.parametrize(
+    "overrides",
+    [
+        {"input": "relative.mp4"},
+        {"output": "relative.mp4"},
+        {"result": "relative.json"},
+        {"profile": ""},
+        {"copy_index": -1},
+        {"attempt": -1},
+        {"copy_index": "three"},
+        {"attempt": 1.5},
+        {"schema_version": 1},
+        {"extra": "value"},
+    ],
+)
+def test_request_rejects_invalid_cli_arguments(overrides: dict[str, Any]) -> None:
+    """Invalid copy indexes, attempts and schemas never reach render planning."""
+    with pytest.raises(ValidationError):
+        RenderRequest.model_validate(_request_payload(**overrides))
 
 
 def test_segment_validates_bounds_and_speed() -> None:
@@ -128,39 +195,88 @@ def test_timings_reject_negative_values() -> None:
 
 
 def test_completed_result_requires_all_render_fields() -> None:
-    """A completed result without QC or hashes is invalid."""
+    """A completed result without QC, hashes or effect details is invalid."""
     with pytest.raises(ValidationError):
         RenderResult.model_validate(_completed_payload(qc=None))
     with pytest.raises(ValidationError):
         RenderResult.model_validate(_completed_payload(output_sha256=None))
+    with pytest.raises(ValidationError):
+        RenderResult.model_validate(_completed_payload(effects=[]))
+    with pytest.raises(ValidationError):
+        RenderResult.model_validate(_completed_payload(recipe_version=None))
+
+
+def test_completed_result_requires_passing_qc() -> None:
+    """A completed manifest never reports a failing QC report."""
+    failed_qc = {"passed": False, "checks": [], "suspicious_timestamps": []}
+    with pytest.raises(ValidationError):
+        RenderResult.model_validate(_completed_payload(qc=failed_qc))
 
 
 def test_completed_result_cannot_carry_an_error() -> None:
     """A successful result never includes an error object."""
+    error = {"code": "boom", "message": "boom", "retryable": True}
     with pytest.raises(ValidationError):
-        RenderResult.model_validate(_completed_payload(error={"code": "boom", "message": "boom"}))
+        RenderResult.model_validate(_completed_payload(error=error))
 
 
 def test_failed_result_requires_an_error() -> None:
-    """A failed result always explains the failure category."""
+    """A failed result always explains the failure category and retryability."""
     failed = _completed_payload(
         status="failed",
-        error={"code": "qc_failed", "message": "quality control failed"},
+        error={"code": "qc_failed", "message": "quality control failed", "retryable": True},
     )
     result = RenderResult.model_validate(failed)
 
     assert result.status == "failed"
     assert result.error is not None
     assert result.error.code == "qc_failed"
+    assert result.error.retryable is True
     with pytest.raises(ValidationError):
         RenderResult.model_validate({**failed, "error": None})
+    with pytest.raises(ValidationError):
+        RenderResult.model_validate(
+            {**failed, "error": {"code": "qc_failed", "message": "no retryability"}}
+        )
+
+
+def test_error_info_requires_retryability() -> None:
+    """Every failure carries an explicit retryable flag."""
+    info = ErrorInfo(code="ffmpeg_timeout", message="timed out", retryable=True)
+
+    assert info.retryable is True
+    with pytest.raises(ValidationError):
+        ErrorInfo(code="ffmpeg_timeout", message="timed out")
+
+
+def test_applied_effect_reason_contract() -> None:
+    """Applied effects carry no reason; skipped effects always carry one."""
+    applied = AppliedEffect(name="segment_speed", params={}, applied=True)
+    skipped = AppliedEffect(name="segment_speed", params={}, applied=False, reason="unsupported")
+
+    assert applied.reason is None
+    assert skipped.reason == "unsupported"
+    with pytest.raises(ValidationError):
+        AppliedEffect(name="segment_speed", params={}, applied=False)
+    with pytest.raises(ValidationError):
+        AppliedEffect(name="segment_speed", params={}, applied=True, reason="unused")
 
 
 def test_completed_result_round_trips_to_json() -> None:
-    """The result model serializes to plain JSON values."""
+    """The v2 result model serializes to plain JSON values."""
     result = RenderResult.model_validate(_completed_payload())
     dumped = result.model_dump(mode="json")
 
+    assert dumped["schema_version"] == 2
     assert dumped["status"] == "completed"
+    assert dumped["profile"] == "test/profile"
+    assert dumped["effects"][0]["applied"] is True
     assert dumped["params"]["distribution"] == "uniform"
     assert dumped["segments"][0]["speed"] == 1.0
+
+
+def test_completed_result_allows_identity_segments() -> None:
+    """A duration-preserving profile may publish a null segment map."""
+    result = RenderResult.model_validate(_completed_payload(segments=None))
+
+    assert result.segments is None

@@ -4,14 +4,13 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from video_uniq_engine.schemas.job.models import Job
 from video_uniq_engine.utils.ffmpeg import run_ffmpeg
 
 __all__ = ["render_ffmpeg_args", "run_render_ffmpeg"]
 
 
 def render_ffmpeg_args(
-    job: Job,
+    input_path: Path,
     temporary: Path,
     filter_complex: str,
     has_audio: bool,
@@ -22,7 +21,7 @@ def render_ffmpeg_args(
         "error",
         "-y",
         "-i",
-        str(job.input),
+        str(input_path),
         "-filter_complex",
         filter_complex,
         "-map",
@@ -51,10 +50,10 @@ def render_ffmpeg_args(
 
 
 def run_render_ffmpeg(
-    job: Job,
+    input_path: Path,
     temporary: Path,
     filter_complex: str,
     has_audio: bool,
 ) -> None:
     """Run the single FFmpeg process that writes the temporary output."""
-    run_ffmpeg(render_ffmpeg_args(job, temporary, filter_complex, has_audio))
+    run_ffmpeg(render_ffmpeg_args(input_path, temporary, filter_complex, has_audio))

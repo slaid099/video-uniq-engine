@@ -1,0 +1,113 @@
+"""Explicit engine-owned profiles and their deterministic recipe versions."""
+
+from __future__ import annotations
+
+import hashlib
+import json
+from collections.abc import Sequence
+from dataclasses import dataclass
+
+from pydantic import ValidationError
+
+from video_uniq_engine.effects import EFFECT_REGISTRY
+from video_uniq_engine.exceptions import EngineError
+from video_uniq_engine.schemas.common.validation import format_validation_error
+from video_uniq_engine.schemas.job.models import Job, ProfileEffect
+
+__all__ = [
+    "LEGACY_PROFILE_ID",
+    "PROFILE_REGISTRY",
+    "Profile",
+    "build_profile",
+    "canonical_recipe",
+    "profile_from_job",
+    "recipe_version",
+    "register_profile",
+    "resolve_profile",
+]
+
+LEGACY_PROFILE_ID = "legacy/job-v1"
+
+
+@dataclass(frozen=True)
+class Profile:
+    """Engine-owned recipe: id, deterministic version and ordered effects."""
+
+    id: str
+    recipe_version: str
+    effects: tuple[ProfileEffect, ...]
+
+
+PROFILE_REGISTRY: dict[str, Profile] = {}
+
+
+def canonical_recipe(effects: Sequence[ProfileEffect]) -> str:
+    """Serialize a recipe into its canonical, order-preserving JSON form."""
+    payload = [{"name": effect.name, "params": effect.params} for effect in effects]
+    return json.dumps(payload, sort_keys=True, separators=(",", ":"), ensure_ascii=False)
+
+
+def recipe_version(effects: Sequence[ProfileEffect]) -> str:
+    """Return the SHA-256 of the canonical recipe."""
+    return hashlib.sha256(canonical_recipe(effects).encode("utf-8")).hexdigest()
+
+
+def build_profile(profile_id: str, effects: Sequence[ProfileEffect]) -> Profile:
+    """Validate a recipe and build an immutable profile.
+
+    Raises:
+        EngineError: ``unknown_effect`` for an unregistered name and
+            ``invalid_job`` for an empty recipe, duplicate effects or
+            parameters outside the effect's typed contract.
+    """
+    if not profile_id:
+        raise EngineError("invalid_job", "profile id must not be empty")
+    if not effects:
+        raise EngineError("invalid_job", f"profile {profile_id} has no effects")
+    names = [effect.name for effect in effects]
+    if len(set(names)) != len(names):
+        raise EngineError("invalid_job", f"profile {profile_id} duplicates an effect")
+    canonical = tuple(_canonical_effect(effect) for effect in effects)
+    return Profile(
+        id=profile_id,
+        recipe_version=recipe_version(canonical),
+        effects=canonical,
+    )
+
+
+def _canonical_effect(effect: ProfileEffect) -> ProfileEffect:
+    """Validate one effect and store its canonical parameter dictionary."""
+    definition = EFFECT_REGISTRY.get(effect.name)
+    if definition is None:
+        raise EngineError("unknown_effect", f"unknown effect: {effect.name}")
+    try:
+        params = definition.params_model.model_validate(effect.params)
+    except ValidationError as exc:
+        raise EngineError(
+            "invalid_job",
+            f"effect {effect.name}: {format_validation_error(exc)}",
+        ) from exc
+    return ProfileEffect(name=effect.name, params=params.model_dump(mode="json"))
+
+
+def register_profile(profile: Profile) -> None:
+    """Register one profile explicitly, refusing a conflicting replacement."""
+    existing = PROFILE_REGISTRY.get(profile.id)
+    if existing is not None and existing != profile:
+        raise EngineError("invalid_job", f"profile already registered: {profile.id}")
+    PROFILE_REGISTRY[profile.id] = profile
+
+
+def resolve_profile(profile_id: str) -> Profile:
+    """Return a registered profile or fail with a permanent ``unknown_profile``."""
+    profile = PROFILE_REGISTRY.get(profile_id)
+    if profile is None:
+        raise EngineError("unknown_profile", f"unknown profile: {profile_id}")
+    return profile
+
+
+def profile_from_job(job: Job) -> Profile:
+    """Build the internal legacy profile for a version 1 job document."""
+    effect = job.recipe.effects[0]
+    entry = ProfileEffect(name=effect.name, params=effect.params.model_dump(mode="json"))
+    return build_profile(LEGACY_PROFILE_ID, (entry,))

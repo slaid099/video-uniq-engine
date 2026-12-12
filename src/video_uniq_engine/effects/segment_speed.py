@@ -7,11 +7,13 @@ import math
 import random
 from collections.abc import Sequence
 
+from video_uniq_engine.effects.plan import EffectContext, EffectPlan
 from video_uniq_engine.exceptions import EngineError
 from video_uniq_engine.schemas.job.models import SegmentSpeedParams
+from video_uniq_engine.schemas.qc.models import Geometry, QcProfile
 from video_uniq_engine.schemas.result.models import Segment
 
-__all__ = ["build_filter", "build_segments", "effect_seed"]
+__all__ = ["build_filter", "build_segments", "effect_seed", "plan_segment_speed"]
 
 _EFFECT_NAMESPACE = "segment_speed"
 _MIN_SEGMENT_SECONDS = 0.05
@@ -70,6 +72,28 @@ def build_segments(
         segments.append(Segment(start=start_frame / fps, end=end_frame / fps, speed=speed))
         start_frame = end_frame
     return segments
+
+
+def plan_segment_speed(context: EffectContext, params: SegmentSpeedParams) -> EffectPlan:
+    """Plan frame-aligned segments, their graph and QC expectations."""
+    segments = tuple(
+        build_segments(context.input_duration, context.source.fps, params, context.seed)
+    )
+    graph = build_filter(segments, context.has_audio, strip_fps=context.strip_fps)
+    graph = graph.replace("[0:v:0]", "[vin]").replace("[0:a:0]", "[ain]")
+    expected = sum((segment.end - segment.start) / segment.speed for segment in segments)
+    geometry = Geometry(width=context.source.width, height=context.source.height)
+    return EffectPlan(
+        segments=segments,
+        filter_complex=graph,
+        expected_duration=expected,
+        geometry=geometry,
+        qc_profile=QcProfile(
+            temporal_mapping="segment_map",
+            expected_geometry=geometry,
+            audio="preserve",
+        ),
+    )
 
 
 def build_filter(

@@ -1,21 +1,29 @@
-"""Job loading and pre-render validation."""
+"""Job/request loading and pre-render validation."""
 
 from __future__ import annotations
 
 import json
+from collections.abc import Mapping
 from pathlib import Path
 
 from pydantic import ValidationError
 
 from video_uniq_engine.exceptions import EngineError
-from video_uniq_engine.schemas.job.models import Job
+from video_uniq_engine.schemas.common.validation import format_validation_error
+from video_uniq_engine.schemas.job.models import Job, RenderRequest
 from video_uniq_engine.schemas.media.models import MediaInfo
 
-__all__ = ["load_job", "validate_paths", "validate_source"]
+__all__ = [
+    "load_job",
+    "load_request",
+    "validate_paths",
+    "validate_render_paths",
+    "validate_source",
+]
 
 
 def load_job(path: Path) -> Job:
-    """Load and validate a render job from JSON.
+    """Load and validate a legacy render job from JSON.
 
     Raises:
         EngineError: When the file is missing, unreadable, not JSON or does not
@@ -34,31 +42,45 @@ def load_job(path: Path) -> Job:
     try:
         return Job.model_validate(payload)
     except ValidationError as exc:
-        raise EngineError("invalid_job", _format_validation_error(exc)) from exc
+        raise EngineError("invalid_job", format_validation_error(exc)) from exc
 
 
-def _format_validation_error(error: ValidationError) -> str:
-    """Flatten a Pydantic validation error into one safe message."""
-    parts: list[str] = []
-    for item in error.errors():
-        location = ".".join(str(part) for part in item["loc"]) or "<root>"
-        parts.append(f"{location}: {item['msg']}")
-    return "; ".join(parts)
+def load_request(payload: Mapping[str, object]) -> RenderRequest:
+    """Build a production request from CLI arguments.
+
+    Raises:
+        EngineError: With the permanent ``invalid_job`` code when an argument
+            is missing, not an absolute path, not an integer or out of range.
+    """
+    try:
+        return RenderRequest.model_validate(payload)
+    except ValidationError as exc:
+        raise EngineError("invalid_job", format_validation_error(exc)) from exc
 
 
 def validate_paths(job: Job, result_path: Path) -> None:
-    """Reject missing inputs, existing targets and conflicting paths."""
-    if not job.input.is_file():
-        raise EngineError("input_not_found", f"input file not found: {job.input}")
-    if job.input.resolve() == job.output.resolve():
+    """Reject unsafe legacy job targets before any render work."""
+    _validate_paths(job.input, job.output, result_path)
+
+
+def validate_render_paths(input_path: Path, output_path: Path, result_path: Path) -> None:
+    """Reject unsafe production request targets before any render work."""
+    _validate_paths(input_path, output_path, result_path)
+
+
+def _validate_paths(input_path: Path, output_path: Path, result_path: Path) -> None:
+    """Apply the shared path contract to one input, output and result."""
+    if not input_path.is_file():
+        raise EngineError("input_not_found", f"input file not found: {input_path}")
+    if input_path.resolve() == output_path.resolve():
         raise EngineError("same_path", "input and output paths must differ")
-    if not job.output.parent.is_dir():
+    if not output_path.parent.is_dir():
         raise EngineError(
             "output_directory_missing",
-            f"output directory does not exist: {job.output.parent}",
+            f"output directory does not exist: {output_path.parent}",
         )
-    if job.output.exists():
-        raise EngineError("output_exists", f"output already exists: {job.output}")
+    if output_path.exists():
+        raise EngineError("output_exists", f"output already exists: {output_path}")
     if result_path.exists():
         raise EngineError("result_exists", f"result already exists: {result_path}")
     if not result_path.parent.is_dir():
@@ -66,8 +88,7 @@ def validate_paths(job: Job, result_path: Path) -> None:
             "result_directory_missing",
             f"result directory does not exist: {result_path.parent}",
         )
-    resolved_result = result_path.resolve()
-    if resolved_result in {job.input.resolve(), job.output.resolve()}:
+    if result_path.resolve() in {input_path.resolve(), output_path.resolve()}:
         raise EngineError("result_conflict", "result path conflicts with input or output")
 
 

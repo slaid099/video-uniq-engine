@@ -1,0 +1,37 @@
+"""Resolve effect-declared QC expectations against the probed source."""
+
+from __future__ import annotations
+
+from collections.abc import Sequence
+
+from video_uniq_engine.schemas.media.models import MediaInfo
+from video_uniq_engine.schemas.qc.models import QcProfile
+from video_uniq_engine.schemas.result.models import Segment
+
+__all__ = ["expected_audio", "expected_geometry", "mapping_segments"]
+
+
+def mapping_segments(
+    source: MediaInfo,
+    segments: Sequence[Segment] | None,
+    qc_profile: QcProfile | None,
+) -> list[Segment]:
+    """Return the segment map used for frame sampling and frame-rate QC."""
+    if qc_profile is not None and qc_profile.temporal_mapping == "identity":
+        return [Segment(start=0.0, end=source.timeline_duration, speed=1.0)]
+    return list(segments or ())
+
+
+def expected_geometry(source: MediaInfo, qc_profile: QcProfile | None) -> tuple[int, int]:
+    """Return the frame size required by the effect-declared QC profile."""
+    if qc_profile is not None and qc_profile.expected_geometry is not None:
+        geometry = qc_profile.expected_geometry
+        return geometry.width, geometry.height
+    return source.width, source.height
+
+
+def expected_audio(source: MediaInfo, qc_profile: QcProfile | None) -> bool:
+    """Return whether the output must carry an audio stream."""
+    if qc_profile is not None and qc_profile.audio == "drop":
+        return False
+    return source.has_audio

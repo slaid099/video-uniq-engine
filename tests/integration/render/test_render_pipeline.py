@@ -110,12 +110,12 @@ def test_synthetic_video_with_audio_renders_and_passes_qc(
     assert "trim=start=" in payload["filter_complex"]
     assert "atempo=" in payload["filter_complex"]
     assert "concat=" in payload["filter_complex"]
-    assert len(payload["input_sha256"]) == 64
+    assert len(payload["source_sha256"]) == 64
     assert len(payload["output_sha256"]) == 64
-    assert payload["input_sha256"] != payload["output_sha256"]
+    assert payload["source_sha256"] != payload["output_sha256"]
     assert output.exists()
     assert _sha256(output) == payload["output_sha256"]
-    assert _sha256(synthetic_source) == payload["input_sha256"]
+    assert _sha256(synthetic_source) == payload["source_sha256"]
 
     source_info = probe_media(synthetic_source)
     output_info = probe_media(output)

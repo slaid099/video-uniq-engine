@@ -1,0 +1,142 @@
+"""Deterministic frame sampling, classification and timeline mapping for QC."""
+
+from __future__ import annotations
+
+from collections.abc import Sequence
+from pathlib import Path
+
+import numpy as np
+from numpy.typing import NDArray
+
+from video_uniq_engine.exceptions import EngineError
+from video_uniq_engine.schemas.result.models import Segment
+from video_uniq_engine.utils import ffmpeg
+
+__all__ = [
+    "SAMPLE_FPS",
+    "SAMPLE_SIZE",
+    "classify_frames",
+    "find_suspicious_runs",
+    "map_output_time_to_source",
+    "sample_frames",
+]
+
+SAMPLE_FPS = 2.0
+SAMPLE_SIZE = 64
+_FRAME_BYTES = SAMPLE_SIZE * SAMPLE_SIZE * 3
+_DEFECT_THRESHOLDS: dict[str, float] = {
+    "green": 0.95,
+    "magenta": 0.95,
+    "gray": 0.98,
+    "black": 0.98,
+}
+
+
+def classify_frames(frames: NDArray[np.uint8]) -> list[frozenset[str]]:
+    """Classify sampled RGB frames into solid-color categories.
+
+    Args:
+        frames: Array shaped ``(n, 64, 64, 3)`` with RGB24 samples.
+
+    Returns:
+        One set of matching categories per frame. Categories are ``green``,
+        ``magenta``, ``gray`` and ``black``; an ordinary frame gets an empty set.
+
+    Raises:
+        ValueError: When the array does not have the expected shape.
+    """
+    if frames.ndim != 4 or frames.shape[1:] != (SAMPLE_SIZE, SAMPLE_SIZE, 3):
+        raise ValueError("frames must have shape (n, 64, 64, 3)")
+    pixels = frames.astype(np.float32)
+    red = pixels[..., 0]
+    green = pixels[..., 1]
+    blue = pixels[..., 2]
+    spread = pixels.max(axis=-1) - pixels.min(axis=-1)
+    luma = 0.299 * red + 0.587 * green + 0.114 * blue
+    masks = {
+        "green": (green >= 100.0) & (green - red >= 40.0) & (green - blue >= 40.0),
+        "magenta": (red >= 100.0) & (blue >= 100.0) & (np.minimum(red, blue) - green >= 40.0),
+        "gray": (spread <= 10.0) & (luma > 16.0),
+        "black": luma <= 16.0,
+    }
+    categories: list[frozenset[str]] = []
+    for index in range(frames.shape[0]):
+        matched = {
+            name
+            for name, mask in masks.items()
+            if float(mask[index].mean()) >= _DEFECT_THRESHOLDS[name]
+        }
+        categories.append(frozenset(matched))
+    return categories
+
+
+def find_suspicious_runs(flags: Sequence[bool]) -> list[int]:
+    """Return start indices of runs with at least two adjacent suspicious frames."""
+    runs: list[int] = []
+    start: int | None = None
+    for index, flag in enumerate(flags):
+        if flag and start is None:
+            start = index
+        elif not flag and start is not None:
+            if index - start >= 2:
+                runs.append(start)
+            start = None
+    if start is not None and len(flags) - start >= 2:
+        runs.append(start)
+    return runs
+
+
+def map_output_time_to_source(time: float, segments: Sequence[Segment]) -> float:
+    """Map a timestamp in the rendered timeline back to the source timeline.
+
+    Args:
+        time: Timestamp in the rendered output, in seconds.
+        segments: Segments in playback order with their speeds.
+
+    Returns:
+        The corresponding source timestamp, clamped inside the last segment.
+
+    Raises:
+        ValueError: When the segment list is empty.
+    """
+    if not segments:
+        raise ValueError("segments must not be empty")
+    offset = 0.0
+    for index, segment in enumerate(segments):
+        rendered_length = (segment.end - segment.start) / segment.speed
+        if time < offset + rendered_length or index == len(segments) - 1:
+            source_time = segment.start + max(0.0, time - offset) * segment.speed
+            return min(max(source_time, segment.start), segment.end)
+        offset += rendered_length
+    return segments[-1].end
+
+
+def sample_frames(path: Path) -> NDArray[np.uint8]:
+    """Decode a 2 fps, 64x64 RGB24 sample of one video as a NumPy array."""
+    completed = ffmpeg.run_ffmpeg(
+        [
+            "-v",
+            "error",
+            "-i",
+            str(path),
+            "-map",
+            "0:v:0",
+            "-an",
+            "-sn",
+            "-dn",
+            "-vf",
+            f"fps={SAMPLE_FPS:g},scale={SAMPLE_SIZE}:{SAMPLE_SIZE}:flags=bilinear,format=rgb24",
+            "-f",
+            "rawvideo",
+            "-pix_fmt",
+            "rgb24",
+            "-",
+        ]
+    )
+    raw = completed.stdout
+    if not raw:
+        return np.empty((0, SAMPLE_SIZE, SAMPLE_SIZE, 3), dtype=np.uint8)
+    if len(raw) % _FRAME_BYTES != 0:
+        raise EngineError("qc_error", "sampled frame stream has an unexpected size")
+    frames = np.frombuffer(raw, dtype=np.uint8)
+    return frames.reshape(-1, SAMPLE_SIZE, SAMPLE_SIZE, 3)

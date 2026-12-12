@@ -1,0 +1,1 @@
+"""Deterministic quality-control capsule."""

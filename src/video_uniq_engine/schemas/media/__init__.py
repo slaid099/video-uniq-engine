@@ -1,0 +1,1 @@
+"""media schema domain."""

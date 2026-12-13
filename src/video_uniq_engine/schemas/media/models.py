@@ -26,6 +26,7 @@ class MediaInfo:
     pix_fmt: str | None = None
     color_range: str | None = None
     colorspace: str | None = None
+    frame_count: int | None = None
 
     @property
     def has_audio(self) -> bool:

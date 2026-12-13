@@ -20,6 +20,8 @@ def render_ffmpeg_args(
     *,
     output_color: OutputColor | None = None,
     extra_inputs: Sequence[AssetInput] = (),
+    source_start: float = 0.0,
+    source_duration: float | None = None,
 ) -> list[str]:
     """Return the full argument list of the one render process.
 
@@ -28,12 +30,23 @@ def render_ffmpeg_args(
     before its ``-i``, while the graph owns the explicit trim. No
     ``-shortest`` is used: the main video alone defines the output length.
 
+    ``source_start`` and ``source_duration`` become FFmpeg input options
+    (``-ss`` and ``-t``) on the main input, so a ``time_trim`` interval is
+    decoded from the requested position instead of filtering a complete copy.
+
     The engine output contract is yuv420p, tv range and BT.709. A profile may
     override it through its planned ``OutputColor``; the same values are then
     checked by QC, so encoder tags and expectations cannot drift apart.
     """
     color = output_color or OutputColor()
-    args = _input_args(input_path, filter_complex, has_audio, extra_inputs)
+    args = _input_args(
+        input_path,
+        filter_complex,
+        has_audio,
+        extra_inputs,
+        source_start,
+        source_duration,
+    )
     args.extend(_output_args(temporary, color, has_audio))
     return args
 
@@ -43,9 +56,16 @@ def _input_args(
     filter_complex: str,
     has_audio: bool,
     extra_inputs: Sequence[AssetInput],
+    source_start: float,
+    source_duration: float | None,
 ) -> list[str]:
     """Build the main input, compositing assets and explicit output maps."""
-    args: list[str] = ["-v", "error", "-y", "-i", str(input_path)]
+    args: list[str] = ["-v", "error", "-y"]
+    if source_start > 0:
+        args.extend(["-ss", f"{source_start:.6f}"])
+    if source_duration is not None:
+        args.extend(["-t", f"{source_duration:.6f}"])
+    args.extend(["-i", str(input_path)])
     for asset in extra_inputs:
         if asset.loop == "stream":
             args.extend(["-stream_loop", "-1"])
@@ -92,6 +112,8 @@ def run_render_ffmpeg(
     *,
     output_color: OutputColor | None = None,
     extra_inputs: Sequence[AssetInput] = (),
+    source_start: float = 0.0,
+    source_duration: float | None = None,
 ) -> None:
     """Run the single FFmpeg process that writes the temporary output."""
     run_ffmpeg(
@@ -102,5 +124,7 @@ def run_render_ffmpeg(
             has_audio,
             output_color=output_color,
             extra_inputs=extra_inputs,
+            source_start=source_start,
+            source_duration=source_duration,
         )
     )

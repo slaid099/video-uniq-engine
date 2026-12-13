@@ -1,0 +1,424 @@
+"""Unit tests for timeline-aware QC: frame maps, counts, rate and audio."""
+
+from __future__ import annotations
+
+import subprocess
+from pathlib import Path
+
+import numpy as np
+import pytest
+from numpy.typing import NDArray
+
+from video_uniq_engine.qc import checks, frames, timeline, uniform
+from video_uniq_engine.schemas.media.models import MediaInfo
+from video_uniq_engine.schemas.qc.models import FrameTimeline, QcProfile
+from video_uniq_engine.schemas.result.models import QcReport, Segment
+from video_uniq_engine.utils import ffmpeg
+
+
+def _info(
+    *,
+    path: str = "/tmp/video.mp4",
+    duration: float = 2.0,
+    width: int = 320,
+    height: int = 240,
+    fps: float = 30.0,
+    nominal_fps: float = 30.0,
+    video_duration: float | None = 2.0,
+    audio_duration: float | None = 2.0,
+    audio_streams: int = 1,
+) -> MediaInfo:
+    """Build media info with QC defaults."""
+    return MediaInfo(
+        path=Path(path),
+        duration=duration,
+        width=width,
+        height=height,
+        fps=fps,
+        nominal_fps=nominal_fps,
+        video_duration=video_duration,
+        audio_duration=audio_duration,
+        video_streams=1,
+        audio_streams=audio_streams,
+        other_streams=0,
+    )
+
+
+def _ordinary(count: int = 4) -> NDArray[np.uint8]:
+    """Return frames that are neither solid-colored nor near-black."""
+    sample = np.zeros((count, frames.SAMPLE_SIZE, frames.SAMPLE_SIZE, 3), dtype=np.uint8)
+    rows = np.arange(frames.SAMPLE_SIZE, dtype=np.uint8).reshape(1, frames.SAMPLE_SIZE, 1)
+    columns = np.arange(frames.SAMPLE_SIZE, dtype=np.uint8).reshape(1, 1, frames.SAMPLE_SIZE)
+    sample[:, :, :, 0] = (rows * 3) % 255
+    sample[:, :, :, 1] = (columns * 5) % 255
+    sample[:, :, :, 2] = ((rows + columns) * 2) % 255
+    return sample
+
+
+def _green(count: int) -> NDArray[np.uint8]:
+    """Return solid green sample frames."""
+    sample = np.zeros((count, frames.SAMPLE_SIZE, frames.SAMPLE_SIZE, 3), dtype=np.uint8)
+    sample[:, :, 1] = 255
+    return sample
+
+
+def _completed() -> subprocess.CompletedProcess[bytes]:
+    """Build a successful completed process."""
+    return subprocess.CompletedProcess(args=["ffmpeg"], returncode=0, stdout=b"", stderr=b"")
+
+
+def _status(report: QcReport, name: str) -> str:
+    """Return the status of one named QC check."""
+    return next(check.status for check in report.checks if check.name == name)
+
+
+def _run_qc(
+    monkeypatch: pytest.MonkeyPatch,
+    *,
+    output: MediaInfo | None = None,
+    qc_profile: QcProfile | None = None,
+    actual_frame_count: int | None = None,
+    source_frames: NDArray[np.uint8] | None = None,
+    output_frames: NDArray[np.uint8] | None = None,
+    segments: list[Segment] | None = None,
+) -> QcReport:
+    """Run QC with deterministic samples and decodes."""
+    source_info = _info(path="/tmp/source.mp4")
+    output_info = output or _info(path="/tmp/output.mp4")
+    source_sample = _ordinary() if source_frames is None else source_frames
+    output_sample = _ordinary() if output_frames is None else output_frames
+
+    def sample(path: Path) -> NDArray[np.uint8]:
+        return source_sample if path == source_info.path else output_sample
+
+    monkeypatch.setattr(ffmpeg, "run_ffmpeg", lambda args: _completed())
+    monkeypatch.setattr(frames, "sample_frames", sample)
+    return checks.run_qc(
+        source=source_info,
+        output=output_info,
+        segments=segments if segments is not None else [Segment(start=0.0, end=2.0, speed=1.0)],
+        expected_duration=output_info.duration,
+        input_sha256="a" * 64,
+        output_sha256="b" * 64,
+        qc_profile=qc_profile,
+        actual_frame_count=actual_frame_count,
+    )
+
+
+def test_frame_timeline_requires_a_complete_block() -> None:
+    """A block map must cover exactly its block and stay in range."""
+    with pytest.raises(ValueError):
+        FrameTimeline(source_fps=30.0, output_fps=30.0, frame_map=(0, 1))
+    with pytest.raises(ValueError):
+        FrameTimeline(source_fps=30.0, output_fps=30.0, block=2, frame_map=(0,))
+    with pytest.raises(ValueError):
+        FrameTimeline(source_fps=30.0, output_fps=30.0, block=2, frame_map=(0, 2))
+
+
+def test_blend_timeline_maps_the_first_output_frame_to_source_one() -> None:
+    """A dropped first frame shifts every output timestamp by one frame."""
+    timeline = FrameTimeline(source_fps=30.0, output_fps=30.0, drop_first=True)
+
+    assert timeline.map_time(0.0) == pytest.approx(1 / 30)
+    assert timeline.map_time(0.5) == pytest.approx(16 / 30)
+
+
+def test_repeat_timeline_maps_each_block_through_the_mapping() -> None:
+    """A repeated frame maps back to the frame the block really shows."""
+    timeline = FrameTimeline(
+        source_fps=30.0,
+        output_fps=30.0,
+        block=3,
+        frame_map=(0, 1, 1),
+    )
+
+    assert timeline.map_time(0.0) == pytest.approx(0.0)
+    assert timeline.map_time(1 / 30) == pytest.approx(1 / 30)
+    assert timeline.map_time(4 / 30) == pytest.approx(4 / 30)
+    assert timeline.map_time(6 / 30) == pytest.approx(6 / 30)
+
+
+def test_speed_timeline_scales_output_time_by_the_output_rate() -> None:
+    """A doubled rate maps one output second to two source seconds."""
+    timeline = FrameTimeline(source_fps=30.0, output_fps=60.0)
+
+    assert timeline.map_time(0.5) == pytest.approx(1.0)
+    assert timeline.map_time(1.0) == pytest.approx(2.0)
+
+
+def test_chained_timelines_are_applied_in_reverse_profile_order() -> None:
+    """Speed then blend maps output time back through blend, then speed."""
+    speed = FrameTimeline(source_fps=10.0, output_fps=20.0)
+    blend = FrameTimeline(source_fps=10.0, output_fps=10.0, drop_first=True)
+
+    mapped = frames.map_output_time_to_source(
+        0.5,
+        [],
+        frame_timelines=(speed, blend),
+    )
+
+    assert mapped == pytest.approx(1.2)
+
+
+def test_trim_offset_is_added_after_the_frame_and_segment_maps() -> None:
+    """The input seek offset stays the last step of the chain."""
+    timeline = FrameTimeline(source_fps=10.0, output_fps=10.0, drop_first=True)
+    segments = [Segment(start=0.0, end=2.0, speed=2.0)]
+
+    mapped = frames.map_output_time_to_source(
+        0.5,
+        segments,
+        frame_timelines=(timeline,),
+        source_start=0.25,
+    )
+
+    assert mapped == pytest.approx(0.25 + 1.2)
+
+
+def test_qc_passes_a_matching_decoded_frame_count(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """The independent frame count must match the planned timeline."""
+    report = _run_qc(
+        monkeypatch,
+        qc_profile=QcProfile(expected_frame_count=59),
+        actual_frame_count=59,
+    )
+
+    assert report.passed is True
+    assert _status(report, "frame_count") == "pass"
+
+
+def test_qc_fails_a_frame_count_outside_the_tolerance(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """A missing frame is a visible timeline defect."""
+    report = _run_qc(
+        monkeypatch,
+        qc_profile=QcProfile(expected_frame_count=60, frame_count_tolerance=1),
+        actual_frame_count=57,
+    )
+
+    assert report.passed is False
+    assert _status(report, "frame_count") == "fail"
+
+
+def test_qc_frame_count_tolerance_absorbs_a_seek_shift(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """A decode-accurate seek may shift the count by one frame."""
+    report = _run_qc(
+        monkeypatch,
+        qc_profile=QcProfile(expected_frame_count=60, frame_count_tolerance=1),
+        actual_frame_count=59,
+    )
+
+    assert _status(report, "frame_count") == "pass"
+
+
+def test_qc_measures_the_frame_count_when_the_caller_has_none(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Without a supplied count QC decodes and counts the output itself."""
+    calls: list[Path] = []
+
+    def count(path: Path) -> int:
+        calls.append(path)
+        return 59
+
+    monkeypatch.setattr(timeline, "count_video_frames", count)
+    report = _run_qc(
+        monkeypatch,
+        qc_profile=QcProfile(expected_frame_count=59),
+    )
+
+    assert calls == [Path("/tmp/output.mp4")]
+    assert _status(report, "frame_count") == "pass"
+
+
+def test_qc_checks_the_planned_audio_duration(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Audio shortened by a trim must match the planned remainder."""
+    report = _run_qc(
+        monkeypatch,
+        output=_info(
+            path="/tmp/output.mp4",
+            duration=1.7,
+            video_duration=1.7,
+            audio_duration=1.7,
+        ),
+        qc_profile=QcProfile(expected_audio_duration=1.7),
+    )
+
+    assert report.passed is True
+    assert _status(report, "audio_duration") == "pass"
+
+
+def test_qc_fails_audio_that_does_not_match_the_plan(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """An untrimmed audio tail shifts A/V sync and fails."""
+    report = _run_qc(
+        monkeypatch,
+        output=_info(path="/tmp/output.mp4", audio_duration=2.0),
+        qc_profile=QcProfile(expected_audio_duration=1.5),
+    )
+
+    assert report.passed is False
+    assert _status(report, "audio_duration") == "fail"
+
+
+def test_qc_warns_when_audio_duration_is_unreported(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """An unmeasurable audio stream cannot prove sync."""
+    report = _run_qc(
+        monkeypatch,
+        output=_info(path="/tmp/output.mp4", audio_duration=None),
+        qc_profile=QcProfile(expected_audio_duration=1.5),
+    )
+
+    assert report.passed is True
+    assert _status(report, "audio_duration") == "warn"
+
+
+def test_qc_uses_the_planned_timeline_rate(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """A planned 60 fps speed stage is checked against 60, not the source 30."""
+    report = _run_qc(
+        monkeypatch,
+        output=_info(path="/tmp/output.mp4", fps=60.0, nominal_fps=60.0),
+        qc_profile=QcProfile(expected_fps=60.0),
+    )
+
+    assert report.passed is True
+    assert _status(report, "frame_rate") == "pass"
+
+
+def test_qc_rejects_a_resampled_timeline_rate(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """The planned timeline rate leaves a five percent band."""
+    report = _run_qc(
+        monkeypatch,
+        output=_info(path="/tmp/output.mp4", fps=30.0, nominal_fps=30.0),
+        qc_profile=QcProfile(expected_fps=60.0),
+    )
+
+    assert report.passed is False
+    assert _status(report, "frame_rate") == "fail"
+
+
+def test_qc_accepts_a_noisy_average_on_a_short_vfr_clip(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """The stable nominal rate decides when the short-clip average is noisy."""
+    report = _run_qc(
+        monkeypatch,
+        output=_info(path="/tmp/output.mp4", fps=36.64, nominal_fps=31.0),
+        qc_profile=QcProfile(expected_fps=30.28),
+    )
+
+    assert report.passed is True
+    assert _status(report, "frame_rate") == "pass"
+
+
+def test_qc_accepts_a_vfr_peak_above_the_planned_average(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """A segment concat may peak above its planned average rate."""
+    report = _run_qc(
+        monkeypatch,
+        output=_info(path="/tmp/output.mp4", fps=30.63, nominal_fps=32.0),
+        qc_profile=QcProfile(expected_fps=30.197),
+    )
+
+    assert report.passed is True
+    assert _status(report, "frame_rate") == "pass"
+
+
+def test_qc_timeline_comparison_uses_the_frame_map(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """A shuffled output compares against the frame it actually repeats."""
+    timeline = FrameTimeline(
+        source_fps=frames.SAMPLE_FPS,
+        output_fps=frames.SAMPLE_FPS,
+        block=4,
+        frame_map=(0, 0, 1, 2),
+    )
+    report = _run_qc(
+        monkeypatch,
+        source_frames=_ordinary(4),
+        output_frames=_ordinary(4),
+        qc_profile=QcProfile(frame_timelines=(timeline,)),
+        segments=[],
+    )
+
+    assert report.passed is True
+    assert _status(report, "uniform_frames") == "pass"
+
+
+def test_qc_warns_instead_of_comparing_incompatible_maps(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """A segment map plus a frame map disables the random frame comparison."""
+    timeline = FrameTimeline(source_fps=30.0, output_fps=60.0)
+    report = _run_qc(
+        monkeypatch,
+        output_frames=_green(4),
+        qc_profile=QcProfile(
+            temporal_mapping="segment_map",
+            frame_timelines=(timeline,),
+            frame_comparison="warn",
+        ),
+    )
+
+    assert report.passed is True
+    assert _status(report, "uniform_frames") == "warn"
+
+
+def test_qc_warns_when_no_timeline_map_is_available() -> None:
+    """An absent segment and frame map cannot prove a solid-color defect."""
+    check, timestamps = uniform.uniform_frame_check(
+        _info(path="/tmp/source.mp4"),
+        _info(path="/tmp/output.mp4"),
+        [],
+    )
+
+    assert check.status == "warn"
+    assert timestamps == ()
+
+
+def test_count_video_frames_uses_a_decode_accurate_count(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """The QC count comes from ``-count_frames`` and ignores metadata."""
+    commands: list[list[str]] = []
+
+    def execute(command: list[str]) -> subprocess.CompletedProcess[bytes]:
+        commands.append(command)
+        return subprocess.CompletedProcess(command, 0, stdout=b"123\n", stderr=b"")
+
+    monkeypatch.setattr(ffmpeg, "ffprobe_binary", lambda: "ffprobe")
+    monkeypatch.setattr(ffmpeg, "_execute", execute)
+
+    assert ffmpeg.count_video_frames(Path("/tmp/output.mp4")) == 123
+    assert "-count_frames" in commands[0]
+
+
+def test_count_video_frames_rejects_a_missing_count(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """A probe without a numeric frame count is a QC error."""
+    monkeypatch.setattr(ffmpeg, "ffprobe_binary", lambda: "ffprobe")
+    monkeypatch.setattr(
+        ffmpeg,
+        "_execute",
+        lambda command: subprocess.CompletedProcess(command, 0, stdout=b"", stderr=b""),
+    )
+
+    with pytest.raises(Exception, match="no usable frame count"):
+        ffmpeg.count_video_frames(Path("/tmp/output.mp4"))

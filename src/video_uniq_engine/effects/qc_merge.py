@@ -1,0 +1,143 @@
+"""Merge per-effect QC expectations along one planned stage chain."""
+
+from __future__ import annotations
+
+from collections.abc import Sequence
+from typing import Literal
+
+from video_uniq_engine.exceptions import EngineError
+from video_uniq_engine.schemas.effect.models import EffectPlan
+from video_uniq_engine.schemas.qc.models import FrameTimeline, OutputColor, QcProfile
+
+__all__ = ["merge_qc_profiles"]
+
+
+def merge_qc_profiles(plans: Sequence[EffectPlan]) -> QcProfile:
+    """Merge per-effect QC expectations along the planned stage chain.
+
+    Every plan declares the geometry it produces, so a later stage may change
+    the frame size of an earlier one. The merged contract expects the final
+    stage geometry, which must still be even. Every frame timeline is kept in
+    profile order so QC can chain exact maps back to the source; a profile that
+    also has a segment map downgrades the frame comparison to a warning.
+    """
+    geometries = [plan.geometry for plan in plans if plan.geometry is not None]
+    final_geometry = geometries[-1] if geometries else None
+    if final_geometry is not None and (
+        final_geometry.width % 2 != 0 or final_geometry.height % 2 != 0
+    ):
+        raise EngineError("invalid_job", "profile output geometry must be even")
+    timelines = [timeline for plan in plans for timeline in plan.qc_profile.frame_timelines]
+    has_segments = any(plan.segments is not None for plan in plans)
+    return QcProfile(
+        temporal_mapping="segment_map" if has_segments else "identity",
+        expected_geometry=final_geometry,
+        audio=_audio(plans),
+        intentional_solid_windows=tuple(
+            window for plan in plans for window in plan.qc_profile.intentional_solid_windows
+        ),
+        output_color=_output_color(plans),
+        color_adjusted=any(plan.qc_profile.color_adjusted for plan in plans),
+        expected_duration=_last_duration(plans),
+        expected_frame_count=_last_frame_count(plans),
+        expected_fps=_last_fps(plans),
+        expected_audio_duration=_last_audio_duration(plans),
+        source_start=_source_start(plans),
+        frame_timelines=tuple(timelines),
+        frame_comparison=_frame_comparison(plans, timelines, has_segments),
+        frame_count_tolerance=_frame_count_tolerance(plans),
+    )
+
+
+def _audio(plans: Sequence[EffectPlan]) -> Literal["preserve", "drop"]:
+    """Return whether the merged profile must keep or drop the audio stream."""
+    return "drop" if any(plan.qc_profile.audio == "drop" for plan in plans) else "preserve"
+
+
+def _output_color(plans: Sequence[EffectPlan]) -> OutputColor | None:
+    """Return the output color contract of the last stage that declares one."""
+    return next(
+        (
+            plan.qc_profile.output_color
+            for plan in reversed(plans)
+            if plan.qc_profile.output_color is not None
+        ),
+        None,
+    )
+
+
+def _last_duration(plans: Sequence[EffectPlan]) -> float | None:
+    """Return the last duration expected by any stage."""
+    return next(
+        (
+            plan.qc_profile.expected_duration
+            for plan in reversed(plans)
+            if plan.qc_profile.expected_duration is not None
+        ),
+        None,
+    )
+
+
+def _last_frame_count(plans: Sequence[EffectPlan]) -> int | None:
+    """Return the last frame count expected by any stage."""
+    return next(
+        (
+            plan.qc_profile.expected_frame_count
+            for plan in reversed(plans)
+            if plan.qc_profile.expected_frame_count is not None
+        ),
+        None,
+    )
+
+
+def _last_fps(plans: Sequence[EffectPlan]) -> float | None:
+    """Return the last output rate expected by any stage."""
+    return next(
+        (
+            plan.qc_profile.expected_fps
+            for plan in reversed(plans)
+            if plan.qc_profile.expected_fps is not None
+        ),
+        None,
+    )
+
+
+def _last_audio_duration(plans: Sequence[EffectPlan]) -> float | None:
+    """Return the last audio duration expected by any stage."""
+    return next(
+        (
+            plan.qc_profile.expected_audio_duration
+            for plan in reversed(plans)
+            if plan.qc_profile.expected_audio_duration is not None
+        ),
+        None,
+    )
+
+
+def _source_start(plans: Sequence[EffectPlan]) -> float:
+    """Return the input-seek offset declared by the first input trim."""
+    return next(
+        (plan.qc_profile.source_start for plan in plans if plan.qc_profile.source_start > 0),
+        0.0,
+    )
+
+
+def _frame_comparison(
+    plans: Sequence[EffectPlan],
+    timelines: Sequence[FrameTimeline],
+    has_segments: bool,
+) -> Literal["exact", "warn"]:
+    """Choose an exact frame comparison or an explicit conservative warning."""
+    if has_segments and timelines:
+        return "warn"
+    if any(plan.qc_profile.frame_comparison == "warn" for plan in plans):
+        return "warn"
+    return "exact"
+
+
+def _frame_count_tolerance(plans: Sequence[EffectPlan]) -> int:
+    """Widen the frame count check when an input seek shifts frame boundaries."""
+    declared = max((plan.qc_profile.frame_count_tolerance for plan in plans), default=0)
+    if _source_start(plans) > 0:
+        return max(1, declared)
+    return declared

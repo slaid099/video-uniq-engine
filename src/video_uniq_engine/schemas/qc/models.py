@@ -2,13 +2,14 @@
 
 from __future__ import annotations
 
+import math
 from typing import Literal, Self
 
 from pydantic import Field, model_validator
 
 from video_uniq_engine.schemas.common.models import StrictModel
 
-__all__ = ["Geometry", "OutputColor", "QcProfile", "SolidWindow"]
+__all__ = ["FrameTimeline", "Geometry", "OutputColor", "QcProfile", "SolidWindow"]
 
 
 class Geometry(StrictModel):
@@ -39,6 +40,41 @@ class SolidWindow(StrictModel):
         return self
 
 
+class FrameTimeline(StrictModel):
+    """Maps an output timestamp back to the stage-input frame timeline.
+
+    A repeat maps every full input block through ``frame_map``; a time blend
+    drops the first input frame, so its first output frame is source frame one.
+    ``output_fps`` differs from ``source_fps`` only when speed scaled timestamps.
+    """
+
+    source_fps: float = Field(gt=0.0)
+    output_fps: float = Field(gt=0.0)
+    drop_first: bool = False
+    block: int = Field(default=0, ge=0)
+    frame_map: tuple[int, ...] = ()
+
+    @model_validator(mode="after")
+    def _validate_mapping(self) -> Self:
+        """Require a complete, non-negative map for every repeating block."""
+        if self.block == 0 and self.frame_map:
+            raise ValueError("frame map requires a positive block length")
+        if self.block > 0 and len(self.frame_map) != self.block:
+            raise ValueError("frame map length must equal the block length")
+        if any(index < 0 or index >= self.block for index in self.frame_map):
+            raise ValueError("frame map index must stay inside its block")
+        return self
+
+    def map_time(self, time: float) -> float:
+        """Return the source-timeline timestamp of one output timestamp."""
+        frame = max(0, math.floor(time * self.output_fps + 1e-9))
+        if self.block:
+            frame = (frame // self.block) * self.block + self.frame_map[frame % self.block]
+        if self.drop_first:
+            frame += 1
+        return frame / self.source_fps
+
+
 class QcProfile(StrictModel):
     """QC expectations declared by one effect plan.
 
@@ -50,7 +86,12 @@ class QcProfile(StrictModel):
     micro-cut black flashes, that QC must not report as solid-color defects.
     ``output_color`` pins the pixel format, range and matrix of a color-wave
     output. ``color_adjusted`` marks a profile whose active color filters may
-    legitimately turn a colored scene gray.
+    legitimately turn a colored scene gray. ``frame_timelines`` holds every
+    exact output-to-input frame map in profile order, so QC can chain them back
+    to the source frame; a profile that also has a segment map sets
+    ``frame_comparison`` to ``warn`` because the segment stage re-times the
+    stream between those maps. ``frame_count_tolerance`` widens the frame
+    count check by the number of frames a decode-accurate input seek may shift.
     """
 
     temporal_mapping: Literal["segment_map", "identity"] = "identity"
@@ -59,3 +100,11 @@ class QcProfile(StrictModel):
     intentional_solid_windows: tuple[SolidWindow, ...] = ()
     output_color: OutputColor | None = None
     color_adjusted: bool = False
+    expected_duration: float | None = Field(default=None, gt=0.0)
+    expected_frame_count: int | None = Field(default=None, ge=0)
+    expected_fps: float | None = Field(default=None, gt=0.0)
+    expected_audio_duration: float | None = Field(default=None, gt=0.0)
+    source_start: float = Field(default=0.0, ge=0.0)
+    frame_timelines: tuple[FrameTimeline, ...] = ()
+    frame_comparison: Literal["exact", "warn"] = "exact"
+    frame_count_tolerance: int = Field(default=0, ge=0)

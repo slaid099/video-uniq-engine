@@ -10,7 +10,7 @@ from video_uniq_engine.qc.checks import run_qc
 from video_uniq_engine.render.context import _RunContext, elapsed_ms
 from video_uniq_engine.render.publish import publish_exclusive, sha256_file
 from video_uniq_engine.schemas.media.models import MediaInfo
-from video_uniq_engine.utils.ffmpeg import probe_media
+from video_uniq_engine.utils.ffmpeg import count_video_frames, probe_media
 
 __all__ = ["run_qc_stage"]
 
@@ -24,6 +24,7 @@ def run_qc_stage(context: _RunContext, temporary: Path, output_path: Path) -> No
     qc_started = time.perf_counter()
     rendered = _probe_rendered(temporary)
     rendered_sha256 = sha256_file(temporary)
+    actual_frames = _count_frames(context, temporary)
     report = run_qc(
         source=source,
         output=rendered,
@@ -32,9 +33,13 @@ def run_qc_stage(context: _RunContext, temporary: Path, output_path: Path) -> No
         input_sha256=source_sha256,
         output_sha256=rendered_sha256,
         qc_profile=context.qc_profile,
+        actual_frame_count=actual_frames,
     )
     context.qc = report
     context.duration_after = rendered.duration
+    context.actual_frame_count = actual_frames
+    context.actual_fps = rendered.fps
+    context.actual_audio_duration = rendered.audio_duration
     context.qc_ms = elapsed_ms(qc_started)
     if not report.passed:
         failed = ", ".join(check.name for check in report.checks if check.status == "fail")
@@ -47,6 +52,22 @@ def run_qc_stage(context: _RunContext, temporary: Path, output_path: Path) -> No
     )
     context.output_sha256 = rendered_sha256
     context.output_published = True
+
+
+def _count_frames(context: _RunContext, temporary: Path) -> int | None:
+    """Count decoded frames when a profile declares an expected count.
+
+    A failed count is not fatal here: ``run_qc`` repeats the measurement and
+    turns a real failure into a QC error, while a mocked QC stage in unit tests
+    can run without an FFprobe binary.
+    """
+    profile = context.qc_profile
+    if profile is None or profile.expected_frame_count is None:
+        return None
+    try:
+        return count_video_frames(temporary)
+    except EngineError:
+        return None
 
 
 def _probe_rendered(temporary: Path) -> MediaInfo:

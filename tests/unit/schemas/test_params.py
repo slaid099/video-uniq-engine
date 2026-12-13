@@ -148,6 +148,10 @@ def test_seed_offsets_match_the_donor() -> None:
     """Every effect keeps its exact donor seed offset."""
     assert SEED_OFFSETS == {
         "color": 0,
+        "speed": 200,
+        "frame_blend": 200,
+        "frame_repeat": 200,
+        "frame_ghosting": 205,
         "lut3d": 960,
         "rotate": 100,
         "crop": 100,
@@ -170,6 +174,7 @@ def test_seed_offsets_match_the_donor() -> None:
         "dct_perturb": 900,
         "ghost_composite": 1100,
         "pip_composite": 1200,
+        "time_trim": 1300,
     }
 
 

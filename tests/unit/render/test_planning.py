@@ -8,9 +8,9 @@ from typing import Literal
 import pytest
 
 from video_uniq_engine.effects import EffectContext, EffectPlan, plan_effect_group
+from video_uniq_engine.effects.effect_order import effect_groups
 from video_uniq_engine.exceptions import EngineError
 from video_uniq_engine.render.planning import (
-    _effect_groups,
     _merge_timeline,
     _validate_duration,
     plan_profile,
@@ -200,7 +200,7 @@ def test_color_group_places_the_stage_at_the_first_color_entry() -> None:
     """Profile order decides where the single color stage sits among effects."""
     profile = _color_profile()
 
-    groups = _effect_groups(profile.effects)
+    groups = effect_groups(profile.effects, 42)
 
     assert [[effect.name for effect in group] for group in groups] == [
         ["brightness", "contrast"],

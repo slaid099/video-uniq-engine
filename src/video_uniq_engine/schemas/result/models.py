@@ -111,6 +111,16 @@ class RenderResult(StrictModel):
     duration_before: float | None = None
     duration_after: float | None = None
     expected_duration: float | None = None
+    source_start: float | None = None
+    source_duration: float | None = None
+    expected_frame_count: int | None = None
+    expected_fps: float | None = None
+    expected_audio_duration: float | None = None
+    actual_frame_count: int | None = None
+    actual_fps: float | None = None
+    actual_audio_duration: float | None = None
+    frame_map: tuple[int, ...] | None = None
+    time_map_digest: str | None = None
     segments: tuple[Segment, ...] | None = None
     filter_complex: str | None = None
     params: dict[str, Any] | None = None

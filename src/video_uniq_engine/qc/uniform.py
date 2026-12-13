@@ -7,7 +7,7 @@ from collections.abc import Sequence
 from video_uniq_engine.exceptions import EngineError
 from video_uniq_engine.qc import frames
 from video_uniq_engine.schemas.media.models import MediaInfo
-from video_uniq_engine.schemas.qc.models import SolidWindow
+from video_uniq_engine.schemas.qc.models import FrameTimeline, SolidWindow
 from video_uniq_engine.schemas.result.models import QcCheck, Segment
 
 __all__ = ["uniform_frame_check"]
@@ -22,9 +22,14 @@ def uniform_frame_check(
     windows: Sequence[SolidWindow] = (),
     *,
     ignore_gray: bool = False,
+    frame_timelines: Sequence[FrameTimeline] = (),
+    source_start: float = 0.0,
+    frame_comparison: str = "exact",
 ) -> tuple[QcCheck, tuple[float, ...]]:
     """Detect new runs of solid-color frames that the source did not have."""
-    if not segments:
+    if frame_comparison == "warn":
+        return _uniform_warn("frame comparison disabled: incompatible timeline maps")
+    if not segments and not frame_timelines:
         return _uniform_warn("no timeline mapping for frame comparison")
     if min(output.width, output.height) < _MIN_UNIFORM_FRAME_SIZE:
         return _uniform_warn(
@@ -44,6 +49,8 @@ def uniform_frame_check(
         source_categories,
         segments,
         ignore_gray=ignore_gray,
+        frame_timelines=frame_timelines,
+        source_start=source_start,
     )
     runs = frames.find_suspicious_runs(
         frames.mask_intentional_windows(new_flags, windows, output.fps)
@@ -67,19 +74,28 @@ def _new_defect_flags(
     segments: Sequence[Segment],
     *,
     ignore_gray: bool = False,
+    frame_timelines: Sequence[FrameTimeline] = (),
+    source_start: float = 0.0,
 ) -> tuple[list[bool], int]:
     """Compare each sampled output frame with its mapped source frame.
 
     ``ignore_gray`` drops the gray category from the comparison when the
     profile contains an active color effect. Desaturating a colored scene is a
     declared color transform, not a new solid-color defect; every other
-    category still compares against the source.
+    category still compares against the source. An explicit frame timeline is
+    used instead of the segment map, so shuffled or dropped frames compare
+    against the source frame they actually came from.
     """
     new_flags: list[bool] = []
     unknown = 0
     ignored = frozenset({"gray"}) if ignore_gray else frozenset()
     for index, categories in enumerate(output_categories):
-        source_time = frames.map_output_time_to_source(index / frames.SAMPLE_FPS, segments)
+        source_time = frames.map_output_time_to_source(
+            index / frames.SAMPLE_FPS,
+            segments,
+            frame_timelines=frame_timelines,
+            source_start=source_start,
+        )
         source_index = int(round(source_time * frames.SAMPLE_FPS))
         if source_index < 0 or source_index >= len(source_categories):
             unknown += 1

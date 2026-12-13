@@ -9,13 +9,14 @@ from __future__ import annotations
 
 import re
 from collections.abc import Sequence
-from typing import Literal
 
 from pydantic import BaseModel, ValidationError
 
 from video_uniq_engine.effects.color import plan_color_group
 from video_uniq_engine.effects.frequency import plan_frequency_group
+from video_uniq_engine.effects.qc_merge import merge_qc_profiles
 from video_uniq_engine.effects.registry import EFFECT_REGISTRY
+from video_uniq_engine.effects.temporal import plan_timeline_group
 from video_uniq_engine.effects.texture import plan_texture_group
 from video_uniq_engine.exceptions import EngineError
 from video_uniq_engine.schemas.common.validation import format_validation_error
@@ -26,7 +27,6 @@ from video_uniq_engine.schemas.effect.models import (
     EffectPlan,
 )
 from video_uniq_engine.schemas.job.models import ProfileEffect
-from video_uniq_engine.schemas.qc.models import QcProfile
 
 __all__ = [
     "EFFECT_REGISTRY",
@@ -41,6 +41,7 @@ _GROUP_PLANNERS = {
     "color": plan_color_group,
     "texture": plan_texture_group,
     "frequency": plan_frequency_group,
+    "timeline": plan_timeline_group,
 }
 _ASSET_LABEL = re.compile(r"\[(\d+):v\]")
 
@@ -146,52 +147,6 @@ def compose_filter(plans: Sequence[EffectPlan], *, has_audio: bool) -> str:
     elif has_audio:
         combined = f"{combined};[0:a:0]anull[aout]"
     return combined
-
-
-def merge_qc_profiles(plans: Sequence[EffectPlan]) -> QcProfile:
-    """Merge per-effect QC expectations along the planned stage chain.
-
-    Every plan declares the geometry it produces, so a later stage may change
-    the frame size of an earlier one. The merged contract expects the final
-    stage geometry, which must still be even.
-    """
-    geometries = [plan.geometry for plan in plans if plan.geometry is not None]
-    final_geometry = geometries[-1] if geometries else None
-    if final_geometry is not None and (
-        final_geometry.width % 2 != 0 or final_geometry.height % 2 != 0
-    ):
-        raise EngineError("invalid_job", "profile output geometry must be even")
-    temporal = "segment_map" if any(plan.segments is not None for plan in plans) else "identity"
-    audio = "drop" if any(plan.qc_profile.audio == "drop" for plan in plans) else "preserve"
-    windows = tuple(
-        window for plan in plans for window in plan.qc_profile.intentional_solid_windows
-    )
-    output_color = next(
-        (
-            plan.qc_profile.output_color
-            for plan in reversed(plans)
-            if plan.qc_profile.output_color is not None
-        ),
-        None,
-    )
-    return QcProfile(
-        temporal_mapping=_temporal(temporal),
-        expected_geometry=final_geometry,
-        audio=_audio(audio),
-        intentional_solid_windows=windows,
-        output_color=output_color,
-        color_adjusted=any(plan.qc_profile.color_adjusted for plan in plans),
-    )
-
-
-def _temporal(value: str) -> Literal["segment_map", "identity"]:
-    """Narrow a computed temporal mapping to the closed schema vocabulary."""
-    return "segment_map" if value == "segment_map" else "identity"
-
-
-def _audio(value: str) -> Literal["preserve", "drop"]:
-    """Narrow a computed audio expectation to the closed schema vocabulary."""
-    return "drop" if value == "drop" else "preserve"
 
 
 def _rewrite_asset_inputs(

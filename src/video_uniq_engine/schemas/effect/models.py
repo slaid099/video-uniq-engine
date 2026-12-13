@@ -45,6 +45,8 @@ class EffectPlan:
     ``prepass_filter_complex`` is a separate FFmpeg pass over the source file
     that runs before the composed ``filter_complex``. At most one effect per
     profile may declare it, and only as the first effect of the recipe.
+    ``applied_effects`` carries per-effect manifest entries when one stage
+    merges several registry effects, such as the color wave.
     """
 
     segments: tuple[Segment, ...] | None
@@ -53,6 +55,7 @@ class EffectPlan:
     geometry: Geometry | None
     qc_profile: QcProfile
     prepass_filter_complex: str | None = None
+    applied_effects: tuple[AppliedEffect, ...] | None = None
 
 
 EffectPlanner = Callable[[EffectContext, Any], EffectPlan]
@@ -65,6 +68,7 @@ class EffectDefinition:
     params_model: type[BaseModel]
     planner: EffectPlanner
     normalizes_geometry: bool = False
+    group: str | None = None
 
 
 @dataclass(frozen=True)

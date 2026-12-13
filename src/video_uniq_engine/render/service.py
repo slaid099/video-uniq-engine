@@ -158,16 +158,24 @@ def _render(context: _RunContext) -> None:
     prepass_temp = create_temp(output) if prepass_graph is not None else None
     try:
         main_input = _input_path(context)
+        output_color = plan.qc_profile.output_color
         render_started = time.perf_counter()
         try:
             if prepass_graph is not None and prepass_temp is not None:
-                run_render_ffmpeg(main_input, prepass_temp, prepass_graph, source.has_audio)
+                run_render_ffmpeg(
+                    main_input,
+                    prepass_temp,
+                    prepass_graph,
+                    source.has_audio,
+                    output_color=output_color,
+                )
                 main_input = prepass_temp
             run_render_ffmpeg(
                 main_input,
                 temporary,
                 context.filter_complex,
                 source.has_audio,
+                output_color=output_color,
             )
         finally:
             context.render_ms = elapsed_ms(render_started)

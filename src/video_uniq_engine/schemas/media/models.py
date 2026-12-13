@@ -23,6 +23,9 @@ class MediaInfo:
     video_streams: int
     audio_streams: int
     other_streams: int
+    pix_fmt: str | None = None
+    color_range: str | None = None
+    colorspace: str | None = None
 
     @property
     def has_audio(self) -> bool:

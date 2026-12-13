@@ -17,6 +17,7 @@ from video_uniq_engine.render.ffmpeg_cmd import render_ffmpeg_args
 from video_uniq_engine.render.profiles import LEGACY_PROFILE_ID
 from video_uniq_engine.schemas.job.models import SegmentSpeedParams
 from video_uniq_engine.schemas.media.models import MediaInfo
+from video_uniq_engine.schemas.qc.models import OutputColor
 from video_uniq_engine.schemas.result.models import QcCheck, QcReport, RenderResult
 
 
@@ -406,6 +407,34 @@ def test_render_args_map_video_and_audio_to_the_filter_graph(tmp_path: Path) -> 
     assert mapped("[vout]") is True
     assert mapped("[aout]") is True
     assert args[args.index("-fps_mode") + 1] == "vfr"
+
+
+def test_render_args_default_to_the_canonical_color_contract(tmp_path: Path) -> None:
+    """Without a profile override the output is yuv420p, tv and BT.709."""
+    args = render_ffmpeg_args(tmp_path / "input.mp4", tmp_path / "temp.mp4", "graph", True)
+
+    assert args[args.index("-pix_fmt") + 1] == "yuv420p"
+    assert args[args.index("-color_range") + 1] == "tv"
+    assert args[args.index("-colorspace") + 1] == "bt709"
+    assert args[args.index("-color_primaries") + 1] == "bt709"
+    assert args[args.index("-color_trc") + 1] == "bt709"
+
+
+def test_render_args_honor_an_explicit_output_color(tmp_path: Path) -> None:
+    """A profile override reaches both encoder tags and QC expectations."""
+    color = OutputColor(pixel_format="yuv444p", color_range="pc", colorspace="smpte170m")
+
+    args = render_ffmpeg_args(
+        tmp_path / "input.mp4",
+        tmp_path / "temp.mp4",
+        "graph",
+        True,
+        output_color=color,
+    )
+
+    assert args[args.index("-pix_fmt") + 1] == "yuv444p"
+    assert args[args.index("-color_range") + 1] == "pc"
+    assert args[args.index("-colorspace") + 1] == "smpte170m"
 
 
 def test_render_args_omit_audio_for_a_silent_source(tmp_path: Path) -> None:

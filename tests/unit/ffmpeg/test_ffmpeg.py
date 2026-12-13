@@ -73,6 +73,54 @@ def test_parse_probe_reads_video_and_audio_counts() -> None:
     assert info.timeline_duration == 12.4
 
 
+def test_parse_probe_reads_pixel_format_range_and_colorspace() -> None:
+    """Color QC needs the stream's pixel format, range and matrix."""
+    payload = _probe_payload(
+        streams=[
+            {
+                "codec_type": "video",
+                "width": 640,
+                "height": 360,
+                "avg_frame_rate": "30/1",
+                "r_frame_rate": "30/1",
+                "duration": "12.4",
+                "pix_fmt": "yuv420p10le",
+                "color_range": "pc",
+                "color_space": "bt709",
+            }
+        ]
+    )
+
+    info = ffmpeg.parse_probe(Path("video.mp4"), payload)
+
+    assert info.pix_fmt == "yuv420p10le"
+    assert info.color_range == "pc"
+    assert info.colorspace == "bt709"
+
+
+def test_parse_probe_leaves_absent_color_tags_empty() -> None:
+    """An untagged stream has no invented color metadata."""
+    payload = _probe_payload(
+        streams=[
+            {
+                "codec_type": "video",
+                "width": 320,
+                "height": 240,
+                "avg_frame_rate": "30/1",
+                "r_frame_rate": "30/1",
+                "pix_fmt": "yuv420p",
+                "color_range": "unknown",
+            }
+        ]
+    )
+
+    info = ffmpeg.parse_probe(Path("video.mp4"), payload)
+
+    assert info.pix_fmt == "yuv420p"
+    assert info.color_range is None
+    assert info.colorspace is None
+
+
 def test_parse_probe_finds_streams_regardless_of_order() -> None:
     """The first audio stream may precede the video stream in the container."""
     payload = _probe_payload(

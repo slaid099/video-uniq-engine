@@ -12,7 +12,7 @@ from numpy.typing import NDArray
 from video_uniq_engine.exceptions import EngineError
 from video_uniq_engine.qc import checks, frames
 from video_uniq_engine.schemas.media.models import MediaInfo
-from video_uniq_engine.schemas.qc.models import Geometry, QcProfile, SolidWindow
+from video_uniq_engine.schemas.qc.models import Geometry, OutputColor, QcProfile, SolidWindow
 from video_uniq_engine.schemas.result.models import QcReport, Segment
 from video_uniq_engine.utils import ffmpeg
 
@@ -30,6 +30,9 @@ def _info(
     video_streams: int = 1,
     audio_streams: int = 1,
     other_streams: int = 0,
+    pix_fmt: str | None = None,
+    color_range: str | None = None,
+    colorspace: str | None = None,
 ) -> MediaInfo:
     """Build media info with sensible QC defaults."""
     return MediaInfo(
@@ -44,6 +47,9 @@ def _info(
         video_streams=video_streams,
         audio_streams=audio_streams,
         other_streams=other_streams,
+        pix_fmt=pix_fmt,
+        color_range=color_range,
+        colorspace=colorspace,
     )
 
 
@@ -655,3 +661,100 @@ def test_segment_map_profile_still_uses_the_planned_speeds(
 
     assert report.passed is True
     assert _status(report, "frame_rate") == "pass"
+
+
+def test_color_profile_checks_pixel_format_range_and_colorspace(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """A color profile pins yuv420p, tv and BT.709 on the output."""
+    report = _run_clean_qc(
+        monkeypatch,
+        source=_info(
+            path="/tmp/source.mp4",
+            pix_fmt="yuv420p",
+            color_range="pc",
+            colorspace="bt709",
+        ),
+        output=_info(
+            path="/tmp/output.mp4",
+            pix_fmt="yuv420p",
+            color_range="tv",
+            colorspace="bt709",
+        ),
+        qc_profile=QcProfile(output_color=OutputColor()),
+    )
+
+    assert report.passed is True
+    assert _status(report, "pixel_format") == "pass"
+    assert _status(report, "color_range") == "pass"
+    assert _status(report, "colorspace") == "pass"
+
+
+def test_color_profile_fails_on_a_noncanonical_output(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """10-bit, full-range or non-709 output violates the color contract."""
+    report = _run_clean_qc(
+        monkeypatch,
+        output=_info(
+            path="/tmp/output.mp4",
+            pix_fmt="yuv420p10le",
+            color_range="pc",
+            colorspace="smpte170m",
+        ),
+        qc_profile=QcProfile(output_color=OutputColor()),
+    )
+
+    assert report.passed is False
+    assert _status(report, "pixel_format") == "fail"
+    assert _status(report, "color_range") == "fail"
+    assert _status(report, "colorspace") == "fail"
+
+
+def test_profiles_without_output_color_skip_the_color_contract(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Geometry profiles keep their original set of QC checks."""
+    report = _run_clean_qc(monkeypatch, qc_profile=QcProfile())
+
+    assert "pixel_format" not in {check.name for check in report.checks}
+    assert "color_range" not in {check.name for check in report.checks}
+    assert "colorspace" not in {check.name for check in report.checks}
+
+
+def test_color_adjusted_profile_ignores_a_new_gray_scene(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Desaturating an active color effect is not a new solid-color defect."""
+    source = _frames((0, 200, 0), 5)
+    output = _frames((128, 128, 128), 5)
+
+    plain = _run_clean_qc(monkeypatch, source_frames=source, output_frames=output)
+    adjusted = _run_clean_qc(
+        monkeypatch,
+        source_frames=source,
+        output_frames=output,
+        qc_profile=QcProfile(color_adjusted=True),
+    )
+
+    assert plain.passed is False
+    assert _status(plain, "uniform_frames") == "fail"
+    assert adjusted.passed is True
+    assert _status(adjusted, "uniform_frames") == "pass"
+
+
+def test_color_adjusted_profile_still_detects_new_black_runs(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Ignoring gray must not hide black flashes or other solid colors."""
+    source = _frames((0, 200, 0), 5)
+    output = _frames((0, 0, 0), 5)
+    report = _run_clean_qc(
+        monkeypatch,
+        source_frames=source,
+        output_frames=output,
+        qc_profile=QcProfile(color_adjusted=True),
+    )
+
+    assert report.passed is False
+    assert _status(report, "uniform_frames") == "fail"

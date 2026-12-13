@@ -62,10 +62,12 @@ def register_effect(
     monkeypatch: pytest.MonkeyPatch,
     name: str,
     params: dict[str, Any] | None = None,
+    *,
+    profile_id: str | None = None,
 ) -> Profile:
     """Register a one-effect profile and return it."""
     profile = build_profile(
-        f"test/wave-{name}",
+        profile_id or f"test/wave-{name}",
         (ProfileEffect(name=name, params=params or {}),),
     )
     monkeypatch.setitem(PROFILE_REGISTRY, profile.id, profile)

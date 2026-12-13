@@ -9,13 +9,14 @@ from __future__ import annotations
 from collections.abc import Sequence
 from typing import Literal
 
-from pydantic import ValidationError
+from pydantic import BaseModel, ValidationError
 
 from video_uniq_engine.effects.camera import (
     plan_camera_jitter,
     plan_rotation_wobble,
     plan_zoom_breathing,
 )
+from video_uniq_engine.effects.color import COLOR_EFFECT_DEFINITIONS, plan_color_group
 from video_uniq_engine.effects.composition import plan_crop_zoom, plan_vignette
 from video_uniq_engine.effects.geometry import (
     plan_aspect_ratio_fill,
@@ -61,6 +62,7 @@ __all__ = [
     "compose_filter",
     "merge_qc_profiles",
     "plan_effect",
+    "plan_effect_group",
 ]
 
 
@@ -69,6 +71,7 @@ EFFECT_REGISTRY: dict[str, EffectDefinition] = {
         params_model=SegmentSpeedParams,
         planner=plan_segment_speed,
     ),
+    **COLOR_EFFECT_DEFINITIONS,
     "rotate": EffectDefinition(RotateParams, plan_rotate, normalizes_geometry=True),
     "crop": EffectDefinition(CropParams, plan_crop, normalizes_geometry=True),
     "pad": EffectDefinition(PadParams, plan_pad, normalizes_geometry=True),
@@ -120,17 +123,51 @@ def plan_effect(effect: ProfileEffect, context: EffectContext) -> EffectPlan:
         EngineError: With ``unknown_effect`` for an unregistered name and with
             ``invalid_job`` for parameters outside the typed contract.
     """
-    definition = EFFECT_REGISTRY.get(effect.name)
+    return plan_effect_group((effect,), context)
+
+
+def plan_effect_group(
+    effects: Sequence[ProfileEffect],
+    context: EffectContext,
+) -> EffectPlan:
+    """Plan one stage that may merge several color effects.
+
+    Only color-wave effects share a stage, because their donor RNG order is one
+    stream and their five eq-compatible parameters must become one filter. Any
+    other multi-effect group is a permanent recipe error; the planner places
+    the merged color stage at the first color entry of the profile.
+    """
+    if not effects:
+        raise EngineError("invalid_job", "effect group must not be empty")
+    definitions = [_definition(effect.name) for effect in effects]
+    if len(effects) == 1:
+        return definitions[0].planner(context, _validated_params(effects[0], definitions[0]))
+    if not all(definition.group == "color" for definition in definitions):
+        raise EngineError("invalid_job", "only color effects may share one stage")
+    entries = tuple(
+        (effect.name, _validated_params(effect, definition))
+        for effect, definition in zip(effects, definitions, strict=True)
+    )
+    return plan_color_group(context, entries)
+
+
+def _definition(name: str) -> EffectDefinition:
+    """Return one registered effect definition or raise ``unknown_effect``."""
+    definition = EFFECT_REGISTRY.get(name)
     if definition is None:
-        raise EngineError("unknown_effect", f"unknown effect: {effect.name}")
+        raise EngineError("unknown_effect", f"unknown effect: {name}")
+    return definition
+
+
+def _validated_params(effect: ProfileEffect, definition: EffectDefinition) -> BaseModel:
+    """Validate one profile entry against its typed parameter model."""
     try:
-        params = definition.params_model.model_validate(effect.params)
+        return definition.params_model.model_validate(effect.params)
     except ValidationError as exc:
         raise EngineError(
             "invalid_job",
             f"effect {effect.name}: {format_validation_error(exc)}",
         ) from exc
-    return definition.planner(context, params)
 
 
 def compose_filter(plans: Sequence[EffectPlan], *, has_audio: bool) -> str:
@@ -181,11 +218,21 @@ def merge_qc_profiles(plans: Sequence[EffectPlan]) -> QcProfile:
     windows = tuple(
         window for plan in plans for window in plan.qc_profile.intentional_solid_windows
     )
+    output_color = next(
+        (
+            plan.qc_profile.output_color
+            for plan in reversed(plans)
+            if plan.qc_profile.output_color is not None
+        ),
+        None,
+    )
     return QcProfile(
         temporal_mapping=_temporal(temporal),
         expected_geometry=final_geometry,
         audio=_audio(audio),
         intentional_solid_windows=windows,
+        output_color=output_color,
+        color_adjusted=any(plan.qc_profile.color_adjusted for plan in plans),
     )
 
 

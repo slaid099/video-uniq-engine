@@ -8,6 +8,7 @@ from video_uniq_engine.effects.catalog import (
     compose_filter,
     merge_qc_profiles,
     plan_effect,
+    plan_effect_group,
 )
 from video_uniq_engine.effects.plan import EffectContext, EffectPlan, EffectPlanner
 
@@ -20,4 +21,5 @@ __all__ = [
     "compose_filter",
     "merge_qc_profiles",
     "plan_effect",
+    "plan_effect_group",
 ]

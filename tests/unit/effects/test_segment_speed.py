@@ -7,6 +7,7 @@ from pathlib import Path
 import pytest
 
 from video_uniq_engine.effects import EFFECT_REGISTRY, EffectContext
+from video_uniq_engine.effects.color import COLOR_EFFECT_NAMES
 from video_uniq_engine.effects.segment_speed import (
     build_filter,
     build_segments,
@@ -212,6 +213,17 @@ def test_registry_is_an_explicit_effect_dictionary() -> None:
     """The registry maps every supported effect without plugin imports."""
     assert set(EFFECT_REGISTRY) == {
         "segment_speed",
+        "brightness",
+        "contrast",
+        "saturation",
+        "gamma",
+        "gamma_rgb",
+        "hue_shift",
+        "hue_saturation",
+        "curves",
+        "colorbalance_shadows",
+        "colorbalance_midtones",
+        "lut3d",
         "rotate",
         "crop",
         "pad",
@@ -233,7 +245,12 @@ def test_registry_is_an_explicit_effect_dictionary() -> None:
     assert all(
         entry.normalizes_geometry
         for name, entry in EFFECT_REGISTRY.items()
-        if name != "segment_speed"
+        if entry.group is None and name != "segment_speed"
+    )
+    assert all(
+        entry.group == "color" and not entry.normalizes_geometry
+        for name, entry in EFFECT_REGISTRY.items()
+        if name in COLOR_EFFECT_NAMES
     )
 
 

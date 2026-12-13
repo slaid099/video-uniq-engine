@@ -2,8 +2,10 @@
 
 from __future__ import annotations
 
+from collections.abc import Sequence
 from pathlib import Path
 
+from video_uniq_engine.schemas.effect.models import AssetInput
 from video_uniq_engine.schemas.qc.models import OutputColor
 from video_uniq_engine.utils.ffmpeg import run_ffmpeg
 
@@ -17,49 +19,65 @@ def render_ffmpeg_args(
     has_audio: bool,
     *,
     output_color: OutputColor | None = None,
+    extra_inputs: Sequence[AssetInput] = (),
 ) -> list[str]:
     """Return the full argument list of the one render process.
+
+    The main video is input zero. Every compositing asset follows as an
+    additional input; a streaming loop is requested with ``-stream_loop -1``
+    before its ``-i``, while the graph owns the explicit trim. No
+    ``-shortest`` is used: the main video alone defines the output length.
 
     The engine output contract is yuv420p, tv range and BT.709. A profile may
     override it through its planned ``OutputColor``; the same values are then
     checked by QC, so encoder tags and expectations cannot drift apart.
     """
     color = output_color or OutputColor()
-    args: list[str] = [
-        "-v",
-        "error",
-        "-y",
-        "-i",
-        str(input_path),
-        "-filter_complex",
-        filter_complex,
-        "-map",
-        "[vout]",
-    ]
+    args = _input_args(input_path, filter_complex, has_audio, extra_inputs)
+    args.extend(_output_args(temporary, color, has_audio))
+    return args
+
+
+def _input_args(
+    input_path: Path,
+    filter_complex: str,
+    has_audio: bool,
+    extra_inputs: Sequence[AssetInput],
+) -> list[str]:
+    """Build the main input, compositing assets and explicit output maps."""
+    args: list[str] = ["-v", "error", "-y", "-i", str(input_path)]
+    for asset in extra_inputs:
+        if asset.loop == "stream":
+            args.extend(["-stream_loop", "-1"])
+        args.extend(["-i", str(asset.path)])
+    args.extend(["-filter_complex", filter_complex, "-map", "[vout]"])
     if has_audio:
         args.extend(["-map", "[aout]"])
-    args.extend(
-        [
-            "-map_metadata",
-            "0",
-            "-c:v",
-            "libx264",
-            "-preset",
-            "veryfast",
-            "-crf",
-            "18",
-            "-pix_fmt",
-            color.pixel_format,
-            "-color_range",
-            color.color_range,
-            "-colorspace",
-            color.colorspace,
-            "-color_primaries",
-            color.colorspace,
-            "-color_trc",
-            color.colorspace,
-        ]
-    )
+    return args
+
+
+def _output_args(temporary: Path, color: OutputColor, has_audio: bool) -> list[str]:
+    """Build the engine output contract and container arguments."""
+    args: list[str] = [
+        "-map_metadata",
+        "0",
+        "-c:v",
+        "libx264",
+        "-preset",
+        "veryfast",
+        "-crf",
+        "18",
+        "-pix_fmt",
+        color.pixel_format,
+        "-color_range",
+        color.color_range,
+        "-colorspace",
+        color.colorspace,
+        "-color_primaries",
+        color.colorspace,
+        "-color_trc",
+        color.colorspace,
+    ]
     if has_audio:
         args.extend(["-c:a", "aac", "-b:a", "192k"])
     args.extend(["-fps_mode", "vfr", "-movflags", "+faststart", str(temporary)])
@@ -73,6 +91,7 @@ def run_render_ffmpeg(
     has_audio: bool,
     *,
     output_color: OutputColor | None = None,
+    extra_inputs: Sequence[AssetInput] = (),
 ) -> None:
     """Run the single FFmpeg process that writes the temporary output."""
     run_ffmpeg(
@@ -82,5 +101,6 @@ def run_render_ffmpeg(
             filter_complex,
             has_audio,
             output_color=output_color,
+            extra_inputs=extra_inputs,
         )
     )

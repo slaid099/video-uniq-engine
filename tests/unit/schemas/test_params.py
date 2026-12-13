@@ -164,9 +164,12 @@ def test_seed_offsets_match_the_donor() -> None:
         "micro_cuts": 1150,
         "texture": 300,
         "frequency": 400,
+        "overlay": 500,
         "particles": 600,
         "pixel_perturb": 880,
         "dct_perturb": 900,
+        "ghost_composite": 1100,
+        "pip_composite": 1200,
     }
 
 

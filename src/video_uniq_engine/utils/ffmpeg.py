@@ -23,6 +23,7 @@ __all__ = [
     "ffmpeg_version",
     "ffprobe_binary",
     "parse_probe",
+    "pix_fmt_has_alpha",
     "probe_media",
     "run_ffmpeg",
     "setpts_strip_fps_supported",
@@ -33,6 +34,10 @@ CANONICAL_COLOR_RANGE = "tv"
 CANONICAL_COLORSPACE = "bt709"
 
 _STDERR_TAIL = 1500
+# Prefixes cover planar, packed, float and bit-depth variants of FFmpeg alpha formats.
+_ALPHA_PIX_FMT_PREFIX = re.compile(
+    r"(?:yuva|rgba|rgbaf|bgra|argb|abgr|ya|gbrap|pal8|ayuv|vuya|uyva)",
+)
 
 
 def ffmpeg_binary() -> str:
@@ -107,6 +112,13 @@ def setpts_strip_fps_supported(version: str) -> bool:
     if match is None:
         return True
     return int(match.group(1)) >= 8
+
+
+def pix_fmt_has_alpha(pixel_format: str | None) -> bool:
+    """Return whether a probed pixel format carries a usable alpha plane."""
+    if pixel_format is None:
+        return False
+    return _ALPHA_PIX_FMT_PREFIX.match(pixel_format.strip().lower()) is not None
 
 
 def run_ffmpeg(

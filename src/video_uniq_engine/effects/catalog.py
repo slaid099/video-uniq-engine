@@ -7,6 +7,7 @@ stage in donor draw order, so a shared random stream is replayed exactly once.
 
 from __future__ import annotations
 
+import re
 from collections.abc import Sequence
 from typing import Literal
 
@@ -19,6 +20,7 @@ from video_uniq_engine.effects.texture import plan_texture_group
 from video_uniq_engine.exceptions import EngineError
 from video_uniq_engine.schemas.common.validation import format_validation_error
 from video_uniq_engine.schemas.effect.models import (
+    AssetInput,
     EffectContext,
     EffectDefinition,
     EffectPlan,
@@ -40,6 +42,7 @@ _GROUP_PLANNERS = {
     "texture": plan_texture_group,
     "frequency": plan_frequency_group,
 }
+_ASSET_LABEL = re.compile(r"\[(\d+):v\]")
 
 
 def plan_effect(effect: ProfileEffect, context: EffectContext) -> EffectPlan:
@@ -101,17 +104,32 @@ def _validated_params(effect: ProfileEffect, definition: EffectDefinition) -> Ba
 
 
 def compose_filter(plans: Sequence[EffectPlan], *, has_audio: bool) -> str:
-    """Chain every non-empty effect graph into one ``filter_complex`` string."""
+    """Chain every non-empty effect graph into one ``filter_complex`` string.
+
+    A compositing plan may consume additional file inputs. Its graph addresses
+    them plan-locally as ``[1:v]``, ``[2:v]`` and so on, while the render
+    command appends every plan's assets after the main input. This function
+    rewrites those local labels to the global FFmpeg input numbers and turns
+    the compositing output ``[vout2]`` into the usual stage label.
+    """
     parts: list[str] = []
     video_label = "[0:v:0]"
     audio_label = "[0:a:0]" if has_audio else None
     last_video: str | None = None
     last_audio: str | None = None
+    input_cursor = 1
     for index, plan in enumerate(plans):
         if plan.filter_complex is None:
+            if plan.extra_inputs:
+                raise EngineError("invalid_effect", "asset inputs require a filter graph")
             continue
+        graph = plan.filter_complex
+        if plan.extra_inputs:
+            graph = _rewrite_asset_inputs(graph, plan.extra_inputs, input_cursor)
+            input_cursor += len(plan.extra_inputs)
+        graph = graph.replace("[vout2]", "[vout]")
         graph, video_label, audio_label = _stage_graph(
-            plan.filter_complex,
+            graph,
             index,
             video_label,
             audio_label,
@@ -174,6 +192,25 @@ def _temporal(value: str) -> Literal["segment_map", "identity"]:
 def _audio(value: str) -> Literal["preserve", "drop"]:
     """Narrow a computed audio expectation to the closed schema vocabulary."""
     return "drop" if value == "drop" else "preserve"
+
+
+def _rewrite_asset_inputs(
+    graph: str,
+    inputs: Sequence[AssetInput],
+    base: int,
+) -> str:
+    """Rewrite plan-local asset input labels to global FFmpeg input numbers."""
+    indices = sorted(asset.input_index for asset in inputs)
+    if indices != list(range(1, len(inputs) + 1)):
+        raise EngineError(
+            "invalid_effect",
+            "asset input indices must be unique and contiguous from one",
+        )
+    mapping = {asset.input_index: base + asset.input_index - 1 for asset in inputs}
+    return _ASSET_LABEL.sub(
+        lambda match: f"[{mapping.get(int(match.group(1)), int(match.group(1)))}:v]",
+        graph,
+    )
 
 
 def _stage_graph(

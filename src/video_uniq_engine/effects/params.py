@@ -22,6 +22,7 @@ SEED_OFFSETS: dict[str, int] = {
     "aspect_ratio_fill": 100,
     "texture": 300,
     "frequency": 400,
+    "overlay": 500,
     "particles": 600,
     "zoom_breathing": 800,
     "camera_jitter": 801,
@@ -31,10 +32,12 @@ SEED_OFFSETS: dict[str, int] = {
     "pixel_perturb": 880,
     "dct_perturb": 900,
     "lut3d": 960,
+    "ghost_composite": 1100,
     "random_zoom_jumps": 1110,
     "gate_weave": 1120,
     "brightness_flicker": 1130,
     "micro_cuts": 1150,
+    "pip_composite": 1200,
 }
 
 

@@ -22,7 +22,12 @@ from video_uniq_engine.schemas.qc.models import QcProfile
 from video_uniq_engine.schemas.result.models import Segment
 
 
-def _media() -> MediaInfo:
+def _media(
+    *,
+    pix_fmt: str | None = "yuv420p",
+    color_range: str | None = "tv",
+    colorspace: str | None = "bt709",
+) -> MediaInfo:
     """Build a small source description for planning."""
     return MediaInfo(
         path=Path("/tmp/input.mp4"),
@@ -36,6 +41,9 @@ def _media() -> MediaInfo:
         video_streams=1,
         audio_streams=1,
         other_streams=0,
+        pix_fmt=pix_fmt,
+        color_range=color_range,
+        colorspace=colorspace,
     )
 
 
@@ -150,6 +158,42 @@ def test_color_group_is_reproducible_for_the_same_seed() -> None:
     assert [stage.filter_complex for stage in first.plans] != [
         stage.filter_complex for stage in other.plans
     ]
+
+
+def test_skipped_compositing_stage_keeps_the_color_contract() -> None:
+    """A skipped overlay must not hide a full-range source from the color stage."""
+    profile = build_profile(
+        "test/overlay-skip-color",
+        (
+            ProfileEffect(
+                name="overlay",
+                params={
+                    "overlay_probability_min": 0.0,
+                    "overlay_probability_max": 0.0,
+                },
+            ),
+            ProfileEffect(
+                name="brightness",
+                params={"brightness_min": 1.1, "brightness_max": 1.1},
+            ),
+        ),
+    )
+
+    plan = plan_profile(
+        _media(pix_fmt="yuvj420p", color_range="pc"),
+        profile,
+        42,
+        "8.0.0",
+    )
+
+    skipped_graph = plan.plans[0].filter_complex or ""
+    assert plan.plans[0].qc_profile.output_color is not None
+    assert skipped_graph.startswith(
+        "[vin]scale=in_color_matrix=bt709:out_color_matrix=bt709:"
+        "in_range=pc:out_range=tv,format=yuv420p"
+    )
+    assert (plan.plans[1].filter_complex or "").startswith("[vin]eq=")
+    assert plan.qc_profile.output_color is not None
 
 
 def test_color_group_places_the_stage_at_the_first_color_entry() -> None:

@@ -33,7 +33,7 @@ from video_uniq_engine.render.validate import (
     validate_render_paths,
     validate_source,
 )
-from video_uniq_engine.schemas.effect.models import ProfilePlan
+from video_uniq_engine.schemas.effect.models import AssetInput, ProfilePlan
 from video_uniq_engine.schemas.job.models import RenderRequest
 from video_uniq_engine.schemas.qc.models import OutputColor
 from video_uniq_engine.utils.ffmpeg import ffmpeg_version, probe_media
@@ -175,6 +175,7 @@ def _render(context: _RunContext) -> None:
                 context.filter_complex,
                 source.has_audio,
                 output_color=plan.qc_profile.output_color,
+                extra_inputs=_extra_inputs(plan),
             )
         finally:
             context.render_ms = elapsed_ms(render_started)
@@ -183,6 +184,11 @@ def _render(context: _RunContext) -> None:
         temporary.unlink(missing_ok=True)
         if prepass_temp is not None:
             prepass_temp.unlink(missing_ok=True)
+
+
+def _extra_inputs(plan: ProfilePlan) -> tuple[AssetInput, ...]:
+    """Return every compositing asset input in composed stage order."""
+    return tuple(asset for stage in plan.plans for asset in stage.extra_inputs)
 
 
 def _run_prepasses(

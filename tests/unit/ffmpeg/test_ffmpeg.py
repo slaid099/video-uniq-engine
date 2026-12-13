@@ -311,6 +311,42 @@ def test_setpts_strip_fps_supported_maps_ffmpeg_versions(
     assert ffmpeg.setpts_strip_fps_supported(version) is expected
 
 
+@pytest.mark.parametrize(
+    "pixel_format",
+    [
+        "yuva420p",
+        "yuva444p10le",
+        "rgba",
+        "rgba64le",
+        "rgbaf32le",
+        "bgra",
+        "argb",
+        "abgr",
+        "ya8",
+        "ya16le",
+        "gbrap",
+        "gbrapf32le",
+        "pal8",
+        "ayuv",
+        "ayuv64le",
+        "vuya",
+        "uyva",
+        " AYUV ",
+    ],
+)
+def test_pix_fmt_has_alpha_accepts_every_alpha_layout(pixel_format: str) -> None:
+    """Planar, packed, float and 16-bit alpha layouts are all recognized."""
+    assert ffmpeg.pix_fmt_has_alpha(pixel_format) is True
+
+
+@pytest.mark.parametrize("pixel_format", ["yuv420p", "nv12", "rgb24", None])
+def test_pix_fmt_has_alpha_rejects_formats_without_alpha(
+    pixel_format: str | None,
+) -> None:
+    """Plain color layouts without an alpha plane keep the black key."""
+    assert ffmpeg.pix_fmt_has_alpha(pixel_format) is False
+
+
 def test_run_ffmpeg_returns_the_process_on_success(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:

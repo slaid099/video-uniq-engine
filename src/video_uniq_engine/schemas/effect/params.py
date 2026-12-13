@@ -23,6 +23,11 @@ from video_uniq_engine.schemas.effect.color_params import (
     Lut3dParams,
     SaturationParams,
 )
+from video_uniq_engine.schemas.effect.compositing_params import (
+    GhostCompositeParams,
+    OverlayParams,
+    PipCompositeParams,
+)
 from video_uniq_engine.schemas.effect.range import RangeModel
 
 _RangeModel = RangeModel
@@ -45,6 +50,7 @@ __all__ = [
     "GammaParams",
     "GammaRgbParams",
     "GateWeaveParams",
+    "GhostCompositeParams",
     "HueSaturationParams",
     "HueShiftParams",
     "Lut3dParams",
@@ -52,8 +58,10 @@ __all__ = [
     "NoiseDustParams",
     "NoiseGrainParams",
     "NoiseMainParams",
+    "OverlayParams",
     "PadParams",
     "ParticlesParams",
+    "PipCompositeParams",
     "PixelPerturbParams",
     "RandomZoomJumpsParams",
     "RotateParams",

@@ -4,7 +4,8 @@ from __future__ import annotations
 
 from collections.abc import Callable
 from dataclasses import dataclass
-from typing import Any
+from pathlib import Path
+from typing import Any, Literal
 
 from pydantic import BaseModel
 
@@ -13,6 +14,7 @@ from video_uniq_engine.schemas.qc.models import Geometry, QcProfile
 from video_uniq_engine.schemas.result.models import AppliedEffect, Segment
 
 __all__ = [
+    "AssetInput",
     "DctPrepass",
     "EffectContext",
     "EffectDefinition",
@@ -20,6 +22,29 @@ __all__ = [
     "EffectPlanner",
     "ProfilePlan",
 ]
+
+
+@dataclass(frozen=True)
+class AssetInput:
+    """One additional FFmpeg input owned by a compositing plan.
+
+    ``input_index`` is the plan-local FFmpeg input number starting at one.
+    The composer rewrites it to the global input index of the render command.
+    ``loop`` selects the FFmpeg input loop policy, while ``trim`` records the
+    planned output trim in seconds; the graph itself performs that trim.
+    """
+
+    path: Path
+    input_index: int
+    loop: Literal["none", "stream"] = "none"
+    trim: float | None = None
+
+    def __post_init__(self) -> None:
+        """Reject an input that cannot be addressed by an FFmpeg graph."""
+        if self.input_index < 1:
+            raise ValueError("asset input index must be positive")
+        if self.trim is not None and self.trim <= 0:
+            raise ValueError("asset trim must be positive")
 
 
 @dataclass(frozen=True)
@@ -75,7 +100,9 @@ class EffectPlan:
     mutually exclusive with ``prepass_filter_complex``.
     ``applied_effects`` carries per-effect manifest entries when one stage
     merges several registry effects, such as the color, texture and frequency
-    waves.
+    waves. ``extra_inputs`` lists additional media files consumed by one
+    compositing stage; they are addressed locally as ``[1:v]``, ``[2:v]`` and
+    the stage must return ``[vout2]`` instead of ``[vout]``.
     """
 
     segments: tuple[Segment, ...] | None
@@ -86,6 +113,7 @@ class EffectPlan:
     prepass_filter_complex: str | None = None
     prepass_dct: DctPrepass | None = None
     applied_effects: tuple[AppliedEffect, ...] | None = None
+    extra_inputs: tuple[AssetInput, ...] = ()
 
 
 EffectPlanner = Callable[[EffectContext, Any], EffectPlan]

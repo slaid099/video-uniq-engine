@@ -23,13 +23,16 @@ from video_uniq_engine.effects.geometry import (
     plan_pad,
     plan_rotate,
 )
+from video_uniq_engine.effects.ghost_composite import plan_ghost_composite
 from video_uniq_engine.effects.humanize import (
     plan_brightness_flicker,
     plan_gate_weave,
     plan_random_zoom_jumps,
 )
 from video_uniq_engine.effects.micro_cuts import plan_micro_cuts
+from video_uniq_engine.effects.overlay import plan_overlay
 from video_uniq_engine.effects.particles import plan_particles
+from video_uniq_engine.effects.pip_composite import plan_pip_composite
 from video_uniq_engine.effects.segment_speed import plan_segment_speed
 from video_uniq_engine.effects.texture import (
     TEXTURE_EFFECT_DEFINITIONS,
@@ -44,9 +47,12 @@ from video_uniq_engine.schemas.effect.params import (
     CropZoomParams,
     DctPerturbParams,
     GateWeaveParams,
+    GhostCompositeParams,
     MicroCutsParams,
+    OverlayParams,
     PadParams,
     ParticlesParams,
+    PipCompositeParams,
     PixelPerturbParams,
     RandomZoomJumpsParams,
     RotateParams,
@@ -66,6 +72,21 @@ EFFECT_REGISTRY: dict[str, EffectDefinition] = {
     **COLOR_EFFECT_DEFINITIONS,
     **TEXTURE_EFFECT_DEFINITIONS,
     **FREQUENCY_EFFECT_DEFINITIONS,
+    "overlay": EffectDefinition(
+        OverlayParams,
+        plan_overlay,
+        normalizes_geometry=True,
+    ),
+    "ghost_composite": EffectDefinition(
+        GhostCompositeParams,
+        plan_ghost_composite,
+        normalizes_geometry=True,
+    ),
+    "pip_composite": EffectDefinition(
+        PipCompositeParams,
+        plan_pip_composite,
+        normalizes_geometry=True,
+    ),
     "pixel_perturb": EffectDefinition(PixelPerturbParams, plan_pixel_perturb),
     "particles": EffectDefinition(ParticlesParams, plan_particles),
     "dct_perturb": EffectDefinition(

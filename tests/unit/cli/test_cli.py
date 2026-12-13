@@ -1,11 +1,21 @@
 """Unit tests for the CLI entry point."""
 
+import json
 from pathlib import Path
 
 import pytest
+from tests.fixtures.profiles import TEST_PROFILE_ID
 
 from video_uniq_engine import __version__
 from video_uniq_engine.cli import main
+from video_uniq_engine.render.profiles import (
+    PROFILE_REGISTRY,
+    UNIQ_SEGMENT_SPEED_V1_ID,
+    build_profile,
+    profiles_manifest,
+    resolve_profile,
+)
+from video_uniq_engine.schemas.job.models import ProfileEffect
 
 
 def test_version_flag_prints_package_version(capsys: pytest.CaptureFixture[str]) -> None:
@@ -55,3 +65,36 @@ def test_unknown_command_is_a_usage_error() -> None:
         main(["unknown"])
 
     assert excinfo.value.code == 2
+
+
+def test_profiles_json_prints_only_the_production_manifest(
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    """`profiles --json` prints the production manifest without test profiles."""
+    test_only = build_profile(
+        TEST_PROFILE_ID,
+        (ProfileEffect(name="segment_speed"),),
+    )
+    monkeypatch.setitem(PROFILE_REGISTRY, test_only.id, test_only)
+
+    assert main(["profiles", "--json"]) == 0
+    captured = capsys.readouterr()
+    payload = json.loads(captured.out)
+
+    assert payload == profiles_manifest()
+    assert [item["id"] for item in payload["profiles"]] == [UNIQ_SEGMENT_SPEED_V1_ID]
+    assert captured.err == ""
+    assert resolve_profile(UNIQ_SEGMENT_SPEED_V1_ID).id == UNIQ_SEGMENT_SPEED_V1_ID
+
+
+def test_profiles_requires_the_json_flag(capsys: pytest.CaptureFixture[str]) -> None:
+    """`profiles` without `--json` is a clear usage error, never a traceback."""
+    with pytest.raises(SystemExit) as excinfo:
+        main(["profiles"])
+
+    captured = capsys.readouterr()
+
+    assert excinfo.value.code == 2
+    assert captured.out == ""
+    assert "--json" in captured.err

@@ -8,16 +8,24 @@ from tests.fixtures.profiles import TEST_EFFECT_NAME
 from video_uniq_engine.exceptions import EngineError
 from video_uniq_engine.render.profiles import (
     LEGACY_PROFILE_ID,
+    PRODUCTION_PROFILES,
     PROFILE_REGISTRY,
+    UNIQ_SEGMENT_SPEED_V1_ID,
     Profile,
     build_profile,
     canonical_recipe,
     profile_from_job,
+    profiles_manifest,
     recipe_version,
+    register_production_profiles,
     register_profile,
     resolve_profile,
 )
 from video_uniq_engine.schemas.job.models import Job, ProfileEffect
+
+UNIQ_SEGMENT_SPEED_V1_RECIPE_VERSION = (
+    "460a14ae91839aa7c0fb1b636fa83685bcc558342ae3c0b2d21ef221ac0d48c6"
+)
 
 
 def _segment_effect(**params: object) -> ProfileEffect:
@@ -118,3 +126,75 @@ def test_profile_from_job_builds_the_legacy_profile() -> None:
     assert profile.effects[0].name == "segment_speed"
     assert profile.recipe_version == recipe_version(profile.effects)
     assert isinstance(profile, Profile)
+
+
+def test_production_profile_has_a_stable_recipe_version() -> None:
+    """The uniq profile is the documented segment-speed recipe and nothing else."""
+    register_production_profiles()
+    profile = resolve_profile(UNIQ_SEGMENT_SPEED_V1_ID)
+
+    assert profile.recipe_version == UNIQ_SEGMENT_SPEED_V1_RECIPE_VERSION
+    assert [effect.name for effect in profile.effects] == ["segment_speed"]
+    assert profile.effects[0].params == {
+        "distribution": "uniform",
+        "factor_max": 1.04,
+        "factor_min": 0.96,
+        "intensity_max": 0.08,
+        "intensity_min": 0.04,
+    }
+    assert tuple(production.id for production in PRODUCTION_PROFILES) == (UNIQ_SEGMENT_SPEED_V1_ID,)
+
+
+def test_register_production_profiles_is_idempotent() -> None:
+    """A repeated registration keeps the same profile and recipe version."""
+    register_production_profiles()
+    first = resolve_profile(UNIQ_SEGMENT_SPEED_V1_ID)
+
+    register_production_profiles()
+
+    assert resolve_profile(UNIQ_SEGMENT_SPEED_V1_ID) == first
+    assert first.recipe_version == UNIQ_SEGMENT_SPEED_V1_RECIPE_VERSION
+
+
+def test_conflicting_production_registration_is_rejected(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """A different recipe under a production id never replaces the registered one."""
+    conflicting = build_profile(
+        UNIQ_SEGMENT_SPEED_V1_ID,
+        (_segment_effect(factor_min=0.9),),
+    )
+    monkeypatch.setitem(PROFILE_REGISTRY, UNIQ_SEGMENT_SPEED_V1_ID, conflicting)
+
+    with pytest.raises(EngineError) as excinfo:
+        register_production_profiles()
+
+    assert excinfo.value.code == "invalid_job"
+    assert PROFILE_REGISTRY[UNIQ_SEGMENT_SPEED_V1_ID] == conflicting
+
+
+def test_profiles_manifest_lists_only_production_profiles_sorted_by_id(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """The manifest is the id-sorted production view, never the test registry."""
+    test_only = build_profile("test/manifest", (_segment_effect(),))
+    second = build_profile("aaa/other", (_segment_effect(),))
+    monkeypatch.setattr(
+        "video_uniq_engine.render.profiles.PRODUCTION_PROFILES",
+        (PRODUCTION_PROFILES[0], second),
+    )
+    register_profile(test_only)
+    try:
+        manifest = profiles_manifest()
+    finally:
+        PROFILE_REGISTRY.pop(test_only.id, None)
+
+    assert manifest == {
+        "profiles": [
+            {"id": "aaa/other", "recipe_version": second.recipe_version},
+            {
+                "id": UNIQ_SEGMENT_SPEED_V1_ID,
+                "recipe_version": UNIQ_SEGMENT_SPEED_V1_RECIPE_VERSION,
+            },
+        ]
+    }

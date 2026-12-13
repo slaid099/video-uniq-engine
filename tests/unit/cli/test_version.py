@@ -3,6 +3,6 @@
 from video_uniq_engine import __version__
 
 
-def test_version_is_bootstrap_release() -> None:
-    """The package exposes the bootstrap release version."""
-    assert __version__ == "0.1.0"
+def test_version_is_production_release() -> None:
+    """The package exposes the production profile release version."""
+    assert __version__ == "0.2.0"

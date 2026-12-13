@@ -8,6 +8,7 @@ from collections.abc import Callable
 from pathlib import Path
 
 from video_uniq_engine.effects import compose_filter
+from video_uniq_engine.effects.dct_pipe import run_dct_perturb
 from video_uniq_engine.exceptions import EngineError
 from video_uniq_engine.render.context import (
     _RunContext,
@@ -32,7 +33,9 @@ from video_uniq_engine.render.validate import (
     validate_render_paths,
     validate_source,
 )
+from video_uniq_engine.schemas.effect.models import ProfilePlan
 from video_uniq_engine.schemas.job.models import RenderRequest
+from video_uniq_engine.schemas.qc.models import OutputColor
 from video_uniq_engine.utils.ffmpeg import ffmpeg_version, probe_media
 
 __all__ = ["run_render", "run_render_request", "run_request_failure"]
@@ -154,28 +157,24 @@ def _render(context: _RunContext) -> None:
     context.filter_complex = compose_filter(plan.plans, has_audio=source.has_audio)
     output = _output_path(context)
     temporary = create_temp(output)
-    prepass_graph = plan.prepass_filter_complex
-    prepass_temp = create_temp(output) if prepass_graph is not None else None
+    has_prepass = plan.prepass_filter_complex is not None or plan.prepass_dct is not None
+    prepass_temp = create_temp(output) if has_prepass else None
     try:
-        main_input = _input_path(context)
-        output_color = plan.qc_profile.output_color
         render_started = time.perf_counter()
         try:
-            if prepass_graph is not None and prepass_temp is not None:
-                run_render_ffmpeg(
-                    main_input,
-                    prepass_temp,
-                    prepass_graph,
-                    source.has_audio,
-                    output_color=output_color,
-                )
-                main_input = prepass_temp
+            main_input = _run_prepasses(
+                plan,
+                _input_path(context),
+                prepass_temp,
+                source.has_audio,
+                plan.qc_profile.output_color,
+            )
             run_render_ffmpeg(
                 main_input,
                 temporary,
                 context.filter_complex,
                 source.has_audio,
-                output_color=output_color,
+                output_color=plan.qc_profile.output_color,
             )
         finally:
             context.render_ms = elapsed_ms(render_started)
@@ -184,6 +183,31 @@ def _render(context: _RunContext) -> None:
         temporary.unlink(missing_ok=True)
         if prepass_temp is not None:
             prepass_temp.unlink(missing_ok=True)
+
+
+def _run_prepasses(
+    plan: ProfilePlan,
+    main_input: Path,
+    prepass_temp: Path | None,
+    has_audio: bool,
+    output_color: OutputColor | None,
+) -> Path:
+    """Run the planned graph or DCT pre-pass and return the graph input."""
+    if prepass_temp is None:
+        return main_input
+    if plan.prepass_dct is not None:
+        run_dct_perturb(main_input, prepass_temp, plan.prepass_dct)
+        return prepass_temp
+    if plan.prepass_filter_complex is not None:
+        run_render_ffmpeg(
+            main_input,
+            prepass_temp,
+            plan.prepass_filter_complex,
+            has_audio,
+            output_color=output_color,
+        )
+        return prepass_temp
+    return main_input
 
 
 def _finish(context: _RunContext) -> None:

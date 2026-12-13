@@ -1,0 +1,117 @@
+"""The explicit effect registry.
+
+The registry is a plain dictionary populated by this module only. No dynamic
+plugin import exists, and the render service never names a concrete effect.
+Keeping the table separate from catalog composition keeps both modules within
+the engine file-size limit.
+"""
+
+from __future__ import annotations
+
+from video_uniq_engine.effects.camera import (
+    plan_camera_jitter,
+    plan_rotation_wobble,
+    plan_zoom_breathing,
+)
+from video_uniq_engine.effects.color import COLOR_EFFECT_DEFINITIONS
+from video_uniq_engine.effects.composition import plan_crop_zoom, plan_vignette
+from video_uniq_engine.effects.dct_perturb import plan_dct_perturb
+from video_uniq_engine.effects.frequency import FREQUENCY_EFFECT_DEFINITIONS
+from video_uniq_engine.effects.geometry import (
+    plan_aspect_ratio_fill,
+    plan_crop,
+    plan_pad,
+    plan_rotate,
+)
+from video_uniq_engine.effects.humanize import (
+    plan_brightness_flicker,
+    plan_gate_weave,
+    plan_random_zoom_jumps,
+)
+from video_uniq_engine.effects.micro_cuts import plan_micro_cuts
+from video_uniq_engine.effects.particles import plan_particles
+from video_uniq_engine.effects.segment_speed import plan_segment_speed
+from video_uniq_engine.effects.texture import (
+    TEXTURE_EFFECT_DEFINITIONS,
+    plan_pixel_perturb,
+)
+from video_uniq_engine.schemas.effect.models import EffectDefinition
+from video_uniq_engine.schemas.effect.params import (
+    AspectRatioFillParams,
+    BrightnessFlickerParams,
+    CameraJitterParams,
+    CropParams,
+    CropZoomParams,
+    DctPerturbParams,
+    GateWeaveParams,
+    MicroCutsParams,
+    PadParams,
+    ParticlesParams,
+    PixelPerturbParams,
+    RandomZoomJumpsParams,
+    RotateParams,
+    RotationWobbleParams,
+    VignetteParams,
+    ZoomBreathingParams,
+)
+from video_uniq_engine.schemas.job.models import SegmentSpeedParams
+
+__all__ = ["EFFECT_REGISTRY"]
+
+EFFECT_REGISTRY: dict[str, EffectDefinition] = {
+    "segment_speed": EffectDefinition(
+        params_model=SegmentSpeedParams,
+        planner=plan_segment_speed,
+    ),
+    **COLOR_EFFECT_DEFINITIONS,
+    **TEXTURE_EFFECT_DEFINITIONS,
+    **FREQUENCY_EFFECT_DEFINITIONS,
+    "pixel_perturb": EffectDefinition(PixelPerturbParams, plan_pixel_perturb),
+    "particles": EffectDefinition(ParticlesParams, plan_particles),
+    "dct_perturb": EffectDefinition(
+        DctPerturbParams,
+        plan_dct_perturb,
+        normalizes_geometry=True,
+    ),
+    "rotate": EffectDefinition(RotateParams, plan_rotate, normalizes_geometry=True),
+    "crop": EffectDefinition(CropParams, plan_crop, normalizes_geometry=True),
+    "pad": EffectDefinition(PadParams, plan_pad, normalizes_geometry=True),
+    "aspect_ratio_fill": EffectDefinition(
+        AspectRatioFillParams,
+        plan_aspect_ratio_fill,
+        normalizes_geometry=True,
+    ),
+    "crop_zoom": EffectDefinition(CropZoomParams, plan_crop_zoom, normalizes_geometry=True),
+    "vignette": EffectDefinition(VignetteParams, plan_vignette, normalizes_geometry=True),
+    "zoom_breathing": EffectDefinition(
+        ZoomBreathingParams,
+        plan_zoom_breathing,
+        normalizes_geometry=True,
+    ),
+    "camera_jitter": EffectDefinition(
+        CameraJitterParams,
+        plan_camera_jitter,
+        normalizes_geometry=True,
+    ),
+    "rotation_wobble": EffectDefinition(
+        RotationWobbleParams,
+        plan_rotation_wobble,
+        normalizes_geometry=True,
+    ),
+    "random_zoom_jumps": EffectDefinition(
+        RandomZoomJumpsParams,
+        plan_random_zoom_jumps,
+        normalizes_geometry=True,
+    ),
+    "gate_weave": EffectDefinition(GateWeaveParams, plan_gate_weave, normalizes_geometry=True),
+    "brightness_flicker": EffectDefinition(
+        BrightnessFlickerParams,
+        plan_brightness_flicker,
+        normalizes_geometry=True,
+    ),
+    "micro_cuts": EffectDefinition(
+        MicroCutsParams,
+        plan_micro_cuts,
+        normalizes_geometry=True,
+    ),
+}

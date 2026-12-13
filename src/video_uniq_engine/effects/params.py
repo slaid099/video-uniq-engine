@@ -1,10 +1,18 @@
-"""Donor-compatible seed offsets and effect-local RNGs."""
+"""Donor-compatible seed offsets, effect-local RNGs and FFmpeg seed bounds."""
 
 from __future__ import annotations
 
 import random
 
-__all__ = ["SEED_OFFSETS", "effect_rng"]
+__all__ = [
+    "FFMPEG_SEED_MODULUS",
+    "SEED_OFFSETS",
+    "effect_rng",
+    "effect_seed",
+    "ffmpeg_seed",
+]
+
+FFMPEG_SEED_MODULUS = 2**31 - 1
 
 SEED_OFFSETS: dict[str, int] = {
     "color": 0,
@@ -12,11 +20,16 @@ SEED_OFFSETS: dict[str, int] = {
     "crop": 100,
     "pad": 100,
     "aspect_ratio_fill": 100,
-    "crop_zoom": 850,
-    "vignette": 870,
+    "texture": 300,
+    "frequency": 400,
+    "particles": 600,
     "zoom_breathing": 800,
     "camera_jitter": 801,
     "rotation_wobble": 802,
+    "crop_zoom": 850,
+    "vignette": 870,
+    "pixel_perturb": 880,
+    "dct_perturb": 900,
     "lut3d": 960,
     "random_zoom_jumps": 1110,
     "gate_weave": 1120,
@@ -27,4 +40,19 @@ SEED_OFFSETS: dict[str, int] = {
 
 def effect_rng(seed: int, effect: str) -> random.Random:
     """Return the donor-compatible effect-local RNG for one job seed."""
-    return random.Random(seed + SEED_OFFSETS[effect])
+    return random.Random(effect_seed(seed, effect))
+
+
+def effect_seed(seed: int, effect: str) -> int:
+    """Return the donor seed namespace value for one effect."""
+    return seed + SEED_OFFSETS[effect]
+
+
+def ffmpeg_seed(seed: int) -> int:
+    """Map an engine seed into the signed 32-bit range FFmpeg options accept.
+
+    Engine seeds are 64-bit hashes; ``noise`` and the ``geq`` expression need a
+    positive ``int64`` seed FFmpeg parses as an ``int``. The modulo keeps the
+    mapping deterministic and preserves the donor offset already applied.
+    """
+    return seed % FFMPEG_SEED_MODULUS

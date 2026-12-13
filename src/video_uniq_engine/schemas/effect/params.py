@@ -38,6 +38,10 @@ __all__ = [
     "CropParams",
     "CropZoomParams",
     "CurvesParams",
+    "DctPerturbParams",
+    "DilateParams",
+    "EdgeDetectParams",
+    "ErodeParams",
     "GammaParams",
     "GammaRgbParams",
     "GateWeaveParams",
@@ -45,11 +49,17 @@ __all__ = [
     "HueShiftParams",
     "Lut3dParams",
     "MicroCutsParams",
+    "NoiseDustParams",
+    "NoiseGrainParams",
+    "NoiseMainParams",
     "PadParams",
+    "ParticlesParams",
+    "PixelPerturbParams",
     "RandomZoomJumpsParams",
     "RotateParams",
     "RotationWobbleParams",
     "SaturationParams",
+    "UnsharpParams",
     "VignetteParams",
     "ZoomBreathingParams",
 ]
@@ -185,3 +195,94 @@ class MicroCutsParams(RangeModel):
     micro_cuts_duration_min: float = Field(default=0.05, ge=0.01, le=2.0)
     micro_cuts_duration_max: float = Field(default=0.15, ge=0.01, le=2.0)
     micro_cuts_mode: Literal["jump_cut", "black_flash"] = "jump_cut"
+
+
+class NoiseMainParams(RangeModel):
+    """Parameters of ``noise_main`` (donor temporal noise)."""
+
+    noise_main_min: int = Field(default=5, ge=0, le=100)
+    noise_main_max: int = Field(default=12, ge=0, le=100)
+
+
+class NoiseDustParams(RangeModel):
+    """Parameters of the probabilistic ``noise_dust`` layer."""
+
+    noise_dust_probability_min: float = Field(default=0.3, ge=0.0, le=1.0)
+    noise_dust_probability_max: float = Field(default=0.7, ge=0.0, le=1.0)
+    noise_dust_min: int = Field(default=5, ge=0, le=100)
+    noise_dust_max: int = Field(default=15, ge=0, le=100)
+
+
+class NoiseGrainParams(RangeModel):
+    """Parameters of the averaged ``noise_grain`` layer."""
+
+    noise_grain_probability_min: float = Field(default=0.3, ge=0.0, le=1.0)
+    noise_grain_probability_max: float = Field(default=0.7, ge=0.0, le=1.0)
+    noise_grain_min: int = Field(default=5, ge=0, le=100)
+    noise_grain_max: int = Field(default=15, ge=0, le=100)
+
+
+class UnsharpParams(RangeModel):
+    """Parameters of ``unsharp``; a near-zero amount is an explicit no-op."""
+
+    unsharp_min: float = Field(default=-0.7, ge=-2.0, le=2.0)
+    unsharp_max: float = Field(default=1.3, ge=-2.0, le=2.0)
+
+
+class PixelPerturbParams(RangeModel):
+    """Parameters of ``pixel_perturb`` (per-pixel luma noise)."""
+
+    pixel_perturb_strength_min: float = Field(default=1.0, ge=0.0, le=10.0)
+    pixel_perturb_strength_max: float = Field(default=3.0, ge=0.0, le=10.0)
+    pixel_perturb_probability_min: float = Field(default=0.4, ge=0.0, le=1.0)
+    pixel_perturb_probability_max: float = Field(default=0.6, ge=0.0, le=1.0)
+
+
+class ParticlesParams(RangeModel):
+    """Parameters of the standalone default-off ``particles`` effect."""
+
+    particles_enabled: bool = False
+    particles_density_min: int = Field(default=30, ge=0, le=500)
+    particles_density_max: int = Field(default=80, ge=0, le=500)
+    particles_opacity_min: float = Field(default=0.3, ge=0.0, le=1.0)
+    particles_opacity_max: float = Field(default=0.7, ge=0.0, le=1.0)
+    particles_size_min: int = Field(default=1, ge=1, le=10)
+    particles_size_max: int = Field(default=4, ge=1, le=10)
+    particles_speed_min: float = Field(default=0.1, ge=0.0, le=1.0)
+    particles_speed_max: float = Field(default=0.5, ge=0.0, le=1.0)
+
+
+class DilateParams(RangeModel):
+    """Parameters of the probabilistic ``dilate`` filter."""
+
+    dilate_probability_min: float = Field(default=0.2, ge=0.0, le=1.0)
+    dilate_probability_max: float = Field(default=0.4, ge=0.0, le=1.0)
+    dilate_threshold_min: int = Field(default=100, ge=0, le=255)
+    dilate_threshold_max: int = Field(default=200, ge=0, le=255)
+
+
+class ErodeParams(RangeModel):
+    """Parameters of the probabilistic ``erode`` filter."""
+
+    erode_probability_min: float = Field(default=0.2, ge=0.0, le=1.0)
+    erode_probability_max: float = Field(default=0.4, ge=0.0, le=1.0)
+    erode_threshold_min: int = Field(default=100, ge=0, le=255)
+    erode_threshold_max: int = Field(default=200, ge=0, le=255)
+
+
+class EdgeDetectParams(RangeModel):
+    """Parameters of the donor-default-off ``edge_detect`` filter."""
+
+    edge_detect_enabled: bool = False
+
+
+class DctPerturbParams(RangeModel):
+    """Parameters of the DCT-domain pre-pass."""
+
+    dct_perturb_block_size: int = Field(default=8, ge=2, le=16)
+    dct_perturb_strength_min: float = Field(default=0.05, ge=0.0, le=0.3)
+    dct_perturb_strength_max: float = Field(default=0.15, ge=0.0, le=0.3)
+    dct_perturb_freq_threshold_min: float = Field(default=0.5, ge=0.3, le=1.0)
+    dct_perturb_freq_threshold_max: float = Field(default=0.8, ge=0.3, le=1.0)
+    dct_perturb_channel_skip_min: float = Field(default=0.2, ge=0.0, le=1.0)
+    dct_perturb_channel_skip_max: float = Field(default=0.4, ge=0.0, le=1.0)

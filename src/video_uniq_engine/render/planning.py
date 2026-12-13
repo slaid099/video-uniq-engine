@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import math
+from dataclasses import dataclass, field
 
 from video_uniq_engine.effects import (
     EFFECT_REGISTRY,
@@ -13,7 +14,7 @@ from video_uniq_engine.effects import (
 )
 from video_uniq_engine.exceptions import EngineError
 from video_uniq_engine.render.profiles import Profile
-from video_uniq_engine.schemas.effect.models import ProfilePlan
+from video_uniq_engine.schemas.effect.models import DctPrepass, ProfilePlan
 from video_uniq_engine.schemas.job.models import ProfileEffect
 from video_uniq_engine.schemas.media.models import MediaInfo
 from video_uniq_engine.schemas.qc.models import Geometry
@@ -23,6 +24,22 @@ from video_uniq_engine.utils.ffmpeg import setpts_strip_fps_supported
 __all__ = ["ProfilePlan", "plan_profile"]
 
 
+@dataclass
+class _StageState:
+    """Mutable planning state carried from one stage to the next."""
+
+    duration: float
+    audio_available: bool
+    duration_changed: bool = False
+    geometry: Geometry | None = None
+    canonical: bool = False
+    segments: tuple[Segment, ...] | None = None
+    prepass: str | None = None
+    prepass_dct: DctPrepass | None = None
+    plans: list[EffectPlan] = field(default_factory=list)
+    applied: list[AppliedEffect] = field(default_factory=list)
+
+
 def plan_profile(
     source: MediaInfo,
     profile: Profile,
@@ -30,76 +47,94 @@ def plan_profile(
     version: str,
 ) -> ProfilePlan:
     """Plan every effect in profile order and merge its timing/QC contract."""
+    state = _StageState(
+        duration=source.timeline_duration,
+        audio_available=source.has_audio,
+    )
     names: set[str] = set()
-    plans: list[EffectPlan] = []
-    applied: list[AppliedEffect] = []
-    segments: tuple[Segment, ...] | None = None
-    prepass: str | None = None
-    duration = source.timeline_duration
-    duration_changed = False
-    audio_available = source.has_audio
-    stage_geometry: Geometry | None = None
     strip_fps = setpts_strip_fps_supported(version)
     for index, group in enumerate(_effect_groups(profile.effects)):
-        for effect in group:
-            if effect.name in names:
-                raise EngineError("invalid_job", f"duplicate effect: {effect.name}")
-            names.add(effect.name)
-        context = _stage_context(source, duration, seed, strip_fps, audio_available, stage_geometry)
-        plan = plan_effect_group(group, context)
-        prepass = _merge_prepass(plan, index, prepass)
-        segments = _merge_timeline(plan, segments, duration_changed)
-        previous = duration
-        duration = _validate_duration(plan, group[0].name)
-        duration_changed = duration_changed or not math.isclose(
-            duration,
-            previous,
-            rel_tol=0.0,
-            abs_tol=1e-12,
+        _reject_duplicates(group, names)
+        context = _stage_context(
+            source,
+            state.duration,
+            seed,
+            strip_fps,
+            state.audio_available,
+            state.geometry,
+            state.canonical,
         )
-        audio_available = audio_available and plan.qc_profile.audio != "drop"
-        plans.append(plan)
-        if plan.geometry is not None:
-            stage_geometry = plan.geometry
-        applied.extend(_group_entries(group, plan))
-    if not plans:
+        _accept_plan(state, plan_effect_group(group, context), group, index)
+    if not state.plans:
         raise EngineError("invalid_job", f"profile {profile.id} has no effects")
     return ProfilePlan(
-        plans=tuple(plans),
-        segments=segments,
-        expected_duration=duration,
-        qc_profile=merge_qc_profiles(plans),
-        effects=tuple(applied),
-        prepass_filter_complex=prepass,
+        plans=tuple(state.plans),
+        segments=state.segments,
+        expected_duration=state.duration,
+        qc_profile=merge_qc_profiles(state.plans),
+        effects=tuple(state.applied),
+        prepass_filter_complex=state.prepass,
+        prepass_dct=state.prepass_dct,
     )
 
 
-def _effect_groups(effects: tuple[ProfileEffect, ...]) -> list[list[ProfileEffect]]:
-    """Collect every color effect into one stage at its first profile position.
+def _reject_duplicates(group: list[ProfileEffect], names: set[str]) -> None:
+    """Reject a repeated effect name before any stage is planned."""
+    for effect in group:
+        if effect.name in names:
+            raise EngineError("invalid_job", f"duplicate effect: {effect.name}")
+        names.add(effect.name)
 
-    All color effects share one donor RNG stream and one merged ``eq`` filter,
-    so splitting them across stages would replay the stream and change every
-    later draw. Non-color effects keep their profile order around that stage.
+
+def _accept_plan(
+    state: _StageState,
+    plan: EffectPlan,
+    group: list[ProfileEffect],
+    index: int,
+) -> None:
+    """Merge one planned stage into the running profile contract."""
+    state.prepass, state.prepass_dct = _merge_prepasses(
+        plan,
+        index,
+        state.prepass,
+        state.prepass_dct,
+    )
+    state.segments = _merge_timeline(plan, state.segments, state.duration_changed)
+    previous = state.duration
+    state.duration = _validate_duration(plan, group[0].name)
+    state.duration_changed = state.duration_changed or not math.isclose(
+        state.duration,
+        previous,
+        rel_tol=0.0,
+        abs_tol=1e-12,
+    )
+    state.audio_available = state.audio_available and plan.qc_profile.audio != "drop"
+    state.plans.append(plan)
+    if plan.geometry is not None:
+        state.geometry = plan.geometry
+    state.canonical = state.canonical or plan.qc_profile.output_color is not None
+    state.applied.extend(_group_entries(group, plan))
+
+
+def _effect_groups(effects: tuple[ProfileEffect, ...]) -> list[list[ProfileEffect]]:
+    """Collect every registry group into one stage at its first profile position.
+
+    Effects in one group share a donor RNG stream and one filter stage, so
+    splitting them would replay the stream and change every later draw.
+    Ungrouped effects keep their profile order around those stages.
     """
-    color = [effect for effect in effects if _is_color(effect.name)]
-    if not color:
-        return [[effect] for effect in effects]
     groups: list[list[ProfileEffect]] = []
-    placed = False
+    pending: dict[str, list[ProfileEffect]] = {}
     for effect in effects:
-        if _is_color(effect.name):
-            if not placed:
-                groups.append(color)
-                placed = True
+        definition = EFFECT_REGISTRY.get(effect.name)
+        group = definition.group if definition is not None else None
+        if group is not None and group in pending:
+            pending[group].append(effect)
             continue
         groups.append([effect])
+        if group is not None:
+            pending[group] = groups[-1]
     return groups
-
-
-def _is_color(name: str) -> bool:
-    """Return whether one registered effect belongs to the shared color stage."""
-    definition = EFFECT_REGISTRY.get(name)
-    return definition is not None and definition.group == "color"
 
 
 def _group_entries(
@@ -120,6 +155,7 @@ def _stage_context(
     strip_fps: bool,
     has_audio: bool,
     geometry: Geometry | None,
+    canonical: bool,
 ) -> EffectContext:
     """Build the planning context of one stage from the previous geometry."""
     return EffectContext(
@@ -129,19 +165,26 @@ def _stage_context(
         strip_fps=strip_fps,
         has_audio=has_audio,
         geometry=geometry,
+        canonical=canonical,
     )
 
 
-def _merge_prepass(plan: EffectPlan, index: int, current: str | None) -> str | None:
-    """Accept at most one pre-pass and only from the first profile effect."""
-    prepass = plan.prepass_filter_complex
-    if prepass is None:
-        return current
-    if current is not None:
-        raise EngineError("invalid_job", "profile declares multiple pre-pass effects")
+def _merge_prepasses(
+    plan: EffectPlan,
+    index: int,
+    graph: str | None,
+    dct: DctPrepass | None,
+) -> tuple[str | None, DctPrepass | None]:
+    """Accept at most one pre-pass, of either kind, from the first effect."""
+    if plan.prepass_filter_complex is not None and plan.prepass_dct is not None:
+        raise EngineError("invalid_job", "effect declares multiple pre-passes")
+    if plan.prepass_filter_complex is None and plan.prepass_dct is None:
+        return graph, dct
     if index != 0:
         raise EngineError("invalid_job", "pre-pass effect must be first in the profile")
-    return prepass
+    if graph is not None or dct is not None:
+        raise EngineError("invalid_job", "profile declares multiple pre-pass effects")
+    return plan.prepass_filter_complex, plan.prepass_dct
 
 
 def _merge_timeline(

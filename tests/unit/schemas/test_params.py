@@ -162,6 +162,11 @@ def test_seed_offsets_match_the_donor() -> None:
         "gate_weave": 1120,
         "brightness_flicker": 1130,
         "micro_cuts": 1150,
+        "texture": 300,
+        "frequency": 400,
+        "particles": 600,
+        "pixel_perturb": 880,
+        "dct_perturb": 900,
     }
 
 

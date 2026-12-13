@@ -20,6 +20,7 @@ def _generate(
     pixel_format: str = "yuv420p",
     video_codec: str = "libx264",
     color_args: tuple[str, ...] = (),
+    shortest: bool = True,
 ) -> Path:
     """Encode one synthetic source entirely from FFmpeg lavfi inputs."""
     args = [ffmpeg, "-v", "error", "-y", "-f", "lavfi", "-i", video_source]
@@ -33,7 +34,9 @@ def _generate(
         args.extend(["-preset", "ultrafast"])
     args.extend(["-pix_fmt", pixel_format, *color_args])
     if audio_sources:
-        args.extend(["-c:a", "aac", "-b:a", "128k", "-shortest"])
+        args.extend(["-c:a", "aac", "-b:a", "128k"])
+        if shortest:
+            args.append("-shortest")
     args.append(str(destination))
     subprocess.run(args, check=True, capture_output=True)
     return destination
@@ -171,6 +174,29 @@ def short_source(tmp_path_factory: pytest.TempPathFactory, ffmpeg_path: str) -> 
 
 
 @pytest.fixture(scope="session")
+def short_audio_source(tmp_path_factory: pytest.TempPathFactory, ffmpeg_path: str) -> Path:
+    """A two-second video whose audio stream ends after half a second."""
+    directory = tmp_path_factory.mktemp("short-audio")
+    return _generate(
+        ffmpeg_path,
+        directory / "short-audio.mp4",
+        video_source="testsrc2=size=320x240:rate=30:duration=2",
+        audio_sources=("sine=frequency=440:sample_rate=48000:duration=0.5",),
+        color_args=(
+            "-color_range",
+            "tv",
+            "-colorspace",
+            "bt709",
+            "-color_primaries",
+            "bt709",
+            "-color_trc",
+            "bt709",
+        ),
+        shortest=False,
+    )
+
+
+@pytest.fixture(scope="session")
 def long_source(tmp_path_factory: pytest.TempPathFactory, ffmpeg_path: str) -> Path:
     """A six-second video with audio, long enough for micro cuts."""
     directory = tmp_path_factory.mktemp("long")
@@ -214,6 +240,50 @@ def small_source(tmp_path_factory: pytest.TempPathFactory, ffmpeg_path: str) -> 
         directory / "small.mp4",
         video_source="testsrc2=size=16x16:rate=30:duration=3",
         audio_sources=("sine=frequency=440:sample_rate=48000:duration=3",),
+    )
+
+
+@pytest.fixture(scope="session")
+def hd_source(tmp_path_factory: pytest.TempPathFactory, ffmpeg_path: str) -> Path:
+    """A short 1080p source with audio, block-aligned at block size eight."""
+    directory = tmp_path_factory.mktemp("hd")
+    return _generate(
+        ffmpeg_path,
+        directory / "hd.mp4",
+        video_source="testsrc2=size=1920x1080:rate=30:duration=0.5",
+        audio_sources=("sine=frequency=440:sample_rate=48000:duration=0.5",),
+        color_args=(
+            "-color_range",
+            "tv",
+            "-colorspace",
+            "bt709",
+            "-color_primaries",
+            "bt709",
+            "-color_trc",
+            "bt709",
+        ),
+    )
+
+
+@pytest.fixture(scope="session")
+def one_block_source(tmp_path_factory: pytest.TempPathFactory, ffmpeg_path: str) -> Path:
+    """A short 8x8 source: exactly one DCT block at block size eight."""
+    directory = tmp_path_factory.mktemp("one-block")
+    return _generate(
+        ffmpeg_path,
+        directory / "one-block.mp4",
+        video_source="testsrc2=size=8x8:rate=30:duration=0.5",
+        audio_sources=("sine=frequency=440:sample_rate=48000:duration=0.5",),
+        color_args=(
+            "-color_range",
+            "tv",
+            "-colorspace",
+            "bt709",
+            "-color_primaries",
+            "bt709",
+            "-color_trc",
+            "bt709",
+        ),
     )
 
 

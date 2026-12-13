@@ -137,7 +137,7 @@ def _basic_checks(
     if qc_profile is not None and qc_profile.output_color is not None:
         checks.extend(color_contract_checks(output, qc_profile.output_color))
     if qc_profile is not None and qc_profile.expect is not None:
-        checks.extend(metric_checks(source, output, qc_profile))
+        checks.extend(metric_checks(source, output, qc_profile, segments))
     return checks
 
 

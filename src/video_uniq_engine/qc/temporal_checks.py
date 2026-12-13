@@ -110,10 +110,8 @@ def _is_flickering(
         fraction > profile.flicker_fraction and fraction > source_fraction + _SOURCE_MARGIN
     )
     sustained = median > profile.flicker_ydif
-    return (
-        p95 > profile.flicker_ydif
-        and p95 > source_stats.p95_ydif * profile.flicker_source_ratio
-        and (alternating or sustained)
+    return p95 > profile.flicker_ydif and (
+        alternating or (p95 > source_stats.p95_ydif * profile.flicker_source_ratio and sustained)
     )
 
 

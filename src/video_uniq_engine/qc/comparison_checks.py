@@ -88,6 +88,8 @@ def vmaf_check(source: MediaInfo, output: MediaInfo, profile: QcProfile) -> QcCh
 
 def _time_blocker(source: MediaInfo, output: MediaInfo, profile: QcProfile) -> str | None:
     """Name why a frame-aligned comparison is not valid for this profile."""
+    if profile.source_start > 0:
+        return "time_map_required"
     if profile.temporal_mapping == "segment_map" or profile.frame_timelines:
         return "time_map_required"
     if (

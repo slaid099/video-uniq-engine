@@ -8,6 +8,8 @@ reported as ``skip`` with a machine-readable reason.
 
 from __future__ import annotations
 
+from collections.abc import Sequence
+
 from video_uniq_engine.exceptions import EngineError
 from video_uniq_engine.qc import metrics
 from video_uniq_engine.qc.audio_level_check import audio_level_check
@@ -17,7 +19,7 @@ from video_uniq_engine.qc.crop_check import crop_check
 from video_uniq_engine.qc.temporal_checks import flicker_check, freeze_check
 from video_uniq_engine.schemas.media.models import MediaInfo
 from video_uniq_engine.schemas.qc.models import QcProfile
-from video_uniq_engine.schemas.result.models import QcCheck
+from video_uniq_engine.schemas.result.models import QcCheck, Segment
 
 __all__ = ["metric_checks"]
 
@@ -26,6 +28,7 @@ def metric_checks(
     source: MediaInfo,
     output: MediaInfo,
     qc_profile: QcProfile,
+    segments: Sequence[Segment] = (),
 ) -> list[QcCheck]:
     """Build every objective metric check declared by a QC profile."""
     if qc_profile.expect is None:
@@ -43,7 +46,7 @@ def metric_checks(
         ]
     source_stats = source_video.stats
     return [
-        black_check(source, output, video, source_video, qc_profile),
+        black_check(source, output, video, source_video, qc_profile, segments),
         freeze_check(video, source_stats, qc_profile),
         flicker_check(video, source_stats, qc_profile),
         crop_check(output, video, qc_profile),

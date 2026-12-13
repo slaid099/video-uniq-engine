@@ -4,12 +4,12 @@ from __future__ import annotations
 
 from collections.abc import Sequence
 
-from video_uniq_engine.qc import metrics
+from video_uniq_engine.qc import frames, metrics
 from video_uniq_engine.qc.edge_scan import edge_defects
 from video_uniq_engine.schemas.media.models import MediaInfo
 from video_uniq_engine.schemas.qc.metrics import EdgeDefects
 from video_uniq_engine.schemas.qc.models import QcExpectations, QcProfile
-from video_uniq_engine.schemas.result.models import QcCheck
+from video_uniq_engine.schemas.result.models import QcCheck, Segment
 
 __all__ = ["black_check"]
 
@@ -24,11 +24,12 @@ def black_check(
     video: metrics.VideoMetrics,
     source_video: metrics.VideoMetrics,
     profile: QcProfile,
+    segments: Sequence[Segment] = (),
 ) -> QcCheck:
     """Detect unexpected full-black intervals, bars and empty corners."""
     assert profile.expect is not None
     expect = profile.expect
-    unexpected = _unexpected_black(video, source_video, profile)
+    unexpected = _unexpected_black(video, source_video, profile, segments)
     values: dict[str, _MetricValue] = {
         "black_intervals": len(video.black),
         "unexpected_black_intervals": len(unexpected),
@@ -69,8 +70,14 @@ def _unexpected_black(
     video: metrics.VideoMetrics,
     source_video: metrics.VideoMetrics,
     profile: QcProfile,
+    segments: Sequence[Segment] = (),
 ) -> list[tuple[float, float]]:
-    """Return black intervals that neither the source nor the plan declares."""
+    """Return black intervals that neither the source nor the plan declares.
+
+    Source intervals are recorded in source time. Each output interval is
+    mapped back through ``source_start`` and the segment plan before the
+    comparison, so a trimmed or retimed inherited scene stays explained.
+    """
     expect = profile.expect
     assert expect is not None
     spans = [(window.start, window.end) for window in profile.intentional_solid_windows]
@@ -79,8 +86,48 @@ def _unexpected_black(
         for interval in video.black
         if not expect.black_frames
         and not _interval_covered(interval, spans)
-        and not _interval_covered(interval, source_video.black)
+        and not _source_covers(interval, source_video.black, profile, segments)
     ]
+
+
+def _source_covers(
+    interval: tuple[float, float],
+    source_intervals: Sequence[tuple[float, float]],
+    profile: QcProfile,
+    segments: Sequence[Segment],
+) -> bool:
+    """Return whether a source black interval explains an output interval."""
+    mapped = _map_interval_to_source(interval, profile, segments)
+    return mapped is not None and _interval_covered(mapped, source_intervals)
+
+
+def _map_interval_to_source(
+    interval: tuple[float, float],
+    profile: QcProfile,
+    segments: Sequence[Segment],
+) -> tuple[float, float] | None:
+    """Map one output interval back through the declared timeline.
+
+    ``None`` means the profile changes the timeline without enough information
+    to invert the mapping, so the interval cannot claim source inheritance.
+    """
+    if profile.temporal_mapping != "segment_map" and not profile.frame_timelines:
+        return interval[0] + profile.source_start, interval[1] + profile.source_start
+    if not segments and not profile.frame_timelines:
+        return None
+    try:
+        start, end = (
+            frames.map_output_time_to_source(
+                time,
+                segments,
+                frame_timelines=profile.frame_timelines,
+                source_start=profile.source_start,
+            )
+            for time in interval
+        )
+    except ValueError:
+        return None
+    return (start, end) if start <= end else (end, start)
 
 
 def _edges_ok(

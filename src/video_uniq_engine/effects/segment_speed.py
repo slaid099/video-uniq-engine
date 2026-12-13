@@ -8,7 +8,7 @@ import random
 from collections.abc import Sequence
 
 from video_uniq_engine.effects.plan import EffectContext, EffectPlan, input_geometry
-from video_uniq_engine.effects.timeline_context import stage_frame_count
+from video_uniq_engine.effects.timeline_context import stage_audio_duration, stage_frame_count
 from video_uniq_engine.exceptions import EngineError
 from video_uniq_engine.schemas.job.models import SegmentSpeedParams
 from video_uniq_engine.schemas.qc.models import Geometry, QcProfile
@@ -20,6 +20,12 @@ _EFFECT_NAMESPACE = "segment_speed"
 _MIN_SEGMENT_SECONDS = 0.05
 _TEMPO_MIN = 0.5
 _TEMPO_MAX = 2.0
+# A 4 ms linear crossfade hides the phase jump between independent atempo
+# branches without boosting the peak: the two linear gains add up to one.
+_AUDIO_CROSSFADE_SECONDS = 0.004
+# Read past a branch end so WSOLA tail loss never needs a silence fill while
+# the source continues. 100 ms is above the measured 29 ms worst-case deficit.
+_AUDIO_READ_MARGIN_SECONDS = 0.1
 
 
 def effect_seed(seed: int) -> int:
@@ -65,8 +71,7 @@ def build_segments(
         remaining = total_frames - start_frame
         length = rng.uniform(min_length, max_length)
         speed = rng.uniform(params.factor_min, params.factor_max)
-        frames = max(min_frames, int(round(length * fps)))
-        frames = min(frames, remaining)
+        frames = min(max(min_frames, int(round(length * fps))), remaining)
         if remaining - frames < min_frames:
             frames = remaining
         end_frame = start_frame + frames
@@ -80,7 +85,15 @@ def plan_segment_speed(context: EffectContext, params: SegmentSpeedParams) -> Ef
     segments = tuple(
         build_segments(context.input_duration, context.source.fps, params, context.seed)
     )
-    graph = build_filter(segments, context.has_audio, strip_fps=context.strip_fps)
+    graph = build_filter(
+        segments,
+        context.has_audio,
+        strip_fps=context.strip_fps,
+        audio_duration=stage_audio_duration(context),
+        audio_sample_rate=context.source.audio_sample_rate,
+        audio_layout=context.source.audio_channel_layout
+        or ("mono" if context.source.audio_channels == 1 else "stereo"),
+    )
     graph = graph.replace("[0:v:0]", "[vin]").replace("[0:a:0]", "[ain]")
     expected = sum((segment.end - segment.start) / segment.speed for segment in segments)
     frames = stage_frame_count(context)
@@ -110,17 +123,23 @@ def build_filter(
     has_audio: bool,
     *,
     strip_fps: bool = False,
+    audio_duration: float | None = None,
+    audio_sample_rate: int | None = None,
+    audio_layout: str | None = None,
 ) -> str:
-    """Build one ``filter_complex`` graph from trim, atempo and concat stages.
+    """Build one ``filter_complex`` graph from trim, atempo and crossfade stages.
 
     Args:
         segments: Frame-aligned segments in playback order.
         has_audio: Whether the source has an audio stream to process.
-        strip_fps: Emit ``setpts=...:strip_fps=1`` for FFmpeg 8+, which
-            otherwise quantizes scaled timestamps to the source frame rate.
+        strip_fps: Emit ``setpts=...:strip_fps=1`` for FFmpeg 8+.
+        audio_duration: Audio length entering the stage. It bounds source
+            reads, so a short track is padded only at its real EOF.
+        audio_sample_rate: Sample rate used for silence branches past EOF.
+        audio_layout: Channel layout used for those silence branches.
 
     Returns:
-        A single filter graph producing ``[vout]`` and, with audio, ``[aout]``.
+        A graph producing ``[vout]`` and, with audio, ``[aout]``.
 
     Raises:
         EngineError: When there is nothing to render.
@@ -130,25 +149,102 @@ def build_filter(
     parts: list[str] = []
     for index, segment in enumerate(segments):
         parts.append(_video_branch(index, segment, strip_fps=strip_fps))
-    if has_audio:
-        for index, segment in enumerate(segments):
-            parts.append(_audio_branch(index, segment))
     video_inputs = "".join(f"[v{index}]" for index in range(len(segments)))
     parts.append(f"{video_inputs}concat=n={len(segments)}:v=1:a=0[vout]")
     if has_audio:
-        audio_inputs = "".join(f"[a{index}]" for index in range(len(segments)))
-        parts.append(f"{audio_inputs}concat=n={len(segments)}:v=0:a=1[aout]")
+        parts.extend(
+            _audio_graph(
+                segments,
+                audio_duration,
+                sample_rate=audio_sample_rate,
+                layout=audio_layout,
+            )
+        )
     return ";".join(parts)
+
+
+def _audio_graph(
+    segments: Sequence[Segment],
+    audio_duration: float | None,
+    *,
+    sample_rate: int | None,
+    layout: str | None,
+) -> list[str]:
+    """Build audio branches, crossfade the joins and pin the total duration.
+
+    Branches read past their segment, so only a read touching the real EOF is
+    padded. Bodies plus crossfade overlaps concatenate to exactly
+    ``sum((end - start) / speed)``.
+    """
+    audio_end = max(0.0, segments[-1].end if audio_duration is None else audio_duration)
+    count = len(segments)
+    crossfade = _AUDIO_CROSSFADE_SECONDS if count > 1 else 0.0
+    total = sum((segment.end - segment.start) / segment.speed for segment in segments)
+    parts = [
+        _audio_branch(
+            index,
+            segment,
+            is_last=index == count - 1,
+            audio_end=audio_end,
+            crossfade=crossfade,
+            sample_rate=sample_rate or 48000,
+            layout=layout or "stereo",
+        )
+        for index, segment in enumerate(segments)
+    ]
+    if count == 1:
+        parts.append(f"[a0]atrim=start=0:end={_seconds(total)},asetpts=PTS-STARTPTS[aout]")
+        return parts
+    parts.extend(_audio_splits(segments, crossfade))
+    labels = ["[body0]"] + [
+        label for index in range(count - 1) for label in (f"[join{index}]", f"[body{index + 1}]")
+    ]
+    parts.append(
+        "".join(labels) + f"concat=n={len(labels)}:v=0:a=1,"
+        f"atrim=start=0:end={_seconds(total)},asetpts=PTS-STARTPTS[aout]"
+    )
+    return parts
+
+
+def _audio_splits(segments: Sequence[Segment], crossfade: float) -> list[str]:
+    """Split every branch and fade/mix the overlap pieces around it."""
+    parts: list[str] = []
+    fade = _seconds(crossfade)
+    last = len(segments) - 1
+    for index, segment in enumerate(segments):
+        length = (segment.end - segment.start) / segment.speed
+        target = _seconds(length)
+        names = (["brain"] if index == 0 else ["hrain", "brain"]) + (
+            ["train"] if index < last else []
+        )
+        pieces = "".join(f"[{name}{index}]" for name in names)
+        parts.append(f"[a{index}]asplit={len(names)}{pieces}")
+        if index > 0:
+            parts.append(
+                f"[hrain{index}]atrim=start=0:end={fade},asetpts=PTS-STARTPTS[head{index}]"
+            )
+        start = "0" if index == 0 else fade
+        parts.append(
+            f"[brain{index}]atrim=start={start}:end={target},asetpts=PTS-STARTPTS[body{index}]"
+        )
+        if index < last:
+            parts.append(
+                f"[train{index}]atrim=start={target}:end={_seconds(length + crossfade)},"
+                f"asetpts=PTS-STARTPTS[tail{index}]"
+            )
+    for index in range(last):
+        parts.append(f"[tail{index}]afade=t=out:st=0:d={fade}:curve=tri[fo{index}]")
+        parts.append(f"[head{index + 1}]afade=t=in:st=0:d={fade}:curve=tri[fi{index}]")
+        parts.append(
+            f"[fo{index}][fi{index}]amix=inputs=2:duration=first:"
+            f"dropout_transition=0:normalize=0[join{index}]"
+        )
+    return parts
 
 
 def _seconds(value: float) -> str:
     """Format seconds with enough precision for a deterministic graph."""
     return f"{value:.6f}"
-
-
-def _tempo(speed: float) -> str:
-    """Clamp a validated speed to the ``atempo`` range and format it."""
-    return _seconds(min(_TEMPO_MAX, max(_TEMPO_MIN, speed)))
 
 
 def _video_branch(index: int, segment: Segment, *, strip_fps: bool) -> str:
@@ -162,19 +258,38 @@ def _video_branch(index: int, segment: Segment, *, strip_fps: bool) -> str:
     return f"[0:v:0]trim=start={start}:end={end},{setpts}[v{index}]"
 
 
-def _audio_branch(index: int, segment: Segment) -> str:
-    """Render one audio branch and pad it to its scaled video duration.
+def _audio_branch(
+    index: int,
+    segment: Segment,
+    *,
+    is_last: bool,
+    audio_end: float,
+    crossfade: float,
+    sample_rate: int,
+    layout: str,
+) -> str:
+    """Render one audio branch with a tail margin and an exact target trim.
 
-    ``atempo`` can lose a few samples per segment; over many segments that
-    accumulates into audible A/V drift. Padding and trimming every branch to
-    exactly ``(end - start) / speed`` keeps the concat audio timeline aligned
-    with the video timeline.
+    ``atempo`` can lose up to a WSOLA window at the end. Reading past the
+    branch end covers that loss while the source continues, so joins never
+    get silence. Only a read that reaches the real EOF is padded; a branch
+    starting past the EOF becomes explicit silence, keeping ``atempo`` away
+    from an empty stream.
     """
-    start = _seconds(segment.start)
-    end = _seconds(segment.end)
-    duration = _seconds((segment.end - segment.start) / segment.speed)
-    return (
-        f"[0:a:0]atrim=start={start}:end={end},"
-        f"asetpts=PTS-STARTPTS,atempo={_tempo(segment.speed)},"
-        f"apad,atrim=start=0:end={duration},asetpts=PTS-STARTPTS[a{index}]"
+    length = (segment.end - segment.start) / segment.speed + (0.0 if is_last else crossfade)
+    needed = length * segment.speed + _AUDIO_READ_MARGIN_SECONDS
+    if segment.start >= audio_end - 1e-9:
+        return (
+            f"anullsrc=channel_layout={layout}:sample_rate={sample_rate},"
+            f"atrim=start=0:end={_seconds(length)},asetpts=PTS-STARTPTS[a{index}]"
+        )
+    read_end = min(audio_end, segment.start + needed)
+    chain = (
+        f"[0:a:0]atrim=start={_seconds(segment.start)}:end={_seconds(read_end)},"
+        f"asetpts=PTS-STARTPTS"
     )
+    if read_end < segment.start + needed - 1e-9:
+        chain += f",apad=whole_dur={_seconds(needed)}"
+    tempo = _seconds(min(_TEMPO_MAX, max(_TEMPO_MIN, segment.speed)))
+    chain += f",atempo={tempo},atrim=start=0:end={_seconds(length)},asetpts=PTS-STARTPTS[a{index}]"
+    return chain

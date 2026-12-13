@@ -2,6 +2,7 @@
 
 import hashlib
 import random
+import re
 from pathlib import Path
 
 import pytest
@@ -144,37 +145,90 @@ def test_fewer_than_two_frames_is_rejected() -> None:
 
 
 def test_filter_graph_contains_video_and_audio_branches() -> None:
-    """The graph uses trim/setpts, atrim/asetpts/atempo and concat."""
+    """The graph uses trim/setpts, atrim/atempo, split/fade/mix and concat."""
     segments = [
         Segment(start=0.0, end=1.0, speed=1.02),
         Segment(start=1.0, end=2.0, speed=0.98),
     ]
 
-    graph = build_filter(segments, has_audio=True)
+    graph = build_filter(segments, has_audio=True, audio_duration=2.0)
 
     assert "[0:v:0]trim=start=0.000000:end=1.000000" in graph
     assert "setpts=(PTS-STARTPTS)/1.020000[v0]" in graph
     assert "[0:a:0]atrim=start=1.000000:end=2.000000" in graph
-    assert (
-        "asetpts=PTS-STARTPTS,atempo=0.980000,apad,"
-        "atrim=start=0:end=1.020408,asetpts=PTS-STARTPTS[a1]" in graph
-    )
+    assert "apad=whole_dur=1.100000,atempo=0.980000" in graph
     assert "[v0][v1]concat=n=2:v=1:a=0[vout]" in graph
-    assert "[a0][a1]concat=n=2:v=0:a=1[aout]" in graph
+    assert "[a0]asplit=2[brain0][train0]" in graph
+    assert "[a1]asplit=2[hrain1][brain1]" in graph
+    assert "[tail0]afade=t=out:st=0:d=0.004000:curve=tri[fo0]" in graph
+    assert "[head1]afade=t=in:st=0:d=0.004000:curve=tri[fi0]" in graph
+    assert "[fo0][fi0]amix=inputs=2:duration=first:dropout_transition=0:normalize=0[join0]" in graph
+    assert (
+        "[body0][join0][body1]concat=n=3:v=0:a=1,"
+        "atrim=start=0:end=2.000800,asetpts=PTS-STARTPTS[aout]" in graph
+    )
 
 
-def test_each_audio_branch_is_padded_to_its_scaled_video_duration() -> None:
-    """Per-segment atempo latency is compensated before concat."""
+def test_audio_crossfades_compensate_their_overlap() -> None:
+    """Every body plus its overlap adds up to the exact planned target."""
     segments = [
         Segment(start=0.0, end=1.0, speed=0.5),
         Segment(start=1.0, end=2.5, speed=2.0),
     ]
 
-    graph = build_filter(segments, has_audio=True)
+    graph = build_filter(segments, has_audio=True, audio_duration=2.5)
 
-    assert graph.count("apad") == len(segments)
-    assert "atempo=0.500000,apad,atrim=start=0:end=2.000000" in graph
-    assert "atempo=2.000000,apad,atrim=start=0:end=0.750000" in graph
+    assert "[brain0]atrim=start=0:end=2.000000" in graph
+    assert "[train0]atrim=start=2.000000:end=2.004000" in graph
+    assert "[brain1]atrim=start=0.004000:end=0.750000" in graph
+    assert "amix=inputs=2:duration=first" in graph
+    assert "[body0][join0][body1]concat=n=3:v=0:a=1,atrim=start=0:end=2.750000" in graph
+    assert pytest.approx(2.750) == 2.004 + 0.750 - 0.004
+
+
+def test_continuing_source_audio_is_never_padded() -> None:
+    """With audio beyond the timeline, no branch inserts digital silence."""
+    segments = [
+        Segment(start=0.0, end=1.0, speed=1.0),
+        Segment(start=1.0, end=2.0, speed=1.0),
+    ]
+
+    graph = build_filter(segments, has_audio=True, audio_duration=10.0)
+
+    assert "apad" not in graph
+    assert "[train0]atrim=start=1.000000:end=1.004000" in graph
+
+
+def test_short_audio_pads_only_the_branches_past_its_eof() -> None:
+    """A branch that can read source audio keeps its exact target length."""
+    segments = [
+        Segment(start=0.0, end=1.0, speed=1.0),
+        Segment(start=1.0, end=2.0, speed=1.0),
+        Segment(start=2.0, end=3.0, speed=1.0),
+    ]
+
+    graph = build_filter(segments, has_audio=True, audio_duration=1.5)
+
+    first = graph.split("[a0]", 1)[0]
+    second = graph.split("[a1]", 1)[0].rsplit(";", 1)[-1]
+    third = graph.split("[a2]", 1)[0].rsplit(";", 1)[-1]
+    assert "apad" not in first
+    assert "apad=whole_dur=1.104000" in second
+    assert "atrim=start=1.000000:end=1.500000" in second
+    assert "anullsrc=channel_layout=stereo:sample_rate=48000" in third
+    assert "atrim=start=0:end=1.000000" in third
+    assert "[0:a:0]" not in third
+
+
+def test_single_segment_audio_has_no_crossfade() -> None:
+    """One segment needs no overlap but still pins its exact duration."""
+    segment = Segment(start=0.0, end=1.0, speed=1.0)
+
+    graph = build_filter([segment], has_audio=True, audio_duration=10.0)
+
+    assert "asplit" not in graph
+    assert "amix" not in graph
+    assert "[a0]atrim=start=0:end=1.000000,asetpts=PTS-STARTPTS[aout]" in graph
 
 
 def test_filter_graph_without_audio_has_no_audio_branches() -> None:
@@ -332,3 +386,37 @@ def test_plan_segment_speed_returns_a_composable_effect_plan() -> None:
     assert plan.geometry == Geometry(width=320, height=240)
     assert plan.qc_profile.temporal_mapping == "segment_map"
     assert plan.qc_profile.audio == "preserve"
+    assert "afade=t=out:st=0:d=0.004000:curve=tri" in plan.filter_complex
+    assert "amix=inputs=2:duration=first" in plan.filter_complex
+
+
+def test_plan_bounds_audio_reads_by_the_stage_audio_duration() -> None:
+    """A short stage audio stream is never read up to the video duration."""
+    source = MediaInfo(
+        path=Path("/tmp/input.mp4"),
+        duration=2.0,
+        width=320,
+        height=240,
+        fps=30.0,
+        nominal_fps=30.0,
+        video_duration=2.0,
+        audio_duration=1.25,
+        video_streams=1,
+        audio_streams=1,
+        other_streams=0,
+    )
+    context = EffectContext(
+        source=source,
+        input_duration=2.0,
+        seed=42,
+        strip_fps=False,
+        has_audio=True,
+        input_audio_duration=1.25,
+    )
+
+    plan = plan_segment_speed(context, _params())
+
+    reads = re.findall(r"\[ain\]atrim=start=[0-9.]+:end=([0-9.]+)", plan.filter_complex or "")
+    assert reads
+    assert max(float(end) for end in reads) == pytest.approx(1.25)
+    assert "apad" in plan.filter_complex

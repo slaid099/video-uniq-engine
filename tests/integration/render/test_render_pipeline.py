@@ -195,6 +195,8 @@ def test_same_seed_gives_identical_segments_and_graph(
     assert first["filter_complex"] == second["filter_complex"]
     assert first["params"] == second["params"]
     assert first["seed"] == second["seed"] == 42
+    assert first["output_sha256"] == second["output_sha256"]
+    assert _sha256(first_output) == _sha256(second_output) == first["output_sha256"]
 
 
 def test_existing_output_is_rejected_without_overwriting(

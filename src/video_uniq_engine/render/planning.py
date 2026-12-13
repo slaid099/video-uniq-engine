@@ -15,7 +15,7 @@ from video_uniq_engine.effects.effect_order import effect_groups
 from video_uniq_engine.exceptions import EngineError
 from video_uniq_engine.render.profiles import Profile
 from video_uniq_engine.render.timemap import last_frame_map, time_map_digest
-from video_uniq_engine.schemas.effect.models import DctPrepass, ProfilePlan
+from video_uniq_engine.schemas.effect.models import AudioReplacePrepass, DctPrepass, ProfilePlan
 from video_uniq_engine.schemas.job.models import ProfileEffect
 from video_uniq_engine.schemas.media.models import MediaInfo
 from video_uniq_engine.schemas.qc.models import Geometry, QcProfile
@@ -43,6 +43,8 @@ class _StageState:
     source_duration: float | None = None
     prepass: str | None = None
     prepass_dct: DctPrepass | None = None
+    prepass_audio: AudioReplacePrepass | None = None
+    provides_audio: bool = False
     plans: list[EffectPlan] = field(default_factory=list)
     applied: list[AppliedEffect] = field(default_factory=list)
 
@@ -94,6 +96,7 @@ def _profile_plan(state: _StageState, qc_profile: QcProfile) -> ProfilePlan:
         effects=tuple(state.applied),
         prepass_filter_complex=state.prepass,
         prepass_dct=state.prepass_dct,
+        prepass_audio=state.prepass_audio,
         source_start=state.source_start,
         source_duration=state.source_duration,
         frame_map=last_frame_map(qc_profile.frame_timelines),
@@ -102,6 +105,7 @@ def _profile_plan(state: _StageState, qc_profile: QcProfile) -> ProfilePlan:
             state.segments,
             state.source_start,
         ),
+        provides_audio=state.provides_audio,
     )
 
 
@@ -120,11 +124,12 @@ def _accept_plan(
     index: int,
 ) -> None:
     """Merge one planned stage into the running profile contract."""
-    state.prepass, state.prepass_dct = _merge_prepasses(
+    state.prepass, state.prepass_dct, state.prepass_audio = _merge_prepasses(
         plan,
         index,
         state.prepass,
         state.prepass_dct,
+        state.prepass_audio,
     )
     _merge_input_trim(plan, state)
     state.segments = _merge_timeline(plan, state.segments, state.duration_changed)
@@ -138,7 +143,11 @@ def _accept_plan(
     )
     if changed and plan.source_duration is None:
         state.duration_changed = True
-    state.audio_available = state.audio_available and plan.qc_profile.audio != "drop"
+    if plan.qc_profile.audio == "drop":
+        state.audio_available = False
+    else:
+        state.audio_available = state.audio_available or plan.provides_audio
+    state.provides_audio = state.provides_audio or plan.provides_audio
     state.constant_frame_rate = state.constant_frame_rate and plan.segments is None
     state.plans.append(plan)
     if plan.geometry is not None:
@@ -234,17 +243,22 @@ def _merge_prepasses(
     index: int,
     graph: str | None,
     dct: DctPrepass | None,
-) -> tuple[str | None, DctPrepass | None]:
-    """Accept at most one pre-pass, of either kind, from the first effect."""
-    if plan.prepass_filter_complex is not None and plan.prepass_dct is not None:
+    audio: AudioReplacePrepass | None,
+) -> tuple[str | None, DctPrepass | None, AudioReplacePrepass | None]:
+    """Accept at most one pre-pass, of any kind, from the first effect."""
+    declared = sum(
+        value is not None
+        for value in (plan.prepass_filter_complex, plan.prepass_dct, plan.prepass_audio)
+    )
+    if declared == 0:
+        return graph, dct, audio
+    if declared > 1:
         raise EngineError("invalid_job", "effect declares multiple pre-passes")
-    if plan.prepass_filter_complex is None and plan.prepass_dct is None:
-        return graph, dct
     if index != 0:
         raise EngineError("invalid_job", "pre-pass effect must be first in the profile")
-    if graph is not None or dct is not None:
+    if graph is not None or dct is not None or audio is not None:
         raise EngineError("invalid_job", "profile declares multiple pre-pass effects")
-    return plan.prepass_filter_complex, plan.prepass_dct
+    return plan.prepass_filter_complex, plan.prepass_dct, plan.prepass_audio
 
 
 def _merge_timeline(

@@ -10,8 +10,8 @@ from collections.abc import Sequence
 from pathlib import Path
 
 from video_uniq_engine.exceptions import EngineError
-from video_uniq_engine.schemas.media.models import MediaInfo
-from video_uniq_engine.utils.probe_parse import parse_probe
+from video_uniq_engine.schemas.media.models import AudioInfo, MediaInfo
+from video_uniq_engine.utils.probe_parse import parse_audio_probe, parse_probe
 
 __all__ = [
     "CANONICAL_COLOR_RANGE",
@@ -23,6 +23,7 @@ __all__ = [
     "ffprobe_binary",
     "parse_probe",
     "pix_fmt_has_alpha",
+    "probe_audio",
     "probe_media",
     "run_ffmpeg",
     "setpts_strip_fps_supported",
@@ -160,6 +161,23 @@ def probe_media(path: Path) -> MediaInfo:
         EngineError: When FFprobe fails, returns invalid JSON or the video
             stream is missing or has no usable frame rate.
     """
+    payload = _probe_json(path)
+    return parse_probe(path, payload)
+
+
+def probe_audio(path: Path) -> AudioInfo:
+    """Probe one audio asset without requiring a video stream.
+
+    Raises:
+        EngineError: When FFprobe fails, returns invalid JSON, the file has no
+            audio stream or its duration cannot be determined.
+    """
+    payload = _probe_json(path)
+    return parse_audio_probe(path, payload)
+
+
+def _probe_json(path: Path) -> dict[str, object]:
+    """Run one FFprobe JSON call and return the decoded object."""
     command = [
         ffprobe_binary(),
         "-v",
@@ -179,7 +197,7 @@ def probe_media(path: Path) -> MediaInfo:
         raise EngineError("probe_failed", f"ffprobe returned invalid JSON: {exc.msg}") from exc
     if not isinstance(payload, dict):
         raise EngineError("probe_failed", "ffprobe returned unexpected JSON")
-    return parse_probe(path, payload)
+    return payload
 
 
 def count_video_frames(path: Path) -> int:

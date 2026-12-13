@@ -40,6 +40,9 @@ def run_qc_stage(context: _RunContext, temporary: Path, output_path: Path) -> No
     context.actual_frame_count = actual_frames
     context.actual_fps = rendered.fps
     context.actual_audio_duration = rendered.audio_duration
+    context.actual_audio_sample_rate = rendered.audio_sample_rate
+    context.actual_audio_channels = rendered.audio_channels
+    context.actual_audio_channel_layout = rendered.audio_channel_layout
     context.qc_ms = elapsed_ms(qc_started)
     if not report.passed:
         failed = ", ".join(check.name for check in report.checks if check.status == "fail")

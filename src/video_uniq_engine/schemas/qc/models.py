@@ -104,6 +104,10 @@ class QcProfile(StrictModel):
     expected_frame_count: int | None = Field(default=None, ge=0)
     expected_fps: float | None = Field(default=None, gt=0.0)
     expected_audio_duration: float | None = Field(default=None, gt=0.0)
+    expected_audio_streams: int | None = Field(default=None, ge=0)
+    expected_audio_sample_rate: int | None = Field(default=None, gt=0)
+    expected_audio_channels: int | None = Field(default=None, gt=0)
+    expected_audio_channel_layout: str | None = None
     source_start: float = Field(default=0.0, ge=0.0)
     frame_timelines: tuple[FrameTimeline, ...] = ()
     frame_comparison: Literal["exact", "warn"] = "exact"

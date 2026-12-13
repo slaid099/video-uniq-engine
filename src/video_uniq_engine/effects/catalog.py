@@ -12,6 +12,7 @@ from collections.abc import Sequence
 
 from pydantic import BaseModel, ValidationError
 
+from video_uniq_engine.effects.audio import plan_audio_group
 from video_uniq_engine.effects.color import plan_color_group
 from video_uniq_engine.effects.frequency import plan_frequency_group
 from video_uniq_engine.effects.qc_merge import merge_qc_profiles
@@ -42,6 +43,7 @@ _GROUP_PLANNERS = {
     "texture": plan_texture_group,
     "frequency": plan_frequency_group,
     "timeline": plan_timeline_group,
+    "audio": plan_audio_group,
 }
 _ASSET_LABEL = re.compile(r"\[(\d+):v\]")
 

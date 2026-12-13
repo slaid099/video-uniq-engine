@@ -8,7 +8,12 @@ from video_uniq_engine.schemas.media.models import MediaInfo
 from video_uniq_engine.schemas.qc.models import QcProfile
 from video_uniq_engine.schemas.result.models import Segment
 
-__all__ = ["expected_audio", "expected_geometry", "mapping_segments"]
+__all__ = [
+    "expected_audio",
+    "expected_audio_streams",
+    "expected_geometry",
+    "mapping_segments",
+]
 
 
 def mapping_segments(
@@ -32,6 +37,19 @@ def expected_geometry(source: MediaInfo, qc_profile: QcProfile | None) -> tuple[
 
 def expected_audio(source: MediaInfo, qc_profile: QcProfile | None) -> bool:
     """Return whether the output must carry an audio stream."""
-    if qc_profile is not None and qc_profile.audio == "drop":
-        return False
-    return source.has_audio
+    return expected_audio_streams(source, qc_profile) > 0
+
+
+def expected_audio_streams(source: MediaInfo, qc_profile: QcProfile | None) -> int:
+    """Return the exact audio stream count required by the QC profile.
+
+    An explicit plan value wins, so ``audio_replace`` can add one stream to a
+    silent source. Without one, the source count still describes a
+    duration-preserving profile, and ``audio="drop"`` always expects silence.
+    """
+    if qc_profile is not None:
+        if qc_profile.audio == "drop":
+            return 0
+        if qc_profile.expected_audio_streams is not None:
+            return qc_profile.expected_audio_streams
+    return 1 if source.has_audio else 0

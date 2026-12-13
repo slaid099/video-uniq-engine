@@ -15,23 +15,33 @@ from pathlib import Path, PurePosixPath
 from random import Random
 
 from video_uniq_engine.exceptions import EngineError
-from video_uniq_engine.schemas.media.assets import AssetChoice, AssetRecord
-from video_uniq_engine.utils.ffmpeg import probe_media
+from video_uniq_engine.schemas.media.assets import (
+    AssetChoice,
+    AssetRecord,
+    AudioAssetChoice,
+    AudioAssetRecord,
+)
+from video_uniq_engine.utils.ffmpeg import probe_audio, probe_media
 
 __all__ = [
     "ASSET_ROOTS_ENV",
+    "AUDIO_EXTENSIONS",
     "OVERLAY_EXTENSIONS",
     "VIDEO_EXTENSIONS",
     "AssetChoice",
     "AssetRecord",
+    "AudioAssetChoice",
+    "AudioAssetRecord",
     "asset_roots",
     "background_choice",
     "choose_asset",
+    "choose_audio_asset",
 ]
 
 ASSET_ROOTS_ENV = "VIDEO_UNIQ_ENGINE_ASSET_ROOTS"
 OVERLAY_EXTENSIONS = frozenset({".mp4", ".avi", ".mov", ".mkv", ".flv", ".wmv", ".webm"})
 VIDEO_EXTENSIONS = OVERLAY_EXTENSIONS
+AUDIO_EXTENSIONS = frozenset({".mp3", ".wav", ".m4a", ".aac", ".flac", ".ogg", ".opus"})
 _BG_PREFIX = "bg_"
 _BG_VIDEO = "bg_video.mp4"
 
@@ -87,6 +97,50 @@ def choose_asset(
     if record is None:
         return AssetChoice(None, "asset_invalid")
     return AssetChoice(record, None)
+
+
+def choose_audio_asset(
+    relative_dir: str,
+    *,
+    rng: Random,
+) -> AudioAssetChoice:
+    """Select and probe one audio asset from a sorted, root-bounded pool.
+
+    Selection is the donor ``random.Random(seed).choice(sorted(files))``: the
+    first configured root that contains ``relative_dir`` wins, candidates are
+    filtered by the supported audio extensions and sorted by name, so
+    filesystem iteration order can never change which file is picked.
+
+    Raises:
+        EngineError: With ``asset_invalid`` when the configured directory or a
+            candidate escapes its root through ``..`` or a symlink.
+    """
+    roots = asset_roots()
+    if not roots:
+        return AudioAssetChoice(None, "asset_root_unavailable")
+    resolved_dir, root = _resolve_directory(relative_dir, roots)
+    if resolved_dir is None or root is None:
+        return AudioAssetChoice(None, "asset_missing")
+    candidates = _candidates(resolved_dir, root, set(AUDIO_EXTENSIONS), None)
+    if not candidates:
+        return AudioAssetChoice(None, "asset_missing")
+    path, asset_id = _pick(candidates, rng, None, True)
+    record = _load_audio(path, asset_id)
+    if record is None:
+        return AudioAssetChoice(None, "asset_invalid")
+    return AudioAssetChoice(record, None)
+
+
+def _load_audio(path: Path, asset_id: str) -> AudioAssetRecord | None:
+    """Hash and probe one selected audio asset, returning ``None`` when broken."""
+    try:
+        digest = _sha256(path)
+        info = probe_audio(path)
+    except (EngineError, OSError):
+        return None
+    if info.sample_rate is None or info.channels is None:
+        return None
+    return AudioAssetRecord(path=path, asset_id=asset_id, sha256=digest, info=info)
 
 
 def _resolve_directory(

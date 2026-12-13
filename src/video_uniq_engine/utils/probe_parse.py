@@ -13,9 +13,9 @@ from pathlib import Path
 from typing import Any
 
 from video_uniq_engine.exceptions import EngineError
-from video_uniq_engine.schemas.media.models import MediaInfo
+from video_uniq_engine.schemas.media.models import AudioInfo, MediaInfo
 
-__all__ = ["parse_probe"]
+__all__ = ["parse_audio_probe", "parse_probe"]
 
 
 def parse_probe(path: Path, payload: Mapping[str, Any]) -> MediaInfo:
@@ -47,6 +47,7 @@ def parse_probe(path: Path, payload: Mapping[str, Any]) -> MediaInfo:
         raise EngineError("unknown_fps", "video stream has no usable frame rate")
     video_duration = _positive_float(first_video.get("duration"))
     audio_duration = _positive_float(audio[0].get("duration")) if audio else None
+    first_audio = audio[0] if audio else None
 
     duration = _media_duration(payload, video_duration)
     return MediaInfo(
@@ -65,6 +66,41 @@ def parse_probe(path: Path, payload: Mapping[str, Any]) -> MediaInfo:
         color_range=_optional_text(first_video.get("color_range")),
         colorspace=_optional_text(first_video.get("color_space")),
         frame_count=_positive_int(first_video.get("nb_frames")),
+        audio_sample_rate=_positive_int(first_audio.get("sample_rate")) if first_audio else None,
+        audio_channels=_positive_int(first_audio.get("channels")) if first_audio else None,
+        audio_channel_layout=(
+            _optional_text(first_audio.get("channel_layout")) if first_audio else None
+        ),
+    )
+
+
+def parse_audio_probe(path: Path, payload: Mapping[str, Any]) -> AudioInfo:
+    """Parse an FFprobe document for a file that is used as an audio asset.
+
+    Unlike :func:`parse_probe`, this parser does not require a video stream.
+    It does require at least one audio stream and a positive duration, because
+    a replacement asset without usable sound must be rejected as broken.
+
+    Raises:
+        EngineError: When there is no audio stream or the duration is unusable.
+    """
+    _, _, audio = _split_streams(payload)
+    if not audio:
+        raise EngineError("no_audio_stream", "asset has no audio stream")
+    first_audio = audio[0]
+    duration = _positive_float(first_audio.get("duration"))
+    if duration is None:
+        try:
+            duration = _media_duration(payload, None)
+        except EngineError as exc:
+            raise EngineError("invalid_audio", "asset has no positive duration") from exc
+    return AudioInfo(
+        path=path,
+        duration=duration,
+        sample_rate=_positive_int(first_audio.get("sample_rate")),
+        channels=_positive_int(first_audio.get("channels")),
+        channel_layout=_optional_text(first_audio.get("channel_layout")),
+        audio_streams=len(audio),
     )
 
 

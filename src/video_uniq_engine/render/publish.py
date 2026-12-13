@@ -40,12 +40,12 @@ def sha256_file(path: Path) -> str:
     return digest.hexdigest()
 
 
-def create_temp(target: Path) -> Path:
+def create_temp(target: Path, suffix: str = ".tmp.mp4") -> Path:
     """Create an empty unique temporary file next to the target path."""
     try:
         descriptor, name = tempfile.mkstemp(
             prefix=f".{target.stem}.",
-            suffix=".tmp.mp4",
+            suffix=suffix,
             dir=target.parent,
         )
     except OSError as exc:

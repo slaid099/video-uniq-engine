@@ -8,6 +8,8 @@ the engine file-size limit.
 
 from __future__ import annotations
 
+from video_uniq_engine.effects.audio import AUDIO_EFFECT_DEFINITIONS
+from video_uniq_engine.effects.audio_replace import REPLACE_NAME, plan_audio_replace
 from video_uniq_engine.effects.camera import (
     plan_camera_jitter,
     plan_rotation_wobble,
@@ -43,6 +45,7 @@ from video_uniq_engine.effects.texture import (
     plan_pixel_perturb,
 )
 from video_uniq_engine.effects.time_trim import plan_time_trim
+from video_uniq_engine.schemas.effect.audio_params import AudioReplaceParams
 from video_uniq_engine.schemas.effect.models import EffectDefinition
 from video_uniq_engine.schemas.effect.params import (
     AspectRatioFillParams,
@@ -76,6 +79,8 @@ EFFECT_REGISTRY: dict[str, EffectDefinition] = {
         planner=plan_segment_speed,
     ),
     **COLOR_EFFECT_DEFINITIONS,
+    **AUDIO_EFFECT_DEFINITIONS,
+    REPLACE_NAME: EffectDefinition(AudioReplaceParams, plan_audio_replace),
     **TEXTURE_EFFECT_DEFINITIONS,
     **FREQUENCY_EFFECT_DEFINITIONS,
     "overlay": EffectDefinition(

@@ -35,28 +35,22 @@ def parse_probe(path: Path, payload: Mapping[str, Any]) -> MediaInfo:
     streams, video, audio = _split_streams(payload)
     if not video:
         raise EngineError("no_video_stream", "input has no video stream")
-
     first_video = video[0]
-    width = _as_int(first_video.get("width"))
-    height = _as_int(first_video.get("height"))
-    if width <= 0 or height <= 0:
-        raise EngineError("invalid_video", "video stream has no usable dimensions")
-    nominal_fps = _parse_rate(first_video.get("r_frame_rate"))
-    fps = _parse_rate(first_video.get("avg_frame_rate")) or nominal_fps
-    if fps is None:
-        raise EngineError("unknown_fps", "video stream has no usable frame rate")
+    width, height = _dimensions(first_video)
+    nominal_fps, fps = _frame_rate(first_video)
     video_duration = _positive_float(first_video.get("duration"))
     audio_duration = _positive_float(audio[0].get("duration")) if audio else None
     first_audio = audio[0] if audio else None
 
     duration = _media_duration(payload, video_duration)
+    sample_rate, channels, layout = _audio_stream_fields(first_audio)
     return MediaInfo(
         path=path,
         duration=duration,
         width=width,
         height=height,
         fps=fps,
-        nominal_fps=nominal_fps or fps,
+        nominal_fps=nominal_fps,
         video_duration=video_duration,
         audio_duration=audio_duration,
         video_streams=len(video),
@@ -65,12 +59,45 @@ def parse_probe(path: Path, payload: Mapping[str, Any]) -> MediaInfo:
         pix_fmt=_optional_text(first_video.get("pix_fmt")),
         color_range=_optional_text(first_video.get("color_range")),
         colorspace=_optional_text(first_video.get("color_space")),
+        color_primaries=_optional_text(first_video.get("color_primaries")),
+        color_transfer=_optional_text(first_video.get("color_transfer")),
+        field_order=_field_order(first_video.get("field_order")),
+        rotation=_rotation(first_video),
         frame_count=_positive_int(first_video.get("nb_frames")),
-        audio_sample_rate=_positive_int(first_audio.get("sample_rate")) if first_audio else None,
-        audio_channels=_positive_int(first_audio.get("channels")) if first_audio else None,
-        audio_channel_layout=(
-            _optional_text(first_audio.get("channel_layout")) if first_audio else None
-        ),
+        audio_sample_rate=sample_rate,
+        audio_channels=channels,
+        audio_channel_layout=layout,
+    )
+
+
+def _dimensions(video: Mapping[str, Any]) -> tuple[int, int]:
+    """Return usable coded dimensions of the first video stream."""
+    width = _as_int(video.get("width"))
+    height = _as_int(video.get("height"))
+    if width <= 0 or height <= 0:
+        raise EngineError("invalid_video", "video stream has no usable dimensions")
+    return width, height
+
+
+def _frame_rate(video: Mapping[str, Any]) -> tuple[float, float]:
+    """Return the nominal and playback frame rates of the first video stream."""
+    nominal = _parse_rate(video.get("r_frame_rate"))
+    fps = _parse_rate(video.get("avg_frame_rate")) or nominal
+    if fps is None:
+        raise EngineError("unknown_fps", "video stream has no usable frame rate")
+    return nominal or fps, fps
+
+
+def _audio_stream_fields(
+    audio: Mapping[str, Any] | None,
+) -> tuple[int | None, int | None, str | None]:
+    """Return sample rate, channel count and layout of an optional audio stream."""
+    if audio is None:
+        return None, None, None
+    return (
+        _positive_int(audio.get("sample_rate")),
+        _positive_int(audio.get("channels")),
+        _optional_text(audio.get("channel_layout")),
     )
 
 
@@ -127,6 +154,36 @@ def _media_duration(payload: Mapping[str, Any], video_duration: float | None) ->
     if duration is None or duration <= 0:
         raise EngineError("invalid_video", "cannot determine a positive duration")
     return duration
+
+
+def _field_order(value: object) -> str | None:
+    """Return field order, leaving progressive/unknown unset."""
+    text = _optional_text(value)
+    if text is None or text.lower() in {"progressive", "unknown"}:
+        return None
+    return text
+
+
+def _rotation(stream: Mapping[str, Any]) -> int:
+    """Return the normalized display-matrix rotation of one video stream."""
+    raw: object = None
+    side_data = stream.get("side_data_list", [])
+    if isinstance(side_data, list):
+        for item in side_data:
+            if isinstance(item, dict) and "rotation" in item:
+                raw = item.get("rotation")
+                break
+    if raw is None:
+        tags = stream.get("tags")
+        if isinstance(tags, dict):
+            raw = tags.get("rotate")
+    if isinstance(raw, bool) or not isinstance(raw, (int, float, str)):
+        return 0
+    try:
+        degrees = int(round(float(raw)))
+    except (TypeError, ValueError):
+        return 0
+    return degrees % 360
 
 
 def _optional_text(value: object) -> str | None:

@@ -8,6 +8,8 @@ the engine file-size limit.
 
 from __future__ import annotations
 
+from dataclasses import replace
+
 from video_uniq_engine.effects.audio import AUDIO_EFFECT_DEFINITIONS
 from video_uniq_engine.effects.audio_replace import REPLACE_NAME, plan_audio_replace
 from video_uniq_engine.effects.camera import (
@@ -70,6 +72,7 @@ from video_uniq_engine.schemas.effect.params import (
 )
 from video_uniq_engine.schemas.effect.timeline_params import TimeTrimParams
 from video_uniq_engine.schemas.job.models import SegmentSpeedParams
+from video_uniq_engine.schemas.qc.models import QcExpectations
 
 __all__ = ["EFFECT_REGISTRY"]
 
@@ -150,3 +153,19 @@ EFFECT_REGISTRY: dict[str, EffectDefinition] = {
     "frame_ghosting": FRAME_GHOSTING_DEFINITION,
     "time_trim": EffectDefinition(TimeTrimParams, plan_time_trim),
 }
+
+# Effects whose own output is a declared technical behaviour. The optional
+# expectation block activates the objective metric checks; every other effect
+# keeps the original QC set unless a caller supplies its own QcProfile.
+_EXPECTATION_OVERRIDES: dict[str, QcExpectations] = {
+    "pad": QcExpectations(bars="both"),
+    "vignette": QcExpectations(dark_corners=True),
+    "brightness_flicker": QcExpectations(flicker=True),
+    "edge_detect": QcExpectations(black_frames=True),
+}
+for _name, _expectations in _EXPECTATION_OVERRIDES.items():
+    _definition = EFFECT_REGISTRY[_name]
+    EFFECT_REGISTRY[_name] = replace(
+        _definition,
+        qc_expectations=_expectations,
+    )

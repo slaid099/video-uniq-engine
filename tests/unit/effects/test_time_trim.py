@@ -290,4 +290,5 @@ def test_registry_plans_time_trim_through_the_same_stream() -> None:
         _context(seed),
     )
 
+    assert registered.qc_profile.expect is None
     assert registered == direct

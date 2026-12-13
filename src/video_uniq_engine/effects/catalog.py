@@ -9,13 +9,14 @@ from __future__ import annotations
 
 import re
 from collections.abc import Sequence
+from dataclasses import replace
 
 from pydantic import BaseModel, ValidationError
 
 from video_uniq_engine.effects.audio import plan_audio_group
 from video_uniq_engine.effects.color import plan_color_group
 from video_uniq_engine.effects.frequency import plan_frequency_group
-from video_uniq_engine.effects.qc_merge import merge_qc_profiles
+from video_uniq_engine.effects.qc_merge import merge_expectations, merge_qc_profiles
 from video_uniq_engine.effects.registry import EFFECT_REGISTRY
 from video_uniq_engine.effects.temporal import plan_timeline_group
 from video_uniq_engine.effects.texture import plan_texture_group
@@ -73,7 +74,8 @@ def plan_effect_group(
         raise EngineError("invalid_job", "effect group must not be empty")
     definitions = [_definition(effect.name) for effect in effects]
     if len(effects) == 1:
-        return definitions[0].planner(context, _validated_params(effects[0], definitions[0]))
+        plan = definitions[0].planner(context, _validated_params(effects[0], definitions[0]))
+        return _with_expectations(plan, definitions)
     group = definitions[0].group
     if group is None or any(definition.group != group for definition in definitions):
         raise EngineError("invalid_job", "only effects of one shared stage may be grouped")
@@ -84,7 +86,21 @@ def plan_effect_group(
         (effect.name, _validated_params(effect, definition))
         for effect, definition in zip(effects, definitions, strict=True)
     )
-    return planner(context, entries)
+    return _with_expectations(planner(context, entries), definitions)
+
+
+def _with_expectations(
+    plan: EffectPlan,
+    definitions: Sequence[EffectDefinition],
+) -> EffectPlan:
+    """Attach the merged technical expectations declared by the definitions."""
+    expect = merge_expectations(
+        [plan.qc_profile.expect, *(definition.qc_expectations for definition in definitions)]
+    )
+    if expect is None:
+        return plan
+    profile = plan.qc_profile.model_copy(update={"expect": expect})
+    return replace(plan, qc_profile=profile)
 
 
 def _definition(name: str) -> EffectDefinition:

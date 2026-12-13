@@ -13,6 +13,7 @@ from video_uniq_engine.effects.plan import (
 )
 from video_uniq_engine.schemas.effect.params import MicroCutsParams
 from video_uniq_engine.schemas.qc.models import Geometry, QcProfile, SolidWindow
+from video_uniq_engine.schemas.result.models import Segment
 
 __all__ = [
     "MIN_MICRO_CUTS_DURATION",
@@ -57,16 +58,23 @@ def plan_micro_cuts(context: EffectContext, params: MicroCutsParams) -> EffectPl
     if graph is None:
         return _skip(context, geometry)
     windows: tuple[SolidWindow, ...] = ()
+    timeline: tuple[Segment, ...] | None = None
     if params.micro_cuts_mode == "black_flash":
         windows = _black_windows(context.input_duration, positions, cut_duration)
+    else:
+        remaining = _remaining_segments(context.input_duration, positions, cut_duration)
+        if remaining:
+            timeline = tuple(Segment(start=start, end=end, speed=1.0) for start, end in remaining)
     return EffectPlan(
-        segments=None,
+        segments=timeline,
         filter_complex=None,
         expected_duration=expected,
         geometry=geometry,
         qc_profile=QcProfile(
             expected_geometry=geometry,
+            expected_duration=expected,
             intentional_solid_windows=windows,
+            frame_comparison="warn" if windows else "exact",
         ),
         prepass_filter_complex=graph,
     )

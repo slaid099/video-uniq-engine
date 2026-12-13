@@ -8,10 +8,12 @@ from pathlib import Path
 from video_uniq_engine.exceptions import EngineError
 from video_uniq_engine.qc.color import color_contract_checks
 from video_uniq_engine.qc.expectations import (
+    declared_duration,
     expected_audio_streams,
     expected_geometry,
     mapping_segments,
 )
+from video_uniq_engine.qc.metric_checks import metric_checks
 from video_uniq_engine.qc.report import check as _check
 from video_uniq_engine.qc.timeline import timeline_checks
 from video_uniq_engine.qc.uniform import uniform_frame_check
@@ -72,6 +74,7 @@ def run_qc(
         passed=all(check.status != "fail" for check in checks),
         checks=tuple(checks),
         suspicious_timestamps=suspicious,
+        profile=qc_profile,
     )
 
 
@@ -120,11 +123,11 @@ def _basic_checks(
         ),
         _check(
             "frame_size",
-            output.width == width and output.height == height,
-            f"expected {width}x{height}, output {output.width}x{output.height}",
+            output.display_width == width and output.display_height == height,
+            f"expected {width}x{height}, output {output.display_width}x{output.display_height}",
         ),
         _frame_rate_check(source, output, segments, qc_profile),
-        _duration_check(output, expected_duration),
+        _duration_check(output, expected_duration, qc_profile),
         _av_duration_check(output),
         _decode_check("video_decode", output.path, "0:v:0"),
     ]
@@ -133,6 +136,8 @@ def _basic_checks(
     checks.extend(_audio_checks(output, input_sha256, output_sha256))
     if qc_profile is not None and qc_profile.output_color is not None:
         checks.extend(color_contract_checks(output, qc_profile.output_color))
+    if qc_profile is not None and qc_profile.expect is not None:
+        checks.extend(metric_checks(source, output, qc_profile, segments))
     return checks
 
 
@@ -241,14 +246,21 @@ def _planned_frame_rate_check(output: MediaInfo, expected: float) -> QcCheck:
     )
 
 
-def _duration_check(output: MediaInfo, expected_duration: float) -> QcCheck:
-    """Compare the output duration with the duration implied by segments."""
+def _duration_check(
+    output: MediaInfo,
+    expected_duration: float,
+    qc_profile: QcProfile | None = None,
+) -> QcCheck:
+    """Compare output duration with the declared or plan-implied contract."""
+    declared = declared_duration(qc_profile)
+    expected = expected_duration if declared is None else declared
+    origin = "plan" if declared is None else "expect"
     tolerance = max(_DURATION_TOLERANCE, 2.0 / output.fps)
-    delta = abs(output.duration - expected_duration)
+    delta = abs(output.duration - expected)
     return _check(
         "duration",
         delta <= tolerance,
-        f"expected {expected_duration:.3f}s, output {output.duration:.3f}s, "
+        f"expected {expected:.3f}s ({origin}), output {output.duration:.3f}s, "
         f"delta {delta:.3f}s, tolerance {tolerance:.3f}s",
     )
 

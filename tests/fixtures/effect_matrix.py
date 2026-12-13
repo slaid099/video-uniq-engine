@@ -1,0 +1,166 @@
+"""The explicit objective sweep matrix: 57 registry effects plus aspect fill.
+
+Every registry name appears exactly once. The three parameter vectors are a
+lower boundary, the donor defaults and an upper boundary; they are never a
+Cartesian product. Probabilistic branches are forced active so a random skip
+cannot masquerade as coverage. External asset effects select files generated
+by the sweep fixture, never committed binaries.
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+from typing import Any
+
+from video_uniq_engine.effects import EFFECT_REGISTRY
+
+__all__ = [
+    "EFFECT_NAMES",
+    "SweepCase",
+    "sweep_cases",
+]
+
+EFFECT_NAMES: tuple[str, ...] = (
+    "segment_speed",
+    "brightness",
+    "contrast",
+    "saturation",
+    "gamma",
+    "gamma_rgb",
+    "hue_shift",
+    "hue_saturation",
+    "curves",
+    "colorbalance_shadows",
+    "colorbalance_midtones",
+    "lut3d",
+    "audio_pitch",
+    "audio_rate",
+    "audio_volume",
+    "audio_bass",
+    "audio_midrange",
+    "audio_treble",
+    "audio_echo",
+    "audio_reverb",
+    "audio_noise",
+    "audio_stereo_swap",
+    "audio_phaser",
+    "audio_stereo_widen",
+    "loudnorm",
+    "audio_spectral_poison",
+    "audio_replace",
+    "noise_main",
+    "noise_dust",
+    "noise_grain",
+    "unsharp",
+    "dilate",
+    "erode",
+    "edge_detect",
+    "overlay",
+    "ghost_composite",
+    "pip_composite",
+    "pixel_perturb",
+    "particles",
+    "dct_perturb",
+    "rotate",
+    "crop",
+    "pad",
+    "aspect_ratio_fill",
+    "crop_zoom",
+    "vignette",
+    "zoom_breathing",
+    "camera_jitter",
+    "rotation_wobble",
+    "random_zoom_jumps",
+    "gate_weave",
+    "brightness_flicker",
+    "micro_cuts",
+    "speed",
+    "frame_blend",
+    "frame_repeat",
+    "frame_ghosting",
+    "time_trim",
+)
+
+_FIXTURES: dict[str, str] = {
+    "rotate": "rotated_source",
+    "crop": "odd_source",
+    "aspect_ratio_fill": "vertical_green_source",
+    "audio_stereo_widen": "stereo_source",
+    "micro_cuts": "long_source",
+    "time_trim": "long_source",
+    "random_zoom_jumps": "long_source",
+}
+
+# Fields that are forced away from their donor default to make a branch active.
+_ACTIVE: dict[str, dict[str, Any]] = {
+    "aspect_ratio_fill": {"target_width": 360, "target_height": 360},
+    "audio_replace": {
+        "audio_replace_dir": "audio",
+        "audio_replace_required": True,
+    },
+    "ghost_composite": {"ghost_composite_mode": "blurred_clone"},
+    "micro_cuts": {"micro_cuts_mode": "jump_cut"},
+    "overlay": {"overlay_dir": "overlays", "overlay_require_asset": True},
+    "pip_composite": {"pip_dir": "backgrounds", "pip_require_asset": True},
+}
+
+_ASPECT_BOUNDS: dict[str, tuple[dict[str, int], dict[str, int]]] = {
+    "aspect_ratio_fill": (
+        {"target_width": 240, "target_height": 360},
+        {"target_width": 480, "target_height": 360},
+    ),
+}
+
+
+@dataclass(frozen=True)
+class SweepCase:
+    """One effect and one parameter vector of the objective sweep."""
+
+    effect: str
+    mode: str
+    params: dict[str, Any]
+    fixture: str
+    active: bool = True
+
+
+def sweep_cases() -> tuple[SweepCase, ...]:
+    """Build the 58 effects times three valid parameter vectors."""
+    cases: list[SweepCase] = []
+    for name in EFFECT_NAMES:
+        fixture = _FIXTURES.get(name, "synthetic_source")
+        for mode, params in _vectors(name):
+            cases.append(SweepCase(name, mode, params, fixture))
+    return tuple(cases)
+
+
+def _vectors(name: str) -> tuple[tuple[str, dict[str, Any]], ...]:
+    """Return the min, baseline and max vectors of one effect."""
+    model = EFFECT_REGISTRY[name].params_model
+    defaults = model().model_dump(mode="json")
+    lower = dict(defaults)
+    upper = dict(defaults)
+    active = dict(_ACTIVE.get(name, {}))
+    fields = model.model_fields
+    for field, info in fields.items():
+        value = info.default
+        if field.endswith("_enabled"):
+            active[field] = True
+        elif "probability" in field and field.endswith(("_min", "_max")):
+            active[field] = 1.0
+        elif "skip" in field and field.endswith(("_min", "_max")):
+            active[field] = 0.0
+        elif field.endswith("_min") and f"{field[:-4]}_max" in fields:
+            pair = f"{field[:-4]}_max"
+            lower[field] = lower[pair] = value
+            upper[field] = upper[pair] = fields[pair].default
+    lower.update(active)
+    upper.update(active)
+    if name in _ASPECT_BOUNDS:
+        low, high = _ASPECT_BOUNDS[name]
+        lower.update(low)
+        upper.update(high)
+    return (
+        ("min", lower),
+        ("baseline", {**active}),
+        ("max", upper),
+    )

@@ -9,11 +9,19 @@ from video_uniq_engine.schemas.qc.models import QcProfile
 from video_uniq_engine.schemas.result.models import Segment
 
 __all__ = [
+    "declared_duration",
     "expected_audio",
     "expected_audio_streams",
     "expected_geometry",
     "mapping_segments",
 ]
+
+
+def declared_duration(qc_profile: QcProfile | None) -> float | None:
+    """Return the explicit duration contract declared by a QC profile."""
+    if qc_profile is None or qc_profile.expect is None:
+        return None
+    return qc_profile.expect.duration
 
 
 def mapping_segments(
@@ -28,11 +36,20 @@ def mapping_segments(
 
 
 def expected_geometry(source: MediaInfo, qc_profile: QcProfile | None) -> tuple[int, int]:
-    """Return the frame size required by the effect-declared QC profile."""
-    if qc_profile is not None and qc_profile.expected_geometry is not None:
-        geometry = qc_profile.expected_geometry
-        return geometry.width, geometry.height
-    return source.width, source.height
+    """Return the frame size required by the effect-declared QC profile.
+
+    A profile expectation wins, then the explicit plan geometry, then the
+    source display size. The display size already includes the FFmpeg
+    autorotate, so a rotated source does not produce a false frame-size fail.
+    """
+    if qc_profile is not None:
+        if qc_profile.expect is not None and qc_profile.expect.size is not None:
+            geometry = qc_profile.expect.size
+            return geometry.width, geometry.height
+        if qc_profile.expected_geometry is not None:
+            geometry = qc_profile.expected_geometry
+            return geometry.width, geometry.height
+    return source.display_width, source.display_height
 
 
 def expected_audio(source: MediaInfo, qc_profile: QcProfile | None) -> bool:
@@ -48,6 +65,8 @@ def expected_audio_streams(source: MediaInfo, qc_profile: QcProfile | None) -> i
     duration-preserving profile, and ``audio="drop"`` always expects silence.
     """
     if qc_profile is not None:
+        if qc_profile.expect is not None and qc_profile.expect.no_audio:
+            return 0
         if qc_profile.audio == "drop":
             return 0
         if qc_profile.expected_audio_streams is not None:

@@ -43,6 +43,10 @@ class MediaInfo:
     pix_fmt: str | None = None
     color_range: str | None = None
     colorspace: str | None = None
+    color_primaries: str | None = None
+    color_transfer: str | None = None
+    field_order: str | None = None
+    rotation: int = 0
     frame_count: int | None = None
     audio_sample_rate: int | None = None
     audio_channels: int | None = None
@@ -59,3 +63,13 @@ class MediaInfo:
         if self.video_duration is not None and self.video_duration > 0:
             return self.video_duration
         return self.duration
+
+    @property
+    def display_width(self) -> int:
+        """Frame width after FFmpeg applies the display-matrix rotation."""
+        return self.height if self.rotation % 180 == 90 else self.width
+
+    @property
+    def display_height(self) -> int:
+        """Frame height after FFmpeg applies the display-matrix rotation."""
+        return self.width if self.rotation % 180 == 90 else self.height

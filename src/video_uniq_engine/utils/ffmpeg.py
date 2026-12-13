@@ -16,6 +16,9 @@ from video_uniq_engine.exceptions import EngineError
 from video_uniq_engine.schemas.media.models import MediaInfo
 
 __all__ = [
+    "CANONICAL_COLOR_RANGE",
+    "CANONICAL_COLORSPACE",
+    "CANONICAL_PIX_FMT",
     "ffmpeg_binary",
     "ffmpeg_version",
     "ffprobe_binary",
@@ -24,6 +27,10 @@ __all__ = [
     "run_ffmpeg",
     "setpts_strip_fps_supported",
 ]
+
+CANONICAL_PIX_FMT = "yuv420p"
+CANONICAL_COLOR_RANGE = "tv"
+CANONICAL_COLORSPACE = "bt709"
 
 _STDERR_TAIL = 1500
 
@@ -219,7 +226,20 @@ def parse_probe(path: Path, payload: Mapping[str, Any]) -> MediaInfo:
         video_streams=len(video),
         audio_streams=len(audio),
         other_streams=len(streams) - len(video) - len(audio),
+        pix_fmt=_optional_text(first_video.get("pix_fmt")),
+        color_range=_optional_text(first_video.get("color_range")),
+        colorspace=_optional_text(first_video.get("color_space")),
     )
+
+
+def _optional_text(value: object) -> str | None:
+    """Return one FFprobe text tag or ``None`` when it is unset."""
+    if not isinstance(value, str):
+        return None
+    text = value.strip()
+    if not text or text.lower() == "unknown":
+        return None
+    return text
 
 
 def _as_int(value: object) -> int:

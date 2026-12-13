@@ -7,6 +7,7 @@ import random
 __all__ = ["SEED_OFFSETS", "effect_rng"]
 
 SEED_OFFSETS: dict[str, int] = {
+    "color": 0,
     "rotate": 100,
     "crop": 100,
     "pad": 100,
@@ -16,6 +17,7 @@ SEED_OFFSETS: dict[str, int] = {
     "zoom_breathing": 800,
     "camera_jitter": 801,
     "rotation_wobble": 802,
+    "lut3d": 960,
     "random_zoom_jumps": 1110,
     "gate_weave": 1120,
     "brightness_flicker": 1130,

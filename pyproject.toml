@@ -73,6 +73,7 @@ max_file_lines = 300
 function_length_limit = 50
 dunder_all = "allowed"
 ignore = [
+  { check_id = "unknown_top_folder", path = "assets", reason = "packaged donor LUT cubes are data assets, not a domain module" },
   { check_id = "unknown_top_folder", path = "effects", reason = "issue #2 fixes effects/segment_speed as the explicit effect registry" },
   { check_id = "unknown_top_folder", path = "qc", reason = "issue #2 names the deterministic QC module qc" },
   { check_id = "unknown_top_folder", path = "render", reason = "issue #2 names the render orchestration module render" },

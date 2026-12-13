@@ -147,6 +147,8 @@ def test_non_finite_ranges_are_rejected() -> None:
 def test_seed_offsets_match_the_donor() -> None:
     """Every effect keeps its exact donor seed offset."""
     assert SEED_OFFSETS == {
+        "color": 0,
+        "lut3d": 960,
         "rotate": 100,
         "crop": 100,
         "pad": 100,

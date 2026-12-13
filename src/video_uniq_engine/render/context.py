@@ -129,17 +129,23 @@ def _effect_entries(
     """List profile effects, marking unplanned ones with an explicit reason."""
     if context.profile is None:
         return context.applied_effects
-    applied = {effect.name for effect in context.applied_effects}
+    planned = {effect.name: effect for effect in context.applied_effects}
     reason = error_code or "not_applied"
-    return tuple(
-        AppliedEffect(
-            name=effect.name,
-            params=effect.params,
-            applied=effect.name in applied,
-            reason=None if effect.name in applied else reason,
+    entries: list[AppliedEffect] = []
+    for effect in context.profile.effects:
+        entry = planned.get(effect.name)
+        if entry is not None:
+            entries.append(entry)
+            continue
+        entries.append(
+            AppliedEffect(
+                name=effect.name,
+                params=effect.params,
+                applied=False,
+                reason=reason,
+            )
         )
-        for effect in context.profile.effects
-    )
+    return tuple(entries)
 
 
 def timings(context: _RunContext) -> TimingsMs:

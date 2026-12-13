@@ -19,6 +19,7 @@ def _generate(
     audio_sources: tuple[str, ...] = (),
     pixel_format: str = "yuv420p",
     video_codec: str = "libx264",
+    color_args: tuple[str, ...] = (),
 ) -> Path:
     """Encode one synthetic source entirely from FFmpeg lavfi inputs."""
     args = [ffmpeg, "-v", "error", "-y", "-f", "lavfi", "-i", video_source]
@@ -30,7 +31,7 @@ def _generate(
     args.extend(["-c:v", video_codec])
     if video_codec == "libx264":
         args.extend(["-preset", "ultrafast"])
-    args.extend(["-pix_fmt", pixel_format])
+    args.extend(["-pix_fmt", pixel_format, *color_args])
     if audio_sources:
         args.extend(["-c:a", "aac", "-b:a", "128k", "-shortest"])
     args.append(str(destination))
@@ -49,13 +50,76 @@ def ffmpeg_path() -> str:
 
 @pytest.fixture(scope="session")
 def synthetic_source(tmp_path_factory: pytest.TempPathFactory, ffmpeg_path: str) -> Path:
-    """A moving three-second video with one audio stream."""
+    """A moving three-second video with one audio stream, tagged BT.709/tv."""
     directory = tmp_path_factory.mktemp("synthetic")
     return _generate(
         ffmpeg_path,
         directory / "synthetic.mp4",
         video_source="testsrc2=size=320x240:rate=30:duration=3",
         audio_sources=("sine=frequency=440:sample_rate=48000:duration=3",),
+        color_args=(
+            "-color_range",
+            "tv",
+            "-colorspace",
+            "bt709",
+            "-color_primaries",
+            "bt709",
+            "-color_trc",
+            "bt709",
+        ),
+    )
+
+
+@pytest.fixture(scope="session")
+def untagged_source(tmp_path_factory: pytest.TempPathFactory, ffmpeg_path: str) -> Path:
+    """A moving three-second video whose color tags are unset."""
+    directory = tmp_path_factory.mktemp("untagged")
+    return _generate(
+        ffmpeg_path,
+        directory / "untagged.mp4",
+        video_source="testsrc2=size=320x240:rate=30:duration=3",
+        audio_sources=("sine=frequency=440:sample_rate=48000:duration=3",),
+    )
+
+
+@pytest.fixture(scope="session")
+def pal_source(tmp_path_factory: pytest.TempPathFactory, ffmpeg_path: str) -> Path:
+    """A PAL source tagged BT.470BG, which older scale builds name differently."""
+    directory = tmp_path_factory.mktemp("pal")
+    return _generate(
+        ffmpeg_path,
+        directory / "pal.mp4",
+        video_source="testsrc2=size=320x240:rate=30:duration=2",
+        audio_sources=("sine=frequency=440:sample_rate=48000:duration=2",),
+        color_args=("-color_range", "tv", "-colorspace", "bt470bg"),
+    )
+
+
+@pytest.fixture(scope="session")
+def full_range_source(tmp_path_factory: pytest.TempPathFactory, ffmpeg_path: str) -> Path:
+    """A full-range yuvj420p source tagged BT.709."""
+    directory = tmp_path_factory.mktemp("full-range")
+    return _generate(
+        ffmpeg_path,
+        directory / "full-range.mp4",
+        video_source="testsrc2=size=320x240:rate=30:duration=2",
+        audio_sources=("sine=frequency=440:sample_rate=48000:duration=2",),
+        pixel_format="yuvj420p",
+        color_args=("-color_range", "pc", "-colorspace", "bt709"),
+    )
+
+
+@pytest.fixture(scope="session")
+def ten_bit_source(tmp_path_factory: pytest.TempPathFactory, ffmpeg_path: str) -> Path:
+    """A 10-bit full-range source tagged BT.709."""
+    directory = tmp_path_factory.mktemp("ten-bit")
+    return _generate(
+        ffmpeg_path,
+        directory / "ten-bit.mp4",
+        video_source="testsrc2=size=320x240:rate=30:duration=2",
+        audio_sources=("sine=frequency=440:sample_rate=48000:duration=2",),
+        pixel_format="yuv420p10le",
+        color_args=("-color_range", "pc", "-colorspace", "bt709"),
     )
 
 

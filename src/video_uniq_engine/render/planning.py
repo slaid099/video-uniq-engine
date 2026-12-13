@@ -4,10 +4,17 @@ from __future__ import annotations
 
 import math
 
-from video_uniq_engine.effects import EffectContext, EffectPlan, merge_qc_profiles, plan_effect
+from video_uniq_engine.effects import (
+    EFFECT_REGISTRY,
+    EffectContext,
+    EffectPlan,
+    merge_qc_profiles,
+    plan_effect_group,
+)
 from video_uniq_engine.exceptions import EngineError
 from video_uniq_engine.render.profiles import Profile
 from video_uniq_engine.schemas.effect.models import ProfilePlan
+from video_uniq_engine.schemas.job.models import ProfileEffect
 from video_uniq_engine.schemas.media.models import MediaInfo
 from video_uniq_engine.schemas.qc.models import Geometry
 from video_uniq_engine.schemas.result.models import AppliedEffect, Segment
@@ -33,16 +40,17 @@ def plan_profile(
     audio_available = source.has_audio
     stage_geometry: Geometry | None = None
     strip_fps = setpts_strip_fps_supported(version)
-    for index, effect in enumerate(profile.effects):
-        if effect.name in names:
-            raise EngineError("invalid_job", f"duplicate effect: {effect.name}")
-        names.add(effect.name)
+    for index, group in enumerate(_effect_groups(profile.effects)):
+        for effect in group:
+            if effect.name in names:
+                raise EngineError("invalid_job", f"duplicate effect: {effect.name}")
+            names.add(effect.name)
         context = _stage_context(source, duration, seed, strip_fps, audio_available, stage_geometry)
-        plan = plan_effect(effect, context)
+        plan = plan_effect_group(group, context)
         prepass = _merge_prepass(plan, index, prepass)
         segments = _merge_timeline(plan, segments, duration_changed)
         previous = duration
-        duration = _validate_duration(plan, effect.name)
+        duration = _validate_duration(plan, group[0].name)
         duration_changed = duration_changed or not math.isclose(
             duration,
             previous,
@@ -53,7 +61,7 @@ def plan_profile(
         plans.append(plan)
         if plan.geometry is not None:
             stage_geometry = plan.geometry
-        applied.append(AppliedEffect(name=effect.name, params=effect.params, applied=True))
+        applied.extend(_group_entries(group, plan))
     if not plans:
         raise EngineError("invalid_job", f"profile {profile.id} has no effects")
     return ProfilePlan(
@@ -64,6 +72,45 @@ def plan_profile(
         effects=tuple(applied),
         prepass_filter_complex=prepass,
     )
+
+
+def _effect_groups(effects: tuple[ProfileEffect, ...]) -> list[list[ProfileEffect]]:
+    """Collect every color effect into one stage at its first profile position.
+
+    All color effects share one donor RNG stream and one merged ``eq`` filter,
+    so splitting them across stages would replay the stream and change every
+    later draw. Non-color effects keep their profile order around that stage.
+    """
+    color = [effect for effect in effects if _is_color(effect.name)]
+    if not color:
+        return [[effect] for effect in effects]
+    groups: list[list[ProfileEffect]] = []
+    placed = False
+    for effect in effects:
+        if _is_color(effect.name):
+            if not placed:
+                groups.append(color)
+                placed = True
+            continue
+        groups.append([effect])
+    return groups
+
+
+def _is_color(name: str) -> bool:
+    """Return whether one registered effect belongs to the shared color stage."""
+    definition = EFFECT_REGISTRY.get(name)
+    return definition is not None and definition.group == "color"
+
+
+def _group_entries(
+    group: list[ProfileEffect],
+    plan: EffectPlan,
+) -> tuple[AppliedEffect, ...]:
+    """Return the manifest entries a stage produced for its profile effects."""
+    if plan.applied_effects is not None:
+        return plan.applied_effects
+    effect = group[0]
+    return (AppliedEffect(name=effect.name, params=effect.params, applied=True),)
 
 
 def _stage_context(

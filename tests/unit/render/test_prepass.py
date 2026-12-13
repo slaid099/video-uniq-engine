@@ -50,6 +50,7 @@ def test_render_runs_prepass_before_the_main_graph(
         temporary: Path,
         filter_complex: str,
         has_audio: bool,
+        **_kwargs: object,
     ) -> None:
         calls.append((input_path, temporary, filter_complex, has_audio))
         temporary.write_bytes(b"rendered bytes")
@@ -85,6 +86,7 @@ def test_prepass_failure_removes_every_temporary_file(
         temporary: Path,
         filter_complex: str,
         has_audio: bool,
+        **_kwargs: object,
     ) -> None:
         raise EngineError("ffmpeg_failed", "pre-pass failed")
 
@@ -116,6 +118,7 @@ def test_main_pass_failure_removes_the_prepass_temporary(
         temporary: Path,
         filter_complex: str,
         has_audio: bool,
+        **_kwargs: object,
     ) -> None:
         nonlocal passes
         passes += 1

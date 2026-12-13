@@ -208,12 +208,33 @@ def test_empty_segment_list_is_rejected() -> None:
     assert excinfo.value.code == "invalid_effect"
 
 
-def test_registry_is_an_explicit_single_effect_dictionary() -> None:
-    """The registry maps the one supported effect without plugin imports."""
-    assert set(EFFECT_REGISTRY) == {"segment_speed"}
+def test_registry_is_an_explicit_effect_dictionary() -> None:
+    """The registry maps every supported effect without plugin imports."""
+    assert set(EFFECT_REGISTRY) == {
+        "segment_speed",
+        "rotate",
+        "crop",
+        "pad",
+        "aspect_ratio_fill",
+        "crop_zoom",
+        "vignette",
+        "zoom_breathing",
+        "camera_jitter",
+        "rotation_wobble",
+        "random_zoom_jumps",
+        "gate_weave",
+        "brightness_flicker",
+        "micro_cuts",
+    }
     definition = EFFECT_REGISTRY["segment_speed"]
     assert definition.params_model is SegmentSpeedParams
     assert definition.planner is plan_segment_speed
+    assert definition.normalizes_geometry is False
+    assert all(
+        entry.normalizes_geometry
+        for name, entry in EFFECT_REGISTRY.items()
+        if name != "segment_speed"
+    )
 
 
 def test_plan_segment_speed_returns_a_composable_effect_plan() -> None:

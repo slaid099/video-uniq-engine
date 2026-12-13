@@ -20,6 +20,7 @@ from video_uniq_engine.render.planning import plan_profile
 from video_uniq_engine.render.profiles import (
     LEGACY_PROFILE_ID,
     profile_from_job,
+    profile_normalizes_geometry,
     resolve_profile,
 )
 from video_uniq_engine.render.publish import create_temp, sha256_file, write_result
@@ -106,7 +107,7 @@ def _prepare_job(context: _RunContext, job_path: Path) -> None:
     context.copy_index = 0
     context.attempt = 0
     context.seed = job.seed
-    _probe_source(context, job.input)
+    _probe_source(context, job.input, allow_odd=profile_normalizes_geometry(profile))
 
 
 def _prepare_request(context: _RunContext, request: RenderRequest) -> None:
@@ -115,7 +116,7 @@ def _prepare_request(context: _RunContext, request: RenderRequest) -> None:
     context.profile = profile
     context.recipe_version = profile.recipe_version
     validate_render_paths(request.input, request.output, request.result)
-    _probe_source(context, request.input)
+    _probe_source(context, request.input, allow_odd=profile_normalizes_geometry(profile))
     assert context.source_sha256 is not None
     context.seed = derive_seed(
         context.source_sha256,
@@ -126,14 +127,14 @@ def _prepare_request(context: _RunContext, request: RenderRequest) -> None:
     )
 
 
-def _probe_source(context: _RunContext, path: Path) -> None:
+def _probe_source(context: _RunContext, path: Path, *, allow_odd: bool) -> None:
     """Probe and validate the source and record its digest."""
     context.ffmpeg_version = ffmpeg_version()
     probe_started = time.perf_counter()
     source = probe_media(path)
     context.probe_ms = elapsed_ms(probe_started)
     context.source = source
-    validate_source(source)
+    validate_source(source, allow_odd=allow_odd)
     context.source_sha256 = sha256_file(path)
 
 
@@ -151,13 +152,19 @@ def _render(context: _RunContext) -> None:
     context.qc_profile = plan.qc_profile
     context.applied_effects = plan.effects
     context.filter_complex = compose_filter(plan.plans, has_audio=source.has_audio)
-    temporary = create_temp(_output_path(context))
     output = _output_path(context)
+    temporary = create_temp(output)
+    prepass_graph = plan.prepass_filter_complex
+    prepass_temp = create_temp(output) if prepass_graph is not None else None
     try:
+        main_input = _input_path(context)
         render_started = time.perf_counter()
         try:
+            if prepass_graph is not None and prepass_temp is not None:
+                run_render_ffmpeg(main_input, prepass_temp, prepass_graph, source.has_audio)
+                main_input = prepass_temp
             run_render_ffmpeg(
-                _input_path(context),
+                main_input,
                 temporary,
                 context.filter_complex,
                 source.has_audio,
@@ -167,6 +174,8 @@ def _render(context: _RunContext) -> None:
         run_qc_stage(context, temporary, output)
     finally:
         temporary.unlink(missing_ok=True)
+        if prepass_temp is not None:
+            prepass_temp.unlink(missing_ok=True)
 
 
 def _finish(context: _RunContext) -> None:

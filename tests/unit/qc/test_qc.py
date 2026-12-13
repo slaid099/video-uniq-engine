@@ -12,7 +12,7 @@ from numpy.typing import NDArray
 from video_uniq_engine.exceptions import EngineError
 from video_uniq_engine.qc import checks, frames
 from video_uniq_engine.schemas.media.models import MediaInfo
-from video_uniq_engine.schemas.qc.models import Geometry, QcProfile
+from video_uniq_engine.schemas.qc.models import Geometry, QcProfile, SolidWindow
 from video_uniq_engine.schemas.result.models import QcReport, Segment
 from video_uniq_engine.utils import ffmpeg
 
@@ -461,6 +461,44 @@ def test_qc_fails_on_new_solid_color_run(monkeypatch: pytest.MonkeyPatch) -> Non
     assert report.suspicious_timestamps == (0.5,)
 
 
+def test_intentional_black_windows_do_not_fail_uniform_frames(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Two sampled black flashes are declared output, not solid-color defects."""
+    output_frames = np.concatenate([_ordinary(1), _frames((0, 0, 0), 2), _ordinary(1)])
+    report = _run_clean_qc(
+        monkeypatch,
+        output_frames=output_frames,
+        qc_profile=QcProfile(
+            intentional_solid_windows=(
+                SolidWindow(start=0.7, end=0.8),
+                SolidWindow(start=1.2, end=1.3),
+            )
+        ),
+    )
+
+    assert report.passed is True
+    assert _status(report, "uniform_frames") == "pass"
+    assert report.suspicious_timestamps == ()
+
+
+def test_intentional_window_does_not_hide_a_distant_solid_run(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """A declared flash only explains frames inside its sampled interval."""
+    output_frames = np.concatenate([_ordinary(3), _frames((0, 0, 0), 2)])
+    report = _run_clean_qc(
+        monkeypatch,
+        source_frames=_ordinary(5),
+        output_frames=output_frames,
+        qc_profile=QcProfile(intentional_solid_windows=(SolidWindow(start=0.7, end=0.8),)),
+    )
+
+    assert report.passed is False
+    assert _status(report, "uniform_frames") == "fail"
+    assert report.suspicious_timestamps == (1.5,)
+
+
 def test_source_solid_scene_is_not_a_false_positive(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
@@ -487,6 +525,18 @@ def test_sampling_failure_is_a_warning(monkeypatch: pytest.MonkeyPatch) -> None:
         expected_duration=2.0,
         input_sha256="a" * 64,
         output_sha256="b" * 64,
+    )
+
+    assert report.passed is True
+    assert _status(report, "uniform_frames") == "warn"
+
+
+def test_tiny_output_skips_the_uniform_comparison(monkeypatch: pytest.MonkeyPatch) -> None:
+    """A two-pixel crop cannot be judged for new solid-color scenes."""
+    report = _run_clean_qc(
+        monkeypatch,
+        output=_info(path="/tmp/output.mp4", width=2, height=2),
+        qc_profile=QcProfile(expected_geometry=Geometry(width=2, height=2)),
     )
 
     assert report.passed is True

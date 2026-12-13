@@ -9,6 +9,7 @@ from video_uniq_engine.exceptions import EngineError
 from video_uniq_engine.render.profiles import Profile
 from video_uniq_engine.schemas.effect.models import ProfilePlan
 from video_uniq_engine.schemas.media.models import MediaInfo
+from video_uniq_engine.schemas.qc.models import Geometry
 from video_uniq_engine.schemas.result.models import AppliedEffect, Segment
 from video_uniq_engine.utils.ffmpeg import setpts_strip_fps_supported
 
@@ -26,22 +27,19 @@ def plan_profile(
     plans: list[EffectPlan] = []
     applied: list[AppliedEffect] = []
     segments: tuple[Segment, ...] | None = None
+    prepass: str | None = None
     duration = source.timeline_duration
     duration_changed = False
     audio_available = source.has_audio
+    stage_geometry: Geometry | None = None
     strip_fps = setpts_strip_fps_supported(version)
-    for effect in profile.effects:
+    for index, effect in enumerate(profile.effects):
         if effect.name in names:
             raise EngineError("invalid_job", f"duplicate effect: {effect.name}")
         names.add(effect.name)
-        context = EffectContext(
-            source=source,
-            input_duration=duration,
-            seed=seed,
-            strip_fps=strip_fps,
-            has_audio=audio_available,
-        )
+        context = _stage_context(source, duration, seed, strip_fps, audio_available, stage_geometry)
         plan = plan_effect(effect, context)
+        prepass = _merge_prepass(plan, index, prepass)
         segments = _merge_timeline(plan, segments, duration_changed)
         previous = duration
         duration = _validate_duration(plan, effect.name)
@@ -53,6 +51,8 @@ def plan_profile(
         )
         audio_available = audio_available and plan.qc_profile.audio != "drop"
         plans.append(plan)
+        if plan.geometry is not None:
+            stage_geometry = plan.geometry
         applied.append(AppliedEffect(name=effect.name, params=effect.params, applied=True))
     if not plans:
         raise EngineError("invalid_job", f"profile {profile.id} has no effects")
@@ -62,7 +62,39 @@ def plan_profile(
         expected_duration=duration,
         qc_profile=merge_qc_profiles(plans),
         effects=tuple(applied),
+        prepass_filter_complex=prepass,
     )
+
+
+def _stage_context(
+    source: MediaInfo,
+    duration: float,
+    seed: int,
+    strip_fps: bool,
+    has_audio: bool,
+    geometry: Geometry | None,
+) -> EffectContext:
+    """Build the planning context of one stage from the previous geometry."""
+    return EffectContext(
+        source=source,
+        input_duration=duration,
+        seed=seed,
+        strip_fps=strip_fps,
+        has_audio=has_audio,
+        geometry=geometry,
+    )
+
+
+def _merge_prepass(plan: EffectPlan, index: int, current: str | None) -> str | None:
+    """Accept at most one pre-pass and only from the first profile effect."""
+    prepass = plan.prepass_filter_complex
+    if prepass is None:
+        return current
+    if current is not None:
+        raise EngineError("invalid_job", "profile declares multiple pre-pass effects")
+    if index != 0:
+        raise EngineError("invalid_job", "pre-pass effect must be first in the profile")
+    return prepass
 
 
 def _merge_timeline(

@@ -9,6 +9,7 @@ import numpy as np
 from numpy.typing import NDArray
 
 from video_uniq_engine.exceptions import EngineError
+from video_uniq_engine.schemas.qc.models import SolidWindow
 from video_uniq_engine.schemas.result.models import Segment
 from video_uniq_engine.utils import ffmpeg
 
@@ -18,6 +19,7 @@ __all__ = [
     "classify_frames",
     "find_suspicious_runs",
     "map_output_time_to_source",
+    "mask_intentional_windows",
     "sample_frames",
 ]
 
@@ -109,6 +111,33 @@ def map_output_time_to_source(time: float, segments: Sequence[Segment]) -> float
             return min(max(source_time, segment.start), segment.end)
         offset += rendered_length
     return segments[-1].end
+
+
+def mask_intentional_windows(
+    flags: Sequence[bool],
+    windows: Sequence[SolidWindow],
+    output_fps: float,
+) -> list[bool]:
+    """Clear solid-frame flags covered by declared intentional windows.
+
+    The frame-rate filter samples the frame nearest the middle of each 0.5 s
+    interval, so the flag index alone is a quarter second earlier than the
+    content it represents. A window explains a sampled frame when that middle
+    timestamp falls inside it, allowing for frame rounding on both edges.
+    """
+    masked = list(flags)
+    if not windows:
+        return masked
+    tolerance = 1.5 / max(output_fps, 1.0)
+    for index, flag in enumerate(masked):
+        if not flag:
+            continue
+        timestamp = (index + 0.5) / SAMPLE_FPS
+        if any(
+            window.start - tolerance <= timestamp <= window.end + tolerance for window in windows
+        ):
+            masked[index] = False
+    return masked
 
 
 def sample_frames(path: Path) -> NDArray[np.uint8]:

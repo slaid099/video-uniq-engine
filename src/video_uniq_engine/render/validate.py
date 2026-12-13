@@ -92,8 +92,13 @@ def _validate_paths(input_path: Path, output_path: Path, result_path: Path) -> N
         raise EngineError("result_conflict", "result path conflicts with input or output")
 
 
-def validate_source(source: MediaInfo) -> None:
-    """Reject unsupported streams, odd dimensions and unusable timing."""
+def validate_source(source: MediaInfo, *, allow_odd: bool = False) -> None:
+    """Reject unsupported streams, odd dimensions and unusable timing.
+
+    ``allow_odd`` is set only when a planned geometry effect normalizes the
+    frame to even dimensions, so the legacy segment-speed path keeps rejecting
+    odd sources before FFmpeg runs.
+    """
     if source.video_streams != 1:
         raise EngineError(
             "unsupported_streams",
@@ -109,7 +114,7 @@ def validate_source(source: MediaInfo) -> None:
             "unsupported_streams",
             f"input has {source.other_streams} unsupported non-media stream(s)",
         )
-    if source.width % 2 != 0 or source.height % 2 != 0:
+    if not allow_odd and (source.width % 2 != 0 or source.height % 2 != 0):
         raise EngineError(
             "odd_dimensions",
             f"odd frame size {source.width}x{source.height} is not supported",

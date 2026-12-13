@@ -9,7 +9,7 @@ from video_uniq_engine.exceptions import EngineError
 from video_uniq_engine.qc import frames
 from video_uniq_engine.qc.expectations import expected_audio, expected_geometry, mapping_segments
 from video_uniq_engine.schemas.media.models import MediaInfo
-from video_uniq_engine.schemas.qc.models import QcProfile
+from video_uniq_engine.schemas.qc.models import QcProfile, SolidWindow
 from video_uniq_engine.schemas.result.models import QcCheck, QcReport, Segment
 from video_uniq_engine.utils import ffmpeg
 
@@ -17,6 +17,7 @@ __all__ = ["run_qc"]
 
 _DURATION_TOLERANCE = 0.15
 _AV_TOLERANCE = 0.20
+_MIN_UNIFORM_FRAME_SIZE = 8
 
 
 def run_qc(
@@ -54,7 +55,12 @@ def run_qc(
         output_sha256,
         qc_profile,
     )
-    uniform, suspicious = _uniform_frame_check(source, output, mapping)
+    uniform, suspicious = _uniform_frame_check(
+        source,
+        output,
+        mapping,
+        () if qc_profile is None else qc_profile.intentional_solid_windows,
+    )
     checks.append(uniform)
     return QcReport(
         passed=all(check.status != "fail" for check in checks),
@@ -197,46 +203,37 @@ def _decode_check(name: str, path: Path, selector: str) -> QcCheck:
     return QcCheck(name=name, status="pass", details=f"stream {selector} decoded to the end")
 
 
+def _uniform_warn(details: str) -> tuple[QcCheck, tuple[float, ...]]:
+    """Return a non-failing uniform-frames result with its reason."""
+    return QcCheck(name="uniform_frames", status="warn", details=details), ()
+
+
 def _uniform_frame_check(
     source: MediaInfo,
     output: MediaInfo,
     segments: Sequence[Segment],
+    windows: Sequence[SolidWindow] = (),
 ) -> tuple[QcCheck, tuple[float, ...]]:
     """Detect new runs of solid-color frames that the source did not have."""
     if not segments:
-        return (
-            QcCheck(
-                name="uniform_frames",
-                status="warn",
-                details="no timeline mapping for frame comparison",
-            ),
-            (),
+        return _uniform_warn("no timeline mapping for frame comparison")
+    if min(output.width, output.height) < _MIN_UNIFORM_FRAME_SIZE:
+        return _uniform_warn(
+            f"{output.width}x{output.height} output is too small for a solid-color comparison"
         )
     try:
         source_frames = frames.sample_frames(source.path)
         output_frames = frames.sample_frames(output.path)
     except EngineError as exc:
-        return (
-            QcCheck(
-                name="uniform_frames",
-                status="warn",
-                details=f"frame sampling unavailable: {exc.message}",
-            ),
-            (),
-        )
+        return _uniform_warn(f"frame sampling unavailable: {exc.message}")
     if source_frames.shape[0] == 0 or output_frames.shape[0] == 0:
-        return (
-            QcCheck(
-                name="uniform_frames",
-                status="warn",
-                details="frame sampling returned no frames",
-            ),
-            (),
-        )
+        return _uniform_warn("frame sampling returned no frames")
     source_categories = frames.classify_frames(source_frames)
     output_categories = frames.classify_frames(output_frames)
     new_flags, unknown = _new_defect_flags(output_categories, source_categories, segments)
-    runs = frames.find_suspicious_runs(new_flags)
+    runs = frames.find_suspicious_runs(
+        frames.mask_intentional_windows(new_flags, windows, output.fps)
+    )
     timestamps = tuple(round(index / frames.SAMPLE_FPS, 3) for index in runs)
     return _uniform_result(
         timestamps=timestamps,

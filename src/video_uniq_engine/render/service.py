@@ -156,19 +156,7 @@ def _render(context: _RunContext) -> None:
     context.filter_complex = compose_filter(plan.plans, has_audio=has_audio)
     output = _output_path(context)
     temporary = create_temp(output)
-    has_prepass = (
-        plan.prepass_filter_complex is not None
-        or plan.prepass_dct is not None
-        or plan.prepass_audio is not None
-    )
-    prepass_temp = (
-        create_temp(
-            output,
-            suffix=".tmp.mkv" if plan.prepass_audio is not None else ".tmp.mp4",
-        )
-        if has_prepass
-        else None
-    )
+    prepass_temp = _prepass_temp(plan, output)
     try:
         render_started = time.perf_counter()
         try:
@@ -196,6 +184,19 @@ def _render(context: _RunContext) -> None:
         temporary.unlink(missing_ok=True)
         if prepass_temp is not None:
             prepass_temp.unlink(missing_ok=True)
+
+
+def _prepass_temp(plan: ProfilePlan, output: Path) -> Path | None:
+    """Create the temporary pre-pass file only when a pre-pass needs one.
+
+    Audio replacement writes Matroska because the source video is copied
+    without re-encoding; every other pre-pass keeps the MP4 suffix.
+    """
+    if plan.prepass_audio is not None:
+        return create_temp(output, suffix=".tmp.mkv")
+    if plan.prepass_filter_complex is not None or plan.prepass_dct is not None:
+        return create_temp(output)
+    return None
 
 
 def _store_plan(context: _RunContext, plan: ProfilePlan) -> None:

@@ -2,22 +2,11 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from video_uniq_engine.effects.audio_noise import noise_graph_fragment
+from video_uniq_engine.effects.audio_spectral import spectral_graph_fragment
+from video_uniq_engine.schemas.effect.audio_models import AudioChain
 
-from video_uniq_engine.effects.audio_noise import NoisePlan, noise_graph_fragment
-from video_uniq_engine.effects.audio_spectral import SpectralPlan, spectral_graph_fragment
-
-__all__ = ["AudioChain", "build_audio_graph"]
-
-
-@dataclass(frozen=True)
-class AudioChain:
-    """Filters around the two noise mix points, in donor order."""
-
-    pre_noise: tuple[str, ...] = ()
-    noise: NoisePlan | None = None
-    post_noise: tuple[str, ...] = ()
-    spectral: SpectralPlan | None = None
+__all__ = ["build_audio_graph"]
 
 
 def build_audio_graph(

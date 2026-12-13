@@ -8,41 +8,17 @@ or above the Nyquist limit.
 
 from __future__ import annotations
 
-from dataclasses import dataclass, field
 from typing import Any
 
 from video_uniq_engine.effects.params import effect_rng, effect_seed, ffmpeg_seed
+from video_uniq_engine.schemas.effect.audio_models import SpectralDraw, SpectralPlan
 from video_uniq_engine.schemas.effect.audio_params import AudioSpectralPoisonParams
 
 __all__ = [
-    "SpectralDraw",
-    "SpectralPlan",
     "draw_spectral_poison",
     "spectral_graph_fragment",
     "spectral_source_filter",
 ]
-
-
-@dataclass(frozen=True)
-class SpectralPlan:
-    """Resolved parameters of one spectral noise mix."""
-
-    frequency: int
-    level: float
-    seed: int
-    sample_rate: int
-    channel_layout: str
-    duration: float
-
-
-@dataclass(frozen=True)
-class SpectralDraw:
-    """Outcome of the spectral skip/draw stream."""
-
-    plan: SpectralPlan | None = None
-    resolved: dict[str, Any] = field(default_factory=dict)
-    applied: bool = False
-    reason: str | None = None
 
 
 def draw_spectral_poison(

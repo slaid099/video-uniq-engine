@@ -9,6 +9,7 @@ from tests.integration.audio.audio_helpers import (
     assert_audio_contract,
     assert_same_video,
     decode_pcm,
+    video_timeline,
 )
 from tests.integration.render.wave_helpers import (
     read_result,
@@ -29,6 +30,8 @@ def _replace_params(directory: str = "audio", **overrides: object) -> dict[str, 
         "audio_replace_dir": directory,
         "audio_replace_probability_min": 1.0,
         "audio_replace_probability_max": 1.0,
+        "audio_replace_channel_skip_min": 0.0,
+        "audio_replace_channel_skip_max": 0.0,
         "audio_replace_required": True,
     }
     values.update(overrides)
@@ -81,9 +84,15 @@ def test_audio_replace_swaps_the_track_and_keeps_video(
     graph = entry["params"]["graph"]
     assert "-stream_loop -1 -map 0:v -map 1:a -c:v copy" in graph
     assert "aresample=osr=48000" in graph
+    assert "-c:a pcm_s16le" in graph
     assert "-shortest" in graph
     assert decode_pcm(ffmpeg_path, output) != decode_pcm(ffmpeg_path, stereo_source)
     assert_same_video(output, neutral_output, ffmpeg_path)
+    output_start, output_duration = video_timeline(ffmpeg_path, output)
+    neutral_start, neutral_duration = video_timeline(ffmpeg_path, neutral_output)
+    assert output_start == pytest.approx(neutral_start, abs=0.001)
+    assert output_duration == pytest.approx(neutral_duration, abs=0.02)
+    assert output_duration == pytest.approx(3.0, abs=0.01)
     assert probe_media(output).audio_duration == pytest.approx(3.0, abs=0.15)
 
 
@@ -185,6 +194,39 @@ def test_audio_replace_probability_skip_keeps_the_source_audio(
     assert entry["applied"] is False
     assert entry["reason"] == "probability_skip"
     assert 0.0 <= entry["params"]["roll"] < 1.0
+    assert decode_pcm(ffmpeg_path, output) == decode_pcm(ffmpeg_path, neutral_output)
+    assert_same_video(output, neutral_output, ffmpeg_path)
+
+
+def test_audio_replace_channel_skip_keeps_the_source_audio(
+    stereo_source: Path,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    ffmpeg_path: str,
+) -> None:
+    """skip=1 records the channel-skip draw and leaves the source untouched."""
+    profile = register_effect(
+        monkeypatch,
+        "audio_replace",
+        _replace_params(audio_replace_required=False)
+        | {"audio_replace_channel_skip_min": 1.0, "audio_replace_channel_skip_max": 1.0},
+        profile_id="test/audio-replace-channel-skip",
+    )
+    neutral = _neutral_profile(monkeypatch)
+    output = tmp_path / "channel-skip.mp4"
+    result = tmp_path / "channel-skip.json"
+    neutral_output = tmp_path / "channel-skip-neutral.mp4"
+    neutral_result = tmp_path / "channel-skip-neutral.json"
+
+    assert render(stereo_source, output, result, profile) == 0
+    assert render(stereo_source, neutral_output, neutral_result, neutral) == 0
+    payload = read_result(result)
+    entry = payload["effects"][0]
+
+    assert entry["applied"] is False
+    assert entry["reason"] == "channel_skip"
+    assert entry["params"]["skip_threshold"] == 1.0
+    assert 0.0 <= entry["params"]["skip_roll"] < 1.0
     assert decode_pcm(ffmpeg_path, output) == decode_pcm(ffmpeg_path, neutral_output)
     assert_same_video(output, neutral_output, ffmpeg_path)
 

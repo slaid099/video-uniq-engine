@@ -9,16 +9,14 @@ and one filter fragment; graph assembly lives in ``audio_graph``.
 from __future__ import annotations
 
 import random
-from dataclasses import dataclass, field
-from typing import Any
 
-from video_uniq_engine.effects.audio_noise import NoisePlan
-from video_uniq_engine.effects.audio_spectral import (
-    SpectralDraw,
-    SpectralPlan,
-    draw_spectral_poison,
-)
+from video_uniq_engine.effects.audio_spectral import draw_spectral_poison
 from video_uniq_engine.effects.params import effect_seed, ffmpeg_seed
+from video_uniq_engine.schemas.effect.audio_models import (
+    AudioDraw,
+    NoisePlan,
+    SpectralDraw,
+)
 from video_uniq_engine.schemas.effect.audio_params import (
     AudioNoiseParams,
     AudioPhaserParams,
@@ -43,18 +41,6 @@ __all__ = [
     "draw_stereo_widen",
     "draw_volume",
 ]
-
-
-@dataclass(frozen=True)
-class AudioDraw:
-    """One resolved audio filter or an explicit machine-readable skip."""
-
-    filter: str | None = None
-    resolved: dict[str, Any] = field(default_factory=dict)
-    applied: bool = False
-    reason: str | None = None
-    noise: NoisePlan | None = None
-    spectral: SpectralPlan | None = None
 
 
 def draw_pitch(params: AudioPitchParams, rng: random.Random, *, sample_rate: int) -> AudioDraw:

@@ -13,10 +13,11 @@ from collections.abc import Sequence
 from pydantic import BaseModel
 
 from video_uniq_engine.effects.audio_draws import AudioDraw
-from video_uniq_engine.effects.audio_graph import AudioChain, build_audio_graph
+from video_uniq_engine.effects.audio_graph import build_audio_graph
 from video_uniq_engine.effects.audio_stage import channel_layout, draw_all, filters
 from video_uniq_engine.effects.group import reject_unknown_effects
 from video_uniq_engine.exceptions import EngineError
+from video_uniq_engine.schemas.effect.audio_models import AudioChain
 from video_uniq_engine.schemas.effect.audio_params import (
     AudioBassParams,
     AudioEchoParams,

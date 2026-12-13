@@ -2,10 +2,11 @@
 
 The donor drew the replacement probability from ``seed + 1200`` and the file
 from the sorted pool with the plain job seed. This module keeps both streams:
-the probability is drawn first, the selected asset is the donor
-``random.Random(seed).choice(sorted(files))``, and the render service runs the
-pre-pass with ``-stream_loop -1``, ``-map 0:v``, ``-map 1:a``, ``-c:v copy`` and
-``-shortest``.
+the probability and its roll are drawn first, followed by the donor-range
+channel-skip threshold and roll from the same stream, then the selected asset
+is the donor ``random.Random(seed).choice(sorted(files))``. The render service
+runs the pre-pass with ``-stream_loop -1``, ``-map 0:v``, ``-map 1:a``,
+``-c:v copy`` and ``-shortest``.
 """
 
 from __future__ import annotations
@@ -15,6 +16,7 @@ import random
 from video_uniq_engine.effects.config import choose_audio_asset
 from video_uniq_engine.effects.params import effect_seed
 from video_uniq_engine.exceptions import EngineError
+from video_uniq_engine.schemas.effect.audio_models import ReplaceRolls
 from video_uniq_engine.schemas.effect.audio_params import AudioReplaceParams
 from video_uniq_engine.schemas.effect.models import (
     AudioReplacePrepass,
@@ -33,28 +35,49 @@ _FALLBACK_CHANNELS = 2
 
 
 def plan_audio_replace(context: EffectContext, params: AudioReplaceParams) -> EffectPlan:
-    """Plan the external replacement pre-pass, or an explicit skip."""
+    """Plan the external replacement pre-pass, or an explicit skip.
+
+    The donor probability/roll stay the first two draws of ``seed + 1200``.
+    The channel-skip threshold/roll follow them in the same stream, before any
+    asset access. ``audio_replace_required`` only escalates an unusable pool
+    when the replacement would run; probability and channel skips remain
+    intentional deterministic no-ops.
+    """
     if not params.audio_replace_enabled:
         return _disabled_plan(context, params)
-    probability, roll = _draw_probability(context.seed, params)
-    if roll > probability:
-        return _skip_plan(
-            context,
-            params,
-            "probability_skip",
-            probability=probability,
-            roll=roll,
-        )
+    rolls = _draw_rolls(context.seed, params)
+    if rolls.roll > rolls.probability:
+        return _skip_plan(context, params, "probability_skip", rolls)
+    if rolls.skip_roll < rolls.skip_threshold:
+        return _skip_plan(context, params, "channel_skip", rolls)
     choice = choose_audio_asset(params.audio_replace_dir, rng=random.Random(context.seed))
     if choice.asset is None:
-        reason = choice.reason or "asset_missing"
-        if params.audio_replace_required:
-            raise EngineError(
-                "audio_asset_invalid" if reason == "asset_invalid" else "audio_asset_missing",
-                f"required audio replacement asset is unavailable: {reason}",
-            )
-        return _skip_plan(context, params, reason, probability=probability, roll=roll)
-    prepass = _prepass(context, params, choice.asset, probability, roll)
+        return _missing_asset_plan(context, params, choice.reason, rolls)
+    return _applied_plan(context, params, _prepass(context, params, choice.asset, rolls))
+
+
+def _missing_asset_plan(
+    context: EffectContext,
+    params: AudioReplaceParams,
+    reason: str | None,
+    rolls: ReplaceRolls,
+) -> EffectPlan:
+    """Raise for a required pool or record the deterministic asset skip."""
+    reason = reason or "asset_missing"
+    if params.audio_replace_required:
+        raise EngineError(
+            "audio_asset_invalid" if reason == "asset_invalid" else "audio_asset_missing",
+            f"required audio replacement asset is unavailable: {reason}",
+        )
+    return _skip_plan(context, params, reason, rolls)
+
+
+def _applied_plan(
+    context: EffectContext,
+    params: AudioReplaceParams,
+    prepass: AudioReplacePrepass,
+) -> EffectPlan:
+    """Build the plan that declares the replacement audio stream."""
     entry = _entry(params, prepass)
     return EffectPlan(
         segments=None,
@@ -74,22 +97,31 @@ def plan_audio_replace(context: EffectContext, params: AudioReplaceParams) -> Ef
     )
 
 
-def _draw_probability(seed: int, params: AudioReplaceParams) -> tuple[float, float]:
-    """Draw the donor probability and roll from ``seed + 1200``."""
+def _draw_rolls(seed: int, params: AudioReplaceParams) -> ReplaceRolls:
+    """Draw donor probability/roll, then the channel-skip threshold and roll."""
     rng = random.Random(effect_seed(seed, REPLACE_NAME))
     probability = rng.uniform(
         params.audio_replace_probability_min,
         params.audio_replace_probability_max,
     )
-    return probability, rng.random()
+    roll = rng.random()
+    skip_threshold = rng.uniform(
+        params.audio_replace_channel_skip_min,
+        params.audio_replace_channel_skip_max,
+    )
+    return ReplaceRolls(
+        probability=probability,
+        roll=roll,
+        skip_threshold=skip_threshold,
+        skip_roll=rng.random(),
+    )
 
 
 def _prepass(
     context: EffectContext,
     params: AudioReplaceParams,
     asset: AudioAssetRecord,
-    probability: float,
-    roll: float,
+    rolls: ReplaceRolls,
 ) -> AudioReplacePrepass:
     """Resolve the exact pre-pass input, asset and normalized output contract."""
     source = context.source
@@ -111,8 +143,10 @@ def _prepass(
         output_channels=output_channels,
         output_channel_layout=output_layout,
         duration=context.input_duration,
-        probability=probability,
-        roll=roll,
+        probability=rolls.probability,
+        roll=rolls.roll,
+        skip_threshold=rolls.skip_threshold,
+        skip_roll=rolls.skip_roll,
         required=params.audio_replace_required,
     )
 
@@ -123,6 +157,8 @@ def _entry(params: AudioReplaceParams, prepass: AudioReplacePrepass) -> AppliedE
     payload.update(
         probability=round(prepass.probability, 6),
         roll=round(prepass.roll, 6),
+        skip_threshold=round(prepass.skip_threshold, 6),
+        skip_roll=round(prepass.skip_roll, 6),
         asset_id=prepass.asset_id,
         asset_sha256=prepass.asset_sha256,
         asset_duration=round(prepass.asset_duration, 6),
@@ -144,13 +180,16 @@ def _skip_plan(
     context: EffectContext,
     params: AudioReplaceParams,
     reason: str,
-    *,
-    probability: float,
-    roll: float,
+    rolls: ReplaceRolls,
 ) -> EffectPlan:
     """Record a deterministic replacement skip without touching video or audio."""
     payload = params.model_dump(mode="json")
-    payload.update(probability=round(probability, 6), roll=round(roll, 6))
+    payload.update(
+        probability=round(rolls.probability, 6),
+        roll=round(rolls.roll, 6),
+        skip_threshold=round(rolls.skip_threshold, 6),
+        skip_roll=round(rolls.skip_roll, 6),
+    )
     entry = AppliedEffect(
         name=REPLACE_NAME,
         params=payload,
@@ -190,7 +229,9 @@ def replace_prepass_graph(prepass: AudioReplacePrepass) -> str:
     audio_filter = f"aresample=osr={prepass.output_sample_rate}"
     if prepass.output_channel_layout is not None:
         audio_filter = f"{audio_filter}:ochl={prepass.output_channel_layout}"
-    return f"-stream_loop -1 -map 0:v -map 1:a -c:v copy -af {audio_filter} -c:a aac -shortest"
+    return (
+        f"-stream_loop -1 -map 0:v -map 1:a -c:v copy -af {audio_filter} -c:a pcm_s16le -shortest"
+    )
 
 
 def _output_layout(layout: str | None, channels: int) -> str | None:

@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import json
+import shutil
 import subprocess
 from pathlib import Path
 from typing import Any
@@ -19,6 +21,7 @@ __all__ = [
     "decode_pcm",
     "decode_rgb",
     "float_peak",
+    "video_timeline",
 ]
 
 
@@ -170,3 +173,35 @@ def assert_same_video(left: Path, right: Path, ffmpeg: str) -> None:
     second = decode_rgb(ffmpeg, right)
     assert len(first) == len(second), "renders decoded to a different frame count"
     assert first == second, "audio processing changed the decoded video frames"
+
+
+def video_timeline(ffmpeg: str, path: Path) -> tuple[float, float]:
+    """Return the first video stream start time and the container duration."""
+    sibling = Path(ffmpeg).with_name("ffprobe")
+    ffprobe = str(sibling) if sibling.exists() else shutil.which("ffprobe")
+    if ffprobe is None:
+        raise AssertionError("ffprobe is required to inspect the video timeline")
+    completed = subprocess.run(
+        [
+            ffprobe,
+            "-v",
+            "error",
+            "-select_streams",
+            "v:0",
+            "-show_entries",
+            "stream=start_time:format=duration",
+            "-of",
+            "json",
+            str(path),
+        ],
+        check=True,
+        capture_output=True,
+        text=True,
+    )
+    payload = json.loads(completed.stdout)
+    streams = payload.get("streams") or []
+    if not streams:
+        raise AssertionError(f"no video stream reported by ffprobe for {path}")
+    start_time = float(streams[0].get("start_time", 0.0))
+    duration = float(payload["format"]["duration"])
+    return start_time, duration

@@ -95,6 +95,8 @@ class AudioReplacePrepass:
     duration: float
     probability: float
     roll: float
+    skip_threshold: float
+    skip_roll: float
     required: bool
 
 

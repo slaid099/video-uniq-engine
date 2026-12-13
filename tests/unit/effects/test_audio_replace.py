@@ -23,6 +23,8 @@ def _params(**overrides: object) -> AudioReplaceParams:
     values: dict[str, object] = {
         "audio_replace_probability_min": 1.0,
         "audio_replace_probability_max": 1.0,
+        "audio_replace_channel_skip_min": 0.0,
+        "audio_replace_channel_skip_max": 0.0,
     }
     values.update(overrides)
     return AudioReplaceParams.model_validate(values)
@@ -72,6 +74,8 @@ def test_probability_and_file_choice_use_the_donor_seeds(
     rng = random.Random(seed + 1200)
     assert prepass.probability == rng.uniform(1.0, 1.0)
     assert prepass.roll == rng.random()
+    assert prepass.skip_threshold == rng.uniform(0.0, 0.0)
+    assert prepass.skip_roll == rng.random()
 
 
 def test_manifest_carries_the_asset_digest_and_output_contract(
@@ -94,7 +98,10 @@ def test_manifest_carries_the_asset_digest_and_output_contract(
     assert entry.params["output_sample_rate"] == 48000
     assert entry.params["output_channels"] == 2
     assert entry.params["output_channel_layout"] == "stereo"
+    assert entry.params["skip_threshold"] == 0.0
+    assert 0.0 <= entry.params["skip_roll"] < 1.0
     assert "-stream_loop -1 -map 0:v -map 1:a -c:v copy" in entry.params["graph"]
+    assert "-c:a pcm_s16le" in entry.params["graph"]
     assert plan.qc_profile.expected_audio_streams == 1
     assert plan.qc_profile.expected_audio_sample_rate == 48000
     assert plan.qc_profile.expected_audio_channels == 2
@@ -143,6 +150,8 @@ def test_replace_normalizes_to_a_mono_44100_source(
     assert prepass.output_channel_layout == "mono"
     assert "aresample=osr=44100:ochl=mono" in args
     assert args[args.index("-ac") + 1] == "1"
+    assert args[args.index("-c:a") + 1] == "pcm_s16le"
+    assert "-b:a" not in args
 
 
 def test_probability_skip_never_touches_the_asset_pool() -> None:
@@ -159,6 +168,42 @@ def test_probability_skip_never_touches_the_asset_pool() -> None:
     assert entry.reason == "probability_skip"
     assert entry.params["probability"] == 0.0
     assert 0.0 <= entry.params["roll"] < 1.0
+
+
+def test_channel_skip_never_touches_the_asset_pool(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """skip=1 records the skip draw and does not look for an asset root."""
+    monkeypatch.delenv(asset_config.ASSET_ROOTS_ENV, raising=False)
+    plan = plan_audio_replace(
+        context(seed=5),
+        _params(audio_replace_channel_skip_min=1.0, audio_replace_channel_skip_max=1.0),
+    )
+    entry = plan.applied_effects[0]
+
+    assert plan.prepass_audio is None
+    assert plan.provides_audio is False
+    assert entry.applied is False
+    assert entry.reason == "channel_skip"
+    assert entry.params["skip_threshold"] == 1.0
+    assert 0.0 <= entry.params["skip_roll"] < 1.0
+
+
+def test_required_replace_channel_skip_is_not_a_preflight_error(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """A required replacement only demands a pool when it would actually run."""
+    monkeypatch.delenv(asset_config.ASSET_ROOTS_ENV, raising=False)
+    plan = plan_audio_replace(
+        context(seed=5),
+        _params(
+            audio_replace_required=True,
+            audio_replace_channel_skip_min=1.0,
+            audio_replace_channel_skip_max=1.0,
+        ),
+    )
+
+    assert plan.applied_effects[0].reason == "channel_skip"
 
 
 def test_missing_or_empty_pool_is_an_explicit_skip(

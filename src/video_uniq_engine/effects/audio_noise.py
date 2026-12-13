@@ -8,21 +8,9 @@ noise stays inside a safe PCM range before AAC encoding.
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from video_uniq_engine.schemas.effect.audio_models import NoisePlan
 
-__all__ = ["NoisePlan", "noise_graph_fragment", "noise_source_filter"]
-
-
-@dataclass(frozen=True)
-class NoisePlan:
-    """Resolved parameters of one seeded noise mix."""
-
-    level: float
-    seed: int
-    sample_rate: int
-    channel_layout: str
-    duration: float
-    color: str = "white"
+__all__ = ["noise_graph_fragment", "noise_source_filter"]
 
 
 def noise_source_filter(plan: NoisePlan) -> str:

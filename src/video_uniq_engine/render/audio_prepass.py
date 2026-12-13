@@ -19,7 +19,9 @@ def audio_prepass_args(
 
     The replacement audio is looped and normalized to the source sample rate
     and layout, so the main render still consumes one predictable audio stream.
-    The Matroska container accepts any copied video codec, unlike MP4.
+    The Matroska container accepts any copied video codec, unlike MP4. Audio is
+    written as PCM so the single main render encodes AAC once: encoding it here
+    gives AVC sources an encoder-priming offset that shifts the copied video.
     """
     audio_filter = f"aresample=osr={prepass.output_sample_rate}"
     if prepass.output_channel_layout is not None:
@@ -45,9 +47,7 @@ def audio_prepass_args(
         "-ac",
         str(prepass.output_channels),
         "-c:a",
-        "aac",
-        "-b:a",
-        "192k",
+        "pcm_s16le",
         "-shortest",
         "-f",
         "matroska",

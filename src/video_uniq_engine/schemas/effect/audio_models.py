@@ -1,0 +1,81 @@
+"""Resolved audio plans and draws shared by the audio effect modules."""
+
+from __future__ import annotations
+
+from dataclasses import dataclass, field
+from typing import Any
+
+__all__ = [
+    "AudioChain",
+    "AudioDraw",
+    "NoisePlan",
+    "ReplaceRolls",
+    "SpectralDraw",
+    "SpectralPlan",
+]
+
+
+@dataclass(frozen=True)
+class NoisePlan:
+    """Resolved parameters of one seeded noise mix."""
+
+    level: float
+    seed: int
+    sample_rate: int
+    channel_layout: str
+    duration: float
+    color: str = "white"
+
+
+@dataclass(frozen=True)
+class SpectralPlan:
+    """Resolved parameters of one spectral noise mix."""
+
+    frequency: int
+    level: float
+    seed: int
+    sample_rate: int
+    channel_layout: str
+    duration: float
+
+
+@dataclass(frozen=True)
+class SpectralDraw:
+    """Outcome of the spectral skip/draw stream."""
+
+    plan: SpectralPlan | None = None
+    resolved: dict[str, Any] = field(default_factory=dict)
+    applied: bool = False
+    reason: str | None = None
+
+
+@dataclass(frozen=True)
+class AudioDraw:
+    """One resolved audio filter or an explicit machine-readable skip."""
+
+    filter: str | None = None
+    resolved: dict[str, Any] = field(default_factory=dict)
+    applied: bool = False
+    reason: str | None = None
+    noise: NoisePlan | None = None
+    spectral: SpectralPlan | None = None
+
+
+@dataclass(frozen=True)
+class AudioChain:
+    """Filters around the two noise mix points, in donor order."""
+
+    pre_noise: tuple[str, ...] = ()
+    noise: NoisePlan | None = None
+    post_noise: tuple[str, ...] = ()
+    spectral: SpectralPlan | None = None
+
+
+@dataclass(frozen=True)
+class ReplaceRolls:
+    """Donor replacement draws: probability, asset skip and channel skip."""
+
+    probability: float
+    roll: float
+    skip_threshold: float
+    skip_roll: float

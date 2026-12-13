@@ -3,11 +3,17 @@
 from __future__ import annotations
 
 import argparse
+import json
+import sys
 from collections.abc import Sequence
 from pathlib import Path
 
 from video_uniq_engine import __version__
 from video_uniq_engine.exceptions import EngineError
+from video_uniq_engine.render.profiles import (
+    profiles_manifest,
+    register_production_profiles,
+)
 from video_uniq_engine.render.service import (
     run_render,
     run_render_request,
@@ -49,14 +55,34 @@ def _build_parser() -> argparse.ArgumentParser:
     render.add_argument("--profile", help="engine-owned profile id")
     render.add_argument("--copy-index", dest="copy_index", help="non-negative copy index")
     render.add_argument("--attempt", help="non-negative attempt number")
+    profiles = subparsers.add_parser(
+        "profiles",
+        help="print the production profile manifest",
+    )
+    profiles.add_argument(
+        "--json",
+        action="store_true",
+        required=True,
+        help="emit the manifest as JSON (required)",
+    )
     return parser
 
 
 def main(argv: Sequence[str] | None = None) -> int:
     """Run the CLI and return the process exit code."""
+    register_production_profiles()
     args = _build_parser().parse_args(argv)
     if args.command == "render":
         return _run_render_command(args)
+    if args.command == "profiles":
+        return _run_profiles_command()
+    return 0
+
+
+def _run_profiles_command() -> int:
+    """Write the production profile manifest and nothing else to stdout."""
+    manifest = json.dumps(profiles_manifest(), ensure_ascii=False, separators=(",", ":"))
+    sys.stdout.write(f"{manifest}\n")
     return 0
 
 

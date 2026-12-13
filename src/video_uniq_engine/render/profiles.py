@@ -16,18 +16,23 @@ from video_uniq_engine.schemas.profile.models import Profile
 
 __all__ = [
     "LEGACY_PROFILE_ID",
+    "PRODUCTION_PROFILES",
     "PROFILE_REGISTRY",
+    "UNIQ_SEGMENT_SPEED_V1_ID",
     "Profile",
     "build_profile",
     "canonical_recipe",
     "profile_from_job",
     "profile_normalizes_geometry",
+    "profiles_manifest",
     "recipe_version",
+    "register_production_profiles",
     "register_profile",
     "resolve_profile",
 ]
 
 LEGACY_PROFILE_ID = "legacy/job-v1"
+UNIQ_SEGMENT_SPEED_V1_ID = "uniq/segment-speed-v1"
 
 
 PROFILE_REGISTRY: dict[str, Profile] = {}
@@ -82,12 +87,46 @@ def _canonical_effect(effect: ProfileEffect) -> ProfileEffect:
     return ProfileEffect(name=effect.name, params=params.model_dump(mode="json"))
 
 
+_UNIQ_SEGMENT_SPEED_V1_EFFECTS: tuple[ProfileEffect, ...] = (
+    ProfileEffect(
+        name="segment_speed",
+        params={
+            "intensity_min": 0.04,
+            "intensity_max": 0.08,
+            "factor_min": 0.96,
+            "factor_max": 1.04,
+            "distribution": "uniform",
+        },
+    ),
+)
+
+PRODUCTION_PROFILES: tuple[Profile, ...] = (
+    build_profile(UNIQ_SEGMENT_SPEED_V1_ID, _UNIQ_SEGMENT_SPEED_V1_EFFECTS),
+)
+
+
 def register_profile(profile: Profile) -> None:
     """Register one profile explicitly, refusing a conflicting replacement."""
     existing = PROFILE_REGISTRY.get(profile.id)
     if existing is not None and existing != profile:
         raise EngineError("invalid_job", f"profile already registered: {profile.id}")
     PROFILE_REGISTRY[profile.id] = profile
+
+
+def register_production_profiles() -> None:
+    """Register every production profile; a repeated call is an idempotent no-op."""
+    for profile in PRODUCTION_PROFILES:
+        register_profile(profile)
+
+
+def profiles_manifest() -> dict[str, list[dict[str, str]]]:
+    """Return the id-sorted manifest of the production profiles only."""
+    return {
+        "profiles": [
+            {"id": profile.id, "recipe_version": profile.recipe_version}
+            for profile in sorted(PRODUCTION_PROFILES, key=lambda item: item.id)
+        ]
+    }
 
 
 def resolve_profile(profile_id: str) -> Profile:

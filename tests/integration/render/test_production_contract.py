@@ -10,10 +10,14 @@ from typing import Any
 import pytest
 
 from video_uniq_engine.cli import main
-from video_uniq_engine.render.profiles import Profile
+from video_uniq_engine.render.profiles import UNIQ_SEGMENT_SPEED_V1_ID, Profile
 from video_uniq_engine.utils.ffmpeg import probe_media
 
 pytestmark = pytest.mark.integration
+
+UNIQ_SEGMENT_SPEED_V1_RECIPE_VERSION = (
+    "460a14ae91839aa7c0fb1b636fa83685bcc558342ae3c0b2d21ef221ac0d48c6"
+)
 
 
 def _sha256(path: Path) -> str:
@@ -181,3 +185,47 @@ def test_unknown_profile_is_a_permanent_failure(
     assert payload["error"]["code"] == "unknown_profile"
     assert payload["error"]["retryable"] is False
     assert not output.exists()
+
+
+def test_production_uniq_profile_renders_a_reproducible_v2_result(
+    synthetic_source: Path,
+    tmp_path: Path,
+) -> None:
+    """The uniq profile renders, passes QC and replays identically."""
+    first_output = tmp_path / "uniq-1.mp4"
+    first_result = tmp_path / "uniq-1.json"
+    second_output = tmp_path / "uniq-2.mp4"
+    second_result = tmp_path / "uniq-2.json"
+
+    assert (
+        _render(synthetic_source, first_output, first_result, profile=UNIQ_SEGMENT_SPEED_V1_ID) == 0
+    )
+    assert (
+        _render(synthetic_source, second_output, second_result, profile=UNIQ_SEGMENT_SPEED_V1_ID)
+        == 0
+    )
+    first = _result(first_result)
+    second = _result(second_result)
+
+    assert first["schema_version"] == 2
+    assert first["status"] == "completed"
+    assert first["profile"] == UNIQ_SEGMENT_SPEED_V1_ID
+    assert first["recipe_version"] == UNIQ_SEGMENT_SPEED_V1_RECIPE_VERSION
+    assert first["qc"]["passed"] is True
+    assert first["error"] is None
+    assert first_output.stat().st_size > 0
+    assert probe_media(first_output).has_audio is True
+    assert first["output_sha256"] == _sha256(first_output)
+    assert first["source_sha256"] == _sha256(synthetic_source)
+    assert [effect["name"] for effect in first["effects"]] == ["segment_speed"]
+    assert first["effects"][0]["params"] == {
+        "distribution": "uniform",
+        "factor_max": 1.04,
+        "factor_min": 0.96,
+        "intensity_max": 0.08,
+        "intensity_min": 0.04,
+    }
+    assert first["output_sha256"] == second["output_sha256"]
+    assert {key: value for key, value in first.items() if key != "timings_ms"} == {
+        key: value for key, value in second.items() if key != "timings_ms"
+    }

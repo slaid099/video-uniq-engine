@@ -9,7 +9,14 @@ from pydantic import Field, model_validator
 
 from video_uniq_engine.schemas.common.models import StrictModel
 
-__all__ = ["FrameTimeline", "Geometry", "OutputColor", "QcProfile", "SolidWindow"]
+__all__ = [
+    "FrameTimeline",
+    "Geometry",
+    "OutputColor",
+    "QcExpectations",
+    "QcProfile",
+    "SolidWindow",
+]
 
 
 class Geometry(StrictModel):
@@ -75,6 +82,28 @@ class FrameTimeline(StrictModel):
         return frame / self.source_fps
 
 
+class QcExpectations(StrictModel):
+    """Technical picture, timing and audio expectations of an effect stage.
+
+    ``bars`` declares intentional letterbox or pillarbox padding, ``static``
+    and ``flicker`` mark expected temporal behaviour, and ``dark_corners``
+    marks effects such as ``vignette`` whose dark edges are not empty corners.
+    ``size`` and ``duration`` state the planned output contract; ``no_audio``
+    and the two audio flags cover an intentionally silent or clipped track.
+    """
+
+    size: Geometry | None = None
+    duration: float | None = Field(default=None, gt=0.0)
+    bars: Literal["none", "letterbox", "pillarbox", "both"] = "none"
+    static: bool = False
+    no_audio: bool = False
+    dark_corners: bool = False
+    flicker: bool = False
+    black_frames: bool = False
+    audio_silence: bool = False
+    audio_clipping: bool = False
+
+
 class QcProfile(StrictModel):
     """QC expectations declared by one effect plan.
 
@@ -112,3 +141,12 @@ class QcProfile(StrictModel):
     frame_timelines: tuple[FrameTimeline, ...] = ()
     frame_comparison: Literal["exact", "warn"] = "exact"
     frame_count_tolerance: int = Field(default=0, ge=0)
+    expect: QcExpectations | None = None
+    ssim_min: float | None = Field(default=None, ge=-1.0, le=1.0)
+    psnr_min: float | None = Field(default=None, ge=0.0)
+    vmaf_min: float | None = Field(default=None, ge=0.0, le=100.0)
+    flicker_ydif: float = Field(default=10.0, gt=0.0)
+    flicker_fraction: float = Field(default=0.25, ge=0.0, le=1.0)
+    flicker_source_ratio: float = Field(default=2.0, ge=1.0)
+    audio_silence_lufs: float = Field(default=-50.0, le=0.0)
+    audio_peak_dbfs: float = Field(default=-0.1, le=0.0)

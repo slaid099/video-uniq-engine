@@ -49,7 +49,38 @@ jobs:
           ffprobe -version
 
       - name: Tests
-        run: uv run pytest
+        run: uv run pytest --ignore=tests/integration/sweep
+
+  # The objective sweep is the slowest integration block. Keeping it in a
+  # separate per-PR job leaves the main coverage run inside its original
+  # timeout, while every pull request still exercises all 58 effects.
+  sweep:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - uses: astral-sh/setup-uv@v10.4.0
+        with:
+          enable-cache: true
+          cache-suffix: sweep
+
+      - name: Install
+        run: uv sync --all-groups
+
+      - name: Install FFmpeg
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends ffmpeg
+          ffmpeg -version
+          ffprobe -version
+
+      - name: Full effect sweep
+        run: uv run pytest tests/integration/sweep -q --no-cov
 
   # The only blocking audit step. The engine stays WARN-only; the gate fails
   # only on new findings in files changed against the merge-base with main.

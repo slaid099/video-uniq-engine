@@ -41,7 +41,7 @@ def input_geometry(context: EffectContext) -> Geometry:
     """Return the actual, possibly odd, frame size of the current stage."""
     if context.geometry is not None:
         return context.geometry
-    return Geometry(width=context.source.width, height=context.source.height)
+    return Geometry(width=context.source.display_width, height=context.source.display_height)
 
 
 def source_geometry(context: EffectContext) -> Geometry:

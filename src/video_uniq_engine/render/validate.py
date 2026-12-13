@@ -114,10 +114,10 @@ def validate_source(source: MediaInfo, *, allow_odd: bool = False) -> None:
             "unsupported_streams",
             f"input has {source.other_streams} unsupported non-media stream(s)",
         )
-    if not allow_odd and (source.width % 2 != 0 or source.height % 2 != 0):
+    if not allow_odd and (source.display_width % 2 != 0 or source.display_height % 2 != 0):
         raise EngineError(
             "odd_dimensions",
-            f"odd frame size {source.width}x{source.height} is not supported",
+            f"odd frame size {source.display_width}x{source.display_height} is not supported",
         )
     if source.duration <= 0 or source.timeline_duration <= 0:
         raise EngineError("invalid_video", "video duration must be positive")

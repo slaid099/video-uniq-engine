@@ -10,7 +10,7 @@ from typing import Any, Literal
 from pydantic import BaseModel
 
 from video_uniq_engine.schemas.media.models import MediaInfo
-from video_uniq_engine.schemas.qc.models import Geometry, QcProfile
+from video_uniq_engine.schemas.qc.models import Geometry, QcExpectations, QcProfile
 from video_uniq_engine.schemas.result.models import AppliedEffect, Segment
 
 __all__ = [
@@ -176,6 +176,7 @@ class EffectDefinition:
     planner: EffectPlanner
     normalizes_geometry: bool = False
     group: str | None = None
+    qc_expectations: QcExpectations | None = None
 
 
 @dataclass(frozen=True)

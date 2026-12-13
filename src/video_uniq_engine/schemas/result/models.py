@@ -8,6 +8,7 @@ from typing import Any, Literal, Self
 from pydantic import Field, model_validator
 
 from video_uniq_engine.schemas.common.models import StrictModel
+from video_uniq_engine.schemas.qc.models import QcProfile
 
 __all__ = [
     "AppliedEffect",
@@ -40,19 +41,40 @@ class Segment(StrictModel):
 
 
 class QcCheck(StrictModel):
-    """One named quality-control check."""
+    """One named quality-control check.
+
+    A check is ``pass``, ``warn``, ``fail`` or ``skip``. A skip always names
+    its machine-readable reason, so an unavailable optional metric can never
+    hide the absence of a check. ``metrics`` carries the measured numbers that
+    produced the status into the v2 manifest.
+    """
 
     name: str
-    status: Literal["pass", "warn", "fail"]
+    status: Literal["pass", "warn", "fail", "skip"]
     details: str
+    reason: str | None = None
+    metrics: dict[str, float | int | str | bool | None] = Field(default_factory=dict)
+
+    @model_validator(mode="after")
+    def _check_skip_reason(self) -> Self:
+        """Require a machine-readable reason on every skipped check."""
+        if self.status == "skip" and not self.reason:
+            raise ValueError("skipped check requires a machine-readable reason")
+        return self
 
 
 class QcReport(StrictModel):
-    """Aggregated quality-control outcome."""
+    """Aggregated quality-control outcome.
+
+    ``passed`` is false only when a check fails; a warning or an explicitly
+    reasoned skip is not a technical defect. ``profile`` stores the exact
+    expectations that produced the report, so a manifest is reproducible.
+    """
 
     passed: bool
     checks: tuple[QcCheck, ...]
     suspicious_timestamps: tuple[float, ...]
+    profile: QcProfile | None = None
 
 
 class TimingsMs(StrictModel):

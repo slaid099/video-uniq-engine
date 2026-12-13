@@ -81,6 +81,8 @@ def _output_args(temporary: Path, color: OutputColor, has_audio: bool) -> list[s
     args: list[str] = [
         "-map_metadata",
         "0",
+        "-metadata:s:v:0",
+        "rotate=0",
         "-c:v",
         "libx264",
         "-preset",

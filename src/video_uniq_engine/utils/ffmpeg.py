@@ -3,22 +3,21 @@
 from __future__ import annotations
 
 import json
-import math
 import re
 import shutil
 import subprocess
-from collections.abc import Mapping, Sequence
-from fractions import Fraction
+from collections.abc import Sequence
 from pathlib import Path
-from typing import Any
 
 from video_uniq_engine.exceptions import EngineError
 from video_uniq_engine.schemas.media.models import MediaInfo
+from video_uniq_engine.utils.probe_parse import parse_probe
 
 __all__ = [
     "CANONICAL_COLOR_RANGE",
     "CANONICAL_COLORSPACE",
     "CANONICAL_PIX_FMT",
+    "count_video_frames",
     "ffmpeg_binary",
     "ffmpeg_version",
     "ffprobe_binary",
@@ -183,112 +182,42 @@ def probe_media(path: Path) -> MediaInfo:
     return parse_probe(path, payload)
 
 
-def parse_probe(path: Path, payload: Mapping[str, Any]) -> MediaInfo:
-    """Parse an FFprobe JSON document into :class:`MediaInfo`.
+def count_video_frames(path: Path) -> int:
+    """Count decoded frames of the first video stream with FFprobe.
+
+    ``nb_read_frames`` is produced by an actual decode pass (``-count_frames``),
+    so QC never trusts container metadata or a duration formula when it checks
+    a timeline effect.
 
     Args:
-        path: File the document describes.
-        payload: Decoded ``ffprobe -show_format -show_streams`` output.
+        path: Media file to decode.
 
     Returns:
-        Stream counts and timing of the first video and audio streams.
+        Number of decoded frames in the first video stream.
 
     Raises:
-        EngineError: When the video stream, its dimensions, duration or a
-            usable frame rate cannot be determined.
+        EngineError: When FFprobe fails or reports no frame count.
     """
-    raw_streams = payload.get("streams", [])
-    streams = (
-        [item for item in raw_streams if isinstance(item, dict)]
-        if isinstance(raw_streams, list)
-        else []
-    )
-    video = [stream for stream in streams if stream.get("codec_type") == "video"]
-    audio = [stream for stream in streams if stream.get("codec_type") == "audio"]
-    if not video:
-        raise EngineError("no_video_stream", "input has no video stream")
-
-    first_video = video[0]
-    width = _as_int(first_video.get("width"))
-    height = _as_int(first_video.get("height"))
-    if width <= 0 or height <= 0:
-        raise EngineError("invalid_video", "video stream has no usable dimensions")
-    nominal_fps = _parse_rate(first_video.get("r_frame_rate"))
-    fps = _parse_rate(first_video.get("avg_frame_rate")) or nominal_fps
-    if fps is None:
-        raise EngineError("unknown_fps", "video stream has no usable frame rate")
-    video_duration = _positive_float(first_video.get("duration"))
-    audio_duration = _positive_float(audio[0].get("duration")) if audio else None
-
-    format_info = payload.get("format", {})
-    raw_format_duration = format_info.get("duration") if isinstance(format_info, dict) else None
-    duration = _positive_float(raw_format_duration) or video_duration
-    if duration is None or duration <= 0:
-        raise EngineError("invalid_video", "cannot determine a positive duration")
-
-    return MediaInfo(
-        path=path,
-        duration=duration,
-        width=width,
-        height=height,
-        fps=fps,
-        nominal_fps=nominal_fps or fps,
-        video_duration=video_duration,
-        audio_duration=audio_duration,
-        video_streams=len(video),
-        audio_streams=len(audio),
-        other_streams=len(streams) - len(video) - len(audio),
-        pix_fmt=_optional_text(first_video.get("pix_fmt")),
-        color_range=_optional_text(first_video.get("color_range")),
-        colorspace=_optional_text(first_video.get("color_space")),
-    )
-
-
-def _optional_text(value: object) -> str | None:
-    """Return one FFprobe text tag or ``None`` when it is unset."""
-    if not isinstance(value, str):
-        return None
-    text = value.strip()
-    if not text or text.lower() == "unknown":
-        return None
-    return text
-
-
-def _as_int(value: object) -> int:
-    """Convert a JSON number to ``int``, returning zero for unusable values."""
-    if isinstance(value, bool) or not isinstance(value, (int, float)):
-        return 0
-    if not math.isfinite(float(value)):
-        return 0
-    return int(value)
-
-
-def _positive_float(value: object) -> float | None:
-    """Return a finite positive float or ``None``."""
-    if isinstance(value, bool):
-        return None
-    if isinstance(value, (int, float)):
-        number = float(value)
-    elif isinstance(value, str):
-        try:
-            number = float(value)
-        except ValueError:
-            return None
-    else:
-        return None
-    if not math.isfinite(number) or number <= 0:
-        return None
-    return number
-
-
-def _parse_rate(value: object) -> float | None:
-    """Parse an FFprobe rational frame rate into a positive float."""
-    if not isinstance(value, str) or not value:
-        return None
-    try:
-        rate = Fraction(value)
-    except (ValueError, ZeroDivisionError):
-        return None
-    if rate <= 0:
-        return None
-    return float(rate)
+    command = [
+        ffprobe_binary(),
+        "-v",
+        "error",
+        "-select_streams",
+        "v:0",
+        "-count_frames",
+        "-show_entries",
+        "stream=nb_read_frames",
+        "-of",
+        "default=noprint_wrappers=1:nokey=1",
+        str(path),
+    ]
+    completed = _execute(command)
+    if completed.returncode != 0:
+        raise EngineError(
+            "probe_failed",
+            f"ffprobe frame count failed: {_tail(completed.stderr)}",
+        )
+    values = completed.stdout.decode("utf-8", errors="replace").split()
+    if len(values) != 1 or not values[0].isdigit():
+        raise EngineError("probe_failed", "ffprobe returned no usable frame count")
+    return int(values[0])

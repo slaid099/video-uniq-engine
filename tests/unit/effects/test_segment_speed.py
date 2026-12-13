@@ -250,12 +250,23 @@ def test_registry_is_an_explicit_effect_dictionary() -> None:
         "erode",
         "edge_detect",
         "dct_perturb",
+        "speed",
+        "frame_blend",
+        "frame_repeat",
+        "frame_ghosting",
+        "time_trim",
     }
     definition = EFFECT_REGISTRY["segment_speed"]
     assert definition.params_model is SegmentSpeedParams
     assert definition.planner is plan_segment_speed
     assert definition.normalizes_geometry is False
-    standalone = {"segment_speed", "pixel_perturb", "particles"}
+    standalone = {
+        "segment_speed",
+        "pixel_perturb",
+        "particles",
+        "frame_ghosting",
+        "time_trim",
+    }
     assert EFFECT_REGISTRY["dct_perturb"].normalizes_geometry is True
     assert all(
         entry.normalizes_geometry

@@ -6,18 +6,19 @@ import math
 from dataclasses import dataclass, field
 
 from video_uniq_engine.effects import (
-    EFFECT_REGISTRY,
     EffectContext,
     EffectPlan,
     merge_qc_profiles,
     plan_effect_group,
 )
+from video_uniq_engine.effects.effect_order import effect_groups
 from video_uniq_engine.exceptions import EngineError
 from video_uniq_engine.render.profiles import Profile
+from video_uniq_engine.render.timemap import last_frame_map, time_map_digest
 from video_uniq_engine.schemas.effect.models import DctPrepass, ProfilePlan
 from video_uniq_engine.schemas.job.models import ProfileEffect
 from video_uniq_engine.schemas.media.models import MediaInfo
-from video_uniq_engine.schemas.qc.models import Geometry
+from video_uniq_engine.schemas.qc.models import Geometry, QcProfile
 from video_uniq_engine.schemas.result.models import AppliedEffect, Segment
 from video_uniq_engine.utils.ffmpeg import setpts_strip_fps_supported
 
@@ -34,6 +35,12 @@ class _StageState:
     geometry: Geometry | None = None
     canonical: bool = False
     segments: tuple[Segment, ...] | None = None
+    frames: int | None = None
+    fps: float | None = None
+    audio_duration: float | None = None
+    constant_frame_rate: bool = True
+    source_start: float = 0.0
+    source_duration: float | None = None
     prepass: str | None = None
     prepass_dct: DctPrepass | None = None
     plans: list[EffectPlan] = field(default_factory=list)
@@ -50,10 +57,13 @@ def plan_profile(
     state = _StageState(
         duration=source.timeline_duration,
         audio_available=source.has_audio,
+        frames=source.frame_count,
+        fps=source.fps,
+        audio_duration=source.audio_duration,
     )
     names: set[str] = set()
     strip_fps = setpts_strip_fps_supported(version)
-    for index, group in enumerate(_effect_groups(profile.effects)):
+    for index, group in enumerate(effect_groups(profile.effects, seed)):
         _reject_duplicates(group, names)
         context = _stage_context(
             source,
@@ -63,18 +73,35 @@ def plan_profile(
             state.audio_available,
             state.geometry,
             state.canonical,
+            state.frames,
+            state.fps,
+            state.audio_duration,
+            state.constant_frame_rate,
         )
         _accept_plan(state, plan_effect_group(group, context), group, index)
     if not state.plans:
         raise EngineError("invalid_job", f"profile {profile.id} has no effects")
+    return _profile_plan(state, merge_qc_profiles(state.plans))
+
+
+def _profile_plan(state: _StageState, qc_profile: QcProfile) -> ProfilePlan:
+    """Build the immutable plan document from the final stage state."""
     return ProfilePlan(
         plans=tuple(state.plans),
         segments=state.segments,
         expected_duration=state.duration,
-        qc_profile=merge_qc_profiles(state.plans),
+        qc_profile=qc_profile,
         effects=tuple(state.applied),
         prepass_filter_complex=state.prepass,
         prepass_dct=state.prepass_dct,
+        source_start=state.source_start,
+        source_duration=state.source_duration,
+        frame_map=last_frame_map(qc_profile.frame_timelines),
+        time_map_digest=time_map_digest(
+            qc_profile.frame_timelines,
+            state.segments,
+            state.source_start,
+        ),
     )
 
 
@@ -99,42 +126,67 @@ def _accept_plan(
         state.prepass,
         state.prepass_dct,
     )
+    _merge_input_trim(plan, state)
     state.segments = _merge_timeline(plan, state.segments, state.duration_changed)
     previous = state.duration
     state.duration = _validate_duration(plan, group[0].name)
-    state.duration_changed = state.duration_changed or not math.isclose(
+    changed = not math.isclose(
         state.duration,
         previous,
         rel_tol=0.0,
         abs_tol=1e-12,
     )
+    if changed and plan.source_duration is None:
+        state.duration_changed = True
     state.audio_available = state.audio_available and plan.qc_profile.audio != "drop"
+    state.constant_frame_rate = state.constant_frame_rate and plan.segments is None
     state.plans.append(plan)
     if plan.geometry is not None:
         state.geometry = plan.geometry
     state.canonical = state.canonical or plan.qc_profile.output_color is not None
+    state.frames = _stage_frames(plan, state.frames, changed)
+    if plan.qc_profile.expected_fps is not None:
+        state.fps = plan.qc_profile.expected_fps
+    if plan.qc_profile.expected_audio_duration is not None:
+        state.audio_duration = plan.qc_profile.expected_audio_duration
     state.applied.extend(_group_entries(group, plan))
 
 
-def _effect_groups(effects: tuple[ProfileEffect, ...]) -> list[list[ProfileEffect]]:
-    """Collect every registry group into one stage at its first profile position.
+def _merge_input_trim(plan: EffectPlan, state: _StageState) -> None:
+    """Accept one input interval owned by ``time_trim`` and place it first.
 
-    Effects in one group share a donor RNG stream and one filter stage, so
-    splitting them would replay the stream and change every later draw.
-    Ungrouped effects keep their profile order around those stages.
+    ``-ss``/``-t`` apply to the main input before every filter, so an earlier
+    non-prepass stage cannot be planned against a different duration. A
+    duration-preserving stage, such as a crop, is harmless because its plan
+    does not depend on the timeline.
     """
-    groups: list[list[ProfileEffect]] = []
-    pending: dict[str, list[ProfileEffect]] = {}
-    for effect in effects:
-        definition = EFFECT_REGISTRY.get(effect.name)
-        group = definition.group if definition is not None else None
-        if group is not None and group in pending:
-            pending[group].append(effect)
-            continue
-        groups.append([effect])
-        if group is not None:
-            pending[group] = groups[-1]
-    return groups
+    if plan.source_duration is None:
+        if plan.source_start > 0:
+            raise EngineError("invalid_job", "input trim requires a source duration")
+        return
+    if state.source_duration is not None:
+        raise EngineError("invalid_job", "profile declares multiple input trims")
+    if state.duration_changed:
+        raise EngineError(
+            "invalid_job",
+            "input trim must precede duration-changing effects",
+        )
+    state.source_start = plan.source_start
+    state.source_duration = plan.source_duration
+
+
+def _stage_frames(
+    plan: EffectPlan,
+    frames: int | None,
+    duration_changed: bool,
+) -> int | None:
+    """Carry the exact frame count when a stage reports or preserves it."""
+    expected = plan.qc_profile.expected_frame_count
+    if expected is not None:
+        return expected
+    if duration_changed:
+        return None
+    return frames
 
 
 def _group_entries(
@@ -156,6 +208,10 @@ def _stage_context(
     has_audio: bool,
     geometry: Geometry | None,
     canonical: bool,
+    frames: int | None,
+    fps: float | None,
+    audio_duration: float | None,
+    constant_frame_rate: bool,
 ) -> EffectContext:
     """Build the planning context of one stage from the previous geometry."""
     return EffectContext(
@@ -166,6 +222,10 @@ def _stage_context(
         has_audio=has_audio,
         geometry=geometry,
         canonical=canonical,
+        input_frames=frames,
+        input_fps=fps,
+        input_audio_duration=audio_duration,
+        constant_frame_rate=constant_frame_rate,
     )
 
 
@@ -192,13 +252,16 @@ def _merge_timeline(
     segments: tuple[Segment, ...] | None,
     duration_changed: bool,
 ) -> tuple[Segment, ...] | None:
-    """Accept at most one first temporal map and keep its segments."""
+    """Accept at most one segment map before any non-trim duration change."""
     if plan.segments is None:
         return segments
     if segments is not None:
         raise EngineError("invalid_job", "profile declares multiple temporal effects")
     if duration_changed:
-        raise EngineError("invalid_job", "temporal effect must precede duration-changing effects")
+        raise EngineError(
+            "invalid_job",
+            "segment map must precede duration-changing effects",
+        )
     return plan.segments
 
 

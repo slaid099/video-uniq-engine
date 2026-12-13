@@ -16,6 +16,10 @@ FFMPEG_SEED_MODULUS = 2**31 - 1
 
 SEED_OFFSETS: dict[str, int] = {
     "color": 0,
+    "speed": 200,
+    "frame_blend": 200,
+    "frame_repeat": 200,
+    "frame_ghosting": 205,
     "rotate": 100,
     "crop": 100,
     "pad": 100,
@@ -38,6 +42,7 @@ SEED_OFFSETS: dict[str, int] = {
     "brightness_flicker": 1130,
     "micro_cuts": 1150,
     "pip_composite": 1200,
+    "time_trim": 1300,
 }
 
 

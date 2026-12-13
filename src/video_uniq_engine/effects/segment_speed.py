@@ -8,6 +8,7 @@ import random
 from collections.abc import Sequence
 
 from video_uniq_engine.effects.plan import EffectContext, EffectPlan, input_geometry
+from video_uniq_engine.effects.timeline_context import stage_frame_count
 from video_uniq_engine.exceptions import EngineError
 from video_uniq_engine.schemas.job.models import SegmentSpeedParams
 from video_uniq_engine.schemas.qc.models import Geometry, QcProfile
@@ -82,6 +83,7 @@ def plan_segment_speed(context: EffectContext, params: SegmentSpeedParams) -> Ef
     graph = build_filter(segments, context.has_audio, strip_fps=context.strip_fps)
     graph = graph.replace("[0:v:0]", "[vin]").replace("[0:a:0]", "[ain]")
     expected = sum((segment.end - segment.start) / segment.speed for segment in segments)
+    frames = stage_frame_count(context)
     current = input_geometry(context)
     geometry = Geometry(width=current.width, height=current.height)
     return EffectPlan(
@@ -93,6 +95,12 @@ def plan_segment_speed(context: EffectContext, params: SegmentSpeedParams) -> Ef
             temporal_mapping="segment_map",
             expected_geometry=geometry,
             audio="preserve",
+            expected_frame_count=frames,
+            expected_fps=frames / expected if expected > 0 else None,
+            expected_audio_duration=expected if context.has_audio else None,
+            # A segment concat may lose one frame at a boundary; the count
+            # still rejects a real drop beyond that single frame.
+            frame_count_tolerance=1,
         ),
     )
 

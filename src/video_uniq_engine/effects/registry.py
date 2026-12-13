@@ -34,10 +34,15 @@ from video_uniq_engine.effects.overlay import plan_overlay
 from video_uniq_engine.effects.particles import plan_particles
 from video_uniq_engine.effects.pip_composite import plan_pip_composite
 from video_uniq_engine.effects.segment_speed import plan_segment_speed
+from video_uniq_engine.effects.temporal import (
+    FRAME_GHOSTING_DEFINITION,
+    TIMELINE_EFFECT_DEFINITIONS,
+)
 from video_uniq_engine.effects.texture import (
     TEXTURE_EFFECT_DEFINITIONS,
     plan_pixel_perturb,
 )
+from video_uniq_engine.effects.time_trim import plan_time_trim
 from video_uniq_engine.schemas.effect.models import EffectDefinition
 from video_uniq_engine.schemas.effect.params import (
     AspectRatioFillParams,
@@ -60,6 +65,7 @@ from video_uniq_engine.schemas.effect.params import (
     VignetteParams,
     ZoomBreathingParams,
 )
+from video_uniq_engine.schemas.effect.timeline_params import TimeTrimParams
 from video_uniq_engine.schemas.job.models import SegmentSpeedParams
 
 __all__ = ["EFFECT_REGISTRY"]
@@ -135,4 +141,7 @@ EFFECT_REGISTRY: dict[str, EffectDefinition] = {
         plan_micro_cuts,
         normalizes_geometry=True,
     ),
+    **TIMELINE_EFFECT_DEFINITIONS,
+    "frame_ghosting": FRAME_GHOSTING_DEFINITION,
+    "time_trim": EffectDefinition(TimeTrimParams, plan_time_trim),
 }

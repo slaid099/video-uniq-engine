@@ -8,6 +8,7 @@ import pytest
 
 from video_uniq_engine.effects import EffectPlan, merge_qc_profiles
 from video_uniq_engine.effects.plan import skip_plan, source_geometry
+from video_uniq_engine.effects.temporal_draws import shufflable_order
 from video_uniq_engine.exceptions import EngineError
 from video_uniq_engine.render.planning import _merge_prepasses, plan_profile
 from video_uniq_engine.render.profiles import build_profile, profile_normalizes_geometry
@@ -111,6 +112,56 @@ def test_merge_qc_profiles_rejects_odd_geometry() -> None:
         merge_qc_profiles([plan])
 
     assert excinfo.value.code == "invalid_job"
+
+
+def test_frame_ghosting_follows_the_donor_shufflable_order() -> None:
+    """Ghosting and color replay seed + 50 and stay before temporal."""
+    profile = build_profile(
+        "test/donor-shufflable",
+        (_effect("speed"), _effect("brightness"), _effect("frame_ghosting")),
+    )
+
+    for seed in (3, 42, 999):
+        plan = plan_profile(_source(), profile, seed, "8.0.0")
+        names = [effect.name for effect in plan.effects]
+        expected = [
+            "brightness" if category == "color" else category
+            for category in shufflable_order(seed)
+            if category in {"color", "frame_ghosting"}
+        ]
+
+        assert names[:2] == expected
+        assert names[2] == "speed"
+
+
+def test_frame_ghosting_is_planned_before_the_timeline_graph() -> None:
+    """A profile listing speed first still renders ghosting before setpts."""
+    profile = build_profile(
+        "test/ghosting-before-timeline",
+        (
+            ProfileEffect(name="speed", params={"speed_min": 2.0, "speed_max": 2.0}),
+            ProfileEffect(
+                name="frame_ghosting",
+                params={
+                    "frame_ghosting_channel_skip_min": 0.0,
+                    "frame_ghosting_channel_skip_max": 0.0,
+                },
+            ),
+        ),
+    )
+    plan = None
+    for seed in range(5000):
+        candidate = plan_profile(_source(), profile, seed, "8.0.0")
+        by_name = {effect.name: effect for effect in candidate.effects}
+        if by_name["speed"].applied and by_name["frame_ghosting"].applied:
+            plan = candidate
+            break
+    assert plan is not None, "no seed activates both speed and frame_ghosting"
+
+    filters = [stage.filter_complex or "" for stage in plan.plans]
+    ghosting = next(index for index, graph in enumerate(filters) if "tblend" in graph)
+    speed = next(index for index, graph in enumerate(filters) if "setpts" in graph)
+    assert ghosting < speed
 
 
 def test_profile_geometry_capability_matches_its_effects() -> None:

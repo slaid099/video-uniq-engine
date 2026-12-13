@@ -174,6 +174,42 @@ def short_source(tmp_path_factory: pytest.TempPathFactory, ffmpeg_path: str) -> 
 
 
 @pytest.fixture(scope="session")
+def ten_fps_source(tmp_path_factory: pytest.TempPathFactory, ffmpeg_path: str) -> Path:
+    """A one-second 10 fps source, to prove frame-rate scaling off 30 fps."""
+    directory = tmp_path_factory.mktemp("ten-fps")
+    return _generate(
+        ffmpeg_path,
+        directory / "ten-fps.mp4",
+        video_source="testsrc2=size=320x240:rate=10:duration=1",
+        audio_sources=("sine=frequency=440:sample_rate=48000:duration=1",),
+    )
+
+
+@pytest.fixture(scope="session")
+def one_frame_source(tmp_path_factory: pytest.TempPathFactory, ffmpeg_path: str) -> Path:
+    """A single-frame 0.1-second source, the shortest timeline input."""
+    directory = tmp_path_factory.mktemp("one-frame")
+    return _generate(
+        ffmpeg_path,
+        directory / "one-frame.mp4",
+        video_source="testsrc2=size=320x240:rate=10:duration=0.1",
+        audio_sources=("sine=frequency=440:sample_rate=48000:duration=0.1",),
+    )
+
+
+@pytest.fixture(scope="session")
+def two_frame_source(tmp_path_factory: pytest.TempPathFactory, ffmpeg_path: str) -> Path:
+    """A two-frame 0.2-second source, enough for one blended frame."""
+    directory = tmp_path_factory.mktemp("two-frame")
+    return _generate(
+        ffmpeg_path,
+        directory / "two-frame.mp4",
+        video_source="testsrc2=size=320x240:rate=10:duration=0.2",
+        audio_sources=("sine=frequency=440:sample_rate=48000:duration=0.2",),
+    )
+
+
+@pytest.fixture(scope="session")
 def short_audio_source(tmp_path_factory: pytest.TempPathFactory, ffmpeg_path: str) -> Path:
     """A two-second video whose audio stream ends after half a second."""
     directory = tmp_path_factory.mktemp("short-audio")

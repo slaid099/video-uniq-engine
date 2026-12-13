@@ -9,7 +9,7 @@ import numpy as np
 from numpy.typing import NDArray
 
 from video_uniq_engine.exceptions import EngineError
-from video_uniq_engine.schemas.qc.models import SolidWindow
+from video_uniq_engine.schemas.qc.models import FrameTimeline, SolidWindow
 from video_uniq_engine.schemas.result.models import Segment
 from video_uniq_engine.utils import ffmpeg
 
@@ -88,21 +88,40 @@ def find_suspicious_runs(flags: Sequence[bool]) -> list[int]:
     return runs
 
 
-def map_output_time_to_source(time: float, segments: Sequence[Segment]) -> float:
+def map_output_time_to_source(
+    time: float,
+    segments: Sequence[Segment],
+    *,
+    frame_timelines: Sequence[FrameTimeline] = (),
+    source_start: float = 0.0,
+) -> float:
     """Map a timestamp in the rendered timeline back to the source timeline.
 
     Args:
         time: Timestamp in the rendered output, in seconds.
         segments: Segments in playback order with their speeds.
+        frame_timelines: Exact frame maps in profile order. They are applied
+            in reverse, because each map turns its output time into the time
+            its own stage received.
+        source_start: Input-seek offset of a ``time_trim`` interval.
 
     Returns:
         The corresponding source timestamp, clamped inside the last segment.
 
     Raises:
-        ValueError: When the segment list is empty.
+        ValueError: When the segment list is empty and no frame map is given.
     """
-    if not segments:
+    for timeline in reversed(frame_timelines):
+        time = timeline.map_time(time)
+    if segments:
+        time = _map_through_segments(time, segments)
+    elif not frame_timelines:
         raise ValueError("segments must not be empty")
+    return source_start + time
+
+
+def _map_through_segments(time: float, segments: Sequence[Segment]) -> float:
+    """Map one rendered segment-stage timestamp back to its input timeline."""
     offset = 0.0
     for index, segment in enumerate(segments):
         rendered_length = (segment.end - segment.start) / segment.speed

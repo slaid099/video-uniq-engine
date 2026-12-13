@@ -150,10 +150,7 @@ def _render(context: _RunContext) -> None:
     assert source is not None and profile is not None
     assert seed is not None and version is not None
     plan = plan_profile(source, profile, seed, version)
-    context.segments = plan.segments
-    context.expected_duration = plan.expected_duration
-    context.qc_profile = plan.qc_profile
-    context.applied_effects = plan.effects
+    _store_plan(context, plan)
     context.filter_complex = compose_filter(plan.plans, has_audio=source.has_audio)
     output = _output_path(context)
     temporary = create_temp(output)
@@ -176,6 +173,8 @@ def _render(context: _RunContext) -> None:
                 source.has_audio,
                 output_color=plan.qc_profile.output_color,
                 extra_inputs=_extra_inputs(plan),
+                source_start=plan.source_start,
+                source_duration=plan.source_duration,
             )
         finally:
             context.render_ms = elapsed_ms(render_started)
@@ -184,6 +183,21 @@ def _render(context: _RunContext) -> None:
         temporary.unlink(missing_ok=True)
         if prepass_temp is not None:
             prepass_temp.unlink(missing_ok=True)
+
+
+def _store_plan(context: _RunContext, plan: ProfilePlan) -> None:
+    """Copy the immutable plan into the mutable run manifest context."""
+    context.segments = plan.segments
+    context.expected_duration = plan.expected_duration
+    context.qc_profile = plan.qc_profile
+    context.applied_effects = plan.effects
+    context.source_start = plan.source_start
+    context.source_duration = plan.source_duration
+    context.frame_map = plan.frame_map
+    context.time_map_digest = plan.time_map_digest
+    context.expected_frame_count = plan.qc_profile.expected_frame_count
+    context.expected_fps = plan.qc_profile.expected_fps
+    context.expected_audio_duration = plan.qc_profile.expected_audio_duration
 
 
 def _extra_inputs(plan: ProfilePlan) -> tuple[AssetInput, ...]:

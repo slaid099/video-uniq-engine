@@ -77,7 +77,15 @@ class EffectContext:
     for the first stage, where the source frame is used, and carries the
     previous plan's output for every later stage. ``canonical`` is true once an
     earlier stage has already converted the frame to the engine color contract,
-    so later pixel stages must not repeat that conversion.
+    so later pixel stages must not repeat that conversion. ``input_frames`` is
+    the exact frame count of the stage input when the source or a preceding
+    plan reported one, and ``input_fps`` is its effective frame rate; timeline
+    effects prefer both over a duration formula or the source rate.
+    ``input_audio_duration`` is the audio length entering the stage, so an
+    effect that leaves audio untouched expects that length, not the video one.
+    ``constant_frame_rate`` is false once an earlier stage produced a VFR
+    timeline: a speed stage must then keep the donor ``setpts`` timing instead
+    of snapping the stream to one output rate.
     """
 
     source: MediaInfo
@@ -87,6 +95,10 @@ class EffectContext:
     has_audio: bool
     geometry: Geometry | None = None
     canonical: bool = False
+    input_frames: int | None = None
+    input_fps: float | None = None
+    input_audio_duration: float | None = None
+    constant_frame_rate: bool = True
 
 
 @dataclass(frozen=True)
@@ -103,6 +115,8 @@ class EffectPlan:
     waves. ``extra_inputs`` lists additional media files consumed by one
     compositing stage; they are addressed locally as ``[1:v]``, ``[2:v]`` and
     the stage must return ``[vout2]`` instead of ``[vout]``.
+    ``source_start`` and ``source_duration`` are FFmpeg input-option trims
+    (``-ss``/``-t``) owned by a ``time_trim`` plan.
     """
 
     segments: tuple[Segment, ...] | None
@@ -114,6 +128,8 @@ class EffectPlan:
     prepass_dct: DctPrepass | None = None
     applied_effects: tuple[AppliedEffect, ...] | None = None
     extra_inputs: tuple[AssetInput, ...] = ()
+    source_start: float = 0.0
+    source_duration: float | None = None
 
 
 EffectPlanner = Callable[[EffectContext, Any], EffectPlan]
@@ -140,3 +156,7 @@ class ProfilePlan:
     effects: tuple[AppliedEffect, ...]
     prepass_filter_complex: str | None = None
     prepass_dct: DctPrepass | None = None
+    source_start: float = 0.0
+    source_duration: float | None = None
+    frame_map: tuple[int, ...] | None = None
+    time_map_digest: str | None = None

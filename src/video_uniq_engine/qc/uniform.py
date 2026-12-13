@@ -4,6 +4,9 @@ from __future__ import annotations
 
 from collections.abc import Sequence
 
+import numpy as np
+from numpy.typing import NDArray
+
 from video_uniq_engine.exceptions import EngineError
 from video_uniq_engine.qc import frames
 from video_uniq_engine.schemas.media.models import MediaInfo
@@ -27,23 +30,17 @@ def uniform_frame_check(
     frame_comparison: str = "exact",
 ) -> tuple[QcCheck, tuple[float, ...]]:
     """Detect new runs of solid-color frames that the source did not have."""
-    if frame_comparison == "warn":
-        return _uniform_warn("frame comparison disabled: incompatible timeline maps")
-    if not segments and not frame_timelines:
-        return _uniform_warn("no timeline mapping for frame comparison")
-    if min(output.width, output.height) < _MIN_UNIFORM_FRAME_SIZE:
+    blocked = _precheck(output, segments, frame_timelines, frame_comparison)
+    if blocked is not None:
+        return blocked
+    sampled = _sample_pair(source, output)
+    if sampled is None:
         return _uniform_warn(
-            f"{output.width}x{output.height} output is too small for a solid-color comparison"
+            "frame sampling unavailable or returned no frames",
+            "frame_sampling_unavailable",
         )
-    try:
-        source_frames = frames.sample_frames(source.path)
-        output_frames = frames.sample_frames(output.path)
-    except EngineError as exc:
-        return _uniform_warn(f"frame sampling unavailable: {exc.message}")
-    if source_frames.shape[0] == 0 or output_frames.shape[0] == 0:
-        return _uniform_warn("frame sampling returned no frames")
-    source_categories = frames.classify_frames(source_frames)
-    output_categories = frames.classify_frames(output_frames)
+    source_categories = frames.classify_frames(sampled[0])
+    output_categories = frames.classify_frames(sampled[1])
     new_flags, unknown = _new_defect_flags(
         output_categories,
         source_categories,
@@ -59,13 +56,50 @@ def uniform_frame_check(
     return _uniform_result(
         timestamps=timestamps,
         unknown=unknown,
-        sampled=output_frames.shape[0],
+        sampled=sampled[1].shape[0],
     )
 
 
-def _uniform_warn(details: str) -> tuple[QcCheck, tuple[float, ...]]:
-    """Return a non-failing uniform-frames result with its reason."""
-    return QcCheck(name="uniform_frames", status="warn", details=details), ()
+def _precheck(
+    output: MediaInfo,
+    segments: Sequence[Segment],
+    frame_timelines: Sequence[FrameTimeline],
+    frame_comparison: str,
+) -> tuple[QcCheck, tuple[float, ...]] | None:
+    """Return a warning when the timeline or frame size cannot be compared."""
+    if frame_comparison == "warn":
+        return _uniform_warn(
+            "frame comparison disabled: incompatible timeline maps",
+            "time_map_required",
+        )
+    if not segments and not frame_timelines:
+        return _uniform_warn("no timeline mapping for frame comparison", "time_map_required")
+    if min(output.width, output.height) < _MIN_UNIFORM_FRAME_SIZE:
+        return _uniform_warn(
+            f"{output.width}x{output.height} output is too small for a solid-color comparison",
+            "frame_too_small",
+        )
+    return None
+
+
+def _sample_pair(
+    source: MediaInfo,
+    output: MediaInfo,
+) -> tuple[NDArray[np.uint8], NDArray[np.uint8]] | None:
+    """Sample source and output frames, or return ``None`` when sampling fails."""
+    try:
+        source_frames = frames.sample_frames(source.path)
+        output_frames = frames.sample_frames(output.path)
+    except EngineError:
+        return None
+    if source_frames.shape[0] == 0 or output_frames.shape[0] == 0:
+        return None
+    return source_frames, output_frames
+
+
+def _uniform_warn(details: str, reason: str) -> tuple[QcCheck, tuple[float, ...]]:
+    """Return a non-failing uniform-frames result with its machine-readable reason."""
+    return QcCheck(name="uniform_frames", status="warn", reason=reason, details=details), ()
 
 
 def _new_defect_flags(
@@ -126,6 +160,7 @@ def _uniform_result(
             QcCheck(
                 name="uniform_frames",
                 status="warn",
+                reason="time_map_required",
                 details=f"{unknown} sampled frames had no reliable source match",
             ),
             (),

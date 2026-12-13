@@ -5,6 +5,8 @@ from __future__ import annotations
 import random
 from pathlib import Path
 
+import pytest
+
 from video_uniq_engine.effects.humanize import (
     generate_zoom_jump_positions,
     plan_brightness_flicker,
@@ -162,6 +164,31 @@ def test_micro_cuts_jump_cut_shortens_the_timeline() -> None:
     assert "concat=" in plan.prepass_filter_complex
     assert "crop=320:240" in plan.prepass_filter_complex
     assert plan.qc_profile.intentional_solid_windows == ()
+
+
+def test_micro_cuts_jump_cut_declares_the_cut_timeline() -> None:
+    """A jump cut publishes the remaining source segments for QC mapping."""
+    plan = plan_micro_cuts(_context(duration=6.0), MicroCutsParams())
+
+    assert plan.segments is not None
+    assert len(plan.segments) >= 2
+    assert all(segment.speed == 1.0 for segment in plan.segments)
+    assert sum(segment.end - segment.start for segment in plan.segments) == pytest.approx(
+        plan.expected_duration
+    )
+    assert plan.qc_profile.expected_duration == pytest.approx(plan.expected_duration)
+
+
+def test_micro_cuts_black_flash_declares_an_unmapped_duration_change() -> None:
+    """Inserted black has no source segment map, only declared solid windows."""
+    plan = plan_micro_cuts(
+        _context(duration=6.0),
+        MicroCutsParams(micro_cuts_mode="black_flash"),
+    )
+
+    assert plan.segments is None
+    assert plan.qc_profile.expected_duration == pytest.approx(plan.expected_duration)
+    assert plan.qc_profile.frame_comparison == "warn"
 
 
 def test_micro_cuts_black_flash_lengthens_the_timeline() -> None:

@@ -8,7 +8,7 @@ from video_uniq_engine.qc import frames, metrics
 from video_uniq_engine.qc.edge_scan import edge_defects
 from video_uniq_engine.schemas.media.models import MediaInfo
 from video_uniq_engine.schemas.qc.metrics import EdgeDefects
-from video_uniq_engine.schemas.qc.models import QcExpectations, QcProfile
+from video_uniq_engine.schemas.qc.models import QcExpectations, QcProfile, SolidWindow
 from video_uniq_engine.schemas.result.models import QcCheck, Segment
 
 __all__ = ["black_check"]
@@ -29,7 +29,7 @@ def black_check(
     """Detect unexpected full-black intervals, bars and empty corners."""
     assert profile.expect is not None
     expect = profile.expect
-    unexpected = _unexpected_black(video, source_video, profile, segments)
+    unexpected = _unexpected_black(video, source_video, source, output, profile, segments)
     values: dict[str, _MetricValue] = {
         "black_intervals": len(video.black),
         "unexpected_black_intervals": len(unexpected),
@@ -69,14 +69,17 @@ def black_check(
 def _unexpected_black(
     video: metrics.VideoMetrics,
     source_video: metrics.VideoMetrics,
+    source: MediaInfo,
+    output: MediaInfo,
     profile: QcProfile,
     segments: Sequence[Segment] = (),
 ) -> list[tuple[float, float]]:
     """Return black intervals that neither the source nor the plan declares.
 
     Source intervals are recorded in source time. Each output interval is
-    mapped back through ``source_start`` and the segment plan before the
-    comparison, so a trimmed or retimed inherited scene stays explained.
+    mapped back through ``source_start``, the segment plan and any declared
+    inserted solid windows before the comparison, so a trimmed, retimed or
+    black-flash-extended inherited scene stays explained.
     """
     expect = profile.expect
     assert expect is not None
@@ -86,23 +89,27 @@ def _unexpected_black(
         for interval in video.black
         if not expect.black_frames
         and not _interval_covered(interval, spans)
-        and not _source_covers(interval, source_video.black, profile, segments)
+        and not _source_covers(interval, source_video.black, source, output, profile, segments)
     ]
 
 
 def _source_covers(
     interval: tuple[float, float],
     source_intervals: Sequence[tuple[float, float]],
+    source: MediaInfo,
+    output: MediaInfo,
     profile: QcProfile,
     segments: Sequence[Segment],
 ) -> bool:
     """Return whether a source black interval explains an output interval."""
-    mapped = _map_interval_to_source(interval, profile, segments)
+    mapped = _map_interval_to_source(interval, source, output, profile, segments)
     return mapped is not None and _interval_covered(mapped, source_intervals)
 
 
 def _map_interval_to_source(
     interval: tuple[float, float],
+    source: MediaInfo,
+    output: MediaInfo,
     profile: QcProfile,
     segments: Sequence[Segment],
 ) -> tuple[float, float] | None:
@@ -111,23 +118,68 @@ def _map_interval_to_source(
     ``None`` means the profile changes the timeline without enough information
     to invert the mapping, so the interval cannot claim source inheritance.
     """
-    if profile.temporal_mapping != "segment_map" and not profile.frame_timelines:
-        return interval[0] + profile.source_start, interval[1] + profile.source_start
-    if not segments and not profile.frame_timelines:
-        return None
-    try:
-        start, end = (
-            frames.map_output_time_to_source(
-                time,
-                segments,
-                frame_timelines=profile.frame_timelines,
-                source_start=profile.source_start,
+    if profile.temporal_mapping == "segment_map" or profile.frame_timelines:
+        if not segments and not profile.frame_timelines:
+            return None
+        try:
+            start, end = (
+                frames.map_output_time_to_source(
+                    time,
+                    segments,
+                    frame_timelines=profile.frame_timelines,
+                    source_start=profile.source_start,
+                )
+                for time in interval
             )
-            for time in interval
-        )
-    except ValueError:
+        except ValueError:
+            return None
+        return (start, end) if start <= end else (end, start)
+    if profile.source_start > 0:
+        return interval[0] + profile.source_start, interval[1] + profile.source_start
+    if _timeline_changed(source, output, profile):
+        shifted = _skip_inserted_windows(interval, profile.intentional_solid_windows)
+        if shifted is None:
+            return None
+        interval = shifted
+    return interval[0] + profile.source_start, interval[1] + profile.source_start
+
+
+def _timeline_changed(source: MediaInfo, output: MediaInfo, profile: QcProfile) -> bool:
+    """Return whether the planned output leaves the source timeline.
+
+    A duration declared by the plan wins over the measured output, because the
+    encoder may round a frame. The one-frame tolerance keeps ordinary encoding
+    drift from disabling identity inheritance.
+    """
+    duration = profile.expected_duration
+    if duration is None:
+        duration = output.timeline_duration
+    tolerance = max(1.0 / max(source.fps, 1.0), 0.01)
+    return abs(duration - source.timeline_duration) > tolerance
+
+
+def _skip_inserted_windows(
+    interval: tuple[float, float],
+    windows: Sequence[SolidWindow],
+) -> tuple[float, float] | None:
+    """Remove declared inserted time from one output interval.
+
+    A black-flash pre-pass inserts solid clips without advancing source time.
+    Subtracting the declared windows maps the remaining output interval back
+    to the timeline the inserts interrupted.
+    """
+    if not windows:
         return None
-    return (start, end) if start <= end else (end, start)
+    start = interval[0] - _window_overlap(0.0, interval[0], windows)
+    end = interval[1] - _window_overlap(0.0, interval[1], windows)
+    if end - start <= 1e-9:
+        return None
+    return start, end
+
+
+def _window_overlap(low: float, high: float, windows: Sequence[SolidWindow]) -> float:
+    """Return how much of ``[low, high]`` lies inside declared windows."""
+    return sum(max(0.0, min(high, window.end) - max(low, window.start)) for window in windows)
 
 
 def _edges_ok(

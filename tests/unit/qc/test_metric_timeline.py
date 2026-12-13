@@ -11,7 +11,7 @@ from numpy.typing import NDArray
 
 from video_uniq_engine.qc import frames, metric_checks, metrics
 from video_uniq_engine.schemas.media.models import MediaInfo
-from video_uniq_engine.schemas.qc.models import QcExpectations, QcProfile
+from video_uniq_engine.schemas.qc.models import QcExpectations, QcProfile, SolidWindow
 from video_uniq_engine.schemas.result.models import QcCheck, Segment
 
 
@@ -90,10 +90,10 @@ def test_trimmed_source_black_interval_is_inherited(
     monkeypatch.setattr(frames, "sample_frames", lambda path: _ordinary_frames())
     check = metric_checks.black_check(
         _info(path="/tmp/source.mp4"),
-        _info(),
+        _info(duration=1.85),
         _video(black=((0.35, 0.85),)),
         _video(black=((0.5, 1.0),)),
-        _profile(source_start=0.15),
+        _profile(source_start=0.15, expected_duration=1.85),
     )
 
     assert check.status == "pass"
@@ -129,3 +129,92 @@ def test_source_scene_change_does_not_mask_sustained_flicker() -> None:
     check = metric_checks.flicker_check(video, source_stats, _profile())
 
     assert check.status == "fail"
+
+
+@pytest.mark.parametrize(
+    ("check", "measurement"),
+    [
+        (metric_checks.ssim_check, "measure_ssim"),
+        (metric_checks.psnr_check, "measure_psnr"),
+        (metric_checks.vmaf_check, "measure_vmaf"),
+    ],
+)
+def test_small_planned_duration_change_skips_frame_comparisons(
+    monkeypatch: pytest.MonkeyPatch,
+    check: Callable[..., QcCheck],
+    measurement: str,
+) -> None:
+    """A 0.1 s jump cut shifts frames even though it stays under the old guard."""
+
+    def fail(*args: object, **kwargs: object) -> float:
+        raise AssertionError("frame comparison must not run on a shifted source")
+
+    monkeypatch.setattr(metrics, measurement, fail)
+    monkeypatch.setattr(metrics, "vmaf_available", lambda: True)
+
+    result = check(
+        _info(duration=6.0),
+        _info(duration=5.9),
+        _profile(expected_duration=5.9),
+    )
+
+    assert result.status == "skip"
+    assert result.reason == "time_map_required"
+
+
+def test_jump_cut_black_interval_maps_through_the_segment_plan(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """A cut before a source black scene keeps its shifted output explained."""
+    monkeypatch.setattr(frames, "sample_frames", lambda path: _ordinary_frames())
+    check = metric_checks.black_check(
+        _info(path="/tmp/source.mp4", duration=6.0),
+        _info(duration=5.85),
+        _video(black=((1.85, 2.35),)),
+        _video(black=((2.0, 2.5),)),
+        _profile(
+            temporal_mapping="segment_map",
+            expected_duration=5.85,
+        ),
+        (Segment(start=0.0, end=1.0, speed=1.0), Segment(start=1.15, end=6.0, speed=1.0)),
+    )
+
+    assert check.status == "pass"
+    assert check.metrics["unexpected_black_intervals"] == 0
+
+
+def test_black_flash_black_interval_skips_the_inserted_window(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """An inserted black clip shifts an inherited scene without hiding it."""
+    monkeypatch.setattr(frames, "sample_frames", lambda path: _ordinary_frames())
+    check = metric_checks.black_check(
+        _info(path="/tmp/source.mp4", duration=6.0),
+        _info(duration=6.15),
+        _video(black=((2.15, 2.65),)),
+        _video(black=((2.0, 2.5),)),
+        _profile(
+            expected_duration=6.15,
+            intentional_solid_windows=(SolidWindow(start=1.0, end=1.15),),
+        ),
+    )
+
+    assert check.status == "pass"
+    assert check.metrics["unexpected_black_intervals"] == 0
+
+
+def test_unmapped_duration_change_does_not_claim_identity_black(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """A changed timeline without a map cannot inherit black by time alone."""
+    monkeypatch.setattr(frames, "sample_frames", lambda path: _ordinary_frames())
+    check = metric_checks.black_check(
+        _info(path="/tmp/source.mp4", duration=6.0),
+        _info(duration=5.8),
+        _video(black=((1.8, 2.2),)),
+        _video(black=((2.0, 2.4),)),
+        _profile(expected_duration=5.8),
+    )
+
+    assert check.status == "fail"
+    assert check.metrics["unexpected_black_intervals"] == 1

@@ -92,6 +92,8 @@ def _time_blocker(source: MediaInfo, output: MediaInfo, profile: QcProfile) -> s
         return "time_map_required"
     if profile.temporal_mapping == "segment_map" or profile.frame_timelines:
         return "time_map_required"
+    if _planned_duration_changed(source, profile):
+        return "time_map_required"
     if (
         profile.expected_fps is not None
         and abs(profile.expected_fps - source.nominal_fps) > _FPS_TOLERANCE
@@ -102,6 +104,18 @@ def _time_blocker(source: MediaInfo, output: MediaInfo, profile: QcProfile) -> s
     if abs(output.timeline_duration - source.timeline_duration) > _DURATION_TOLERANCE:
         return "duration_mismatch"
     return None
+
+
+def _planned_duration_changed(source: MediaInfo, profile: QcProfile) -> bool:
+    """Return whether the plan shortens or lengthens the source timeline."""
+    if profile.expected_duration is None:
+        return False
+    return not math.isclose(
+        profile.expected_duration,
+        source.timeline_duration,
+        rel_tol=0.0,
+        abs_tol=1e-6,
+    )
 
 
 def _comparison_scale(source: MediaInfo, output: MediaInfo) -> tuple[int, int] | None:

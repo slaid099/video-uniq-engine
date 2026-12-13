@@ -2,13 +2,13 @@
 
 from __future__ import annotations
 
-from typing import Literal
+from typing import Literal, Self
 
-from pydantic import Field
+from pydantic import Field, model_validator
 
 from video_uniq_engine.schemas.common.models import StrictModel
 
-__all__ = ["Geometry", "QcProfile"]
+__all__ = ["Geometry", "QcProfile", "SolidWindow"]
 
 
 class Geometry(StrictModel):
@@ -18,6 +18,19 @@ class Geometry(StrictModel):
     height: int = Field(gt=0)
 
 
+class SolidWindow(StrictModel):
+    """A deliberate solid-color stretch in the rendered timeline."""
+
+    start: float = Field(ge=0.0)
+    end: float = Field(gt=0.0)
+
+    @model_validator(mode="after")
+    def _validate_order(self) -> Self:
+        if self.end <= self.start:
+            raise ValueError("end must be greater than start")
+        return self
+
+
 class QcProfile(StrictModel):
     """QC expectations declared by one effect plan.
 
@@ -25,8 +38,11 @@ class QcProfile(StrictModel):
     through the segment plan or linearly to the source timeline.
     ``expected_geometry`` overrides the source size when an effect changes it.
     ``audio`` states whether the source audio stream must survive the effect.
+    ``intentional_solid_windows`` lists output-time stretches, such as
+    micro-cut black flashes, that QC must not report as solid-color defects.
     """
 
     temporal_mapping: Literal["segment_map", "identity"] = "identity"
     expected_geometry: Geometry | None = None
     audio: Literal["preserve", "drop"] = "preserve"
+    intentional_solid_windows: tuple[SolidWindow, ...] = ()

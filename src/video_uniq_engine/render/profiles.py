@@ -21,6 +21,7 @@ __all__ = [
     "build_profile",
     "canonical_recipe",
     "profile_from_job",
+    "profile_normalizes_geometry",
     "recipe_version",
     "register_profile",
     "resolve_profile",
@@ -102,3 +103,11 @@ def profile_from_job(job: Job) -> Profile:
     effect = job.recipe.effects[0]
     entry = ProfileEffect(name=effect.name, params=effect.params.model_dump(mode="json"))
     return build_profile(LEGACY_PROFILE_ID, (entry,))
+
+
+def profile_normalizes_geometry(profile: Profile) -> bool:
+    """Return whether any profile effect guarantees an even output frame."""
+    return any(
+        definition is not None and definition.normalizes_geometry
+        for definition in (EFFECT_REGISTRY.get(effect.name) for effect in profile.effects)
+    )

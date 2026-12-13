@@ -23,24 +23,36 @@ __all__ = [
 
 @dataclass(frozen=True)
 class EffectContext:
-    """Read-only facts an effect planner needs to build its plan."""
+    """Read-only facts an effect planner needs to build its plan.
+
+    ``geometry`` is the actual frame size entering this stage. It is ``None``
+    for the first stage, where the source frame is used, and carries the
+    previous plan's output for every later stage.
+    """
 
     source: MediaInfo
     input_duration: float
     seed: int
     strip_fps: bool
     has_audio: bool
+    geometry: Geometry | None = None
 
 
 @dataclass(frozen=True)
 class EffectPlan:
-    """One effect stage: optional timing map, filter graph and QC expectations."""
+    """One effect stage: optional timing map, graphs and QC expectations.
+
+    ``prepass_filter_complex`` is a separate FFmpeg pass over the source file
+    that runs before the composed ``filter_complex``. At most one effect per
+    profile may declare it, and only as the first effect of the recipe.
+    """
 
     segments: tuple[Segment, ...] | None
     filter_complex: str | None
     expected_duration: float
     geometry: Geometry | None
     qc_profile: QcProfile
+    prepass_filter_complex: str | None = None
 
 
 EffectPlanner = Callable[[EffectContext, Any], EffectPlan]
@@ -48,10 +60,11 @@ EffectPlanner = Callable[[EffectContext, Any], EffectPlan]
 
 @dataclass(frozen=True)
 class EffectDefinition:
-    """Typed parameters and planner of one registered effect."""
+    """Typed parameters, planner and frame contract of one registered effect."""
 
     params_model: type[BaseModel]
     planner: EffectPlanner
+    normalizes_geometry: bool = False
 
 
 @dataclass(frozen=True)
@@ -63,3 +76,4 @@ class ProfilePlan:
     expected_duration: float
     qc_profile: QcProfile
     effects: tuple[AppliedEffect, ...]
+    prepass_filter_complex: str | None = None

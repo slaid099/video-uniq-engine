@@ -7,7 +7,7 @@ import math
 import random
 from collections.abc import Sequence
 
-from video_uniq_engine.effects.plan import EffectContext, EffectPlan
+from video_uniq_engine.effects.plan import EffectContext, EffectPlan, input_geometry
 from video_uniq_engine.exceptions import EngineError
 from video_uniq_engine.schemas.job.models import SegmentSpeedParams
 from video_uniq_engine.schemas.qc.models import Geometry, QcProfile
@@ -82,7 +82,8 @@ def plan_segment_speed(context: EffectContext, params: SegmentSpeedParams) -> Ef
     graph = build_filter(segments, context.has_audio, strip_fps=context.strip_fps)
     graph = graph.replace("[0:v:0]", "[vin]").replace("[0:a:0]", "[ain]")
     expected = sum((segment.end - segment.start) / segment.speed for segment in segments)
-    geometry = Geometry(width=context.source.width, height=context.source.height)
+    current = input_geometry(context)
+    geometry = Geometry(width=current.width, height=current.height)
     return EffectPlan(
         segments=segments,
         filter_complex=graph,

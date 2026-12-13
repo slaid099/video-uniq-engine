@@ -255,6 +255,13 @@ def test_validate_source_accepts_supported_media() -> None:
     validate.validate_source(source)
 
 
+def test_validate_source_allows_odd_media_for_geometry_effects() -> None:
+    """A geometry-normalizing profile may accept an odd source frame."""
+    source = _media_info(Path("input.mp4"), width=321, height=241)
+
+    validate.validate_source(source, allow_odd=True)
+
+
 @pytest.mark.parametrize(
     ("overrides", "code"),
     [

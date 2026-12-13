@@ -168,7 +168,7 @@ def test_compose_rejects_malformed_effect_graphs(graph: str) -> None:
 
 
 def test_merge_qc_profiles_keeps_segment_mapping_and_geometry() -> None:
-    """A temporal effect wins the timing mode and geometry is shared."""
+    """A temporal effect wins the timing mode and geometry is preserved."""
     segments = (Segment(start=0.0, end=2.0, speed=1.0),)
     geometry = Geometry(width=320, height=240)
     temporal = EffectPlan(
@@ -191,8 +191,8 @@ def test_merge_qc_profiles_keeps_segment_mapping_and_geometry() -> None:
     assert merged.audio == "preserve"
 
 
-def test_merge_qc_profiles_rejects_conflicting_geometry() -> None:
-    """Two effects cannot demand different output frame sizes."""
+def test_merge_qc_profiles_uses_the_last_stage_geometry() -> None:
+    """A chained profile expects the geometry produced by its final stage."""
     first = EffectPlan(
         segments=None,
         filter_complex=None,
@@ -208,10 +208,9 @@ def test_merge_qc_profiles_rejects_conflicting_geometry() -> None:
         qc_profile=QcProfile(temporal_mapping="identity"),
     )
 
-    with pytest.raises(EngineError) as excinfo:
-        merge_qc_profiles([first, second])
+    merged = merge_qc_profiles([first, second])
 
-    assert excinfo.value.code == "invalid_job"
+    assert merged.expected_geometry == Geometry(width=640, height=480)
 
 
 def test_merge_qc_profiles_drops_audio_when_an_effect_requires_it() -> None:

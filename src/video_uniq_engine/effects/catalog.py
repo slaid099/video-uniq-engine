@@ -11,6 +11,24 @@ from typing import Literal
 
 from pydantic import ValidationError
 
+from video_uniq_engine.effects.camera import (
+    plan_camera_jitter,
+    plan_rotation_wobble,
+    plan_zoom_breathing,
+)
+from video_uniq_engine.effects.composition import plan_crop_zoom, plan_vignette
+from video_uniq_engine.effects.geometry import (
+    plan_aspect_ratio_fill,
+    plan_crop,
+    plan_pad,
+    plan_rotate,
+)
+from video_uniq_engine.effects.humanize import (
+    plan_brightness_flicker,
+    plan_gate_weave,
+    plan_random_zoom_jumps,
+)
+from video_uniq_engine.effects.micro_cuts import plan_micro_cuts
 from video_uniq_engine.effects.segment_speed import plan_segment_speed
 from video_uniq_engine.exceptions import EngineError
 from video_uniq_engine.schemas.common.validation import format_validation_error
@@ -18,6 +36,21 @@ from video_uniq_engine.schemas.effect.models import (
     EffectContext,
     EffectDefinition,
     EffectPlan,
+)
+from video_uniq_engine.schemas.effect.params import (
+    AspectRatioFillParams,
+    BrightnessFlickerParams,
+    CameraJitterParams,
+    CropParams,
+    CropZoomParams,
+    GateWeaveParams,
+    MicroCutsParams,
+    PadParams,
+    RandomZoomJumpsParams,
+    RotateParams,
+    RotationWobbleParams,
+    VignetteParams,
+    ZoomBreathingParams,
 )
 from video_uniq_engine.schemas.job.models import ProfileEffect, SegmentSpeedParams
 from video_uniq_engine.schemas.qc.models import QcProfile
@@ -35,6 +68,47 @@ EFFECT_REGISTRY: dict[str, EffectDefinition] = {
     "segment_speed": EffectDefinition(
         params_model=SegmentSpeedParams,
         planner=plan_segment_speed,
+    ),
+    "rotate": EffectDefinition(RotateParams, plan_rotate, normalizes_geometry=True),
+    "crop": EffectDefinition(CropParams, plan_crop, normalizes_geometry=True),
+    "pad": EffectDefinition(PadParams, plan_pad, normalizes_geometry=True),
+    "aspect_ratio_fill": EffectDefinition(
+        AspectRatioFillParams,
+        plan_aspect_ratio_fill,
+        normalizes_geometry=True,
+    ),
+    "crop_zoom": EffectDefinition(CropZoomParams, plan_crop_zoom, normalizes_geometry=True),
+    "vignette": EffectDefinition(VignetteParams, plan_vignette, normalizes_geometry=True),
+    "zoom_breathing": EffectDefinition(
+        ZoomBreathingParams,
+        plan_zoom_breathing,
+        normalizes_geometry=True,
+    ),
+    "camera_jitter": EffectDefinition(
+        CameraJitterParams,
+        plan_camera_jitter,
+        normalizes_geometry=True,
+    ),
+    "rotation_wobble": EffectDefinition(
+        RotationWobbleParams,
+        plan_rotation_wobble,
+        normalizes_geometry=True,
+    ),
+    "random_zoom_jumps": EffectDefinition(
+        RandomZoomJumpsParams,
+        plan_random_zoom_jumps,
+        normalizes_geometry=True,
+    ),
+    "gate_weave": EffectDefinition(GateWeaveParams, plan_gate_weave, normalizes_geometry=True),
+    "brightness_flicker": EffectDefinition(
+        BrightnessFlickerParams,
+        plan_brightness_flicker,
+        normalizes_geometry=True,
+    ),
+    "micro_cuts": EffectDefinition(
+        MicroCutsParams,
+        plan_micro_cuts,
+        normalizes_geometry=True,
     ),
 }
 
@@ -90,16 +164,28 @@ def compose_filter(plans: Sequence[EffectPlan], *, has_audio: bool) -> str:
 
 
 def merge_qc_profiles(plans: Sequence[EffectPlan]) -> QcProfile:
-    """Merge per-effect QC expectations, rejecting conflicting geometry."""
+    """Merge per-effect QC expectations along the planned stage chain.
+
+    Every plan declares the geometry it produces, so a later stage may change
+    the frame size of an earlier one. The merged contract expects the final
+    stage geometry, which must still be even.
+    """
     geometries = [plan.geometry for plan in plans if plan.geometry is not None]
-    if any(geometry != geometries[-1] for geometry in geometries):
-        raise EngineError("invalid_job", "profile effects disagree on output geometry")
+    final_geometry = geometries[-1] if geometries else None
+    if final_geometry is not None and (
+        final_geometry.width % 2 != 0 or final_geometry.height % 2 != 0
+    ):
+        raise EngineError("invalid_job", "profile output geometry must be even")
     temporal = "segment_map" if any(plan.segments is not None for plan in plans) else "identity"
     audio = "drop" if any(plan.qc_profile.audio == "drop" for plan in plans) else "preserve"
+    windows = tuple(
+        window for plan in plans for window in plan.qc_profile.intentional_solid_windows
+    )
     return QcProfile(
         temporal_mapping=_temporal(temporal),
-        expected_geometry=geometries[-1] if geometries else None,
+        expected_geometry=final_geometry,
         audio=_audio(audio),
+        intentional_solid_windows=windows,
     )
 
 

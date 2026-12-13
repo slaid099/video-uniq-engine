@@ -83,6 +83,18 @@ def green_source(tmp_path_factory: pytest.TempPathFactory, ffmpeg_path: str) -> 
 
 
 @pytest.fixture(scope="session")
+def vertical_green_source(tmp_path_factory: pytest.TempPathFactory, ffmpeg_path: str) -> Path:
+    """A uniformly green portrait source, to prove no rotated black corners."""
+    directory = tmp_path_factory.mktemp("green-portrait")
+    return _generate(
+        ffmpeg_path,
+        directory / "green-portrait.mp4",
+        video_source="color=c=green:size=240x320:rate=30:duration=2",
+        audio_sources=("sine=frequency=440:sample_rate=48000:duration=2",),
+    )
+
+
+@pytest.fixture(scope="session")
 def short_source(tmp_path_factory: pytest.TempPathFactory, ffmpeg_path: str) -> Path:
     """A 0.2-second video with audio, close to the frame minimum."""
     directory = tmp_path_factory.mktemp("short")
@@ -91,6 +103,53 @@ def short_source(tmp_path_factory: pytest.TempPathFactory, ffmpeg_path: str) -> 
         directory / "short.mp4",
         video_source="testsrc2=size=320x240:rate=30:duration=0.2",
         audio_sources=("sine=frequency=440:sample_rate=48000:duration=0.2",),
+    )
+
+
+@pytest.fixture(scope="session")
+def long_source(tmp_path_factory: pytest.TempPathFactory, ffmpeg_path: str) -> Path:
+    """A six-second video with audio, long enough for micro cuts."""
+    directory = tmp_path_factory.mktemp("long")
+    return _generate(
+        ffmpeg_path,
+        directory / "long.mp4",
+        video_source="testsrc2=size=320x240:rate=30:duration=6",
+        audio_sources=("sine=frequency=440:sample_rate=48000:duration=6",),
+    )
+
+
+@pytest.fixture(scope="session")
+def long_silent_source(tmp_path_factory: pytest.TempPathFactory, ffmpeg_path: str) -> Path:
+    """A six-second video without audio, long enough for micro cuts."""
+    directory = tmp_path_factory.mktemp("long-silent")
+    return _generate(
+        ffmpeg_path,
+        directory / "long-silent.mp4",
+        video_source="testsrc2=size=320x240:rate=30:duration=6",
+    )
+
+
+@pytest.fixture(scope="session")
+def tiny_source(tmp_path_factory: pytest.TempPathFactory, ffmpeg_path: str) -> Path:
+    """A three-second 4x4 video with audio, for small-frame safety."""
+    directory = tmp_path_factory.mktemp("tiny")
+    return _generate(
+        ffmpeg_path,
+        directory / "tiny.mp4",
+        video_source="testsrc2=size=4x4:rate=30:duration=3",
+        audio_sources=("sine=frequency=440:sample_rate=48000:duration=3",),
+    )
+
+
+@pytest.fixture(scope="session")
+def small_source(tmp_path_factory: pytest.TempPathFactory, ffmpeg_path: str) -> Path:
+    """A three-second 16x16 video with audio, for small-frame safety."""
+    directory = tmp_path_factory.mktemp("small")
+    return _generate(
+        ffmpeg_path,
+        directory / "small.mp4",
+        video_source="testsrc2=size=16x16:rate=30:duration=3",
+        audio_sources=("sine=frequency=440:sample_rate=48000:duration=3",),
     )
 
 

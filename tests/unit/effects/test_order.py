@@ -9,7 +9,7 @@ import pytest
 from video_uniq_engine.effects import EffectPlan, merge_qc_profiles
 from video_uniq_engine.effects.plan import skip_plan, source_geometry
 from video_uniq_engine.exceptions import EngineError
-from video_uniq_engine.render.planning import _merge_prepass, plan_profile
+from video_uniq_engine.render.planning import _merge_prepasses, plan_profile
 from video_uniq_engine.render.profiles import build_profile, profile_normalizes_geometry
 from video_uniq_engine.schemas.effect.models import EffectContext
 from video_uniq_engine.schemas.job.models import ProfileEffect
@@ -76,15 +76,16 @@ def test_prepass_rejects_a_late_pre_pass_effect() -> None:
 
 def test_merge_prepass_rejects_multiple_pre_passes() -> None:
     """At most one effect may declare a pre-pass graph."""
-    assert _merge_prepass(_prepass_plan("[0:v:0]null[vout]"), 0, None) is not None
+    assert _merge_prepasses(_prepass_plan("[0:v:0]null[vout]"), 0, None, None)[0] is not None
     with pytest.raises(EngineError) as duplicated:
-        _merge_prepass(
+        _merge_prepasses(
             _prepass_plan("[0:v:0]null[vout]"),
             1,
             "[0:v:0]null[vout]",
+            None,
         )
     with pytest.raises(EngineError) as late:
-        _merge_prepass(_prepass_plan("[0:v:0]null[vout]"), 2, None)
+        _merge_prepasses(_prepass_plan("[0:v:0]null[vout]"), 2, None, None)
 
     assert duplicated.value.code == "invalid_job"
     assert late.value.code == "invalid_job"
@@ -92,7 +93,7 @@ def test_merge_prepass_rejects_multiple_pre_passes() -> None:
 
 def test_merge_prepass_ignores_plans_without_a_prepass() -> None:
     """A plan without a pre-pass keeps the current accumulator unchanged."""
-    assert _merge_prepass(_prepass_plan(None), 3, "kept") == "kept"
+    assert _merge_prepasses(_prepass_plan(None), 3, "kept", None) == ("kept", None)
 
 
 def test_merge_qc_profiles_rejects_odd_geometry() -> None:

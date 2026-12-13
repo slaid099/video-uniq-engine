@@ -1,0 +1,141 @@
+"""Unit tests for the DCT perturbation pre-pass planner."""
+
+from __future__ import annotations
+
+from pathlib import Path
+
+from video_uniq_engine.effects.dct_perturb import plan_dct_perturb
+from video_uniq_engine.effects.params import effect_seed
+from video_uniq_engine.effects.plan import EffectContext
+from video_uniq_engine.schemas.effect.params import DctPerturbParams
+from video_uniq_engine.schemas.media.models import MediaInfo
+from video_uniq_engine.schemas.qc.models import Geometry
+
+
+def _context(
+    *,
+    width: int = 320,
+    height: int = 240,
+    seed: int = 41,
+    colorspace: str | None = "bt709",
+    color_range: str | None = "tv",
+) -> EffectContext:
+    """Build an effect context for a synthetic source."""
+    source = MediaInfo(
+        path=Path("/tmp/input.mp4"),
+        duration=5.0,
+        width=width,
+        height=height,
+        fps=25.0,
+        nominal_fps=25.0,
+        video_duration=5.0,
+        audio_duration=5.0,
+        video_streams=1,
+        audio_streams=1,
+        other_streams=0,
+        pix_fmt="yuv420p",
+        color_range=color_range,
+        colorspace=colorspace,
+    )
+    return EffectContext(
+        source=source,
+        input_duration=5.0,
+        seed=seed,
+        strip_fps=True,
+        has_audio=True,
+    )
+
+
+def _params(**overrides: object) -> DctPerturbParams:
+    """Build parameters with the probability skip forced off."""
+    values: dict[str, object] = {
+        "dct_perturb_channel_skip_min": 0.0,
+        "dct_perturb_channel_skip_max": 0.0,
+    }
+    values.update(overrides)
+    return DctPerturbParams.model_validate(values)
+
+
+def test_dct_perturb_plans_a_streaming_prepass_and_crops_geometry() -> None:
+    """The active branch declares the pipe, the cropped geometry and one entry."""
+    context = _context(width=322, height=243)
+    plan = plan_dct_perturb(context, _params(dct_perturb_block_size=8))
+
+    assert plan.prepass_dct is not None
+    assert plan.prepass_filter_complex is None
+    assert plan.filter_complex is None
+    assert plan.geometry == Geometry(width=320, height=240)
+    assert plan.expected_duration == 5.0
+    prepass = plan.prepass_dct
+    assert (prepass.width, prepass.height) == (320, 240)
+    assert prepass.fps == 25.0
+    assert prepass.video_duration == 5.0
+    assert prepass.has_audio is True
+    assert prepass.input_matrix == "bt709"
+    assert prepass.input_range == "tv"
+    assert prepass.seed == effect_seed(context.seed, "dct_perturb")
+    entry = plan.applied_effects[0]
+    assert entry.applied is True
+    assert entry.reason is None
+    assert entry.params["seed"] == prepass.seed
+
+
+def test_dct_perturb_normalizes_untagged_input_to_the_engine_contract() -> None:
+    """Untagged input is interpreted as the engine BT.709/tv contract."""
+    plan = plan_dct_perturb(_context(colorspace=None, color_range=None), _params())
+
+    assert plan.prepass_dct is not None
+    assert plan.prepass_dct.input_matrix == "bt709"
+    assert plan.prepass_dct.input_range == "tv"
+
+
+def test_dct_perturb_channel_skip_is_an_explicit_noop() -> None:
+    """A probability hit skips the effect with a stable reason."""
+    plan = plan_dct_perturb(
+        _context(),
+        DctPerturbParams(
+            dct_perturb_channel_skip_min=1.0,
+            dct_perturb_channel_skip_max=1.0,
+        ),
+    )
+
+    assert plan.prepass_dct is None
+    assert plan.geometry == Geometry(width=320, height=240)
+    entry = plan.applied_effects[0]
+    assert entry.applied is False
+    assert entry.reason == "channel_skip"
+    assert plan.qc_profile.output_color is None
+
+
+def test_dct_perturb_rejects_frames_smaller_than_one_block() -> None:
+    """A source smaller than the block size is a reasoned no-op."""
+    plan = plan_dct_perturb(_context(width=4, height=4), _params(dct_perturb_block_size=8))
+
+    assert plan.prepass_dct is None
+    entry = plan.applied_effects[0]
+    assert entry.applied is False
+    assert entry.reason == "source_too_small"
+
+
+def test_dct_perturb_zero_strength_is_an_explicit_noop() -> None:
+    """A zero strength never spawns the pipe."""
+    plan = plan_dct_perturb(
+        _context(),
+        _params(dct_perturb_strength_min=0.0, dct_perturb_strength_max=0.0),
+    )
+
+    assert plan.prepass_dct is None
+    entry = plan.applied_effects[0]
+    assert entry.applied is False
+    assert entry.reason == "zero_strength"
+
+
+def test_dct_perturb_plans_are_deterministic_and_seed_sensitive() -> None:
+    """The same seed replays the skip roll, strength and threshold."""
+    first = plan_dct_perturb(_context(seed=11), _params())
+    second = plan_dct_perturb(_context(seed=11), _params())
+    other = plan_dct_perturb(_context(seed=12), _params())
+
+    assert first.prepass_dct == second.prepass_dct
+    assert first.applied_effects[0].params == second.applied_effects[0].params
+    assert first.prepass_dct != other.prepass_dct

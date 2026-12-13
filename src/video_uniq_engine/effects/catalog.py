@@ -1,7 +1,8 @@
-"""Explicit effect registry and generic plan composition.
+"""Generic effect plan composition over the explicit registry.
 
-The registry is a plain dictionary populated by this module only. No dynamic
-plugin import exists, and the render service never names a concrete effect.
+Every registered effect is looked up by name; the render service never names a
+concrete effect. Effects registered with the same ``group`` are merged into one
+stage in donor draw order, so a shared random stream is replayed exactly once.
 """
 
 from __future__ import annotations
@@ -11,26 +12,10 @@ from typing import Literal
 
 from pydantic import BaseModel, ValidationError
 
-from video_uniq_engine.effects.camera import (
-    plan_camera_jitter,
-    plan_rotation_wobble,
-    plan_zoom_breathing,
-)
-from video_uniq_engine.effects.color import COLOR_EFFECT_DEFINITIONS, plan_color_group
-from video_uniq_engine.effects.composition import plan_crop_zoom, plan_vignette
-from video_uniq_engine.effects.geometry import (
-    plan_aspect_ratio_fill,
-    plan_crop,
-    plan_pad,
-    plan_rotate,
-)
-from video_uniq_engine.effects.humanize import (
-    plan_brightness_flicker,
-    plan_gate_weave,
-    plan_random_zoom_jumps,
-)
-from video_uniq_engine.effects.micro_cuts import plan_micro_cuts
-from video_uniq_engine.effects.segment_speed import plan_segment_speed
+from video_uniq_engine.effects.color import plan_color_group
+from video_uniq_engine.effects.frequency import plan_frequency_group
+from video_uniq_engine.effects.registry import EFFECT_REGISTRY
+from video_uniq_engine.effects.texture import plan_texture_group
 from video_uniq_engine.exceptions import EngineError
 from video_uniq_engine.schemas.common.validation import format_validation_error
 from video_uniq_engine.schemas.effect.models import (
@@ -38,22 +23,7 @@ from video_uniq_engine.schemas.effect.models import (
     EffectDefinition,
     EffectPlan,
 )
-from video_uniq_engine.schemas.effect.params import (
-    AspectRatioFillParams,
-    BrightnessFlickerParams,
-    CameraJitterParams,
-    CropParams,
-    CropZoomParams,
-    GateWeaveParams,
-    MicroCutsParams,
-    PadParams,
-    RandomZoomJumpsParams,
-    RotateParams,
-    RotationWobbleParams,
-    VignetteParams,
-    ZoomBreathingParams,
-)
-from video_uniq_engine.schemas.job.models import ProfileEffect, SegmentSpeedParams
+from video_uniq_engine.schemas.job.models import ProfileEffect
 from video_uniq_engine.schemas.qc.models import QcProfile
 
 __all__ = [
@@ -65,54 +35,10 @@ __all__ = [
     "plan_effect_group",
 ]
 
-
-EFFECT_REGISTRY: dict[str, EffectDefinition] = {
-    "segment_speed": EffectDefinition(
-        params_model=SegmentSpeedParams,
-        planner=plan_segment_speed,
-    ),
-    **COLOR_EFFECT_DEFINITIONS,
-    "rotate": EffectDefinition(RotateParams, plan_rotate, normalizes_geometry=True),
-    "crop": EffectDefinition(CropParams, plan_crop, normalizes_geometry=True),
-    "pad": EffectDefinition(PadParams, plan_pad, normalizes_geometry=True),
-    "aspect_ratio_fill": EffectDefinition(
-        AspectRatioFillParams,
-        plan_aspect_ratio_fill,
-        normalizes_geometry=True,
-    ),
-    "crop_zoom": EffectDefinition(CropZoomParams, plan_crop_zoom, normalizes_geometry=True),
-    "vignette": EffectDefinition(VignetteParams, plan_vignette, normalizes_geometry=True),
-    "zoom_breathing": EffectDefinition(
-        ZoomBreathingParams,
-        plan_zoom_breathing,
-        normalizes_geometry=True,
-    ),
-    "camera_jitter": EffectDefinition(
-        CameraJitterParams,
-        plan_camera_jitter,
-        normalizes_geometry=True,
-    ),
-    "rotation_wobble": EffectDefinition(
-        RotationWobbleParams,
-        plan_rotation_wobble,
-        normalizes_geometry=True,
-    ),
-    "random_zoom_jumps": EffectDefinition(
-        RandomZoomJumpsParams,
-        plan_random_zoom_jumps,
-        normalizes_geometry=True,
-    ),
-    "gate_weave": EffectDefinition(GateWeaveParams, plan_gate_weave, normalizes_geometry=True),
-    "brightness_flicker": EffectDefinition(
-        BrightnessFlickerParams,
-        plan_brightness_flicker,
-        normalizes_geometry=True,
-    ),
-    "micro_cuts": EffectDefinition(
-        MicroCutsParams,
-        plan_micro_cuts,
-        normalizes_geometry=True,
-    ),
+_GROUP_PLANNERS = {
+    "color": plan_color_group,
+    "texture": plan_texture_group,
+    "frequency": plan_frequency_group,
 }
 
 
@@ -130,25 +56,29 @@ def plan_effect_group(
     effects: Sequence[ProfileEffect],
     context: EffectContext,
 ) -> EffectPlan:
-    """Plan one stage that may merge several color effects.
+    """Plan one stage that may merge effects from one shared donor stream.
 
-    Only color-wave effects share a stage, because their donor RNG order is one
-    stream and their five eq-compatible parameters must become one filter. Any
-    other multi-effect group is a permanent recipe error; the planner places
-    the merged color stage at the first color entry of the profile.
+    Only effects registered with the same ``group`` share a stage, because
+    their donor RNG order is one stream. Any other multi-effect group is a
+    permanent recipe error; the planner places the merged stage at the first
+    entry of that group in the profile.
     """
     if not effects:
         raise EngineError("invalid_job", "effect group must not be empty")
     definitions = [_definition(effect.name) for effect in effects]
     if len(effects) == 1:
         return definitions[0].planner(context, _validated_params(effects[0], definitions[0]))
-    if not all(definition.group == "color" for definition in definitions):
-        raise EngineError("invalid_job", "only color effects may share one stage")
+    group = definitions[0].group
+    if group is None or any(definition.group != group for definition in definitions):
+        raise EngineError("invalid_job", "only effects of one shared stage may be grouped")
+    planner = _GROUP_PLANNERS.get(group)
+    if planner is None:
+        raise EngineError("invalid_job", f"effect group cannot be merged: {group}")
     entries = tuple(
         (effect.name, _validated_params(effect, definition))
         for effect, definition in zip(effects, definitions, strict=True)
     )
-    return plan_color_group(context, entries)
+    return planner(context, entries)
 
 
 def _definition(name: str) -> EffectDefinition:

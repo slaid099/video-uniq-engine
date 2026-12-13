@@ -22,6 +22,8 @@ __all__ = [
     "discover_lut_pool",
     "lut_display_name",
     "lut_root",
+    "normalize_matrix",
+    "normalize_range",
     "parse_cube",
     "resolve_lut_file",
 ]
@@ -153,8 +155,8 @@ def canonical_scale_filter(source: MediaInfo) -> str | None:
     and 10-bit inputs are converted with the same explicit options.
     """
     pixel_format = (source.pix_fmt or "").lower()
-    color_range = _normalize_range(source.color_range)
-    matrix = _normalize_matrix(source.colorspace)
+    color_range = normalize_range(source.color_range)
+    matrix = normalize_matrix(source.colorspace)
     untagged = source.color_range is None or source.colorspace is None
     needs_conversion = (
         color_range != CANONICAL_COLOR_RANGE
@@ -203,12 +205,12 @@ def _invalid(path: Path, reason: str) -> NoReturn:
     raise EngineError("invalid_asset", f"invalid LUT {path.name}: {reason}")
 
 
-def _normalize_range(value: str | None) -> str:
+def normalize_range(value: str | None) -> str:
     """Map FFprobe range aliases to the FFmpeg ``tv``/``pc`` vocabulary."""
     return _RANGE_ALIASES.get((value or "").strip().lower(), "tv")
 
 
-def _normalize_matrix(value: str | None) -> str:
+def normalize_matrix(value: str | None) -> str:
     """Map FFprobe matrix aliases to a matrix accepted by ``scale``."""
     return _MATRIX_ALIASES.get((value or "").strip().lower(), "bt709")
 

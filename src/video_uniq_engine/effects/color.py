@@ -23,7 +23,7 @@ from video_uniq_engine.effects.color_draws import (
     _draw_lut3d,
     _LutPlan,
 )
-from video_uniq_engine.effects.lut3d import canonical_scale_filter
+from video_uniq_engine.effects.filter_graph import pixel_prefix
 from video_uniq_engine.effects.params import effect_rng
 from video_uniq_engine.effects.plan import EffectContext, source_geometry
 from video_uniq_engine.exceptions import EngineError
@@ -154,7 +154,7 @@ def _compose_graph(
     BT.709/tv samples. Skipped color effects keep the same prefix so the output
     contract holds even when no filter changed a pixel.
     """
-    prefix = canonical_scale_filter(context.source)
+    prefix = pixel_prefix(context)
     chain = [part for part in (prefix, *filters) if part]
     body = ",".join(chain)
     if lut.applied and lut.filter is not None:

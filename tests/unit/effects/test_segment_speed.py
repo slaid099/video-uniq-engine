@@ -237,15 +237,26 @@ def test_registry_is_an_explicit_effect_dictionary() -> None:
         "gate_weave",
         "brightness_flicker",
         "micro_cuts",
+        "noise_main",
+        "noise_dust",
+        "noise_grain",
+        "unsharp",
+        "pixel_perturb",
+        "particles",
+        "dilate",
+        "erode",
+        "edge_detect",
+        "dct_perturb",
     }
     definition = EFFECT_REGISTRY["segment_speed"]
     assert definition.params_model is SegmentSpeedParams
     assert definition.planner is plan_segment_speed
     assert definition.normalizes_geometry is False
+    standalone = {"segment_speed", "pixel_perturb", "particles", "dct_perturb"}
     assert all(
         entry.normalizes_geometry
         for name, entry in EFFECT_REGISTRY.items()
-        if entry.group is None and name != "segment_speed"
+        if entry.group is None and name not in standalone
     )
     assert all(
         entry.group == "color" and not entry.normalizes_geometry

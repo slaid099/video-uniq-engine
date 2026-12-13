@@ -6,6 +6,7 @@ __all__ = ["RETRYABLE_CODES", "EngineError", "is_retryable"]
 
 RETRYABLE_CODES = frozenset(
     {
+        "effect_failed",
         "ffmpeg_timeout",
         "ffmpeg_failed",
         "qc_failed",

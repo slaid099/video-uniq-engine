@@ -209,7 +209,7 @@ def measure_vmaf(
     source: Path, output: Path, *, scale: tuple[int, int] | None = None
 ) -> float | None:
     """Measure VMAF when the filter and its model are available."""
-    return parse_vmaf(_comparison_log(source, output, "vmaf", scale))
+    return parse_vmaf(_comparison_log(source, output, "libvmaf", scale, distorted_first=True))
 
 
 def _comparison_log(
@@ -217,13 +217,26 @@ def _comparison_log(
     output: Path,
     filter_name: str,
     scale: tuple[int, int] | None,
+    *,
+    distorted_first: bool = False,
 ) -> str:
-    """Run a two-input comparison filter and return its stderr log."""
+    """Run a two-input comparison filter and return its stderr log.
+
+    ``libvmaf`` expects the distorted stream as its main input and the source
+    as the reference, while SSIM and PSNR are symmetric. The option flips the
+    labels so every filter receives its inputs in the documented order.
+    """
     suffix = f",scale={scale[0]}:{scale[1]}" if scale is not None else ""
-    graph = (
-        f"[0:v]setpts=PTS-STARTPTS{suffix}[ref];"
-        f"[1:v]setpts=PTS-STARTPTS{suffix}[dist];[ref][dist]{filter_name}"
-    )
+    if distorted_first:
+        graph = (
+            f"[0:v]setpts=PTS-STARTPTS{suffix}[ref];"
+            f"[1:v]setpts=PTS-STARTPTS{suffix}[dist];[dist][ref]{filter_name}"
+        )
+    else:
+        graph = (
+            f"[0:v]setpts=PTS-STARTPTS{suffix}[ref];"
+            f"[1:v]setpts=PTS-STARTPTS{suffix}[dist];[ref][dist]{filter_name}"
+        )
     completed = ffmpeg.run_ffmpeg(
         ["-v", "info", "-i", str(source), "-i", str(output), "-lavfi", graph, "-f", "null", "-"]
     )
@@ -232,15 +245,28 @@ def _comparison_log(
 
 @functools.lru_cache(maxsize=1)
 def vmaf_available() -> bool:
-    """Preflight the ``vmaf`` filter and a loadable model without crashing CI."""
+    """Preflight the ``libvmaf`` filter and a loadable model without crashing CI."""
     try:
         filters = ffmpeg.run_ffmpeg(["-v", "error", "-filters"])
-        if "vmaf" not in filters.stdout.decode("utf-8", errors="replace"):
+        if not _lists_filter(filters.stdout.decode("utf-8", errors="replace"), "libvmaf"):
             return False
-        help_text = ffmpeg.run_ffmpeg(["-v", "error", "-h", "filter=vmaf"])
+        help_text = ffmpeg.run_ffmpeg(["-v", "error", "-h", "filter=libvmaf"])
     except EngineError:
         return False
     return "model" in help_text.stdout.decode("utf-8", errors="replace")
+
+
+def _lists_filter(listing: str, name: str) -> bool:
+    """Return whether an FFmpeg filter listing contains exactly ``name``.
+
+    The listing indents every row with capability flags and then the filter
+    name, so a substring search would accept ``vmafmotion`` for ``vmaf``.
+    """
+    for line in listing.splitlines():
+        fields = line.split()
+        if len(fields) >= 3 and fields[1] == name:
+            return True
+    return False
 
 
 def measure_audio(path: Path) -> AudioMetrics:

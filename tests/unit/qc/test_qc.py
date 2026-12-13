@@ -12,7 +12,13 @@ from numpy.typing import NDArray
 from video_uniq_engine.exceptions import EngineError
 from video_uniq_engine.qc import checks, frames
 from video_uniq_engine.schemas.media.models import MediaInfo
-from video_uniq_engine.schemas.qc.models import Geometry, OutputColor, QcProfile, SolidWindow
+from video_uniq_engine.schemas.qc.models import (
+    Geometry,
+    OutputColor,
+    QcExpectations,
+    QcProfile,
+    SolidWindow,
+)
 from video_uniq_engine.schemas.result.models import QcReport, Segment
 from video_uniq_engine.utils import ffmpeg
 
@@ -271,6 +277,17 @@ def test_qc_fails_on_duration_mismatch(monkeypatch: pytest.MonkeyPatch) -> None:
 
     assert report.passed is False
     assert _status(report, "duration") == "fail"
+
+
+def test_qc_honors_the_declared_expectation_duration() -> None:
+    """``expect.duration`` is a real contract, not manifest decoration."""
+    check = checks._duration_check(
+        _info(path="/tmp/output.mp4", duration=2.0),
+        2.0,
+        QcProfile(expect=QcExpectations(duration=3.0)),
+    )
+
+    assert check.status == "fail"
 
 
 def test_qc_fails_on_audio_video_mismatch(monkeypatch: pytest.MonkeyPatch) -> None:

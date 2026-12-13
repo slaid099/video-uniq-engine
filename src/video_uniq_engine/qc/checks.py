@@ -8,6 +8,7 @@ from pathlib import Path
 from video_uniq_engine.exceptions import EngineError
 from video_uniq_engine.qc.color import color_contract_checks
 from video_uniq_engine.qc.expectations import (
+    declared_duration,
     expected_audio_streams,
     expected_geometry,
     mapping_segments,
@@ -126,7 +127,7 @@ def _basic_checks(
             f"expected {width}x{height}, output {output.display_width}x{output.display_height}",
         ),
         _frame_rate_check(source, output, segments, qc_profile),
-        _duration_check(output, expected_duration),
+        _duration_check(output, expected_duration, qc_profile),
         _av_duration_check(output),
         _decode_check("video_decode", output.path, "0:v:0"),
     ]
@@ -245,14 +246,21 @@ def _planned_frame_rate_check(output: MediaInfo, expected: float) -> QcCheck:
     )
 
 
-def _duration_check(output: MediaInfo, expected_duration: float) -> QcCheck:
-    """Compare the output duration with the duration implied by segments."""
+def _duration_check(
+    output: MediaInfo,
+    expected_duration: float,
+    qc_profile: QcProfile | None = None,
+) -> QcCheck:
+    """Compare output duration with the declared or plan-implied contract."""
+    declared = declared_duration(qc_profile)
+    expected = expected_duration if declared is None else declared
+    origin = "plan" if declared is None else "expect"
     tolerance = max(_DURATION_TOLERANCE, 2.0 / output.fps)
-    delta = abs(output.duration - expected_duration)
+    delta = abs(output.duration - expected)
     return _check(
         "duration",
         delta <= tolerance,
-        f"expected {expected_duration:.3f}s, output {output.duration:.3f}s, "
+        f"expected {expected:.3f}s ({origin}), output {output.duration:.3f}s, "
         f"delta {delta:.3f}s, tolerance {tolerance:.3f}s",
     )
 

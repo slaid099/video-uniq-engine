@@ -46,7 +46,7 @@ def edge_defects(
     dark = luma <= _DARK_LUMA
     letterbox = pillarbox = corners = black = 0
     for index in range(dark.shape[0]):
-        if _in_window(index / frames.SAMPLE_FPS, windows):
+        if _in_window(frames.sample_timestamp(index), windows):
             continue
         frame = dark[index]
         if float(frame.mean()) >= 0.98:

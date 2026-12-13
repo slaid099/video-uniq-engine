@@ -9,11 +9,19 @@ from video_uniq_engine.schemas.qc.models import QcProfile
 from video_uniq_engine.schemas.result.models import Segment
 
 __all__ = [
+    "declared_duration",
     "expected_audio",
     "expected_audio_streams",
     "expected_geometry",
     "mapping_segments",
 ]
+
+
+def declared_duration(qc_profile: QcProfile | None) -> float | None:
+    """Return the explicit duration contract declared by a QC profile."""
+    if qc_profile is None or qc_profile.expect is None:
+        return None
+    return qc_profile.expect.duration
 
 
 def mapping_segments(

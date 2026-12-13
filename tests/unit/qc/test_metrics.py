@@ -184,14 +184,52 @@ def test_vmaf_available_survives_a_preflight_error(monkeypatch: pytest.MonkeyPat
 
 def test_vmaf_available_checks_for_a_loadable_model(monkeypatch: pytest.MonkeyPatch) -> None:
     """The filter list alone is not enough; the help must expose a model."""
+    calls: list[list[str]] = []
     responses = {
-        "-filters": _completed(stdout=b" ... vmaf ..."),
+        "-filters": _completed(
+            stdout=b" .. libvmaf           VV->V      Calculate the VMAF between two streams.\n"
+        ),
         "-h": _completed(stdout=b"model path"),
     }
 
     def fake(args: list[str]) -> subprocess.CompletedProcess[bytes]:
+        calls.append(args)
         return responses[args[2]]
 
     monkeypatch.setattr(ffmpeg, "run_ffmpeg", fake)
 
     assert metrics.vmaf_available() is True
+    assert calls[-1] == ["-v", "error", "-h", "filter=libvmaf"]
+
+
+def test_vmaf_available_rejects_the_motion_filter(monkeypatch: pytest.MonkeyPatch) -> None:
+    """``vmafmotion`` is a different filter and must not satisfy the preflight."""
+    responses = {
+        "-filters": _completed(
+            stdout=b" .. vmafmotion        V->V       Calculate the VMAF Motion score.\n"
+        ),
+        "-h": _completed(stdout=b"model path"),
+    }
+
+    monkeypatch.setattr(ffmpeg, "run_ffmpeg", lambda args: responses[args[2]])
+
+    assert metrics.vmaf_available() is False
+
+
+def test_measure_vmaf_uses_libvmaf_with_the_distorted_stream_first(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """The real filter name and input order are part of the measurement contract."""
+    calls: list[list[str]] = []
+
+    def fake(args: list[str]) -> subprocess.CompletedProcess[bytes]:
+        calls.append(args)
+        return _completed(stderr=b"VMAF score: 97.429")
+
+    monkeypatch.setattr(ffmpeg, "run_ffmpeg", fake)
+
+    assert metrics.measure_vmaf(Path("source.mp4"), Path("output.mp4")) == 97.429
+    graph = calls[0][calls[0].index("-lavfi") + 1]
+    assert graph.endswith("[dist][ref]libvmaf")
+    assert "[0:v]setpts=PTS-STARTPTS[ref]" in graph
+    assert "[1:v]setpts=PTS-STARTPTS[dist]" in graph

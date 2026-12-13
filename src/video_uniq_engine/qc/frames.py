@@ -21,6 +21,7 @@ __all__ = [
     "map_output_time_to_source",
     "mask_intentional_windows",
     "sample_frames",
+    "sample_timestamp",
 ]
 
 SAMPLE_FPS = 2.0
@@ -32,6 +33,15 @@ _DEFECT_THRESHOLDS: dict[str, float] = {
     "gray": 0.98,
     "black": 0.98,
 }
+
+
+def sample_timestamp(index: int) -> float:
+    """Return the content timestamp of one sampled frame.
+
+    The frame-rate filter keeps the frame nearest the middle of each
+    ``1 / SAMPLE_FPS`` interval, so the index alone is a quarter second early.
+    """
+    return (index + 0.5) / SAMPLE_FPS
 
 
 def classify_frames(frames: NDArray[np.uint8]) -> list[frozenset[str]]:
@@ -151,7 +161,7 @@ def mask_intentional_windows(
     for index, flag in enumerate(masked):
         if not flag:
             continue
-        timestamp = (index + 0.5) / SAMPLE_FPS
+        timestamp = sample_timestamp(index)
         if any(
             window.start - tolerance <= timestamp <= window.end + tolerance for window in windows
         ):

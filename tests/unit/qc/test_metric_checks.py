@@ -4,11 +4,13 @@ from __future__ import annotations
 
 from pathlib import Path
 
+import numpy as np
 import pytest
+from numpy.typing import NDArray
 
-from video_uniq_engine.qc import metric_checks, metrics
+from video_uniq_engine.qc import frames, metric_checks, metrics
 from video_uniq_engine.schemas.media.models import MediaInfo
-from video_uniq_engine.schemas.qc.models import Geometry, QcExpectations, QcProfile
+from video_uniq_engine.schemas.qc.models import Geometry, QcExpectations, QcProfile, SolidWindow
 
 
 def _info(
@@ -176,6 +178,33 @@ def test_black_check_skips_a_tiny_frame() -> None:
 
     assert check.status == "skip"
     assert check.reason == "frame_too_small"
+
+
+def test_declared_solid_window_masks_the_sampled_timestamp(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """A 2 fps sample sits at the middle of its interval, not at its start."""
+    ordinary = np.full((3, frames.SAMPLE_SIZE, frames.SAMPLE_SIZE, 3), 128, dtype=np.uint8)
+    with_black_flash = ordinary.copy()
+    with_black_flash[1] = 0
+
+    def sample(path: Path) -> NDArray[np.uint8]:
+        return with_black_flash if path == Path("/tmp/output.mp4") else ordinary
+
+    monkeypatch.setattr(frames, "sample_frames", sample)
+    check = metric_checks.black_check(
+        _info(path="/tmp/source.mp4"),
+        _info(),
+        _video(),
+        _video(),
+        _profile(
+            QcExpectations(),
+            intentional_solid_windows=(SolidWindow(start=0.7, end=0.8),),
+        ),
+    )
+
+    assert check.status == "pass"
+    assert check.metrics["black_frame_frames"] == 0
 
 
 def test_crop_check_skips_a_tiny_frame() -> None:

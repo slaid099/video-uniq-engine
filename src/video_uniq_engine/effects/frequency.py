@@ -9,7 +9,7 @@ to zero, which made the enabled branch an unreachable stub.
 from __future__ import annotations
 
 import random
-from collections.abc import Mapping, Sequence
+from collections.abc import Sequence
 from dataclasses import dataclass
 from typing import Any, cast
 
@@ -21,6 +21,7 @@ from video_uniq_engine.effects.filter_graph import (
     pixel_plan,
     pixel_prefix,
 )
+from video_uniq_engine.effects.group import reject_unknown_effects
 from video_uniq_engine.effects.params import effect_rng
 from video_uniq_engine.effects.plan import EffectContext
 from video_uniq_engine.exceptions import EngineError
@@ -86,7 +87,7 @@ def plan_frequency_group(
     if not entries:
         raise EngineError("invalid_job", "frequency group requires at least one effect")
     by_name = dict(entries)
-    _reject_unknown(by_name, len(entries))
+    reject_unknown_effects(by_name, len(entries), FREQUENCY_EFFECT_MODELS, "frequency")
     rng = effect_rng(context.seed, FREQUENCY_GROUP)
     draws = {name: _draw(name, by_name[name], rng) for name in FREQUENCY_ORDER if name in by_name}
     filters = [draw.filter for draw in draws.values() if draw.filter is not None]
@@ -157,15 +158,6 @@ def _draw_edge_detect(params: EdgeDetectParams, rng: random.Random) -> _Frequenc
     resolved = {"enabled": True, "low": _round(low), "high": _round(high), "mode": "wires"}
     graph = f"edgedetect=low={format_float(low)}:high={format_float(high)}:mode=wires"
     return _FrequencyDraw(graph, resolved, True)
-
-
-def _reject_unknown(effects: Mapping[str, BaseModel], count: int) -> None:
-    """Reject unknown names and duplicates before any RNG draw."""
-    if len(effects) != count:
-        raise EngineError("invalid_job", "frequency group contains duplicate effects")
-    unknown = sorted(name for name in effects if name not in FREQUENCY_EFFECT_MODELS)
-    if unknown:
-        raise EngineError("unknown_effect", f"unknown frequency effect: {unknown[0]}")
 
 
 def _round(value: float) -> float:

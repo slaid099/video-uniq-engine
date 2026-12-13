@@ -20,13 +20,17 @@ pytestmark = pytest.mark.integration
 
 # Each active case is paired with a neutral or skipped variant of the same
 # effect, so the test proves the filter is wired into the production graph.
-# The tuple is (minimum summed Y/U/V delta from the source, maximum SSIM).
-WAVE_CASES: list[tuple[str, dict[str, Any], dict[str, Any], tuple[float, float]]] = [
+# The tuple is (minimum summed Y/U/V delta from the source, maximum SSIM,
+# minimum mean absolute pixel delta). Zero-mean grain leaves the per-frame
+# averages almost unchanged, so its proof is the pixel term and SSIM.
+WAVE_CASES: list[
+    tuple[str, dict[str, Any], dict[str, Any], tuple[float | None, float, float | None]]
+] = [
     (
         "noise_main",
         {"noise_main_min": 60, "noise_main_max": 60},
         {"noise_main_min": 0, "noise_main_max": 0},
-        (0.5, 0.999),
+        (0.5, 0.999, None),
     ),
     (
         "noise_dust",
@@ -37,7 +41,7 @@ WAVE_CASES: list[tuple[str, dict[str, Any], dict[str, Any], tuple[float, float]]
             "noise_dust_max": 40,
         },
         {"noise_dust_probability_min": 0.0, "noise_dust_probability_max": 0.0},
-        (0.3, 0.999),
+        (0.3, 0.999, None),
     ),
     (
         "noise_grain",
@@ -48,13 +52,13 @@ WAVE_CASES: list[tuple[str, dict[str, Any], dict[str, Any], tuple[float, float]]
             "noise_grain_max": 40,
         },
         {"noise_grain_probability_min": 0.0, "noise_grain_probability_max": 0.0},
-        (0.3, 0.999),
+        (None, 0.999, 2.0),
     ),
     (
         "unsharp",
         {"unsharp_min": 2.0, "unsharp_max": 2.0},
         {"unsharp_min": 0.0, "unsharp_max": 0.0},
-        (0.1, 0.999),
+        (0.1, 0.999, None),
     ),
     (
         "pixel_perturb",
@@ -65,7 +69,7 @@ WAVE_CASES: list[tuple[str, dict[str, Any], dict[str, Any], tuple[float, float]]
             "pixel_perturb_strength_max": 10.0,
         },
         {"pixel_perturb_probability_min": 0.0, "pixel_perturb_probability_max": 0.0},
-        (0.1, 0.999),
+        (0.1, 0.999, None),
     ),
     (
         "particles",
@@ -79,7 +83,7 @@ WAVE_CASES: list[tuple[str, dict[str, Any], dict[str, Any], tuple[float, float]]
             "particles_opacity_max": 1.0,
         },
         {},
-        (0.05, 0.9999),
+        (0.05, 0.9999, None),
     ),
     (
         "dilate",
@@ -90,7 +94,7 @@ WAVE_CASES: list[tuple[str, dict[str, Any], dict[str, Any], tuple[float, float]]
             "dilate_threshold_max": 80,
         },
         {"dilate_probability_min": 0.0, "dilate_probability_max": 0.0},
-        (0.5, 0.999),
+        (0.5, 0.999, None),
     ),
     (
         "erode",
@@ -101,13 +105,13 @@ WAVE_CASES: list[tuple[str, dict[str, Any], dict[str, Any], tuple[float, float]]
             "erode_threshold_max": 160,
         },
         {"erode_probability_min": 0.0, "erode_probability_max": 0.0},
-        (0.5, 0.999),
+        (0.5, 0.999, None),
     ),
     (
         "edge_detect",
         {"edge_detect_enabled": True},
         {},
-        (5.0, 0.99),
+        (5.0, 0.99, None),
     ),
     (
         "dct_perturb",
@@ -120,7 +124,7 @@ WAVE_CASES: list[tuple[str, dict[str, Any], dict[str, Any], tuple[float, float]]
             "dct_perturb_freq_threshold_max": 0.3,
         },
         {"dct_perturb_channel_skip_min": 1.0, "dct_perturb_channel_skip_max": 1.0},
-        (0.05, 0.995),
+        (0.05, 0.995, None),
     ),
 ]
 
@@ -130,7 +134,7 @@ def test_each_texture_effect_renders_an_active_measurable_change(
     name: str,
     params: dict[str, Any],
     neutral: dict[str, Any],
-    bounds: tuple[float, float],
+    bounds: tuple[float | None, float, float | None],
     synthetic_source: Path,
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,

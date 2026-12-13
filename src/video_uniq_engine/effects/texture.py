@@ -21,11 +21,12 @@ from video_uniq_engine.effects.filter_graph import (
     pixel_prefix,
     quote_value,
 )
+from video_uniq_engine.effects.group import reject_unknown_effects
 from video_uniq_engine.effects.params import effect_rng, effect_seed, ffmpeg_seed
 from video_uniq_engine.effects.plan import EffectContext
 from video_uniq_engine.effects.texture_draws import (
     PROBABILITY_SKIP,
-    TextureDraw,
+    _TextureDraw,
     draw_noise_dust,
     draw_noise_grain,
     draw_noise_main,
@@ -85,10 +86,10 @@ def plan_texture_group(
     if not entries:
         raise EngineError("invalid_job", "texture group requires at least one effect")
     by_name = dict(entries)
-    _reject_unknown(by_name, len(entries))
+    reject_unknown_effects(by_name, len(entries), TEXTURE_EFFECT_MODELS, "texture")
     rng = effect_rng(context.seed, TEXTURE_GROUP)
     seed = effect_seed(context.seed, TEXTURE_GROUP)
-    draws: dict[str, TextureDraw] = {}
+    draws: dict[str, _TextureDraw] = {}
     for name in TEXTURE_ORDER:
         params = by_name.get(name)
         if params is None:
@@ -119,7 +120,7 @@ def plan_pixel_perturb(context: EffectContext, params: PixelPerturbParams) -> Ef
             params.pixel_perturb_strength_max,
         )
         seed = ffmpeg_seed(effect_seed(context.seed, PIXEL_PERTURB_NAME))
-        filters.append(pixel_perturb_filter(strength, seed))
+        filters.append(_pixel_perturb_filter(strength, seed))
         resolved.update({"strength": _round(strength), "seed": seed})
     else:
         reason = PROBABILITY_SKIP
@@ -133,7 +134,7 @@ def plan_pixel_perturb(context: EffectContext, params: PixelPerturbParams) -> Ef
     return pixel_plan(context, graph, (entry,))
 
 
-def pixel_perturb_filter(strength: float, seed: int) -> str:
+def _pixel_perturb_filter(strength: float, seed: int) -> str:
     """Build a deterministic geq luma perturbation with identity chroma."""
     hash_expr = f"abs(mod(sin((X*12.9898+Y*78.233+N*37.719+{seed})*0.001)*43758.5453,1))"
     luma = f"clip(lum(X,Y)+({hash_expr}-0.5)*{format_float(strength)},0,255)"
@@ -145,7 +146,7 @@ def _draw(
     params: BaseModel,
     rng: random.Random,
     seed: int,
-) -> TextureDraw:
+) -> _TextureDraw:
     """Dispatch one donor-order draw to its effect implementation."""
     if name == "noise_main":
         return draw_noise_main(cast(NoiseMainParams, params), rng, seed)
@@ -159,7 +160,7 @@ def _draw(
 def _texture_plan(
     context: EffectContext,
     entries: Sequence[tuple[str, BaseModel]],
-    draws: Mapping[str, TextureDraw],
+    draws: Mapping[str, _TextureDraw],
     filters: list[str],
 ) -> EffectPlan:
     """Build the texture stage plan and its per-effect manifest entries."""
@@ -174,15 +175,6 @@ def _texture_plan(
     )
     graph = compose_pixel_graph(pixel_prefix(context), filters)
     return pixel_plan(context, graph, applied)
-
-
-def _reject_unknown(effects: Mapping[str, BaseModel], count: int) -> None:
-    """Reject unknown names and duplicates before any RNG draw."""
-    if len(effects) != count:
-        raise EngineError("invalid_job", "texture group contains duplicate effects")
-    unknown = sorted(name for name in effects if name not in TEXTURE_EFFECT_MODELS)
-    if unknown:
-        raise EngineError("unknown_effect", f"unknown texture effect: {unknown[0]}")
 
 
 def _round(value: float) -> float:

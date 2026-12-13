@@ -28,7 +28,6 @@ from video_uniq_engine.schemas.result.models import AppliedEffect
 __all__ = [
     "DISABLED_BY_DEFAULT",
     "PARTICLES_NAME",
-    "ParticleSpec",
     "plan_particles",
 ]
 
@@ -59,7 +58,7 @@ _PARTICLE_COLORS = (
 
 
 @dataclass(frozen=True)
-class ParticleSpec:
+class _ParticleSpec:
     """Deterministic parameters of one drawbox particle."""
 
     x0: int
@@ -137,13 +136,13 @@ def plan_particles(context: EffectContext, params: ParticlesParams) -> EffectPla
     return pixel_plan(context, graph, (entry,))
 
 
-def _make_particles(params: _ParticleParams, seed: int) -> list[ParticleSpec]:
+def _make_particles(params: _ParticleParams, seed: int) -> list[_ParticleSpec]:
     """Generate the donor particle field from one seed."""
     rng = random.Random(seed)
-    specs: list[ParticleSpec] = []
+    specs: list[_ParticleSpec] = []
     for _ in range(params.count):
         specs.append(
-            ParticleSpec(
+            _ParticleSpec(
                 x0=rng.randint(0, params.width),
                 y0=rng.randint(0, params.height),
                 amp_x=int(params.speed * params.width * rng.uniform(0.3, 1.0)),
@@ -160,7 +159,7 @@ def _make_particles(params: _ParticleParams, seed: int) -> list[ParticleSpec]:
     return specs
 
 
-def _particle_filter(spec: ParticleSpec) -> str:
+def _particle_filter(spec: _ParticleSpec) -> str:
     """Build one drawbox filter with runtime frame-size modulo coordinates."""
     x_expr = f"mod({spec.x0}+{spec.amp_x}*sin(t*{spec.freq_x:.3f}+{spec.phase_x:.3f}),in_w)"
     y_expr = f"mod({spec.y0}+{spec.amp_y}*cos(t*{spec.freq_y:.3f}+{spec.phase_y:.3f}),in_h)"

@@ -9,11 +9,12 @@ strength are explicit no-ops with a reason, never a silent passthrough.
 
 from __future__ import annotations
 
+from dataclasses import replace
 from typing import Any
 
 from video_uniq_engine.effects.lut3d import normalize_matrix, normalize_range
 from video_uniq_engine.effects.params import effect_rng, effect_seed
-from video_uniq_engine.effects.plan import EffectContext, input_geometry
+from video_uniq_engine.effects.plan import EffectContext, input_geometry, skip_plan
 from video_uniq_engine.schemas.effect.models import DctPrepass, EffectPlan
 from video_uniq_engine.schemas.effect.params import DctPerturbParams
 from video_uniq_engine.schemas.qc.models import Geometry, OutputColor, QcProfile
@@ -49,8 +50,8 @@ def plan_dct_perturb(context: EffectContext, params: DctPerturbParams) -> Effect
     if roll < skip_threshold:
         return _skip(context, params, resolved, DCT_SKIP_CHANNEL)
     block_size = params.dct_perturb_block_size
-    width = (geometry.width // block_size) * block_size
-    height = (geometry.height // block_size) * block_size
+    width = _even_block_dimension(geometry.width, block_size)
+    height = _even_block_dimension(geometry.height, block_size)
     if width == 0 or height == 0:
         return _skip(context, params, resolved, DCT_SKIP_SMALL)
     strength = rng.uniform(
@@ -124,22 +125,20 @@ def _skip(
     resolved: dict[str, Any],
     reason: str,
 ) -> EffectPlan:
-    """Build an explicit no-op plan that leaves the frame untouched."""
-    geometry = input_geometry(context)
+    """Build a reasoned no-op plan and normalize an odd frame to even size."""
     entry = AppliedEffect(
         name=DCT_NAME,
         params={**params.model_dump(mode="json"), **resolved},
         applied=False,
         reason=reason,
     )
-    return EffectPlan(
-        segments=None,
-        filter_complex=None,
-        expected_duration=context.input_duration,
-        geometry=geometry,
-        qc_profile=QcProfile(expected_geometry=geometry),
-        applied_effects=(entry,),
-    )
+    return replace(skip_plan(context), applied_effects=(entry,))
+
+
+def _even_block_dimension(value: int, block_size: int) -> int:
+    """Return the largest even multiple of ``block_size`` not above ``value``."""
+    blocks = value // block_size
+    return (blocks - blocks % 2) * block_size
 
 
 def _round(value: float) -> float:

@@ -83,9 +83,10 @@ def _run_pipe(
     guard.daemon = True
     guard.start()
     frames: queue.Queue[bytes | None] = queue.Queue(maxsize=_QUEUE_SIZE)
+    read_errors: list[BaseException] = []
     producer = threading.Thread(
         target=_read_frames,
-        args=(extract.stdout, prepass, frames, stop),
+        args=(extract.stdout, prepass, frames, stop, read_errors),
         name="dct-perturb-extract",
         daemon=True,
     )
@@ -101,7 +102,7 @@ def _run_pipe(
         extract_rc = _reap(extract)
         encode_rc = _reap(encode)
         producer.join(timeout=5.0)
-    _verify(output_path, prepass, processed, timed_out.is_set(), extract_rc, encode_rc)
+    _verify(output_path, prepass, processed, timed_out, extract_rc, encode_rc, read_errors)
 
 
 def _spawn(
@@ -130,6 +131,7 @@ def _read_frames(
     prepass: DctPrepass,
     frames: queue.Queue[bytes | None],
     stop: threading.Event,
+    read_errors: list[BaseException],
 ) -> None:
     """Read fixed-size raw frames into the bounded queue until EOF or stop."""
     assert stdout is not None
@@ -140,8 +142,9 @@ def _read_frames(
             if not raw or len(raw) < frame_size:
                 break
             _put(frames, raw, stop)
-    except (OSError, ValueError):
-        pass
+    except (OSError, ValueError) as exc:
+        if not stop.is_set():
+            read_errors.append(exc)
     finally:
         _put(frames, None, stop)
 
@@ -153,11 +156,11 @@ def _put(
 ) -> None:
     """Put one queue item with backpressure until stored or stopped."""
     while not stop.is_set():
-        try:
-            frames.put(item, timeout=0.5)
-            return
-        except queue.Full:
+        if frames.full():
+            stop.wait(0.05)
             continue
+        frames.put_nowait(item)
+        return
 
 
 def _consume(
@@ -205,15 +208,21 @@ def _verify(
     output_path: Path,
     prepass: DctPrepass,
     frames: int,
-    timed_out: bool,
+    timed_out: threading.Event,
     extract_rc: int | None,
     encode_rc: int | None,
+    read_errors: Sequence[BaseException],
 ) -> None:
     """Fail explicitly when the pipe, timeout or output size is unusable."""
-    if timed_out:
+    if timed_out.is_set():
         raise EngineError(
             "effect_failed",
             f"dct_perturb timed out after {_timeout_for(prepass):.0f}s",
+        )
+    if read_errors:
+        raise EngineError(
+            "effect_failed",
+            f"dct_perturb extract read failed: {read_errors[0]}",
         )
     if extract_rc != 0 or encode_rc != 0:
         raise EngineError(

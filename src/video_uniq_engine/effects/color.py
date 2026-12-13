@@ -24,6 +24,7 @@ from video_uniq_engine.effects.color_draws import (
     _LutPlan,
 )
 from video_uniq_engine.effects.filter_graph import pixel_prefix
+from video_uniq_engine.effects.group import reject_unknown_effects
 from video_uniq_engine.effects.params import effect_rng
 from video_uniq_engine.effects.plan import EffectContext, source_geometry
 from video_uniq_engine.exceptions import EngineError
@@ -102,7 +103,7 @@ def plan_color_group(
     if not entries:
         raise EngineError("invalid_job", "color group requires at least one effect")
     by_name = dict(entries)
-    _reject_unknown(by_name, len(entries))
+    reject_unknown_effects(by_name, len(entries), COLOR_EFFECT_MODELS, "color")
     rng = effect_rng(context.seed, "color")
     eq_filter, eq_resolved = _draw_eq(by_name, rng)
     hue_filter, hue_resolved = _draw_hue(by_name, rng)
@@ -131,15 +132,6 @@ def plan_color_group(
         qc_profile=qc_profile,
         applied_effects=applied,
     )
-
-
-def _reject_unknown(effects: Mapping[str, BaseModel], count: int) -> None:
-    """Reject unknown names and duplicates before any RNG draw."""
-    if len(effects) != count:
-        raise EngineError("invalid_job", "color group contains duplicate effects")
-    unknown = sorted(name for name in effects if name not in COLOR_EFFECT_MODELS)
-    if unknown:
-        raise EngineError("unknown_effect", f"unknown color effect: {unknown[0]}")
 
 
 def _compose_graph(

@@ -10,6 +10,7 @@ from tests.integration.render.wave_assertions import assert_render_contract
 from tests.integration.render.wave_helpers import (
     read_result,
     register_chain,
+    register_effect,
     render,
 )
 
@@ -166,3 +167,49 @@ def test_probability_and_channel_skips_are_explicit_noops(
         (False, "probability_skip"),
         (False, "probability_skip"),
     ]
+
+
+@pytest.mark.parametrize(
+    ("skip", "applied", "reason"),
+    [
+        (0.0, True, None),
+        (1.0, False, "channel_skip"),
+    ],
+)
+def test_dct_perturb_normalizes_an_odd_source(
+    odd_source: Path,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    ffmpeg_path: str,
+    skip: float,
+    applied: bool,
+    reason: str | None,
+) -> None:
+    """Active and skipped DCT both turn a 321x240 source into 320x240."""
+    profile = register_effect(
+        monkeypatch,
+        "dct_perturb",
+        {
+            "dct_perturb_channel_skip_min": skip,
+            "dct_perturb_channel_skip_max": skip,
+        },
+        profile_id=f"test/dct-odd-{skip}",
+    )
+    output = tmp_path / f"odd-{skip}.mp4"
+    result = tmp_path / f"odd-{skip}.json"
+
+    assert render(odd_source, output, result, profile) == 0
+    payload = read_result(result)
+
+    assert_render_contract(
+        payload,
+        odd_source,
+        output,
+        ffmpeg_path,
+        expected_size=(320, 240),
+        expected_color_checks=applied,
+    )
+    effect = payload["effects"][0]
+    assert effect["name"] == "dct_perturb"
+    assert effect["applied"] is applied
+    assert effect["reason"] == reason

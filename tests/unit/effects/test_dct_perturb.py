@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
+from video_uniq_engine.effects import merge_qc_profiles
 from video_uniq_engine.effects.dct_perturb import plan_dct_perturb
 from video_uniq_engine.effects.params import effect_seed
 from video_uniq_engine.effects.plan import EffectContext
@@ -139,3 +140,35 @@ def test_dct_perturb_plans_are_deterministic_and_seed_sensitive() -> None:
     assert first.prepass_dct == second.prepass_dct
     assert first.applied_effects[0].params == second.applied_effects[0].params
     assert first.prepass_dct != other.prepass_dct
+
+
+def test_dct_perturb_odd_block_size_keeps_an_even_cropped_geometry() -> None:
+    """A crop to an odd block multiple still passes the merged QC contract."""
+    plan = plan_dct_perturb(
+        _context(width=322, height=242),
+        _params(dct_perturb_block_size=3),
+    )
+
+    assert plan.prepass_dct is not None
+    assert (plan.prepass_dct.width, plan.prepass_dct.height) == (318, 240)
+    assert plan.geometry == Geometry(width=318, height=240)
+    assert merge_qc_profiles((plan,)).expected_geometry == Geometry(width=318, height=240)
+
+
+def test_dct_perturb_skip_normalizes_an_odd_source_before_merge() -> None:
+    """A skipped odd source becomes an even crop instead of failing QC."""
+    plan = plan_dct_perturb(
+        _context(width=321, height=240),
+        DctPerturbParams(
+            dct_perturb_channel_skip_min=1.0,
+            dct_perturb_channel_skip_max=1.0,
+        ),
+    )
+
+    assert plan.prepass_dct is None
+    assert plan.filter_complex == "[vin]crop=320:240[vout]"
+    assert plan.geometry == Geometry(width=320, height=240)
+    assert merge_qc_profiles((plan,)).expected_geometry == Geometry(width=320, height=240)
+    entry = plan.applied_effects[0]
+    assert entry.applied is False
+    assert entry.reason == "channel_skip"

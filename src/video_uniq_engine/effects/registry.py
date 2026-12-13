@@ -68,7 +68,11 @@ EFFECT_REGISTRY: dict[str, EffectDefinition] = {
     **FREQUENCY_EFFECT_DEFINITIONS,
     "pixel_perturb": EffectDefinition(PixelPerturbParams, plan_pixel_perturb),
     "particles": EffectDefinition(ParticlesParams, plan_particles),
-    "dct_perturb": EffectDefinition(DctPerturbParams, plan_dct_perturb),
+    "dct_perturb": EffectDefinition(
+        DctPerturbParams,
+        plan_dct_perturb,
+        normalizes_geometry=True,
+    ),
     "rotate": EffectDefinition(RotateParams, plan_rotate, normalizes_geometry=True),
     "crop": EffectDefinition(CropParams, plan_crop, normalizes_geometry=True),
     "pad": EffectDefinition(PadParams, plan_pad, normalizes_geometry=True),

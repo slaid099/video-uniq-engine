@@ -86,6 +86,36 @@ def test_untagged_source_is_pinned_to_the_canonical_contract(
     )
 
 
+def test_pal_bt470bg_source_uses_a_scale_supported_matrix(
+    pal_source: Path,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """BT.470BG must not reach scale as a name FFmpeg 7 rejects."""
+    source_info = probe_media(pal_source)
+    profile = register_effect(
+        monkeypatch,
+        "brightness",
+        {"brightness_min": 1.1, "brightness_max": 1.1},
+    )
+    output = tmp_path / "pal.mp4"
+    result = tmp_path / "pal.json"
+
+    assert source_info.colorspace == "bt470bg"
+    assert render(pal_source, output, result, profile) == 0
+    payload = read_result(result)
+    rendered = probe_media(output)
+
+    assert payload["status"] == "completed"
+    assert payload["qc"]["passed"] is True
+    assert "scale=in_color_matrix=smpte170m:out_color_matrix=bt709:" in payload["filter_complex"]
+    assert (rendered.pix_fmt, rendered.color_range, rendered.colorspace) == (
+        "yuv420p",
+        "tv",
+        "bt709",
+    )
+
+
 def test_desaturation_does_not_fail_uniform_frames(
     green_source: Path,
     tmp_path: Path,

@@ -37,7 +37,9 @@ _MATRIX_ALIASES = {
     "6": "smpte170m",
     "bt709": "bt709",
     "smpte170m": "smpte170m",
-    "bt470bg": "bt470bg",
+    # PAL sources are reported as bt470bg, but older scale builds only know
+    # the equivalent SMPTE 170M name; both select the same coefficients.
+    "bt470bg": "smpte170m",
     "fcc": "fcc",
     "smpte240m": "smpte240m",
     # The scale filter has one BT.2020 matrix; both FFprobe spellings are

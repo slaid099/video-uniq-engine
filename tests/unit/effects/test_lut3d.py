@@ -263,6 +263,12 @@ def test_cube_filter_quotes_and_escapes_the_path(tmp_path: Path) -> None:
             "in_range=tv:out_range=tv,format=yuv420p",
         ),
         (
+            # FFmpeg 7 scale has no bt470bg name; PAL must map to smpte170m.
+            _source(pix_fmt="yuv420p", color_range="tv", colorspace="bt470bg"),
+            "scale=in_color_matrix=smpte170m:out_color_matrix=bt709:"
+            "in_range=tv:out_range=tv,format=yuv420p",
+        ),
+        (
             _source(pix_fmt="yuv420p", color_range="tv", colorspace="bt2020nc"),
             "scale=in_color_matrix=bt2020:out_color_matrix=bt709:"
             "in_range=tv:out_range=tv,format=yuv420p",

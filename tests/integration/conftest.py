@@ -83,6 +83,19 @@ def untagged_source(tmp_path_factory: pytest.TempPathFactory, ffmpeg_path: str) 
 
 
 @pytest.fixture(scope="session")
+def pal_source(tmp_path_factory: pytest.TempPathFactory, ffmpeg_path: str) -> Path:
+    """A PAL source tagged BT.470BG, which older scale builds name differently."""
+    directory = tmp_path_factory.mktemp("pal")
+    return _generate(
+        ffmpeg_path,
+        directory / "pal.mp4",
+        video_source="testsrc2=size=320x240:rate=30:duration=2",
+        audio_sources=("sine=frequency=440:sample_rate=48000:duration=2",),
+        color_args=("-color_range", "tv", "-colorspace", "bt470bg"),
+    )
+
+
+@pytest.fixture(scope="session")
 def full_range_source(tmp_path_factory: pytest.TempPathFactory, ffmpeg_path: str) -> Path:
     """A full-range yuvj420p source tagged BT.709."""
     directory = tmp_path_factory.mktemp("full-range")

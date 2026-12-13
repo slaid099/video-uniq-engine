@@ -42,6 +42,10 @@ def merge_qc_profiles(plans: Sequence[EffectPlan]) -> QcProfile:
         expected_frame_count=_last_frame_count(plans),
         expected_fps=_last_fps(plans),
         expected_audio_duration=_last_audio_duration(plans),
+        expected_audio_streams=_last_audio_streams(plans),
+        expected_audio_sample_rate=_last_audio_sample_rate(plans),
+        expected_audio_channels=_last_audio_channels(plans),
+        expected_audio_channel_layout=_last_audio_channel_layout(plans),
         source_start=_source_start(plans),
         frame_timelines=tuple(timelines),
         frame_comparison=_frame_comparison(plans, timelines, has_segments),
@@ -109,6 +113,54 @@ def _last_audio_duration(plans: Sequence[EffectPlan]) -> float | None:
             plan.qc_profile.expected_audio_duration
             for plan in reversed(plans)
             if plan.qc_profile.expected_audio_duration is not None
+        ),
+        None,
+    )
+
+
+def _last_audio_streams(plans: Sequence[EffectPlan]) -> int | None:
+    """Return the last exact audio stream count declared by any stage."""
+    return next(
+        (
+            plan.qc_profile.expected_audio_streams
+            for plan in reversed(plans)
+            if plan.qc_profile.expected_audio_streams is not None
+        ),
+        None,
+    )
+
+
+def _last_audio_sample_rate(plans: Sequence[EffectPlan]) -> int | None:
+    """Return the last expected audio sample rate declared by any stage."""
+    return next(
+        (
+            plan.qc_profile.expected_audio_sample_rate
+            for plan in reversed(plans)
+            if plan.qc_profile.expected_audio_sample_rate is not None
+        ),
+        None,
+    )
+
+
+def _last_audio_channels(plans: Sequence[EffectPlan]) -> int | None:
+    """Return the last expected audio channel count declared by any stage."""
+    return next(
+        (
+            plan.qc_profile.expected_audio_channels
+            for plan in reversed(plans)
+            if plan.qc_profile.expected_audio_channels is not None
+        ),
+        None,
+    )
+
+
+def _last_audio_channel_layout(plans: Sequence[EffectPlan]) -> str | None:
+    """Return the last expected channel layout declared by any stage."""
+    return next(
+        (
+            plan.qc_profile.expected_audio_channel_layout
+            for plan in reversed(plans)
+            if plan.qc_profile.expected_audio_channel_layout is not None
         ),
         None,
     )

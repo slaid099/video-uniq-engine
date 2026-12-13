@@ -116,9 +116,16 @@ class RenderResult(StrictModel):
     expected_frame_count: int | None = None
     expected_fps: float | None = None
     expected_audio_duration: float | None = None
+    expected_audio_streams: int | None = None
+    expected_audio_sample_rate: int | None = None
+    expected_audio_channels: int | None = None
+    expected_audio_channel_layout: str | None = None
     actual_frame_count: int | None = None
     actual_fps: float | None = None
     actual_audio_duration: float | None = None
+    actual_audio_sample_rate: int | None = None
+    actual_audio_channels: int | None = None
+    actual_audio_channel_layout: str | None = None
     frame_map: tuple[int, ...] | None = None
     time_map_digest: str | None = None
     segments: tuple[Segment, ...] | None = None

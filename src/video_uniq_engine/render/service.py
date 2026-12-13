@@ -10,6 +10,7 @@ from pathlib import Path
 from video_uniq_engine.effects import compose_filter
 from video_uniq_engine.effects.dct_pipe import run_dct_perturb
 from video_uniq_engine.exceptions import EngineError
+from video_uniq_engine.render.audio_prepass import run_audio_prepass
 from video_uniq_engine.render.context import (
     _RunContext,
     completed_result,
@@ -151,11 +152,23 @@ def _render(context: _RunContext) -> None:
     assert seed is not None and version is not None
     plan = plan_profile(source, profile, seed, version)
     _store_plan(context, plan)
-    context.filter_complex = compose_filter(plan.plans, has_audio=source.has_audio)
+    has_audio = source.has_audio or plan.provides_audio
+    context.filter_complex = compose_filter(plan.plans, has_audio=has_audio)
     output = _output_path(context)
     temporary = create_temp(output)
-    has_prepass = plan.prepass_filter_complex is not None or plan.prepass_dct is not None
-    prepass_temp = create_temp(output) if has_prepass else None
+    has_prepass = (
+        plan.prepass_filter_complex is not None
+        or plan.prepass_dct is not None
+        or plan.prepass_audio is not None
+    )
+    prepass_temp = (
+        create_temp(
+            output,
+            suffix=".tmp.mkv" if plan.prepass_audio is not None else ".tmp.mp4",
+        )
+        if has_prepass
+        else None
+    )
     try:
         render_started = time.perf_counter()
         try:
@@ -163,14 +176,14 @@ def _render(context: _RunContext) -> None:
                 plan,
                 _input_path(context),
                 prepass_temp,
-                source.has_audio,
+                has_audio,
                 plan.qc_profile.output_color,
             )
             run_render_ffmpeg(
                 main_input,
                 temporary,
                 context.filter_complex,
-                source.has_audio,
+                has_audio,
                 output_color=plan.qc_profile.output_color,
                 extra_inputs=_extra_inputs(plan),
                 source_start=plan.source_start,
@@ -198,6 +211,10 @@ def _store_plan(context: _RunContext, plan: ProfilePlan) -> None:
     context.expected_frame_count = plan.qc_profile.expected_frame_count
     context.expected_fps = plan.qc_profile.expected_fps
     context.expected_audio_duration = plan.qc_profile.expected_audio_duration
+    context.expected_audio_streams = plan.qc_profile.expected_audio_streams
+    context.expected_audio_sample_rate = plan.qc_profile.expected_audio_sample_rate
+    context.expected_audio_channels = plan.qc_profile.expected_audio_channels
+    context.expected_audio_channel_layout = plan.qc_profile.expected_audio_channel_layout
 
 
 def _extra_inputs(plan: ProfilePlan) -> tuple[AssetInput, ...]:
@@ -212,9 +229,12 @@ def _run_prepasses(
     has_audio: bool,
     output_color: OutputColor | None,
 ) -> Path:
-    """Run the planned graph or DCT pre-pass and return the graph input."""
+    """Run the planned graph, DCT or audio replacement pre-pass and return its input."""
     if prepass_temp is None:
         return main_input
+    if plan.prepass_audio is not None:
+        run_audio_prepass(main_input, prepass_temp, plan.prepass_audio)
+        return prepass_temp
     if plan.prepass_dct is not None:
         run_dct_perturb(main_input, prepass_temp, plan.prepass_dct)
         return prepass_temp

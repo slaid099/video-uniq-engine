@@ -1,0 +1,179 @@
+"""Schema tests for the typed audio parameters."""
+
+from __future__ import annotations
+
+import pytest
+from pydantic import ValidationError
+
+from video_uniq_engine.schemas.effect.audio_params import (
+    AudioBassParams,
+    AudioEchoParams,
+    AudioMidrangeParams,
+    AudioNoiseParams,
+    AudioPhaserParams,
+    AudioPitchParams,
+    AudioRateParams,
+    AudioReplaceParams,
+    AudioReverbParams,
+    AudioSpectralPoisonParams,
+    AudioStereoSwapParams,
+    AudioStereoWidenParams,
+    AudioTrebleParams,
+    AudioVolumeParams,
+    LoudnormParams,
+)
+
+
+def test_always_on_and_eq_defaults_are_the_donor_ranges() -> None:
+    """Pitch, rate, volume and the three EQ bands keep donor defaults."""
+    pitch = AudioPitchParams()
+    rate = AudioRateParams()
+    volume = AudioVolumeParams()
+    bass = AudioBassParams()
+    midrange = AudioMidrangeParams()
+    treble = AudioTrebleParams()
+
+    assert (pitch.audio_pitch_min, pitch.audio_pitch_max) == (0.93, 1.07)
+    assert (rate.audio_rate_min, rate.audio_rate_max) == (0.88, 1.12)
+    assert (volume.audio_volume_min, volume.audio_volume_max) == (0.75, 1.25)
+    assert (bass.audio_bass_probability_min, bass.audio_bass_probability_max) == (0.2, 0.4)
+    assert (bass.audio_bass_min, bass.audio_bass_max, bass.audio_bass_frequency) == (
+        -5.0,
+        5.0,
+        100.0,
+    )
+    assert (midrange.audio_midrange_min, midrange.audio_midrange_max) == (-3.0, 3.0)
+    assert (midrange.audio_midrange_frequency, midrange.audio_midrange_q) == (1000.0, 1.0)
+    assert (treble.audio_treble_min, treble.audio_treble_max) == (-5.0, 5.0)
+    assert treble.audio_treble_frequency == 3000.0
+
+
+def test_delay_noise_and_norm_defaults_are_the_donor_ranges() -> None:
+    """Echo, reverb, noise, channel tools, loudnorm and spectral defaults."""
+    echo = AudioEchoParams()
+    reverb = AudioReverbParams()
+    noise = AudioNoiseParams()
+    swap = AudioStereoSwapParams()
+    phaser = AudioPhaserParams()
+    widen = AudioStereoWidenParams()
+    norm = LoudnormParams()
+    spectral = AudioSpectralPoisonParams()
+
+    assert (echo.audio_echo_delay_min, echo.audio_echo_delay_max) == (40, 80)
+    assert (echo.audio_echo_decay_min, echo.audio_echo_decay_max) == (0.02, 0.05)
+    assert (echo.audio_echo_in_gain, echo.audio_echo_out_gain) == (0.5, 0.8)
+    assert (reverb.audio_reverb_delay_min, reverb.audio_reverb_delay_max) == (80, 150)
+    assert (reverb.audio_reverb_decay_min, reverb.audio_reverb_decay_max) == (0.05, 0.1)
+    assert (reverb.audio_reverb_in_gain, reverb.audio_reverb_out_gain) == (0.8, 0.9)
+    assert (noise.audio_noise_level_min, noise.audio_noise_level_max) == (0.01, 0.03)
+    assert swap.audio_stereo_swap_enabled is False
+    assert (swap.audio_stereo_swap_probability_min, swap.audio_stereo_swap_probability_max) == (
+        0.2,
+        0.4,
+    )
+    assert (phaser.audio_phaser_probability_min, phaser.audio_phaser_probability_max) == (0.2, 0.4)
+    assert (widen.audio_stereo_widen_min, widen.audio_stereo_widen_max) == (0.6, 1.4)
+    assert (norm.loudnorm_i_min, norm.loudnorm_i_max) == (-20.0, -14.0)
+    assert (norm.loudnorm_tp_min, norm.loudnorm_tp_max) == (-2.0, -0.5)
+    assert (norm.loudnorm_lra_min, norm.loudnorm_lra_max) == (7.0, 15.0)
+    assert (norm.loudnorm_probability_min, norm.loudnorm_probability_max) == (0.85, 1.0)
+    assert (spectral.audio_spectral_poison_freq_min, spectral.audio_spectral_poison_freq_max) == (
+        17000.0,
+        19000.0,
+    )
+    assert (
+        spectral.audio_spectral_poison_noise_level_min,
+        spectral.audio_spectral_poison_noise_level_max,
+    ) == (0.001, 0.015)
+    assert (
+        spectral.audio_spectral_poison_channel_skip_min,
+        spectral.audio_spectral_poison_channel_skip_max,
+    ) == (0.2, 0.4)
+
+
+def test_replace_defaults_and_policy() -> None:
+    """Replacement defaults match the donor pre-pass and reject unsafe dirs."""
+    params = AudioReplaceParams()
+    assert params.audio_replace_enabled is True
+    assert params.audio_replace_dir == "audio"
+    assert (params.audio_replace_probability_min, params.audio_replace_probability_max) == (
+        0.3,
+        0.7,
+    )
+    assert (
+        params.audio_replace_channel_skip_min,
+        params.audio_replace_channel_skip_max,
+    ) == (0.2, 0.4)
+    assert params.audio_replace_required is False
+
+
+@pytest.mark.parametrize(
+    ("model", "field", "value"),
+    [
+        (AudioPitchParams, "audio_pitch_min", 0.49),
+        (AudioRateParams, "audio_rate_min", 0.09),
+        (AudioVolumeParams, "audio_volume_max", 3.01),
+        (AudioBassParams, "audio_bass_max", 20.1),
+        (AudioMidrangeParams, "audio_midrange_q", 10.1),
+        (AudioEchoParams, "audio_echo_delay_max", 10001),
+        (AudioEchoParams, "audio_echo_in_gain", 1.01),
+        (AudioReverbParams, "audio_reverb_decay_max", 1.01),
+        (AudioNoiseParams, "audio_noise_level_max", 0.11),
+        (AudioStereoWidenParams, "audio_stereo_widen_max", 10.1),
+        (LoudnormParams, "loudnorm_tp_min", -9.1),
+        (AudioSpectralPoisonParams, "audio_spectral_poison_freq_max", 24001),
+        (AudioSpectralPoisonParams, "audio_spectral_poison_noise_level_min", -0.01),
+    ],
+)
+def test_technical_bounds_reject_unrepresentable_values(
+    model: type[object],
+    field: str,
+    value: object,
+) -> None:
+    """Typed technical bounds reject values FFmpeg cannot represent safely."""
+    with pytest.raises(ValidationError):
+        model.model_validate({field: value})
+
+
+@pytest.mark.parametrize(
+    "model",
+    [
+        AudioPitchParams,
+        AudioRateParams,
+        AudioVolumeParams,
+        AudioBassParams,
+        AudioMidrangeParams,
+        AudioTrebleParams,
+        AudioEchoParams,
+        AudioReverbParams,
+        AudioNoiseParams,
+        AudioStereoSwapParams,
+        AudioPhaserParams,
+        AudioStereoWidenParams,
+        LoudnormParams,
+        AudioSpectralPoisonParams,
+    ],
+)
+def test_inverted_ranges_are_rejected(model: type[object]) -> None:
+    """Every min/max pair is validated by the shared range model."""
+    fields = model.model_fields
+    low_field = next(name for name in fields if name.endswith("_min"))
+    high_field = f"{low_field[:-4]}_max"
+    with pytest.raises(ValidationError):
+        model.model_validate({low_field: 1.0, high_field: 0.0})
+
+
+@pytest.mark.parametrize(
+    "directory",
+    ["../audio", "/absolute", "audio/../../escape", "audio\\windows", ""],
+)
+def test_replace_directory_rejects_unsafe_paths(directory: str) -> None:
+    """The asset directory must stay a safe relative POSIX path."""
+    with pytest.raises(ValidationError):
+        AudioReplaceParams(audio_replace_dir=directory)
+
+
+def test_required_replace_cannot_be_disabled() -> None:
+    """A required replacement must remain enabled."""
+    with pytest.raises(ValidationError):
+        AudioReplaceParams(audio_replace_required=True, audio_replace_enabled=False)

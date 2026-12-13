@@ -15,6 +15,7 @@ from video_uniq_engine.schemas.result.models import AppliedEffect, Segment
 
 __all__ = [
     "AssetInput",
+    "AudioReplacePrepass",
     "DctPrepass",
     "EffectContext",
     "EffectDefinition",
@@ -67,6 +68,34 @@ class DctPrepass:
     has_audio: bool
     input_matrix: str
     input_range: str
+
+
+@dataclass(frozen=True)
+class AudioReplacePrepass:
+    """Resolved external audio replacement for one FFmpeg pre-pass.
+
+    The pre-pass loops the selected asset, copies the source video and
+    normalizes the replacement to the declared output properties, so the main
+    render still sees one audio stream with the source sample rate and layout.
+    """
+
+    asset_path: Path
+    asset_id: str
+    asset_sha256: str
+    asset_duration: float
+    asset_sample_rate: int | None
+    asset_channels: int | None
+    asset_channel_layout: str | None
+    source_sample_rate: int | None
+    source_channels: int | None
+    source_channel_layout: str | None
+    output_sample_rate: int
+    output_channels: int
+    output_channel_layout: str | None
+    duration: float
+    probability: float
+    roll: float
+    required: bool
 
 
 @dataclass(frozen=True)
@@ -126,10 +155,12 @@ class EffectPlan:
     qc_profile: QcProfile
     prepass_filter_complex: str | None = None
     prepass_dct: DctPrepass | None = None
+    prepass_audio: AudioReplacePrepass | None = None
     applied_effects: tuple[AppliedEffect, ...] | None = None
     extra_inputs: tuple[AssetInput, ...] = ()
     source_start: float = 0.0
     source_duration: float | None = None
+    provides_audio: bool = False
 
 
 EffectPlanner = Callable[[EffectContext, Any], EffectPlan]
@@ -156,7 +187,9 @@ class ProfilePlan:
     effects: tuple[AppliedEffect, ...]
     prepass_filter_complex: str | None = None
     prepass_dct: DctPrepass | None = None
+    prepass_audio: AudioReplacePrepass | None = None
     source_start: float = 0.0
     source_duration: float | None = None
     frame_map: tuple[int, ...] | None = None
     time_map_digest: str | None = None
+    provides_audio: bool = False

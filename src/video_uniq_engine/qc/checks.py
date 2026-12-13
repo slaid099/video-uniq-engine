@@ -7,7 +7,11 @@ from pathlib import Path
 
 from video_uniq_engine.exceptions import EngineError
 from video_uniq_engine.qc.color import color_contract_checks
-from video_uniq_engine.qc.expectations import expected_audio, expected_geometry, mapping_segments
+from video_uniq_engine.qc.expectations import (
+    expected_audio_streams,
+    expected_geometry,
+    mapping_segments,
+)
 from video_uniq_engine.qc.report import check as _check
 from video_uniq_engine.qc.timeline import timeline_checks
 from video_uniq_engine.qc.uniform import uniform_frame_check
@@ -101,7 +105,7 @@ def _basic_checks(
     actual_frame_count: int | None,
 ) -> list[QcCheck]:
     """Build the stream, geometry, timing and decode checks."""
-    audio = expected_audio(source, qc_profile)
+    audio = expected_audio_streams(source, qc_profile)
     width, height = expected_geometry(source, qc_profile)
     checks: list[QcCheck] = [
         _check(
@@ -111,8 +115,8 @@ def _basic_checks(
         ),
         _check(
             "audio_stream",
-            output.has_audio == audio,
-            f"expected audio={audio}, output audio={output.has_audio}",
+            output.audio_streams == audio,
+            f"expected {audio} audio stream(s), found {output.audio_streams}",
         ),
         _check(
             "frame_size",
@@ -124,11 +128,35 @@ def _basic_checks(
         _av_duration_check(output),
         _decode_check("video_decode", output.path, "0:v:0"),
     ]
+    checks.extend(_audio_property_checks(output, qc_profile))
     checks.extend(timeline_checks(output, qc_profile, actual_frame_count))
     checks.extend(_audio_checks(output, input_sha256, output_sha256))
     if qc_profile is not None and qc_profile.output_color is not None:
         checks.extend(color_contract_checks(output, qc_profile.output_color))
     return checks
+
+
+def _audio_property_checks(
+    output: MediaInfo,
+    qc_profile: QcProfile | None,
+) -> list[QcCheck]:
+    """Check declared sample rate, channels and layout of the first stream."""
+    if qc_profile is None or not output.has_audio:
+        return []
+    declared = (
+        ("audio_sample_rate", qc_profile.expected_audio_sample_rate, output.audio_sample_rate),
+        ("audio_channels", qc_profile.expected_audio_channels, output.audio_channels),
+        (
+            "audio_channel_layout",
+            qc_profile.expected_audio_channel_layout,
+            output.audio_channel_layout,
+        ),
+    )
+    return [
+        _check(name, actual == expected, f"expected {expected}, output {actual}")
+        for name, expected, actual in declared
+        if expected is not None
+    ]
 
 
 def _audio_checks(

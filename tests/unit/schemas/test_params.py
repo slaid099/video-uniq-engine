@@ -175,6 +175,9 @@ def test_seed_offsets_match_the_donor() -> None:
         "ghost_composite": 1100,
         "pip_composite": 1200,
         "time_trim": 1300,
+        "audio": 250,
+        "audio_spectral_poison": 980,
+        "audio_replace": 1200,
     }
 
 

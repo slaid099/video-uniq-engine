@@ -255,6 +255,21 @@ def test_registry_is_an_explicit_effect_dictionary() -> None:
         "frame_repeat",
         "frame_ghosting",
         "time_trim",
+        "audio_pitch",
+        "audio_rate",
+        "audio_volume",
+        "audio_bass",
+        "audio_midrange",
+        "audio_treble",
+        "audio_echo",
+        "audio_reverb",
+        "audio_noise",
+        "audio_stereo_swap",
+        "audio_phaser",
+        "audio_stereo_widen",
+        "loudnorm",
+        "audio_spectral_poison",
+        "audio_replace",
     }
     definition = EFFECT_REGISTRY["segment_speed"]
     assert definition.params_model is SegmentSpeedParams
@@ -266,6 +281,7 @@ def test_registry_is_an_explicit_effect_dictionary() -> None:
         "particles",
         "frame_ghosting",
         "time_trim",
+        "audio_replace",
     }
     assert EFFECT_REGISTRY["dct_perturb"].normalizes_geometry is True
     assert all(

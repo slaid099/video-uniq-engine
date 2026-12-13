@@ -5,7 +5,24 @@ from __future__ import annotations
 from dataclasses import dataclass
 from pathlib import Path
 
-__all__ = ["MediaInfo"]
+__all__ = ["AudioInfo", "MediaInfo"]
+
+
+@dataclass(frozen=True)
+class AudioInfo:
+    """Relevant streams and timing of one pure audio file."""
+
+    path: Path
+    duration: float
+    sample_rate: int | None
+    channels: int | None
+    channel_layout: str | None
+    audio_streams: int = 1
+
+    @property
+    def has_audio(self) -> bool:
+        """Whether the file contains at least one audio stream."""
+        return self.audio_streams > 0
 
 
 @dataclass(frozen=True)
@@ -27,6 +44,9 @@ class MediaInfo:
     color_range: str | None = None
     colorspace: str | None = None
     frame_count: int | None = None
+    audio_sample_rate: int | None = None
+    audio_channels: int | None = None
+    audio_channel_layout: str | None = None
 
     @property
     def has_audio(self) -> bool:

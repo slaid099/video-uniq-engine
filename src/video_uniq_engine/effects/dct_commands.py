@@ -37,6 +37,8 @@ def build_extract_command(input_path: Path, prepass: DctPrepass) -> list[str]:
         str(input_path),
         "-vf",
         video_filter,
+        "-fps_mode",
+        "passthrough",
         "-f",
         "rawvideo",
         "-pix_fmt",
@@ -56,10 +58,14 @@ def build_encode_command(
         command += ["-i", str(input_path)]
     command += ["-map", "0:v:0"]
     if prepass.has_audio:
-        command += ["-map", "1:a:0", "-shortest"]
+        command += ["-map", "1:a:0"]
     command += _video_output_args(prepass.has_audio)
     if prepass.has_audio:
-        command += ["-c:a", "aac", "-b:a", "192k"]
+        audio_filter = (
+            f"apad=whole_dur={prepass.video_duration:.6f},"
+            f"atrim=duration={prepass.video_duration:.6f}"
+        )
+        command += ["-af", audio_filter, "-c:a", "aac", "-b:a", "192k"]
     command += ["-fps_mode", "vfr", "-movflags", "+faststart", str(output_path)]
     return command
 

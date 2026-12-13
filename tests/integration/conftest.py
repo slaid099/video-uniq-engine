@@ -20,6 +20,7 @@ def _generate(
     pixel_format: str = "yuv420p",
     video_codec: str = "libx264",
     color_args: tuple[str, ...] = (),
+    shortest: bool = True,
 ) -> Path:
     """Encode one synthetic source entirely from FFmpeg lavfi inputs."""
     args = [ffmpeg, "-v", "error", "-y", "-f", "lavfi", "-i", video_source]
@@ -33,7 +34,9 @@ def _generate(
         args.extend(["-preset", "ultrafast"])
     args.extend(["-pix_fmt", pixel_format, *color_args])
     if audio_sources:
-        args.extend(["-c:a", "aac", "-b:a", "128k", "-shortest"])
+        args.extend(["-c:a", "aac", "-b:a", "128k"])
+        if shortest:
+            args.append("-shortest")
     args.append(str(destination))
     subprocess.run(args, check=True, capture_output=True)
     return destination
@@ -167,6 +170,29 @@ def short_source(tmp_path_factory: pytest.TempPathFactory, ffmpeg_path: str) -> 
         directory / "short.mp4",
         video_source="testsrc2=size=320x240:rate=30:duration=0.2",
         audio_sources=("sine=frequency=440:sample_rate=48000:duration=0.2",),
+    )
+
+
+@pytest.fixture(scope="session")
+def short_audio_source(tmp_path_factory: pytest.TempPathFactory, ffmpeg_path: str) -> Path:
+    """A two-second video whose audio stream ends after half a second."""
+    directory = tmp_path_factory.mktemp("short-audio")
+    return _generate(
+        ffmpeg_path,
+        directory / "short-audio.mp4",
+        video_source="testsrc2=size=320x240:rate=30:duration=2",
+        audio_sources=("sine=frequency=440:sample_rate=48000:duration=0.5",),
+        color_args=(
+            "-color_range",
+            "tv",
+            "-colorspace",
+            "bt709",
+            "-color_primaries",
+            "bt709",
+            "-color_trc",
+            "bt709",
+        ),
+        shortest=False,
     )
 
 

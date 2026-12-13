@@ -58,8 +58,8 @@ def test_particles_are_default_off() -> None:
     assert entry.params["particles_enabled"] is False
 
 
-def test_enabled_particles_build_one_drawbox_per_donor_particle() -> None:
-    """Density is divided by three and every particle gets a runtime-safe box."""
+def test_enabled_particles_build_one_overlay_per_donor_particle() -> None:
+    """Density is divided by three and every particle gets a moving overlay."""
     plan = plan_particles(
         _context(),
         ParticlesParams(
@@ -76,11 +76,11 @@ def test_enabled_particles_build_one_drawbox_per_donor_particle() -> None:
     )
 
     assert plan.filter_complex is not None
-    assert plan.filter_complex.count("drawbox=") == 40
-    assert "mod(" in plan.filter_complex
-    assert "in_w)" in plan.filter_complex
-    assert "in_h)" in plan.filter_complex
-    assert ":t=fill" in plan.filter_complex
+    assert plan.filter_complex.count("overlay=") == 40
+    assert plan.filter_complex.count("color=c=") == 40
+    assert "t*" in plan.filter_complex
+    assert "eval=frame" in plan.filter_complex
+    assert "[vout]" in plan.filter_complex
     entry = plan.applied_effects[0]
     assert entry.applied is True
     assert entry.params["count"] == 40

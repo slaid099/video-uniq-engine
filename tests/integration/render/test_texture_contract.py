@@ -6,7 +6,11 @@ from pathlib import Path
 from typing import Any
 
 import pytest
-from tests.integration.render.wave_assertions import assert_render_contract
+from tests.integration.render.wave_assertions import (
+    assert_measurable_change,
+    assert_render_contract,
+    frame_pixel_delta,
+)
 from tests.integration.render.wave_helpers import (
     read_result,
     register_chain,
@@ -103,6 +107,41 @@ def test_texture_wave_is_reproducible_and_attempt_sensitive(
     assert first["output_sha256"] == second["output_sha256"]
     assert first["filter_complex"] != other["filter_complex"]
     assert first["output_sha256"] != other["output_sha256"]
+
+
+def test_particles_move_between_frames(
+    green_source: Path,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    ffmpeg_path: str,
+) -> None:
+    """Particle positions change over time on a static background."""
+    profile = register_effect(
+        monkeypatch,
+        "particles",
+        {
+            "particles_enabled": True,
+            "particles_density_min": 300,
+            "particles_density_max": 300,
+            "particles_size_min": 8,
+            "particles_size_max": 8,
+            "particles_opacity_min": 1.0,
+            "particles_opacity_max": 1.0,
+            "particles_speed_min": 0.8,
+            "particles_speed_max": 0.8,
+        },
+        profile_id="test/particles-motion",
+    )
+    output = tmp_path / "particles-motion.mp4"
+    result = tmp_path / "particles-motion.json"
+
+    assert render(green_source, output, result, profile) == 0
+    payload = read_result(result)
+
+    assert payload["status"] == "completed"
+    assert payload["effects"][0]["applied"] is True
+    assert "eval=frame" in payload["filter_complex"]
+    assert frame_pixel_delta(output, ffmpeg_path) > 0.5
 
 
 def test_default_off_effects_are_explicit_noops(
@@ -285,3 +324,124 @@ def test_dct_perturb_skip_keeps_the_color_contract(
     assert effect["name"] == "dct_perturb"
     assert effect["applied"] is False
     assert effect["reason"] == "channel_skip"
+
+
+@pytest.mark.parametrize(
+    ("block_size", "freq"),
+    [
+        (2, None),
+        (3, 0.8),
+    ],
+)
+def test_dct_perturb_empty_mask_is_a_reasoned_noop(
+    block_size: int,
+    freq: float | None,
+    synthetic_source: Path,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    ffmpeg_path: str,
+) -> None:
+    """An empty high-frequency mask skips instead of silently passing through."""
+    params: dict[str, Any] = {
+        "dct_perturb_block_size": block_size,
+        "dct_perturb_channel_skip_min": 0.0,
+        "dct_perturb_channel_skip_max": 0.0,
+    }
+    if freq is not None:
+        params["dct_perturb_freq_threshold_min"] = freq
+        params["dct_perturb_freq_threshold_max"] = freq
+    profile = register_effect(
+        monkeypatch,
+        "dct_perturb",
+        params,
+        profile_id=f"test/dct-empty-{block_size}-{freq}",
+    )
+    output = tmp_path / f"empty-{block_size}-{freq}.mp4"
+    result = tmp_path / f"empty-{block_size}-{freq}.json"
+
+    assert render(synthetic_source, output, result, profile) == 0
+    payload = read_result(result)
+
+    assert_render_contract(payload, synthetic_source, output, ffmpeg_path)
+    effect = payload["effects"][0]
+    assert effect["name"] == "dct_perturb"
+    assert effect["applied"] is False
+    assert effect["reason"] == "empty_mask"
+
+
+@pytest.mark.parametrize("fixture", ["full_range_source", "ten_bit_source"])
+def test_dct_perturb_active_keeps_the_color_contract(
+    fixture: str,
+    request: pytest.FixtureRequest,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    ffmpeg_path: str,
+) -> None:
+    """Active DCT converts full-range and 10-bit sources to BT.709/tv."""
+    source = request.getfixturevalue(fixture)
+    active = register_effect(
+        monkeypatch,
+        "dct_perturb",
+        {
+            "dct_perturb_channel_skip_min": 0.0,
+            "dct_perturb_channel_skip_max": 0.0,
+            "dct_perturb_strength_min": 0.3,
+            "dct_perturb_strength_max": 0.3,
+            "dct_perturb_freq_threshold_min": 0.5,
+            "dct_perturb_freq_threshold_max": 0.5,
+        },
+        profile_id=f"test/dct-active-color-{fixture}",
+    )
+    neutral = register_effect(
+        monkeypatch,
+        "dct_perturb",
+        {
+            "dct_perturb_channel_skip_min": 1.0,
+            "dct_perturb_channel_skip_max": 1.0,
+        },
+        profile_id=f"test/dct-active-color-neutral-{fixture}",
+    )
+    output = tmp_path / f"{fixture}-active.mp4"
+    result = tmp_path / f"{fixture}-active.json"
+    neutral_output = tmp_path / f"{fixture}-neutral.mp4"
+    neutral_result = tmp_path / f"{fixture}-neutral.json"
+
+    assert render(source, output, result, active) == 0
+    assert render(source, neutral_output, neutral_result, neutral) == 0
+    payload = read_result(result)
+
+    assert_render_contract(payload, source, output, ffmpeg_path)
+    assert payload["effects"][0]["applied"] is True
+    assert_measurable_change(
+        source,
+        output,
+        neutral_output,
+        (0.05, 0.999, 0.5),
+        ffmpeg_path,
+    )
+
+
+def test_dct_perturb_keeps_video_when_audio_is_shorter(
+    short_audio_source: Path,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    ffmpeg_path: str,
+) -> None:
+    """Short source audio must not truncate the DCT video timeline."""
+    profile = register_effect(
+        monkeypatch,
+        "dct_perturb",
+        {
+            "dct_perturb_channel_skip_min": 0.0,
+            "dct_perturb_channel_skip_max": 0.0,
+        },
+        profile_id="test/dct-short-audio",
+    )
+    output = tmp_path / "short-audio.mp4"
+    result = tmp_path / "short-audio.json"
+
+    assert render(short_audio_source, output, result, profile) == 0
+    payload = read_result(result)
+
+    assert_render_contract(payload, short_audio_source, output, ffmpeg_path)
+    assert payload["effects"][0]["applied"] is True

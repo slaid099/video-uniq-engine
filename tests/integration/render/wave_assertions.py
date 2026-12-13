@@ -19,6 +19,7 @@ __all__ = [
     "assert_render_contract",
     "decode_stream",
     "frame_count",
+    "frame_pixel_delta",
     "pixel_delta",
     "signalstats",
     "ssim",
@@ -94,6 +95,28 @@ def pixel_delta(reference: Path, candidate: Path, ffmpeg: str) -> float:
     if left.shape != right.shape:
         raise AssertionError(f"frame data differs in size: {left.shape} vs {right.shape}")
     difference = np.abs(left.astype(np.int16) - right.astype(np.int16))
+    return float(difference.mean())
+
+
+def frame_pixel_delta(
+    path: Path,
+    ffmpeg: str,
+    *,
+    first: int = 0,
+    last: int = -1,
+) -> float:
+    """Return the mean absolute RGB difference between two frames of one file."""
+    info = probe_media(path)
+    raw = _rgb_samples(path, ffmpeg)
+    frame_bytes = info.width * info.height * 3
+    if raw.size % frame_bytes != 0:
+        raise AssertionError("unexpected raw video size")
+    frames = raw.reshape(-1, info.height, info.width, 3)
+    if len(frames) < 2:
+        raise AssertionError("frame comparison needs at least two frames")
+    difference = np.abs(
+        frames[first].astype(np.int16) - frames[last].astype(np.int16),
+    )
     return float(difference.mean())
 
 

@@ -1,10 +1,10 @@
-"""Standalone particles effect: deterministic moving drawboxes.
+"""Standalone particles effect: deterministic moving overlays.
 
 Particles are deliberately independent from the external overlay/PiP asset
 wave. Every coordinate, speed, phase, colour and opacity is drawn from the
-donor ``seed + 600`` namespace, and positions use the drawbox ``in_w``/``in_h``
-runtime variables so a later geometry stage cannot clip them against a stale
-probe size.
+donor ``seed + 600`` namespace. Each particle is a small colour source overlaid
+with a time-aware ``t`` expression, so positions actually animate frame by
+frame without depending on a stale probe size.
 """
 
 from __future__ import annotations
@@ -59,7 +59,7 @@ _PARTICLE_COLORS = (
 
 @dataclass(frozen=True)
 class _ParticleSpec:
-    """Deterministic parameters of one drawbox particle."""
+    """Deterministic motion parameters of one overlaid particle."""
 
     x0: int
     y0: int
@@ -88,7 +88,7 @@ class _ParticleParams:
 
 
 def plan_particles(context: EffectContext, params: ParticlesParams) -> EffectPlan:
-    """Plan the default-off particle field and its drawbox chain."""
+    """Plan the default-off particle field and its moving overlay chain."""
     geometry = input_geometry(context)
     prefix = pixel_prefix(context)
     if not params.particles_enabled:
@@ -117,8 +117,7 @@ def plan_particles(context: EffectContext, params: ParticlesParams) -> EffectPla
         color=color,
     )
     specs = _make_particles(field, effect_seed(context.seed, PARTICLES_NAME))
-    filters = [_particle_filter(spec) for spec in specs]
-    graph = compose_pixel_graph(prefix, filters)
+    graph = _particle_graph(context, specs)
     resolved: dict[str, Any] = {
         "count": count,
         "density": density,
@@ -159,11 +158,29 @@ def _make_particles(params: _ParticleParams, seed: int) -> list[_ParticleSpec]:
     return specs
 
 
-def _particle_filter(spec: _ParticleSpec) -> str:
-    """Build one drawbox filter with runtime frame-size modulo coordinates."""
-    x_expr = f"mod({spec.x0}+{spec.amp_x}*sin(t*{spec.freq_x:.3f}+{spec.phase_x:.3f}),in_w)"
-    y_expr = f"mod({spec.y0}+{spec.amp_y}*cos(t*{spec.freq_y:.3f}+{spec.phase_y:.3f}),in_h)"
+def _particle_graph(context: EffectContext, specs: list[_ParticleSpec]) -> str:
+    """Build one overlay chain of time-aware moving colour boxes."""
+    base = compose_pixel_graph(pixel_prefix(context), [])
+    base = "[vin]format=yuv420p[pfield0]" if base is None else base.replace("[vout]", "[pfield0]")
+    parts = [base]
+    for index, spec in enumerate(specs):
+        parts.append(
+            f"color=c={spec.color}@{spec.opacity:.2f}:s={spec.size}x{spec.size}:"
+            f"r={context.source.fps:.6f}:d={context.input_duration:.6f},format=rgba"
+            f"[pbox{index}]"
+        )
+        parts.append(_overlay_filter(spec, index))
+    parts.append(f"[pfield{len(specs)}]format=yuv420p[vout]")
+    return ";".join(parts)
+
+
+def _overlay_filter(spec: _ParticleSpec, index: int) -> str:
+    """Build one overlay with timestamp-driven x/y expressions."""
+    width = "max(1,main_w-overlay_w)"
+    height = "max(1,main_h-overlay_h)"
+    x_expr = f"mod({spec.x0}+{spec.amp_x}*sin(t*{spec.freq_x:.3f}+{spec.phase_x:.3f}),{width})"
+    y_expr = f"mod({spec.y0}+{spec.amp_y}*cos(t*{spec.freq_y:.3f}+{spec.phase_y:.3f}),{height})"
     return (
-        f"drawbox=x={quote_value(x_expr)}:y={quote_value(y_expr)}:"
-        f"w={spec.size}:h={spec.size}:color={spec.color}@{spec.opacity:.2f}:t=fill"
+        f"[pfield{index}][pbox{index}]overlay=x={quote_value(x_expr)}:"
+        f"y={quote_value(y_expr)}:eval=frame:shortest=1[pfield{index + 1}]"
     )

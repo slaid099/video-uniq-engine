@@ -134,6 +134,30 @@ def test_dct_perturb_zero_strength_is_an_explicit_noop() -> None:
     assert entry.reason == "zero_strength"
 
 
+@pytest.mark.parametrize(
+    ("block_size", "freq"),
+    [
+        (2, None),
+        (3, 0.8),
+    ],
+)
+def test_dct_perturb_empty_mask_is_an_explicit_noop(
+    block_size: int,
+    freq: float | None,
+) -> None:
+    """An empty high-frequency mask never claims an active pass."""
+    overrides: dict[str, object] = {"dct_perturb_block_size": block_size}
+    if freq is not None:
+        overrides["dct_perturb_freq_threshold_min"] = freq
+        overrides["dct_perturb_freq_threshold_max"] = freq
+    plan = plan_dct_perturb(_context(), _params(**overrides))
+
+    assert plan.prepass_dct is None
+    entry = plan.applied_effects[0]
+    assert entry.applied is False
+    assert entry.reason == "empty_mask"
+
+
 def test_dct_perturb_plans_are_deterministic_and_seed_sensitive() -> None:
     """The same seed replays the skip roll, strength and threshold."""
     first = plan_dct_perturb(_context(seed=11), _params())

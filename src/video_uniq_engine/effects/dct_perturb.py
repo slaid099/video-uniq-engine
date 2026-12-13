@@ -12,6 +12,7 @@ from __future__ import annotations
 from dataclasses import replace
 from typing import Any
 
+from video_uniq_engine.effects.dct_math import hf_mask
 from video_uniq_engine.effects.filter_graph import compose_pixel_graph, pixel_prefix
 from video_uniq_engine.effects.lut3d import normalize_matrix, normalize_range
 from video_uniq_engine.effects.params import effect_rng, effect_seed
@@ -29,6 +30,7 @@ from video_uniq_engine.schemas.result.models import AppliedEffect
 __all__ = [
     "DCT_NAME",
     "DCT_SKIP_CHANNEL",
+    "DCT_SKIP_EMPTY",
     "DCT_SKIP_SMALL",
     "DCT_SKIP_ZERO",
     "plan_dct_perturb",
@@ -36,6 +38,7 @@ __all__ = [
 
 DCT_NAME = "dct_perturb"
 DCT_SKIP_CHANNEL = "channel_skip"
+DCT_SKIP_EMPTY = "empty_mask"
 DCT_SKIP_SMALL = "source_too_small"
 DCT_SKIP_ZERO = "zero_strength"
 
@@ -79,6 +82,8 @@ def plan_dct_perturb(context: EffectContext, params: DctPerturbParams) -> Effect
     )
     if strength <= 0.0:
         return _skip(context, params, resolved, DCT_SKIP_ZERO)
+    if not hf_mask(block_size, freq_threshold).any():
+        return _skip(context, params, resolved, DCT_SKIP_EMPTY)
     return _applied(context, params, resolved, block_size, strength, freq_threshold, width, height)
 
 

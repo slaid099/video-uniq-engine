@@ -111,6 +111,27 @@ def test_dct_pipe_writes_a_perturbed_canonical_file(
     assert _ssim(synthetic_source, output, ffmpeg_path) < 0.999
 
 
+def test_dct_pipe_keeps_video_when_audio_is_shorter(
+    short_audio_source: Path,
+    tmp_path: Path,
+    ffmpeg_path: str,
+) -> None:
+    """Short audio is padded instead of truncating the video tail."""
+    source_info = probe_media(short_audio_source)
+    assert source_info.audio_duration is not None
+    assert source_info.video_duration is not None
+    assert source_info.audio_duration < source_info.video_duration
+    prepass = _prepass(short_audio_source)
+    output = tmp_path / "short-audio.mp4"
+
+    run_dct_perturb(short_audio_source, output, prepass)
+
+    rendered = probe_media(output)
+    assert rendered.video_duration == pytest.approx(source_info.video_duration, abs=0.15)
+    assert rendered.audio_streams == 1
+    assert _frame_count(ffmpeg_path, output) == _frame_count(ffmpeg_path, short_audio_source)
+
+
 def test_dct_pipe_is_deterministic_and_seed_sensitive(
     synthetic_source: Path,
     tmp_path: Path,

@@ -4,13 +4,15 @@ from __future__ import annotations
 
 from pathlib import Path
 
+import pytest
+
 from video_uniq_engine.effects import merge_qc_profiles
 from video_uniq_engine.effects.dct_perturb import plan_dct_perturb
 from video_uniq_engine.effects.params import effect_seed
 from video_uniq_engine.effects.plan import EffectContext
 from video_uniq_engine.schemas.effect.params import DctPerturbParams
 from video_uniq_engine.schemas.media.models import MediaInfo
-from video_uniq_engine.schemas.qc.models import Geometry
+from video_uniq_engine.schemas.qc.models import Geometry, OutputColor
 
 
 def _context(
@@ -102,10 +104,11 @@ def test_dct_perturb_channel_skip_is_an_explicit_noop() -> None:
 
     assert plan.prepass_dct is None
     assert plan.geometry == Geometry(width=320, height=240)
+    assert plan.filter_complex is None
     entry = plan.applied_effects[0]
     assert entry.applied is False
     assert entry.reason == "channel_skip"
-    assert plan.qc_profile.output_color is None
+    assert plan.qc_profile.output_color == OutputColor()
 
 
 def test_dct_perturb_rejects_frames_smaller_than_one_block() -> None:
@@ -155,6 +158,22 @@ def test_dct_perturb_odd_block_size_keeps_an_even_cropped_geometry() -> None:
     assert merge_qc_profiles((plan,)).expected_geometry == Geometry(width=318, height=240)
 
 
+@pytest.mark.parametrize(("width", "height"), [(1920, 1080), (8, 8)])
+def test_dct_perturb_keeps_block_aligned_geometry(width: int, height: int) -> None:
+    """A block-aligned frame keeps every row, including a single block."""
+    plan = plan_dct_perturb(
+        _context(width=width, height=height),
+        _params(dct_perturb_block_size=8),
+    )
+
+    assert plan.prepass_dct is not None
+    assert (plan.prepass_dct.width, plan.prepass_dct.height) == (width, height)
+    assert plan.geometry == Geometry(width=width, height=height)
+    assert merge_qc_profiles((plan,)).expected_geometry == Geometry(width=width, height=height)
+    assert plan.applied_effects[0].applied is True
+    assert plan.applied_effects[0].reason is None
+
+
 def test_dct_perturb_skip_normalizes_an_odd_source_before_merge() -> None:
     """A skipped odd source becomes an even crop instead of failing QC."""
     plan = plan_dct_perturb(
@@ -166,9 +185,27 @@ def test_dct_perturb_skip_normalizes_an_odd_source_before_merge() -> None:
     )
 
     assert plan.prepass_dct is None
-    assert plan.filter_complex == "[vin]crop=320:240[vout]"
+    assert plan.filter_complex == "[vin]crop=320:240,format=yuv420p[vout]"
     assert plan.geometry == Geometry(width=320, height=240)
+    assert plan.qc_profile.output_color == OutputColor()
     assert merge_qc_profiles((plan,)).expected_geometry == Geometry(width=320, height=240)
     entry = plan.applied_effects[0]
     assert entry.applied is False
     assert entry.reason == "channel_skip"
+
+
+def test_dct_perturb_skip_canonicalizes_a_full_range_source() -> None:
+    """A skipped full-range source still reaches the BT.709/tv contract."""
+    plan = plan_dct_perturb(
+        _context(color_range="pc"),
+        DctPerturbParams(
+            dct_perturb_channel_skip_min=1.0,
+            dct_perturb_channel_skip_max=1.0,
+        ),
+    )
+
+    assert plan.prepass_dct is None
+    assert plan.qc_profile.output_color == OutputColor()
+    assert plan.filter_complex is not None
+    assert "in_range=pc:out_range=tv" in plan.filter_complex
+    assert plan.filter_complex.endswith("format=yuv420p[vout]")

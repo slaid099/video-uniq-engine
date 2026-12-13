@@ -218,6 +218,50 @@ def small_source(tmp_path_factory: pytest.TempPathFactory, ffmpeg_path: str) -> 
 
 
 @pytest.fixture(scope="session")
+def hd_source(tmp_path_factory: pytest.TempPathFactory, ffmpeg_path: str) -> Path:
+    """A short 1080p source with audio, block-aligned at block size eight."""
+    directory = tmp_path_factory.mktemp("hd")
+    return _generate(
+        ffmpeg_path,
+        directory / "hd.mp4",
+        video_source="testsrc2=size=1920x1080:rate=30:duration=0.5",
+        audio_sources=("sine=frequency=440:sample_rate=48000:duration=0.5",),
+        color_args=(
+            "-color_range",
+            "tv",
+            "-colorspace",
+            "bt709",
+            "-color_primaries",
+            "bt709",
+            "-color_trc",
+            "bt709",
+        ),
+    )
+
+
+@pytest.fixture(scope="session")
+def one_block_source(tmp_path_factory: pytest.TempPathFactory, ffmpeg_path: str) -> Path:
+    """A short 8x8 source: exactly one DCT block at block size eight."""
+    directory = tmp_path_factory.mktemp("one-block")
+    return _generate(
+        ffmpeg_path,
+        directory / "one-block.mp4",
+        video_source="testsrc2=size=8x8:rate=30:duration=0.5",
+        audio_sources=("sine=frequency=440:sample_rate=48000:duration=0.5",),
+        color_args=(
+            "-color_range",
+            "tv",
+            "-colorspace",
+            "bt709",
+            "-color_primaries",
+            "bt709",
+            "-color_trc",
+            "bt709",
+        ),
+    )
+
+
+@pytest.fixture(scope="session")
 def odd_source(tmp_path_factory: pytest.TempPathFactory, ffmpeg_path: str) -> Path:
     """A source with an odd frame width."""
     directory = tmp_path_factory.mktemp("odd")

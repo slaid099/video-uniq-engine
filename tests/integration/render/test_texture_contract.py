@@ -207,9 +207,81 @@ def test_dct_perturb_normalizes_an_odd_source(
         output,
         ffmpeg_path,
         expected_size=(320, 240),
-        expected_color_checks=applied,
     )
     effect = payload["effects"][0]
     assert effect["name"] == "dct_perturb"
     assert effect["applied"] is applied
     assert effect["reason"] == reason
+
+
+@pytest.mark.parametrize(
+    ("fixture", "size"),
+    [
+        ("hd_source", (1920, 1080)),
+        ("one_block_source", (8, 8)),
+    ],
+)
+def test_dct_perturb_keeps_block_aligned_geometry(
+    fixture: str,
+    size: tuple[int, int],
+    request: pytest.FixtureRequest,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    ffmpeg_path: str,
+) -> None:
+    """A 1080p frame and a single 8x8 block both render unchanged."""
+    source = request.getfixturevalue(fixture)
+    profile = register_effect(
+        monkeypatch,
+        "dct_perturb",
+        {
+            "dct_perturb_channel_skip_min": 0.0,
+            "dct_perturb_channel_skip_max": 0.0,
+        },
+        profile_id=f"test/dct-block-{fixture}",
+    )
+    output = tmp_path / f"{fixture}.mp4"
+    result = tmp_path / f"{fixture}.json"
+
+    assert render(source, output, result, profile) == 0
+    payload = read_result(result)
+
+    assert_render_contract(payload, source, output, ffmpeg_path, expected_size=size)
+    entries = [(effect["applied"], effect["reason"]) for effect in payload["effects"]]
+    assert entries == [(True, None)]
+
+
+@pytest.mark.parametrize("fixture", ["full_range_source", "ten_bit_source"])
+def test_dct_perturb_skip_keeps_the_color_contract(
+    fixture: str,
+    request: pytest.FixtureRequest,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    ffmpeg_path: str,
+) -> None:
+    """A skipped full-range or 10-bit source is still converted to BT.709/tv."""
+    source = request.getfixturevalue(fixture)
+    profile = register_effect(
+        monkeypatch,
+        "dct_perturb",
+        {
+            "dct_perturb_channel_skip_min": 1.0,
+            "dct_perturb_channel_skip_max": 1.0,
+        },
+        profile_id=f"test/dct-skip-color-{fixture}",
+    )
+    output = tmp_path / f"{fixture}-skip.mp4"
+    result = tmp_path / f"{fixture}-skip.json"
+
+    assert render(source, output, result, profile) == 0
+    payload = read_result(result)
+
+    assert_render_contract(payload, source, output, ffmpeg_path)
+    assert (
+        "scale=in_color_matrix=bt709:out_color_matrix=bt709:in_range=pc:out_range=tv"
+        in payload["filter_complex"]
+    )
+    effect = payload["effects"][0]
+    assert effect["name"] == "dct_perturb"
+    assert effect["applied"] is False
+    assert effect["reason"] == "channel_skip"

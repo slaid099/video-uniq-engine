@@ -12,9 +12,15 @@ from __future__ import annotations
 from dataclasses import replace
 from typing import Any
 
+from video_uniq_engine.effects.filter_graph import compose_pixel_graph, pixel_prefix
 from video_uniq_engine.effects.lut3d import normalize_matrix, normalize_range
 from video_uniq_engine.effects.params import effect_rng, effect_seed
-from video_uniq_engine.effects.plan import EffectContext, input_geometry, skip_plan
+from video_uniq_engine.effects.plan import (
+    EffectContext,
+    input_geometry,
+    skip_plan,
+    source_geometry,
+)
 from video_uniq_engine.schemas.effect.models import DctPrepass, EffectPlan
 from video_uniq_engine.schemas.effect.params import DctPerturbParams
 from video_uniq_engine.schemas.qc.models import Geometry, OutputColor, QcProfile
@@ -125,20 +131,39 @@ def _skip(
     resolved: dict[str, Any],
     reason: str,
 ) -> EffectPlan:
-    """Build a reasoned no-op plan and normalize an odd frame to even size."""
+    """Build a reasoned no-op plan that keeps the canonical color contract."""
     entry = AppliedEffect(
         name=DCT_NAME,
         params={**params.model_dump(mode="json"), **resolved},
         applied=False,
         reason=reason,
     )
-    return replace(skip_plan(context), applied_effects=(entry,))
+    target = source_geometry(context)
+    current = input_geometry(context)
+    filters = []
+    if (current.width, current.height) != (target.width, target.height):
+        filters.append(f"crop={target.width}:{target.height}")
+    graph = compose_pixel_graph(pixel_prefix(context), filters)
+    return replace(
+        skip_plan(context, target),
+        filter_complex=graph,
+        qc_profile=QcProfile(expected_geometry=target, output_color=OutputColor()),
+        applied_effects=(entry,),
+    )
 
 
 def _even_block_dimension(value: int, block_size: int) -> int:
-    """Return the largest even multiple of ``block_size`` not above ``value``."""
+    """Return the largest block-aligned even size not above ``value``.
+
+    An even block size always produces an even dimension. An odd block size
+    needs an even block count, so one block is dropped only in that case.
+    """
     blocks = value // block_size
-    return (blocks - blocks % 2) * block_size
+    if blocks == 0:
+        return 0
+    if block_size % 2 != 0 and blocks % 2 != 0:
+        blocks -= 1
+    return blocks * block_size
 
 
 def _round(value: float) -> float:

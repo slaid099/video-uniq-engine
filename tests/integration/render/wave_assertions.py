@@ -153,7 +153,6 @@ def assert_render_contract(
     ffmpeg: str,
     *,
     expected_size: tuple[int, int] | None = None,
-    expected_color_checks: bool = True,
 ) -> None:
     """Assert every frame, timing and color invariant of an active effect."""
     source_info = probe_media(source)
@@ -173,9 +172,8 @@ def assert_render_contract(
         "tv",
         "bt709",
     )
-    if expected_color_checks:
-        for check_name in ("pixel_format", "color_range", "colorspace"):
-            assert qcheck(payload, check_name)["status"] == "pass", check_name
+    for check_name in ("pixel_format", "color_range", "colorspace"):
+        assert qcheck(payload, check_name)["status"] == "pass", check_name
     decode_stream(ffmpeg, output, "0:v:0")
     decode_stream(ffmpeg, output, "0:a:0")
 

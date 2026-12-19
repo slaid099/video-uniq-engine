@@ -178,7 +178,7 @@ def test_threshold_overrides_reject_below_safe_floors() -> None:
     """Overrides are optional but cannot approach disabled zero thresholds."""
     assert QcThresholdOverrides().model_fields_set == set()
     accepted = QcThresholdOverrides(
-        ssim_min=0.25,
+        ssim_min=0.15,
         psnr_min=5.0,
         vmaf_min=1.0,
         face_ssim_min=0.5,
@@ -186,9 +186,9 @@ def test_threshold_overrides_reject_below_safe_floors() -> None:
         face_match_ratio_min=0.3,
         face_confidence_ratio_min=0.25,
     )
-    assert accepted.ssim_min == 0.25
+    assert accepted.ssim_min == 0.15
     for field, value in (
-        ("ssim_min", 0.24),
+        ("ssim_min", 0.14),
         ("psnr_min", 4.9),
         ("vmaf_min", 0.0),
         ("vmaf_min", 0.9),

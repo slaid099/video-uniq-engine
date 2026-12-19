@@ -133,7 +133,7 @@ def _draw_curves(
         return f"curves=preset={preset}", {"curves": resolved}, True, None
     mode = rng.choice(_CURVES_MODES)
     value = rng.uniform(0.4, 0.7) if mode == "exp" else rng.uniform(0.7, 1.0)
-    master = f"0/0 {value:.2f}/1 1/1" if mode == "exp" else f"0/{value:.2f} +1"
+    master = f"0/0 {value:.2f}/1 1/1" if mode == "exp" else f"0/0 1/{value:.2f}"
     resolved.update({"branch": "custom", "mode": mode, "master": master})
     return f"curves=master='{master}'", {"curves": resolved}, True, None
 

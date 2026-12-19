@@ -66,6 +66,7 @@ def test_vmaf_not_applicable_is_scoped_to_declared_effects() -> None:
     record = {"reason": "vmaf_not_applicable"}
 
     assert disallowed_skips(record, _case("crop"), vmaf_ready=True) == []
+    assert disallowed_skips(record, _case("overlay"), vmaf_ready=True) == []
     assert disallowed_skips(record, _case("brightness"), vmaf_ready=True) == ["vmaf_not_applicable"]
 
 

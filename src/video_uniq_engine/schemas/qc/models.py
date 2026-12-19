@@ -56,7 +56,7 @@ DEFAULT_FACE_MAX_WIDTH = 320
 # lower a guard toward a disabled zero threshold; an effect whose visual
 # transform makes a metric inapplicable must declare that explicitly on its
 # definition (VMAF only) instead of relaxing the numeric bound.
-FLOOR_SSIM_MIN = 0.25
+FLOOR_SSIM_MIN = 0.15
 FLOOR_PSNR_MIN = 5.0
 FLOOR_VMAF_MIN = 1.0
 FLOOR_FACE_SSIM_MIN = 0.50

@@ -7,6 +7,7 @@ from collections.abc import Sequence
 
 from video_uniq_engine.exceptions import EngineError
 from video_uniq_engine.qc import metrics
+from video_uniq_engine.qc.timeline import planned_duration_changed
 from video_uniq_engine.schemas.media.models import MediaInfo
 from video_uniq_engine.schemas.qc.metrics import FaceMetrics
 from video_uniq_engine.schemas.qc.models import QcProfile
@@ -90,7 +91,7 @@ def _alignment_blocker(
         return "time_map_required", grid
     if profile.source_start > 0:
         return None
-    if _planned_duration_changed(source, profile):
+    if planned_duration_changed(source, profile):
         return "time_map_required", grid
     if not math.isclose(
         output.timeline_duration,
@@ -138,18 +139,6 @@ def _fps_mismatch(source: MediaInfo, output: MediaInfo, profile: QcProfile) -> b
     ):
         return True
     return abs(output.nominal_fps - source.nominal_fps) > _FPS_TOLERANCE
-
-
-def _planned_duration_changed(source: MediaInfo, profile: QcProfile) -> bool:
-    """Return whether the plan changes the source timeline length."""
-    if profile.expected_duration is None:
-        return False
-    return not math.isclose(
-        profile.expected_duration,
-        source.timeline_duration,
-        rel_tol=0.0,
-        abs_tol=1e-6,
-    )
 
 
 def _alignment_values(profile: QcProfile) -> dict[str, float | int | str | bool | None]:

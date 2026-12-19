@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import math
+
 from video_uniq_engine.exceptions import EngineError
 from video_uniq_engine.qc.report import check as _check
 from video_uniq_engine.schemas.media.models import MediaInfo
@@ -9,9 +11,21 @@ from video_uniq_engine.schemas.qc.models import QcProfile
 from video_uniq_engine.schemas.result.models import QcCheck
 from video_uniq_engine.utils.ffmpeg import count_video_frames
 
-__all__ = ["timeline_checks"]
+__all__ = ["planned_duration_changed", "timeline_checks"]
 
 _AV_TOLERANCE = 0.20
+
+
+def planned_duration_changed(source: MediaInfo, profile: QcProfile) -> bool:
+    """Return whether the plan shortens or lengthens the source timeline."""
+    if profile.expected_duration is None:
+        return False
+    return not math.isclose(
+        profile.expected_duration,
+        source.timeline_duration,
+        rel_tol=0.0,
+        abs_tol=1e-6,
+    )
 
 
 def timeline_checks(

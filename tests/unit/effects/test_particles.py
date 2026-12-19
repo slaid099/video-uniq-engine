@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
+from video_uniq_engine.effects import EFFECT_REGISTRY
 from video_uniq_engine.effects.particles import plan_particles
 from video_uniq_engine.effects.plan import EffectContext
 from video_uniq_engine.schemas.effect.params import ParticlesParams
@@ -117,6 +118,14 @@ def test_particles_are_deterministic_and_seed_sensitive() -> None:
     assert first.filter_complex == second.filter_complex
     assert first.applied_effects[0].params == second.applied_effects[0].params
     assert first.filter_complex != other.filter_complex
+
+
+def test_particles_declare_expected_flicker_allowance() -> None:
+    """Dense moving particles legitimately change luma every frame."""
+    expectation = EFFECT_REGISTRY["particles"].qc_expectations
+
+    assert expectation is not None
+    assert expectation.flicker is True
 
 
 def test_particles_keep_the_stage_contract() -> None:

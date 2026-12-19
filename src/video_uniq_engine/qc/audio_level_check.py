@@ -5,7 +5,7 @@ from __future__ import annotations
 from video_uniq_engine.exceptions import EngineError
 from video_uniq_engine.qc import metrics
 from video_uniq_engine.schemas.media.models import MediaInfo
-from video_uniq_engine.schemas.qc.models import QcProfile
+from video_uniq_engine.schemas.qc.models import QcExpectations, QcProfile
 from video_uniq_engine.schemas.result.models import QcCheck
 
 __all__ = ["audio_level_check"]
@@ -15,10 +15,10 @@ _MetricValue = float | int | str | bool | None
 
 def audio_level_check(output: MediaInfo, profile: QcProfile) -> QcCheck:
     """Check unexpected silence and clipping on the output audio stream."""
-    assert profile.expect is not None
+    expect = profile.expect or QcExpectations()
     if not output.has_audio:
         return _no_audio_check(profile)
-    if profile.expect.no_audio:
+    if expect.no_audio:
         return QcCheck(
             name="audio_level",
             status="fail",
@@ -45,9 +45,9 @@ def audio_level_check(output: MediaInfo, profile: QcProfile) -> QcCheck:
     clipped = (
         measured.peak_dbfs is not None
         and measured.peak_dbfs > profile.audio_peak_dbfs
-        and not profile.expect.audio_clipping
+        and not expect.audio_clipping
     )
-    if silent and not profile.expect.audio_silence:
+    if silent and not expect.audio_silence:
         return _audio_result(False, "unexpected silence in the output audio", values)
     if clipped:
         return _audio_result(
@@ -64,11 +64,9 @@ def audio_level_check(output: MediaInfo, profile: QcProfile) -> QcCheck:
 
 def _no_audio_check(profile: QcProfile) -> QcCheck:
     """Report a missing audio stream with its machine-readable reason."""
-    assert profile.expect is not None
+    expect = profile.expect or QcExpectations()
     reason = (
-        "no_audio_expected"
-        if profile.expect.no_audio or profile.audio == "drop"
-        else "no_audio_stream"
+        "no_audio_expected" if expect.no_audio or profile.audio == "drop" else "no_audio_stream"
     )
     return QcCheck(
         name="audio_level",

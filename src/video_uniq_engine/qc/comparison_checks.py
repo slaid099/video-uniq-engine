@@ -23,13 +23,14 @@ def ssim_check(source: MediaInfo, output: MediaInfo, profile: QcProfile) -> QcCh
     if blocker is not None:
         return _skip("ssim", blocker, "SSIM needs aligned frame timing")
     scale = _comparison_scale(source, output)
+    aligned = profile.time_alignment == "frame_index"
     try:
-        value = metrics.measure_ssim(source.path, output.path, scale=scale)
+        value = metrics.measure_ssim(source.path, output.path, scale=scale, frame_aligned=aligned)
     except EngineError as exc:
         return _failure("ssim", exc)
     if value is None:
         return _skip("ssim", "ssim_unavailable", "the SSIM filter printed no value")
-    ok = profile.ssim_min is None or value >= profile.ssim_min
+    ok = value >= profile.ssim_min
     return QcCheck(
         name="ssim",
         status="pass" if ok else "fail",
@@ -44,13 +45,14 @@ def psnr_check(source: MediaInfo, output: MediaInfo, profile: QcProfile) -> QcCh
     if blocker is not None:
         return _skip("psnr", blocker, "PSNR needs aligned frame timing")
     scale = _comparison_scale(source, output)
+    aligned = profile.time_alignment == "frame_index"
     try:
-        value = metrics.measure_psnr(source.path, output.path, scale=scale)
+        value = metrics.measure_psnr(source.path, output.path, scale=scale, frame_aligned=aligned)
     except EngineError as exc:
         return _failure("psnr", exc)
     if value is None:
         return _skip("psnr", "psnr_unavailable", "the PSNR filter printed no value")
-    ok = profile.psnr_min is None or value >= profile.psnr_min
+    ok = value >= profile.psnr_min
     values: dict[str, _MetricValue] = {
         "psnr": None if math.isinf(value) else round(value, 3),
         "psnr_min": profile.psnr_min,
@@ -71,13 +73,14 @@ def vmaf_check(source: MediaInfo, output: MediaInfo, profile: QcProfile) -> QcCh
     if blocker is not None:
         return _skip("vmaf", blocker, "VMAF needs aligned frame timing")
     scale = _comparison_scale(source, output)
+    aligned = profile.time_alignment == "frame_index"
     try:
-        value = metrics.measure_vmaf(source.path, output.path, scale=scale)
+        value = metrics.measure_vmaf(source.path, output.path, scale=scale, frame_aligned=aligned)
     except EngineError as exc:
         return _skip("vmaf", "vmaf_model_unavailable", exc.message)
     if value is None:
         return _skip("vmaf", "vmaf_unavailable", "the VMAF filter printed no score")
-    ok = profile.vmaf_min is None or value >= profile.vmaf_min
+    ok = value >= profile.vmaf_min
     return QcCheck(
         name="vmaf",
         status="pass" if ok else "fail",
@@ -90,6 +93,10 @@ def _time_blocker(source: MediaInfo, output: MediaInfo, profile: QcProfile) -> s
     """Name why a frame-aligned comparison is not valid for this profile."""
     if profile.source_start > 0:
         return "time_map_required"
+    if profile.time_alignment == "frame_index":
+        if profile.frame_timelines:
+            return "time_map_required"
+        return None
     if profile.temporal_mapping == "segment_map" or profile.frame_timelines:
         return "time_map_required"
     if _planned_duration_changed(source, profile):

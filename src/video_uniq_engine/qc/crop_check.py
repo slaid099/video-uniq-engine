@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from video_uniq_engine.qc import metrics
 from video_uniq_engine.schemas.media.models import MediaInfo
-from video_uniq_engine.schemas.qc.models import QcProfile
+from video_uniq_engine.schemas.qc.models import QcExpectations, QcProfile
 from video_uniq_engine.schemas.result.models import QcCheck
 
 __all__ = ["crop_check"]
@@ -15,7 +15,7 @@ _EDGE_TOLERANCE = 2
 
 def crop_check(output: MediaInfo, video: metrics.VideoMetrics, profile: QcProfile) -> QcCheck:
     """Compare the detected content box with the expected geometry and bars."""
-    assert profile.expect is not None
+    expect = profile.expect or QcExpectations()
     if min(output.width, output.height) < _MIN_EDGE_FRAME:
         return QcCheck(
             name="crop",
@@ -31,7 +31,7 @@ def crop_check(output: MediaInfo, video: metrics.VideoMetrics, profile: QcProfil
             reason="cropdetect_unavailable",
             details="cropdetect returned no usable content box",
         )
-    expected = profile.expect.size
+    expected = expect.size
     width = expected.width if expected is not None else output.display_width
     height = expected.height if expected is not None else output.display_height
     return _crop_verdict(crop, width, height, profile)
@@ -44,7 +44,7 @@ def _crop_verdict(
     profile: QcProfile,
 ) -> QcCheck:
     """Classify a detected content box against the expected frame and bars."""
-    assert profile.expect is not None
+    expect = profile.expect or QcExpectations()
     margins = (
         crop[2],
         max(0, width - (crop[2] + crop[0])),
@@ -58,7 +58,7 @@ def _crop_verdict(
     }
     if _matches(crop, width, height):
         return _crop_result(True, "detected content box matches the expected frame", values)
-    if profile.expect.bars != "none" or profile.expect.dark_corners:
+    if expect.bars != "none" or expect.dark_corners:
         return _crop_result(
             True,
             "intentional bars or dark edges explain the detected content box",

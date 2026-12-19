@@ -196,24 +196,39 @@ def measure_video(path: Path) -> VideoMetrics:
 
 
 def measure_ssim(
-    source: Path, output: Path, *, scale: tuple[int, int] | None = None
+    source: Path,
+    output: Path,
+    *,
+    scale: tuple[int, int] | None = None,
+    frame_aligned: bool = False,
 ) -> float | None:
     """Measure overall SSIM after aligning both inputs to one optional scale."""
-    return parse_ssim(_comparison_log(source, output, "ssim", scale))
+    return parse_ssim(_comparison_log(source, output, "ssim", scale, frame_aligned=frame_aligned))
 
 
 def measure_psnr(
-    source: Path, output: Path, *, scale: tuple[int, int] | None = None
+    source: Path,
+    output: Path,
+    *,
+    scale: tuple[int, int] | None = None,
+    frame_aligned: bool = False,
 ) -> float | None:
     """Measure average PSNR after aligning both inputs to one optional scale."""
-    return parse_psnr(_comparison_log(source, output, "psnr", scale))
+    return parse_psnr(_comparison_log(source, output, "psnr", scale, frame_aligned=frame_aligned))
 
 
 def measure_vmaf(
-    source: Path, output: Path, *, scale: tuple[int, int] | None = None
+    source: Path,
+    output: Path,
+    *,
+    scale: tuple[int, int] | None = None,
+    frame_aligned: bool = False,
 ) -> float | None:
     """Measure VMAF when the filter and its model are available."""
-    return parse_vmaf(_comparison_log(source, output, "libvmaf", scale, distorted_first=True))
+    log = _comparison_log(
+        source, output, "libvmaf", scale, distorted_first=True, frame_aligned=frame_aligned
+    )
+    return parse_vmaf(log)
 
 
 def _comparison_log(
@@ -223,24 +238,22 @@ def _comparison_log(
     scale: tuple[int, int] | None,
     *,
     distorted_first: bool = False,
+    frame_aligned: bool = False,
 ) -> str:
     """Run a two-input comparison filter and return its stderr log.
 
     ``libvmaf`` expects the distorted stream as its main input and the source
     as the reference, while SSIM and PSNR are symmetric. The option flips the
     labels so every filter receives its inputs in the documented order.
+    ``frame_aligned`` replaces timestamps with a uniform frame grid so a
+    frame-preserving retime compares equal frame indices.
     """
     suffix = f",scale={scale[0]}:{scale[1]}" if scale is not None else ""
+    timing = "settb=1/1000,setpts=N" if frame_aligned else "setpts=PTS-STARTPTS"
     if distorted_first:
-        graph = (
-            f"[0:v]setpts=PTS-STARTPTS{suffix}[ref];"
-            f"[1:v]setpts=PTS-STARTPTS{suffix}[dist];[dist][ref]{filter_name}"
-        )
+        graph = f"[0:v]{timing}{suffix}[ref];[1:v]{timing}{suffix}[dist];[dist][ref]{filter_name}"
     else:
-        graph = (
-            f"[0:v]setpts=PTS-STARTPTS{suffix}[ref];"
-            f"[1:v]setpts=PTS-STARTPTS{suffix}[dist];[ref][dist]{filter_name}"
-        )
+        graph = f"[0:v]{timing}{suffix}[ref];[1:v]{timing}{suffix}[dist];[ref][dist]{filter_name}"
     completed = ffmpeg.run_ffmpeg(
         ["-v", "info", "-i", str(source), "-i", str(output), "-lavfi", graph, "-f", "null", "-"]
     )
@@ -261,11 +274,7 @@ def vmaf_available() -> bool:
 
 
 def _lists_filter(listing: str, name: str) -> bool:
-    """Return whether an FFmpeg filter listing contains exactly ``name``.
-
-    The listing indents every row with capability flags and then the filter
-    name, so a substring search would accept ``vmafmotion`` for ``vmaf``.
-    """
+    """Return whether a filter listing names exactly ``name``, not a substring."""
     for line in listing.splitlines():
         fields = line.split()
         if len(fields) >= 3 and fields[1] == name:

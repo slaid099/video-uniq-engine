@@ -218,3 +218,36 @@ def test_merge_qc_profiles_drops_audio_when_an_effect_requires_it() -> None:
     merged = merge_qc_profiles([_empty_plan(audio="drop")])
 
     assert merged.audio == "drop"
+
+
+def test_plan_effect_propagates_explicit_qc_thresholds(test_effect: object) -> None:
+    """An effect definition may relax its own comparison thresholds explicitly."""
+    del test_effect
+    plan = plan_effect(ProfileEffect(name=TEST_EFFECT_NAME, params={}), _context())
+
+    merged = merge_qc_profiles([_empty_plan(), plan])
+
+    assert plan.qc_profile.ssim_min == 0.10
+    assert merged.ssim_min == 0.10
+    assert merged.psnr_min == 2.0
+    assert merged.vmaf_min == 0.0
+
+
+def test_merge_qc_profiles_keeps_an_explicit_threshold_over_default() -> None:
+    """A default threshold from a later stage does not erase an explicit one."""
+    explicit = EffectPlan(
+        segments=None,
+        filter_complex=None,
+        expected_duration=2.0,
+        geometry=None,
+        qc_profile=QcProfile(
+            temporal_mapping="identity",
+            ssim_min=0.5,
+            psnr_min=12.0,
+            vmaf_min=10.0,
+        ),
+    )
+
+    merged = merge_qc_profiles([explicit, _empty_plan()])
+
+    assert (merged.ssim_min, merged.psnr_min, merged.vmaf_min) == (0.5, 12.0, 10.0)

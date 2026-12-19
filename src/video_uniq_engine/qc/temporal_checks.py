@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from video_uniq_engine.qc import metrics
-from video_uniq_engine.schemas.qc.models import QcProfile
+from video_uniq_engine.schemas.qc.models import QcExpectations, QcProfile
 from video_uniq_engine.schemas.result.models import QcCheck
 
 __all__ = ["flicker_check", "freeze_check"]
@@ -20,7 +20,7 @@ def freeze_check(
     profile: QcProfile,
 ) -> QcCheck:
     """Fail a frozen output only when the source itself was moving."""
-    assert profile.expect is not None
+    expect = profile.expect or QcExpectations()
     values: dict[str, _MetricValue] = {
         "freeze_intervals": len(video.freeze),
         "source_ydif_p95": round(source_stats.p95_ydif, 6),
@@ -32,7 +32,7 @@ def freeze_check(
             details="no frozen output interval",
             metrics=values,
         )
-    if profile.expect.static or source_stats.p95_ydif < _STATIC_YDIF:
+    if expect.static or source_stats.p95_ydif < _STATIC_YDIF:
         return QcCheck(
             name="freeze",
             status="skip",
@@ -54,10 +54,10 @@ def flicker_check(
     profile: QcProfile,
 ) -> QcCheck:
     """Detect brightness alternation that the source does not contain."""
-    assert profile.expect is not None
+    expect = profile.expect or QcExpectations()
     ydif = video.stats.ydif
     values = _flicker_values(ydif, source_stats, profile)
-    if profile.expect.flicker:
+    if expect.flicker:
         return _flicker_result(True, "brightness alternation is declared by the effect", values)
     if len(ydif) < _FLICKER_MIN_FRAMES:
         return QcCheck(

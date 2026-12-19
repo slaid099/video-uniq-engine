@@ -16,7 +16,11 @@ from pydantic import BaseModel, ValidationError
 from video_uniq_engine.effects.audio import plan_audio_group
 from video_uniq_engine.effects.color import plan_color_group
 from video_uniq_engine.effects.frequency import plan_frequency_group
-from video_uniq_engine.effects.qc_merge import merge_expectations, merge_qc_profiles
+from video_uniq_engine.effects.qc_merge import (
+    merge_expectations,
+    merge_qc_profiles,
+    merge_thresholds,
+)
 from video_uniq_engine.effects.registry import EFFECT_REGISTRY
 from video_uniq_engine.effects.temporal import plan_timeline_group
 from video_uniq_engine.effects.texture import plan_texture_group
@@ -93,13 +97,17 @@ def _with_expectations(
     plan: EffectPlan,
     definitions: Sequence[EffectDefinition],
 ) -> EffectPlan:
-    """Attach the merged technical expectations declared by the definitions."""
+    """Attach merged expectations and explicit threshold overrides."""
+    updates: dict[str, object] = {}
     expect = merge_expectations(
         [plan.qc_profile.expect, *(definition.qc_expectations for definition in definitions)]
     )
-    if expect is None:
+    if expect is not None:
+        updates["expect"] = expect
+    updates.update(merge_thresholds([definition.qc_thresholds for definition in definitions]))
+    if not updates:
         return plan
-    profile = plan.qc_profile.model_copy(update={"expect": expect})
+    profile = plan.qc_profile.model_copy(update=updates)
     return replace(plan, qc_profile=profile)
 
 

@@ -74,7 +74,7 @@ from video_uniq_engine.schemas.effect.params import (
 )
 from video_uniq_engine.schemas.effect.timeline_params import TimeTrimParams
 from video_uniq_engine.schemas.job.models import SegmentSpeedParams
-from video_uniq_engine.schemas.qc.models import QcExpectations
+from video_uniq_engine.schemas.qc.models import QcExpectations, QcThresholdOverrides
 
 __all__ = ["EFFECT_REGISTRY"]
 
@@ -165,6 +165,12 @@ _EXPECTATION_OVERRIDES: dict[str, QcExpectations] = {
     "vignette": QcExpectations(dark_corners=True),
     "brightness_flicker": QcExpectations(flicker=True),
     "edge_detect": QcExpectations(black_frames=True),
+    # Temporal grain layers and per-pixel perturbation change luma every frame,
+    # so the temporal luma-difference guard must not flag them as flicker.
+    "noise_main": QcExpectations(flicker=True),
+    "noise_dust": QcExpectations(flicker=True),
+    "noise_grain": QcExpectations(flicker=True),
+    "pixel_perturb": QcExpectations(flicker=True),
 }
 for _name, _expectations in _EXPECTATION_OVERRIDES.items():
     _definition = EFFECT_REGISTRY[_name]
@@ -172,3 +178,56 @@ for _name, _expectations in _EXPECTATION_OVERRIDES.items():
         _definition,
         qc_expectations=_expectations,
     )
+
+# Effects whose declared visual transform intentionally differs from the
+# source picture. The runtime guard still checks black/freeze/audio/face
+# preservation; only the source-difference thresholds are relaxed explicitly.
+_VISUAL_EFFECTS = frozenset(
+    {
+        "aspect_ratio_fill",
+        "brightness",
+        "brightness_flicker",
+        "camera_jitter",
+        "colorbalance_midtones",
+        "colorbalance_shadows",
+        "contrast",
+        "crop",
+        "crop_zoom",
+        "curves",
+        "dct_perturb",
+        "dilate",
+        "edge_detect",
+        "encoding",
+        "erode",
+        "gamma",
+        "gamma_rgb",
+        "gate_weave",
+        "ghost_composite",
+        "hue_saturation",
+        "hue_shift",
+        "lut3d",
+        "noise_dust",
+        "noise_grain",
+        "noise_main",
+        "overlay",
+        "pad",
+        "particles",
+        "pip_composite",
+        "pixel_perturb",
+        "random_zoom_jumps",
+        "rotate",
+        "rotation_wobble",
+        "saturation",
+        "unsharp",
+        "vignette",
+        "zoom_breathing",
+    }
+)
+_VISUAL_THRESHOLDS = QcThresholdOverrides(
+    ssim_min=0.10,
+    psnr_min=2.0,
+    vmaf_min=0.0,
+)
+for _name in _VISUAL_EFFECTS:
+    _definition = EFFECT_REGISTRY[_name]
+    EFFECT_REGISTRY[_name] = replace(_definition, qc_thresholds=_VISUAL_THRESHOLDS)

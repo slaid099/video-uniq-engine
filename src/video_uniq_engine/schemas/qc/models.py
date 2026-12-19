@@ -10,13 +10,41 @@ from pydantic import Field, model_validator
 from video_uniq_engine.schemas.common.models import StrictModel
 
 __all__ = [
+    "DEFAULT_FACE_CONFIDENCE_RATIO_MIN",
+    "DEFAULT_FACE_MATCH_RATIO_MIN",
+    "DEFAULT_FACE_MAX_WIDTH",
+    "DEFAULT_FACE_PSNR_MIN",
+    "DEFAULT_FACE_SAMPLE_FPS",
+    "DEFAULT_FACE_SSIM_MIN",
+    "DEFAULT_PSNR_MIN",
+    "DEFAULT_SSIM_MIN",
+    "DEFAULT_VMAF_MIN",
     "FrameTimeline",
     "Geometry",
     "OutputColor",
     "QcExpectations",
     "QcProfile",
+    "QcThresholdOverrides",
     "SolidWindow",
 ]
+
+# Runtime guard defaults are calibrated on the 12-video real corpus rendered
+# with ``uniq/segment-speed-v1``: worst SSIM 0.988, PSNR 43.9 dB, VMAF 98.05.
+# The thresholds sit safely below those minima (about 9%, 31% and 18% margin)
+# so legitimate renders pass while a visibly corrupted picture fails.
+DEFAULT_SSIM_MIN = 0.90
+DEFAULT_PSNR_MIN = 30.0
+DEFAULT_VMAF_MIN = 80.0
+# Face thresholds use the same margin against the corpus minima (mean crop
+# SSIM 0.8068, crop PSNR 20.31 dB, matched share 0.667, confidence ratio 0.73):
+# a vanished or strongly distorted face misses them, partial detections and
+# mild motion during the production transform keep a clear safety margin.
+DEFAULT_FACE_SSIM_MIN = 0.70
+DEFAULT_FACE_PSNR_MIN = 18.0
+DEFAULT_FACE_MATCH_RATIO_MIN = 0.60
+DEFAULT_FACE_CONFIDENCE_RATIO_MIN = 0.50
+DEFAULT_FACE_SAMPLE_FPS = 1.0
+DEFAULT_FACE_MAX_WIDTH = 320
 
 
 class Geometry(StrictModel):
@@ -104,6 +132,26 @@ class QcExpectations(StrictModel):
     audio_clipping: bool = False
 
 
+class QcThresholdOverrides(StrictModel):
+    """Explicit per-effect guard threshold overrides.
+
+    An effect whose intended visual transform is far from the source may relax
+    numeric comparison thresholds explicitly for its profile. ``None`` means
+    no override; SSIM, PSNR and face thresholds still reject ``None``, zero and
+    negative values, so a profile cannot silently disable those checks.
+    """
+
+    ssim_min: float | None = Field(default=None, gt=0.0, le=1.0)
+    psnr_min: float | None = Field(default=None, gt=0.0)
+    vmaf_min: float | None = Field(default=None, ge=0.0, le=100.0)
+    face_ssim_min: float | None = Field(default=None, gt=0.0, le=1.0)
+    face_psnr_min: float | None = Field(default=None, gt=0.0)
+    face_match_ratio_min: float | None = Field(default=None, gt=0.0, le=1.0)
+    face_confidence_ratio_min: float | None = Field(default=None, gt=0.0, le=1.0)
+    face_sample_fps: float | None = Field(default=None, gt=0.0, le=10.0)
+    face_max_width: int | None = Field(default=None, ge=64, le=4096)
+
+
 class QcProfile(StrictModel):
     """QC expectations declared by one effect plan.
 
@@ -121,9 +169,21 @@ class QcProfile(StrictModel):
     ``frame_comparison`` to ``warn`` because the segment stage re-times the
     stream between those maps. ``frame_count_tolerance`` widens the frame
     count check by the number of frames a decode-accurate input seek may shift.
+    ``ssim_min``, ``psnr_min`` and ``vmaf_min`` are always active guard
+    thresholds with non-null defaults; an effect may relax them explicitly.
+    The ``face_*`` fields configure sampling and the aggregate face guard, so
+    a source without faces skips while a real face must survive with matched
+    regions, confidence and crop similarity. SSIM, PSNR and face thresholds
+    reject ``None``, zero and negative values, so a profile cannot silently
+    disable those guards; VMAF keeps its non-negative range because a declared
+    transform may legitimately score zero.
+    ``time_alignment="frame_index"`` authorizes frame-index comparisons for a
+    frame-preserving retime such as ``segment_speed``; the strict default
+    keeps shifted timelines on a reasoned skip.
     """
 
     temporal_mapping: Literal["segment_map", "identity"] = "identity"
+    time_alignment: Literal["strict", "frame_index"] = "strict"
     expected_geometry: Geometry | None = None
     audio: Literal["preserve", "drop"] = "preserve"
     intentional_solid_windows: tuple[SolidWindow, ...] = ()
@@ -142,9 +202,17 @@ class QcProfile(StrictModel):
     frame_comparison: Literal["exact", "warn"] = "exact"
     frame_count_tolerance: int = Field(default=0, ge=0)
     expect: QcExpectations | None = None
-    ssim_min: float | None = Field(default=None, ge=-1.0, le=1.0)
-    psnr_min: float | None = Field(default=None, ge=0.0)
-    vmaf_min: float | None = Field(default=None, ge=0.0, le=100.0)
+    ssim_min: float = Field(default=DEFAULT_SSIM_MIN, gt=0.0, le=1.0)
+    psnr_min: float = Field(default=DEFAULT_PSNR_MIN, gt=0.0)
+    vmaf_min: float = Field(default=DEFAULT_VMAF_MIN, ge=0.0, le=100.0)
+    face_ssim_min: float = Field(default=DEFAULT_FACE_SSIM_MIN, gt=0.0, le=1.0)
+    face_psnr_min: float = Field(default=DEFAULT_FACE_PSNR_MIN, gt=0.0)
+    face_match_ratio_min: float = Field(default=DEFAULT_FACE_MATCH_RATIO_MIN, gt=0.0, le=1.0)
+    face_confidence_ratio_min: float = Field(
+        default=DEFAULT_FACE_CONFIDENCE_RATIO_MIN, gt=0.0, le=1.0
+    )
+    face_sample_fps: float = Field(default=DEFAULT_FACE_SAMPLE_FPS, gt=0.0, le=10.0)
+    face_max_width: int = Field(default=DEFAULT_FACE_MAX_WIDTH, ge=64, le=4096)
     flicker_ydif: float = Field(default=10.0, gt=0.0)
     flicker_fraction: float = Field(default=0.25, ge=0.0, le=1.0)
     flicker_source_ratio: float = Field(default=2.0, ge=1.0)

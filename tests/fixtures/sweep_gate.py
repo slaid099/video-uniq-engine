@@ -25,6 +25,7 @@ REQUIRED_CHECKS = frozenset(
         "black_frames",
         "crop",
         "duration",
+        "face_preservation",
         "flicker",
         "frame_rate",
         "frame_size",
@@ -51,6 +52,9 @@ _TIMELINE_EFFECTS = frozenset(
 )
 _TIMELINE_SKIPS = frozenset({"time_map_required", "duration_mismatch"})
 _VMAF_SKIPS = frozenset({"vmaf_unavailable", "vmaf_model_unavailable"})
+# Synthetic sweep fixtures contain no human face, so the face guard must skip
+# explicitly instead of passing or failing on detector noise.
+_FACE_SKIPS = frozenset({"no_faces"})
 _FIXTURE_SKIPS: dict[str, frozenset[str]] = {
     # A uniformly green source has no motion for freeze detection.
     "vertical_green_source": frozenset({"static_source"}),
@@ -59,7 +63,7 @@ _FIXTURE_SKIPS: dict[str, frozenset[str]] = {
 
 def allowed_skips(case: SweepCase, *, vmaf_ready: bool) -> frozenset[str]:
     """Return skip reasons the case can legitimately produce."""
-    allowed = set()
+    allowed = set(_FACE_SKIPS)
     if not vmaf_ready:
         allowed.update(_VMAF_SKIPS)
     if case.effect in _TIMELINE_EFFECTS:

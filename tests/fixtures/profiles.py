@@ -8,7 +8,7 @@ from video_uniq_engine.effects import EffectContext, EffectDefinition, EffectPla
 from video_uniq_engine.render.profiles import Profile, build_profile
 from video_uniq_engine.schemas.common.models import StrictModel
 from video_uniq_engine.schemas.job.models import ProfileEffect
-from video_uniq_engine.schemas.qc.models import Geometry, QcProfile
+from video_uniq_engine.schemas.qc.models import Geometry, QcProfile, QcThresholdOverrides
 
 TEST_EFFECT_NAME = "test/flip"
 TEST_PROFILE_ID = "test/profile"
@@ -40,7 +40,14 @@ def plan_flip(context: EffectContext, params: FlipParams) -> EffectPlan:
     )
 
 
-TEST_EFFECT_DEFINITION = EffectDefinition(params_model=FlipParams, planner=plan_flip)
+# The test-only flip deliberately mirrors the picture, so its explicit
+# overrides keep the always-on comparisons active with thresholds that reflect
+# the intended transform instead of failing a valid render.
+TEST_EFFECT_DEFINITION = EffectDefinition(
+    params_model=FlipParams,
+    planner=plan_flip,
+    qc_thresholds=QcThresholdOverrides(ssim_min=0.10, psnr_min=2.0, vmaf_min=0.0),
+)
 
 
 def build_test_profile() -> Profile:

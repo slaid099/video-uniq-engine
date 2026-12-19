@@ -271,17 +271,6 @@ def test_vmaf_skips_when_the_filter_is_unavailable(monkeypatch: pytest.MonkeyPat
     assert check.reason == "vmaf_unavailable"
 
 
-def test_metric_checks_are_opt_in(monkeypatch: pytest.MonkeyPatch) -> None:
-    """A profile without expectations keeps the original QC set."""
-
-    def fail(*args: object, **kwargs: object) -> None:
-        raise AssertionError("no metric should be measured without expectations")
-
-    monkeypatch.setattr(metrics, "measure_video", fail)
-
-    assert metric_checks.metric_checks(_info(), _info(), QcProfile()) == []
-
-
 def test_profile_size_overrides_the_output_frame() -> None:
     """An explicit expected size is used by the cropcheck instead of the source."""
     check = metric_checks.crop_check(

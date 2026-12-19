@@ -65,24 +65,29 @@ def plan_profile(
     )
     names: set[str] = set()
     strip_fps = setpts_strip_fps_supported(version)
-    for index, group in enumerate(effect_groups(profile.effects, seed)):
-        _reject_duplicates(group, names)
-        context = _stage_context(
-            source,
-            state.duration,
-            seed,
-            strip_fps,
-            state.audio_available,
-            state.geometry,
-            state.canonical,
-            state.frames,
-            state.fps,
-            state.audio_duration,
-            state.constant_frame_rate,
-        )
-        _accept_plan(state, plan_effect_group(group, context), group, index)
+    try:
+        for index, group in enumerate(effect_groups(profile.effects, seed)):
+            _reject_duplicates(group, names)
+            context = _stage_context(
+                source,
+                state.duration,
+                seed,
+                strip_fps,
+                state.audio_available,
+                state.geometry,
+                state.canonical,
+                state.frames,
+                state.fps,
+                state.audio_duration,
+                state.constant_frame_rate,
+            )
+            _accept_plan(state, plan_effect_group(group, context), group, index)
+    except EngineError as exc:
+        if exc.step != "internal":
+            raise
+        raise EngineError(exc.code, exc.message, "plan") from exc
     if not state.plans:
-        raise EngineError("invalid_job", f"profile {profile.id} has no effects")
+        raise EngineError("invalid_job", f"profile {profile.id} has no effects", "plan")
     return _profile_plan(state, merge_qc_profiles(state.plans))
 
 
@@ -117,7 +122,7 @@ def _reject_duplicates(group: list[ProfileEffect], names: set[str]) -> None:
     """Reject a repeated effect name before any stage is planned."""
     for effect in group:
         if effect.name in names:
-            raise EngineError("invalid_job", f"duplicate effect: {effect.name}")
+            raise EngineError("invalid_job", f"duplicate effect: {effect.name}", "plan")
         names.add(effect.name)
 
 
@@ -175,14 +180,15 @@ def _merge_input_trim(plan: EffectPlan, state: _StageState) -> None:
     """
     if plan.source_duration is None:
         if plan.source_start > 0:
-            raise EngineError("invalid_job", "input trim requires a source duration")
+            raise EngineError("invalid_job", "input trim requires a source duration", "plan")
         return
     if state.source_duration is not None:
-        raise EngineError("invalid_job", "profile declares multiple input trims")
+        raise EngineError("invalid_job", "profile declares multiple input trims", "plan")
     if state.duration_changed:
         raise EngineError(
             "invalid_job",
             "input trim must precede duration-changing effects",
+            "plan",
         )
     state.source_start = plan.source_start
     state.source_duration = plan.source_duration
@@ -257,11 +263,11 @@ def _merge_prepasses(
     if declared == 0:
         return graph, dct, audio
     if declared > 1:
-        raise EngineError("invalid_job", "effect declares multiple pre-passes")
+        raise EngineError("invalid_job", "effect declares multiple pre-passes", "plan")
     if index != 0:
-        raise EngineError("invalid_job", "pre-pass effect must be first in the profile")
+        raise EngineError("invalid_job", "pre-pass effect must be first in the profile", "plan")
     if graph is not None or dct is not None or audio is not None:
-        raise EngineError("invalid_job", "profile declares multiple pre-pass effects")
+        raise EngineError("invalid_job", "profile declares multiple pre-pass effects", "plan")
     return plan.prepass_filter_complex, plan.prepass_dct, plan.prepass_audio
 
 
@@ -274,11 +280,12 @@ def _merge_timeline(
     if plan.segments is None:
         return segments
     if segments is not None:
-        raise EngineError("invalid_job", "profile declares multiple temporal effects")
+        raise EngineError("invalid_job", "profile declares multiple temporal effects", "plan")
     if duration_changed:
         raise EngineError(
             "invalid_job",
             "segment map must precede duration-changing effects",
+            "plan",
         )
     return plan.segments
 
@@ -287,5 +294,5 @@ def _validate_duration(plan: EffectPlan, effect_name: str) -> float:
     """Reject a plan with a non-finite or non-positive output duration."""
     duration = plan.expected_duration
     if not math.isfinite(duration) or duration <= 0:
-        raise EngineError("invalid_job", f"effect {effect_name} has an invalid duration")
+        raise EngineError("invalid_job", f"effect {effect_name} has an invalid duration", "plan")
     return duration

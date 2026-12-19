@@ -3,6 +3,8 @@
 from __future__ import annotations
 
 import hashlib
+import json
+import shlex
 from pathlib import Path
 
 import pytest
@@ -13,7 +15,7 @@ from tests.unit.render.request_helpers import (
     request,
 )
 
-from video_uniq_engine.render import service
+from video_uniq_engine.render import dry_run, service
 from video_uniq_engine.render.profiles import Profile
 from video_uniq_engine.render.seed import derive_seed
 
@@ -86,3 +88,122 @@ def test_same_request_tuple_is_reproducible_and_attempt_changes_it(
     assert first_payload["filter_complex"] == second_payload["filter_complex"]
     assert first_payload["seed"] != other_payload["seed"]
     assert first_payload["segments"] != other_payload["segments"]
+
+
+def test_explicit_seed_overrides_derivation_and_repeats_in_passport(
+    test_profile: Profile,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """An explicit seed is used verbatim and skip deriving another one."""
+    source = tmp_path / "input.mp4"
+    source.write_bytes(b"source bytes")
+    render_request = request(tmp_path, source, test_profile.id, seed=0)
+    install_success_mocks(monkeypatch, source)
+    monkeypatch.delenv("VIDEO_UNIQ_ENGINE_COMMIT", raising=False)
+
+    def forbidden(*args: object, **kwargs: object) -> int:
+        raise AssertionError("derive_seed must not run for an explicit seed")
+
+    monkeypatch.setattr(service, "derive_seed", forbidden)
+
+    assert service.run_render_request(render_request) == 0
+    payload = read_result(render_request.result)
+
+    assert payload["seed"] == 0
+    assert payload["input_path"] == str(source)
+    assert payload["output_path"] == str(render_request.output)
+    assert payload["repeat_command"].startswith("video-uniq-engine render --seed 0 ")
+    assert "--input " in payload["repeat_command"]
+    assert payload["engine_commit"] == "unknown"
+
+
+def test_engine_commit_reads_the_environment(
+    test_profile: Profile,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """The passport records VIDEO_UNIQ_ENGINE_COMMIT or the unknown default."""
+    source = tmp_path / "input.mp4"
+    source.write_bytes(b"source bytes")
+    install_success_mocks(monkeypatch, source)
+    monkeypatch.setenv("VIDEO_UNIQ_ENGINE_COMMIT", "deadbeef")
+    marked = request(tmp_path, source, test_profile.id, stem="marked")
+    assert service.run_render_request(marked) == 0
+    monkeypatch.setenv("VIDEO_UNIQ_ENGINE_COMMIT", "")
+    unmarked = request(tmp_path, source, test_profile.id, stem="unmarked")
+    assert service.run_render_request(unmarked) == 0
+
+    assert read_result(marked.result)["engine_commit"] == "deadbeef"
+    assert read_result(unmarked.result)["engine_commit"] == "unknown"
+
+
+def test_dry_run_prints_plan_without_rendering_or_writing(
+    test_profile: Profile,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    """Dry-run plans one explicit-seed request and leaves existing files alone."""
+    source = tmp_path / "input.mp4"
+    source.write_bytes(b"source bytes")
+    render_request = request(tmp_path, source, test_profile.id, seed=11)
+    render_request.output.write_bytes(b"existing output")
+    render_request.result.write_text('{"existing": true}', encoding="utf-8")
+    install_success_mocks(monkeypatch, source)
+
+    def forbidden(*args: object, **kwargs: object) -> None:
+        raise AssertionError("dry-run must not render or run QC")
+
+    monkeypatch.setattr(service, "run_render_ffmpeg", forbidden)
+    monkeypatch.setattr(service, "run_qc_stage", forbidden)
+
+    assert dry_run.run_dry_run(render_request) == 0
+    captured = capsys.readouterr()
+    payload = json.loads(captured.out)
+
+    assert set(payload) == {
+        "dry_run",
+        "profile",
+        "recipe_version",
+        "seed",
+        "copy_index",
+        "attempt",
+        "effects",
+        "repeat_command",
+    }
+    assert payload["dry_run"] is True
+    assert payload["profile"] == test_profile.id
+    assert payload["recipe_version"] == test_profile.recipe_version
+    assert payload["seed"] == 11
+    assert payload["copy_index"] == 3
+    assert payload["attempt"] == 1
+    assert [effect["name"] for effect in payload["effects"]] == [
+        "segment_speed",
+        TEST_EFFECT_NAME,
+    ]
+    assert all(effect["applied"] is True for effect in payload["effects"])
+    assert payload["repeat_command"] == shlex.join(
+        [
+            "video-uniq-engine",
+            "render",
+            "--seed",
+            "11",
+            "--input",
+            str(source),
+            "--output",
+            str(render_request.output),
+            "--profile",
+            test_profile.id,
+            "--copy-index",
+            "3",
+            "--attempt",
+            "1",
+            "--result",
+            str(render_request.result),
+        ]
+    )
+    assert render_request.output.read_bytes() == b"existing output"
+    assert render_request.result.read_text(encoding="utf-8") == '{"existing": true}'
+    assert list(tmp_path.glob(".*.tmp.*")) == []
+    assert captured.err == ""

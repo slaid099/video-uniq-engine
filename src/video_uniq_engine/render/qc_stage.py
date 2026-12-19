@@ -21,9 +21,10 @@ def run_qc_stage(context: _RunContext, temporary: Path, output_path: Path) -> No
     expected = context.expected_duration
     source_sha256 = context.source_sha256
     assert source is not None and expected is not None and source_sha256 is not None
+    context.stage = "qc"
     qc_started = time.perf_counter()
     rendered = _probe_rendered(temporary)
-    rendered_sha256 = sha256_file(temporary)
+    rendered_sha256 = sha256_file(temporary, step="qc")
     actual_frames = _count_frames(context, temporary)
     report = run_qc(
         source=source,
@@ -46,12 +47,14 @@ def run_qc_stage(context: _RunContext, temporary: Path, output_path: Path) -> No
     context.qc_ms = elapsed_ms(qc_started)
     if not report.passed:
         failed = ", ".join(check.name for check in report.checks if check.status == "fail")
-        raise EngineError("qc_failed", f"quality control failed: {failed}")
+        raise EngineError("qc_failed", f"quality control failed: {failed}", "qc")
+    context.stage = "publish"
     publish_exclusive(
         temporary,
         output_path,
         exists_code="output_exists",
         failure_code="output_write_failed",
+        step="publish",
     )
     context.output_sha256 = rendered_sha256
     context.output_published = True
@@ -81,4 +84,5 @@ def _probe_rendered(temporary: Path) -> MediaInfo:
         raise EngineError(
             "ffmpeg_failed",
             f"rendered output is not readable: {exc.message}",
+            "qc",
         ) from exc

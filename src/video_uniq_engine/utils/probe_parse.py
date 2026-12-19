@@ -34,7 +34,7 @@ def parse_probe(path: Path, payload: Mapping[str, Any]) -> MediaInfo:
     """
     streams, video, audio = _split_streams(payload)
     if not video:
-        raise EngineError("no_video_stream", "input has no video stream")
+        raise EngineError("no_video_stream", "input has no video stream", "probe")
     first_video = video[0]
     width, height = _dimensions(first_video)
     nominal_fps, fps = _frame_rate(first_video)
@@ -75,7 +75,7 @@ def _dimensions(video: Mapping[str, Any]) -> tuple[int, int]:
     width = _as_int(video.get("width"))
     height = _as_int(video.get("height"))
     if width <= 0 or height <= 0:
-        raise EngineError("invalid_video", "video stream has no usable dimensions")
+        raise EngineError("invalid_video", "video stream has no usable dimensions", "probe")
     return width, height
 
 
@@ -84,7 +84,7 @@ def _frame_rate(video: Mapping[str, Any]) -> tuple[float, float]:
     nominal = _parse_rate(video.get("r_frame_rate"))
     fps = _parse_rate(video.get("avg_frame_rate")) or nominal
     if fps is None:
-        raise EngineError("unknown_fps", "video stream has no usable frame rate")
+        raise EngineError("unknown_fps", "video stream has no usable frame rate", "probe")
     return nominal or fps, fps
 
 
@@ -113,14 +113,14 @@ def parse_audio_probe(path: Path, payload: Mapping[str, Any]) -> AudioInfo:
     """
     _, _, audio = _split_streams(payload)
     if not audio:
-        raise EngineError("no_audio_stream", "asset has no audio stream")
+        raise EngineError("no_audio_stream", "asset has no audio stream", "probe")
     first_audio = audio[0]
     duration = _positive_float(first_audio.get("duration"))
     if duration is None:
         try:
             duration = _media_duration(payload, None)
         except EngineError as exc:
-            raise EngineError("invalid_audio", "asset has no positive duration") from exc
+            raise EngineError("invalid_audio", "asset has no positive duration", "probe") from exc
     return AudioInfo(
         path=path,
         duration=duration,
@@ -152,7 +152,7 @@ def _media_duration(payload: Mapping[str, Any], video_duration: float | None) ->
     raw_format_duration = format_info.get("duration") if isinstance(format_info, dict) else None
     duration = _positive_float(raw_format_duration) or video_duration
     if duration is None or duration <= 0:
-        raise EngineError("invalid_video", "cannot determine a positive duration")
+        raise EngineError("invalid_video", "cannot determine a positive duration", "probe")
     return duration
 
 

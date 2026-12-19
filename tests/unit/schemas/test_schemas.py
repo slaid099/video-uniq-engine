@@ -51,6 +51,10 @@ def _completed_payload(**overrides: Any) -> dict[str, Any]:
         "schema_version": 2,
         "status": "completed",
         "engine_version": "0.1.0",
+        "engine_commit": "abc123",
+        "input_path": "/tmp/input.mp4",
+        "output_path": "/tmp/output.mp4",
+        "repeat_command": "video-uniq-engine render --seed 42 --input /tmp/input.mp4",
         "ffmpeg_version": "7.0.2",
         "profile": "test/profile",
         "recipe_version": "c" * 64,
@@ -160,6 +164,11 @@ def test_request_accepts_cli_strings_and_defaults_to_v2() -> None:
         {"attempt": -1},
         {"copy_index": "three"},
         {"attempt": 1.5},
+        {"seed": -1},
+        {"seed": 2**64},
+        {"seed": 1.5},
+        {"seed": "42"},
+        {"seed": True},
         {"schema_version": 1},
         {"extra": "value"},
     ],
@@ -168,6 +177,17 @@ def test_request_rejects_invalid_cli_arguments(overrides: dict[str, Any]) -> Non
     """Invalid copy indexes, attempts and schemas never reach render planning."""
     with pytest.raises(ValidationError):
         RenderRequest.model_validate(_request_payload(**overrides))
+
+
+def test_request_seed_defaults_and_accepts_full_unsigned_range() -> None:
+    """The seed is optional and strict within the unsigned 64-bit range."""
+    default = RenderRequest.model_validate(_request_payload())
+    zero = RenderRequest.model_validate(_request_payload(seed=0))
+    maximum = RenderRequest.model_validate(_request_payload(seed=2**64 - 1))
+
+    assert default.seed is None
+    assert zero.seed == 0
+    assert maximum.seed == 2**64 - 1
 
 
 def test_segment_validates_bounds_and_speed() -> None:
@@ -204,6 +224,14 @@ def test_completed_result_requires_all_render_fields() -> None:
         RenderResult.model_validate(_completed_payload(effects=[]))
     with pytest.raises(ValidationError):
         RenderResult.model_validate(_completed_payload(recipe_version=None))
+    with pytest.raises(ValidationError):
+        RenderResult.model_validate(_completed_payload(engine_commit=""))
+    with pytest.raises(ValidationError):
+        RenderResult.model_validate(_completed_payload(input_path=None))
+    with pytest.raises(ValidationError):
+        RenderResult.model_validate(_completed_payload(output_path=None))
+    with pytest.raises(ValidationError):
+        RenderResult.model_validate(_completed_payload(repeat_command=None))
 
 
 def test_completed_result_requires_passing_qc() -> None:
@@ -215,7 +243,7 @@ def test_completed_result_requires_passing_qc() -> None:
 
 def test_completed_result_cannot_carry_an_error() -> None:
     """A successful result never includes an error object."""
-    error = {"code": "boom", "message": "boom", "retryable": True}
+    error = {"code": "boom", "message": "boom", "retryable": True, "step": "render"}
     with pytest.raises(ValidationError):
         RenderResult.model_validate(_completed_payload(error=error))
 
@@ -224,7 +252,12 @@ def test_failed_result_requires_an_error() -> None:
     """A failed result always explains the failure category and retryability."""
     failed = _completed_payload(
         status="failed",
-        error={"code": "qc_failed", "message": "quality control failed", "retryable": True},
+        error={
+            "code": "qc_failed",
+            "message": "quality control failed",
+            "retryable": True,
+            "step": "qc",
+        },
     )
     result = RenderResult.model_validate(failed)
 
@@ -236,17 +269,39 @@ def test_failed_result_requires_an_error() -> None:
         RenderResult.model_validate({**failed, "error": None})
     with pytest.raises(ValidationError):
         RenderResult.model_validate(
-            {**failed, "error": {"code": "qc_failed", "message": "no retryability"}}
+            {
+                **failed,
+                "error": {
+                    "code": "qc_failed",
+                    "message": "no retryability",
+                    "step": "qc",
+                },
+            }
         )
 
 
 def test_error_info_requires_retryability() -> None:
-    """Every failure carries an explicit retryable flag."""
-    info = ErrorInfo(code="ffmpeg_timeout", message="timed out", retryable=True)
+    """Every failure carries an explicit retryable flag and fixed step."""
+    info = ErrorInfo(
+        code="ffmpeg_timeout",
+        message="timed out",
+        retryable=True,
+        step="render",
+    )
 
     assert info.retryable is True
+    assert info.step == "render"
     with pytest.raises(ValidationError):
-        ErrorInfo(code="ffmpeg_timeout", message="timed out")
+        ErrorInfo(code="ffmpeg_timeout", message="timed out", step="render")
+    with pytest.raises(ValidationError):
+        ErrorInfo(code="ffmpeg_timeout", message="timed out", retryable=True)
+    with pytest.raises(ValidationError):
+        ErrorInfo(
+            code="ffmpeg_timeout",
+            message="timed out",
+            retryable=True,
+            step="unknown",
+        )
 
 
 def test_applied_effect_reason_contract() -> None:

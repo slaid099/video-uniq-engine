@@ -80,6 +80,21 @@ def _execute(
     return completed
 
 
+def _step(error: EngineError, step: str) -> EngineError:
+    """Attach a pipeline step to an error raised without one."""
+    if error.step != "internal":
+        return error
+    return EngineError(error.code, error.message, step)
+
+
+def _raise_at_step(error: EngineError, step: str) -> None:
+    """Re-raise one engine error with the given step when it is unclassified."""
+    stepped = _step(error, step)
+    if stepped is error:
+        raise error
+    raise stepped from error
+
+
 def _tail(data: bytes, limit: int = _STDERR_TAIL) -> str:
     """Return a bounded, decoded tail of a process output stream."""
     return data.decode("utf-8", errors="replace").strip()[-limit:]
@@ -87,9 +102,16 @@ def _tail(data: bytes, limit: int = _STDERR_TAIL) -> str:
 
 def ffmpeg_version() -> str:
     """Return the FFmpeg version token, for example ``7.0.2-static``."""
-    completed = _execute([ffmpeg_binary(), "-version"])
+    try:
+        completed = _execute([ffmpeg_binary(), "-version"])
+    except EngineError as exc:
+        _raise_at_step(exc, "probe")
     if completed.returncode != 0:
-        raise EngineError("ffmpeg_failed", f"ffmpeg -version failed: {_tail(completed.stderr)}")
+        raise EngineError(
+            "ffmpeg_failed",
+            f"ffmpeg -version failed: {_tail(completed.stderr)}",
+            "probe",
+        )
     first_line = completed.stdout.decode("utf-8", errors="replace").strip().splitlines()
     line = first_line[0] if first_line else ""
     marker = " version "
@@ -138,12 +160,16 @@ def run_ffmpeg(
     Raises:
         EngineError: When FFmpeg is missing or exits with a non-zero status.
     """
-    command = [ffmpeg_binary(), "-nostdin", "-hide_banner", *args]
-    completed = _execute(command, timeout=timeout)
+    try:
+        command = [ffmpeg_binary(), "-nostdin", "-hide_banner", *args]
+        completed = _execute(command, timeout=timeout)
+    except EngineError as exc:
+        _raise_at_step(exc, "render")
     if completed.returncode != 0:
         raise EngineError(
             "ffmpeg_failed",
             f"ffmpeg exited with {completed.returncode}: {_tail(completed.stderr)}",
+            "render",
         )
     return completed
 
@@ -178,25 +204,30 @@ def probe_audio(path: Path) -> AudioInfo:
 
 def _probe_json(path: Path) -> dict[str, object]:
     """Run one FFprobe JSON call and return the decoded object."""
-    command = [
-        ffprobe_binary(),
-        "-v",
-        "error",
-        "-print_format",
-        "json",
-        "-show_format",
-        "-show_streams",
-        str(path),
-    ]
-    completed = _execute(command)
+    try:
+        command = [
+            ffprobe_binary(),
+            "-v",
+            "error",
+            "-print_format",
+            "json",
+            "-show_format",
+            "-show_streams",
+            str(path),
+        ]
+        completed = _execute(command)
+    except EngineError as exc:
+        _raise_at_step(exc, "probe")
     if completed.returncode != 0:
-        raise EngineError("probe_failed", f"ffprobe failed: {_tail(completed.stderr)}")
+        raise EngineError("probe_failed", f"ffprobe failed: {_tail(completed.stderr)}", "probe")
     try:
         payload = json.loads(completed.stdout)
     except json.JSONDecodeError as exc:
-        raise EngineError("probe_failed", f"ffprobe returned invalid JSON: {exc.msg}") from exc
+        raise EngineError(
+            "probe_failed", f"ffprobe returned invalid JSON: {exc.msg}", "probe"
+        ) from exc
     if not isinstance(payload, dict):
-        raise EngineError("probe_failed", "ffprobe returned unexpected JSON")
+        raise EngineError("probe_failed", "ffprobe returned unexpected JSON", "probe")
     return payload
 
 
@@ -216,26 +247,30 @@ def count_video_frames(path: Path) -> int:
     Raises:
         EngineError: When FFprobe fails or reports no frame count.
     """
-    command = [
-        ffprobe_binary(),
-        "-v",
-        "error",
-        "-select_streams",
-        "v:0",
-        "-count_frames",
-        "-show_entries",
-        "stream=nb_read_frames",
-        "-of",
-        "default=noprint_wrappers=1:nokey=1",
-        str(path),
-    ]
-    completed = _execute(command)
+    try:
+        command = [
+            ffprobe_binary(),
+            "-v",
+            "error",
+            "-select_streams",
+            "v:0",
+            "-count_frames",
+            "-show_entries",
+            "stream=nb_read_frames",
+            "-of",
+            "default=noprint_wrappers=1:nokey=1",
+            str(path),
+        ]
+        completed = _execute(command)
+    except EngineError as exc:
+        _raise_at_step(exc, "probe")
     if completed.returncode != 0:
         raise EngineError(
             "probe_failed",
             f"ffprobe frame count failed: {_tail(completed.stderr)}",
+            "probe",
         )
     values = completed.stdout.decode("utf-8", errors="replace").split()
     if len(values) != 1 or not values[0].isdigit():
-        raise EngineError("probe_failed", "ffprobe returned no usable frame count")
+        raise EngineError("probe_failed", "ffprobe returned no usable frame count", "probe")
     return int(values[0])

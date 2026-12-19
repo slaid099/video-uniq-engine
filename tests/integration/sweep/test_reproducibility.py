@@ -14,8 +14,9 @@ pytestmark = pytest.mark.integration
 
 
 def _manifest(payload: dict[str, Any]) -> dict[str, Any]:
-    """Return the deterministic manifest fields, excluding wall-clock timings."""
-    return {key: value for key, value in payload.items() if key != "timings_ms"}
+    """Return deterministic fields, excluding timings and per-run paths."""
+    excluded = {"timings_ms", "output_path", "repeat_command"}
+    return {key: value for key, value in payload.items() if key not in excluded}
 
 
 def test_same_request_tuple_replays_the_manifest_and_output(

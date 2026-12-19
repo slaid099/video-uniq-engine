@@ -13,6 +13,7 @@ from video_uniq_engine.schemas.qc.models import QcProfile
 __all__ = [
     "AppliedEffect",
     "ErrorInfo",
+    "ErrorStep",
     "QcCheck",
     "QcReport",
     "RenderResult",
@@ -86,12 +87,25 @@ class TimingsMs(StrictModel):
     total: int = Field(ge=0)
 
 
+ErrorStep = Literal[
+    "validate",
+    "probe",
+    "plan",
+    "render",
+    "qc",
+    "publish",
+    "result",
+    "internal",
+]
+
+
 class ErrorInfo(StrictModel):
-    """Machine-readable failure category, message and retryability."""
+    """Machine-readable failure category, message, step and retryability."""
 
     code: str
     message: str
     retryable: bool
+    step: ErrorStep
 
 
 class AppliedEffect(StrictModel):
@@ -122,6 +136,10 @@ class RenderResult(StrictModel):
     schema_version: Literal[2] = 2
     status: Literal["completed", "failed"]
     engine_version: str
+    engine_commit: str = Field(min_length=1)
+    input_path: str | None = Field(default=None, min_length=1)
+    output_path: str | None = Field(default=None, min_length=1)
+    repeat_command: str | None = Field(default=None, min_length=1)
     ffmpeg_version: str | None = None
     profile: str | None = None
     recipe_version: str | None = None
@@ -170,6 +188,10 @@ class RenderResult(StrictModel):
     def _check_completed(self) -> None:
         """Require every v2 render field on a completed result."""
         required = (
+            self.engine_commit,
+            self.input_path,
+            self.output_path,
+            self.repeat_command,
             self.ffmpeg_version,
             self.profile,
             self.recipe_version,

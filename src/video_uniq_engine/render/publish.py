@@ -24,7 +24,7 @@ __all__ = [
 _HASH_CHUNK = 1024 * 1024
 
 
-def sha256_file(path: Path) -> str:
+def sha256_file(path: Path, *, step: str = "probe") -> str:
     """Return the SHA-256 hex digest of a file.
 
     Raises:
@@ -36,7 +36,9 @@ def sha256_file(path: Path) -> str:
             for chunk in iter(lambda: stream.read(_HASH_CHUNK), b""):
                 digest.update(chunk)
     except OSError as exc:
-        raise EngineError("read_failed", f"cannot read {path.name}: {exc.strerror or exc}") from exc
+        raise EngineError(
+            "read_failed", f"cannot read {path.name}: {exc.strerror or exc}", step
+        ) from exc
     return digest.hexdigest()
 
 
@@ -49,7 +51,9 @@ def create_temp(target: Path, suffix: str = ".tmp.mp4") -> Path:
             dir=target.parent,
         )
     except OSError as exc:
-        raise EngineError("temp_create_failed", f"cannot create temporary file: {exc}") from exc
+        raise EngineError(
+            "temp_create_failed", f"cannot create temporary file: {exc}", "render"
+        ) from exc
     os.close(descriptor)
     return Path(name)
 
@@ -63,7 +67,9 @@ def create_json_temp(target: Path) -> Path:
             dir=target.parent,
         )
     except OSError as exc:
-        raise EngineError("result_write_failed", f"cannot create temporary result: {exc}") from exc
+        raise EngineError(
+            "result_write_failed", f"cannot create temporary result: {exc}", "result"
+        ) from exc
     os.close(descriptor)
     return Path(name)
 
@@ -84,12 +90,15 @@ def write_json_exclusive(path: Path, payload: dict[str, Any]) -> None:
                 stream.flush()
                 os.fsync(stream.fileno())
         except (OSError, TypeError) as exc:
-            raise EngineError("result_write_failed", f"cannot write result: {exc}") from exc
+            raise EngineError(
+                "result_write_failed", f"cannot write result: {exc}", "result"
+            ) from exc
         publish_exclusive(
             temporary,
             path,
             exists_code="result_exists",
             failure_code="result_write_failed",
+            step="result",
         )
     finally:
         temporary.unlink(missing_ok=True)
@@ -101,11 +110,19 @@ def publish_exclusive(
     *,
     exists_code: str,
     failure_code: str,
+    step: str | None = None,
 ) -> None:
     """Publish a finished temporary file under ``target`` without replacing it."""
+    resolved_step = step or (
+        "result"
+        if {exists_code, failure_code} <= {"result_exists", "result_write_failed"}
+        else "publish"
+    )
     try:
         os.link(temporary, target)
     except FileExistsError as exc:
-        raise EngineError(exists_code, f"target already exists: {target}") from exc
+        raise EngineError(exists_code, f"target already exists: {target}", resolved_step) from exc
     except OSError as exc:
-        raise EngineError(failure_code, f"cannot publish {target.name}: {exc}") from exc
+        raise EngineError(
+            failure_code, f"cannot publish {target.name}: {exc}", resolved_step
+        ) from exc

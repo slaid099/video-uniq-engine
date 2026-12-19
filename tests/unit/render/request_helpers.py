@@ -85,6 +85,7 @@ def request(
     *,
     copy_index: int = 3,
     attempt: int = 1,
+    seed: int | None = None,
     stem: str = "attempt",
 ) -> RenderRequest:
     """Build a production request with absolute temporary paths."""
@@ -95,4 +96,5 @@ def request(
         copy_index=copy_index,
         attempt=attempt,
         result=tmp_path / f"{stem}.json",
+        seed=seed,
     )

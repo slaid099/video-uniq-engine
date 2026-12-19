@@ -1,0 +1,115 @@
+"""Command-line entry point for the calibration corpus stand."""
+
+from __future__ import annotations
+
+import argparse
+import json
+import sys
+from collections.abc import Sequence
+from pathlib import Path
+from typing import Any
+
+from video_uniq_engine.calibration.cases import load_cases
+from video_uniq_engine.calibration.corpus import load_manifest, verify_corpus
+from video_uniq_engine.calibration.sweep import run_sweep
+from video_uniq_engine.exceptions import EngineError
+
+__all__ = ["main"]
+
+
+def _build_parser() -> argparse.ArgumentParser:
+    """Build the argparse parser for ``python -m video_uniq_engine.calibration``."""
+    parser = argparse.ArgumentParser(
+        prog="python -m video_uniq_engine.calibration",
+        description="Verify the real-video calibration corpus and run sweeps.",
+    )
+    subparsers = parser.add_subparsers(dest="command", required=True)
+    verify = subparsers.add_parser(
+        "verify",
+        help="verify corpus files against the manifest bytes and SHA-256 digests",
+    )
+    verify.add_argument("--manifest", type=Path, required=True, help="manifest JSON path")
+    verify.add_argument(
+        "--corpus-dir",
+        type=Path,
+        required=True,
+        help="corpus root directory holding the relative manifest paths",
+    )
+    sweep = subparsers.add_parser(
+        "sweep",
+        help="render calibration cases across the corpus and write reports",
+    )
+    sweep.add_argument("--manifest", type=Path, required=True, help="manifest JSON path")
+    sweep.add_argument(
+        "--corpus-dir",
+        type=Path,
+        required=True,
+        help="corpus root directory holding the relative manifest paths",
+    )
+    sweep.add_argument("--cases", type=Path, required=True, help="cases JSON path")
+    sweep.add_argument(
+        "--output-dir",
+        type=Path,
+        required=True,
+        help="new or empty output directory for all stand artifacts",
+    )
+    sweep.add_argument(
+        "--category",
+        choices=("voice", "music"),
+        help="optional corpus category filter",
+    )
+    return parser
+
+
+def main(argv: Sequence[str] | None = None) -> int:
+    """Run the calibration CLI and return the process exit code."""
+    args = _build_parser().parse_args(argv)
+    if args.command == "verify":
+        return _run_verify(args)
+    if args.command == "sweep":
+        return _run_sweep(args)
+    return 0
+
+
+def _run_verify(args: argparse.Namespace) -> int:
+    """Verify the corpus and print a JSON summary, exiting 0 only when fully valid."""
+    try:
+        manifest = load_manifest(args.manifest)
+        summary = verify_corpus(manifest, args.corpus_dir)
+    except EngineError as exc:
+        _write_json({"ok": False, "error": {"code": exc.code, "message": exc.message}})
+        return 1
+    _write_json(summary)
+    return 0 if summary["ok"] else 1
+
+
+def _run_sweep(args: argparse.Namespace) -> int:
+    """Run a sweep, print a JSON summary and exit 0 once reports are written."""
+    try:
+        manifest = load_manifest(args.manifest)
+        cases = load_cases(args.cases)
+        report = run_sweep(
+            manifest,
+            args.corpus_dir,
+            cases,
+            args.output_dir,
+            category=args.category,
+        )
+    except EngineError as exc:
+        _write_json({"ok": False, "error": {"code": exc.code, "message": exc.message}})
+        return 1
+    output_root = args.output_dir.resolve()
+    summary: dict[str, Any] = {
+        "ok": report["ok"],
+        "output_dir": str(output_root),
+        "report_json": str(output_root / "report.json"),
+        "report_md": str(output_root / "report.md"),
+        "totals": report["totals"],
+    }
+    _write_json(summary)
+    return 0
+
+
+def _write_json(payload: dict[str, Any]) -> None:
+    """Write one JSON document followed by a newline to standard output."""
+    sys.stdout.write(json.dumps(payload, ensure_ascii=False, indent=2) + "\n")

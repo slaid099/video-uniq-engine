@@ -89,7 +89,7 @@ def test_register_and_resolve_profile() -> None:
     try:
         assert resolve_profile(profile.id) == profile
         with pytest.raises(EngineError) as excinfo:
-            resolve_profile("test/missing")
+            resolve_profile("uniq/missing")
         assert excinfo.value.code == "unknown_profile"
     finally:
         PROFILE_REGISTRY.pop(profile.id, None)

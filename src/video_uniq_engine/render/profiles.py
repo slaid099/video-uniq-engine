@@ -10,6 +10,11 @@ from pydantic import ValidationError
 
 from video_uniq_engine.effects import EFFECT_REGISTRY
 from video_uniq_engine.exceptions import EngineError
+from video_uniq_engine.render.profile_families import (
+    generate_profile,
+    is_reserved_profile_id,
+    validate_external_profile_id,
+)
 from video_uniq_engine.schemas.common.validation import format_validation_error
 from video_uniq_engine.schemas.job.models import Job, ProfileEffect
 from video_uniq_engine.schemas.profile.models import Profile
@@ -22,6 +27,7 @@ __all__ = [
     "Profile",
     "build_profile",
     "canonical_recipe",
+    "generate_profile",
     "profile_from_job",
     "profile_normalizes_geometry",
     "profiles_manifest",
@@ -131,11 +137,22 @@ def profiles_manifest() -> dict[str, list[dict[str, str]]]:
 
 
 def resolve_profile(profile_id: str) -> Profile:
-    """Return a registered profile or fail with a permanent ``unknown_profile``."""
+    """Resolve an explicit profile or generate one for a valid external id.
+
+    Explicit production profiles and registered profiles take priority. The
+    reserved ``legacy/`` and ``uniq/`` namespaces require explicit registration;
+    other valid external ids come from the approved profile families.
+    """
     profile = PROFILE_REGISTRY.get(profile_id)
-    if profile is None:
+    if profile is not None:
+        return profile
+    for production in PRODUCTION_PROFILES:
+        if production.id == profile_id:
+            return production
+    validate_external_profile_id(profile_id)
+    if is_reserved_profile_id(profile_id):
         raise EngineError("unknown_profile", f"unknown profile: {profile_id}", "validate")
-    return profile
+    return generate_profile(profile_id)
 
 
 def profile_from_job(job: Job) -> Profile:

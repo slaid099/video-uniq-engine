@@ -2,16 +2,31 @@
 
 from __future__ import annotations
 
+from pathlib import Path
 from typing import Literal
 
 from video_uniq_engine.effects import EffectContext, EffectDefinition, EffectPlan
 from video_uniq_engine.render.profiles import Profile, build_profile
 from video_uniq_engine.schemas.common.models import StrictModel
 from video_uniq_engine.schemas.job.models import ProfileEffect
+from video_uniq_engine.schemas.profile.models import ProfileFamily
 from video_uniq_engine.schemas.qc.models import Geometry, QcProfile, QcThresholdOverrides
 
 TEST_EFFECT_NAME = "test/flip"
 TEST_PROFILE_ID = "test/profile"
+FAMILY_EVIDENCE_PATH = "calibration/reports/fixture-family.json"
+SEGMENT_SPEED_FAMILY_EFFECTS = (
+    ProfileEffect(
+        name="segment_speed",
+        params={
+            "intensity_min": 0.04,
+            "intensity_max": 0.08,
+            "factor_min": 0.96,
+            "factor_max": 1.04,
+            "distribution": "uniform",
+        },
+    ),
+)
 
 
 class FlipParams(StrictModel):
@@ -70,3 +85,55 @@ def build_test_profile() -> Profile:
             ProfileEffect(name=TEST_EFFECT_NAME, params={"axis": "horizontal"}),
         ),
     )
+
+
+def segment_family_effects(
+    intensity_min: float = 0.04,
+    intensity_max: float = 0.08,
+    factor_min: float = 0.96,
+    factor_max: float = 1.04,
+) -> tuple[ProfileEffect, ...]:
+    """Build a segment-speed family recipe with explicit range bounds."""
+    return (
+        ProfileEffect(
+            name="segment_speed",
+            params={
+                "intensity_min": intensity_min,
+                "intensity_max": intensity_max,
+                "factor_min": factor_min,
+                "factor_max": factor_max,
+                "distribution": "uniform",
+            },
+        ),
+    )
+
+
+def build_family(
+    family_id: str = "family/segment",
+    *,
+    status: Literal["candidate", "approved"] = "approved",
+    evidence: str = FAMILY_EVIDENCE_PATH,
+    budget: float = 0.5,
+    effects: tuple[ProfileEffect, ...] = SEGMENT_SPEED_FAMILY_EFFECTS,
+    description: str = "",
+) -> ProfileFamily:
+    """Build a test profile family with sensible defaults."""
+    return ProfileFamily(
+        id=family_id,
+        effects=effects,
+        status=status,
+        evidence=evidence,
+        budget=budget,
+        description=description,
+    )
+
+
+def write_family_evidence(
+    root: Path,
+    relative: str = FAMILY_EVIDENCE_PATH,
+) -> Path:
+    """Write a placeholder calibration report under a temporary repo root."""
+    path = root / relative
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_text('{"schema_version": 1, "family": "fixture"}\n', encoding="utf-8")
+    return path

@@ -171,6 +171,9 @@ _EXPECTATION_OVERRIDES: dict[str, QcExpectations] = {
     "noise_dust": QcExpectations(flicker=True),
     "noise_grain": QcExpectations(flicker=True),
     "pixel_perturb": QcExpectations(flicker=True),
+    # Near-Nyquist poison on a digital-silence track stays below the loudness
+    # floor by design; silence is the declared result for that input.
+    "audio_spectral_poison": QcExpectations(audio_silence=True),
 }
 for _name, _expectations in _EXPECTATION_OVERRIDES.items():
     _definition = EFFECT_REGISTRY[_name]
@@ -206,6 +209,7 @@ _VISUAL_EFFECTS = frozenset(
         "hue_saturation",
         "hue_shift",
         "lut3d",
+        "micro_cuts",
         "noise_dust",
         "noise_grain",
         "noise_main",

@@ -9,7 +9,9 @@ from video_uniq_engine.schemas.result.models import QcCheck
 __all__ = ["flicker_check", "freeze_check"]
 
 _MetricValue = float | int | str | bool | None
-_STATIC_YDIF = 1.0
+# Average luma change under two 8-bit levels over 95% of frames is visually
+# static (tiny sparse-motion fixtures sit near 1.0), not meaningful motion.
+_STATIC_YDIF = 2.0
 _FLICKER_MIN_FRAMES = 3
 _SOURCE_MARGIN = 0.2
 

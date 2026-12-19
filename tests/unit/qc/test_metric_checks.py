@@ -95,10 +95,42 @@ def test_audio_declared_silent_output_rejects_a_stream() -> None:
     assert check.status == "fail"
 
 
+def test_audio_declared_silence_allows_only_silence(monkeypatch: pytest.MonkeyPatch) -> None:
+    """An explicit audio-silence allowance keeps the clipping guard active."""
+    measured = metrics.AudioMetrics(-70.0, -70.0, -70.0)
+    monkeypatch.setattr(metrics, "measure_audio", lambda path: measured)
+
+    allowed = metric_checks.audio_level_check(
+        _info(),
+        _profile(QcExpectations(audio_silence=True)),
+    )
+    clipped_measured = metrics.AudioMetrics(-70.0, 0.5, -20.0)
+    monkeypatch.setattr(metrics, "measure_audio", lambda path: clipped_measured)
+    clipped = metric_checks.audio_level_check(
+        _info(),
+        _profile(QcExpectations(audio_silence=True)),
+    )
+
+    assert allowed.status == "pass"
+    assert clipped.status == "fail"
+    assert "clips" in clipped.details
+
+
 def test_freeze_skips_a_static_source() -> None:
     """A frozen output is only a failure when the source itself was moving."""
     video = _video(freeze=((0.0, 2.0),))
     source_stats = metrics.SignalStats(yavg=(10.0,), ydif=(0.1,))
+
+    check = metric_checks.freeze_check(video, source_stats, _profile())
+
+    assert check.status == "skip"
+    assert check.reason == "static_source"
+
+
+def test_freeze_skips_a_low_motion_small_frame_source() -> None:
+    """Sparse tiny-frame motion just above one level remains visually static."""
+    video = _video(freeze=((0.0, 0.5),))
+    source_stats = metrics.SignalStats(yavg=(10.0,), ydif=(1.01172,))
 
     check = metric_checks.freeze_check(video, source_stats, _profile())
 

@@ -53,7 +53,7 @@ jobs:
 
   # The objective sweep is the slowest integration block. Keeping it in a
   # separate per-PR job leaves the main coverage run inside its original
-  # timeout, while every pull request still exercises all 58 effects.
+  # timeout, while every pull request still exercises all 59 effects.
   sweep:
     runs-on: ubuntu-latest
     timeout-minutes: 15

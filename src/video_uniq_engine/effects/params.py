@@ -46,6 +46,7 @@ SEED_OFFSETS: dict[str, int] = {
     "micro_cuts": 1150,
     "pip_composite": 1200,
     "time_trim": 1300,
+    "encoding": 1400,
 }
 
 

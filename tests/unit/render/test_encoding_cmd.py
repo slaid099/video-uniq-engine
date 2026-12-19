@@ -1,0 +1,212 @@
+"""Unit tests for configurable encoding arguments and render threading."""
+
+from __future__ import annotations
+
+import subprocess
+from pathlib import Path
+
+import pytest
+from tests.unit.render.request_helpers import read_result, request
+
+from video_uniq_engine.render import ffmpeg_cmd, qc_stage, service
+from video_uniq_engine.render.ffmpeg_cmd import render_ffmpeg_args
+from video_uniq_engine.render.profiles import PROFILE_REGISTRY, build_profile
+from video_uniq_engine.schemas.effect.models import EncodingSettings
+from video_uniq_engine.schemas.job.models import ProfileEffect
+from video_uniq_engine.schemas.result.models import QcReport
+
+_DEFAULT_TAIL = [
+    "-map_metadata",
+    "0",
+    "-metadata:s:v:0",
+    "rotate=0",
+    "-c:v",
+    "libx264",
+    "-preset",
+    "veryfast",
+    "-crf",
+    "18",
+    "-pix_fmt",
+    "yuv420p",
+    "-color_range",
+    "tv",
+    "-colorspace",
+    "bt709",
+    "-color_primaries",
+    "bt709",
+    "-color_trc",
+    "bt709",
+    "-c:a",
+    "aac",
+    "-b:a",
+    "192k",
+    "-fps_mode",
+    "vfr",
+    "-movflags",
+    "+faststart",
+]
+
+
+def test_default_output_args_match_the_previous_contract(tmp_path: Path) -> None:
+    """Without encoding the command is byte-for-byte the previous argument list."""
+    temporary = tmp_path / "temp.mp4"
+    args = render_ffmpeg_args(tmp_path / "input.mp4", temporary, "graph", True)
+
+    assert args[:11] == [
+        "-v",
+        "error",
+        "-y",
+        "-i",
+        str(tmp_path / "input.mp4"),
+        "-filter_complex",
+        "graph",
+        "-map",
+        "[vout]",
+        "-map",
+        "[aout]",
+    ]
+    assert args[11:] == [*_DEFAULT_TAIL, str(temporary)]
+
+
+def test_default_encoding_settings_reproduce_the_default_args(tmp_path: Path) -> None:
+    """The internal default settings object emits the same fixed contract."""
+    implicit = render_ffmpeg_args(
+        tmp_path / "input.mp4",
+        tmp_path / "temp.mp4",
+        "graph",
+        True,
+    )
+    explicit = render_ffmpeg_args(
+        tmp_path / "input.mp4",
+        tmp_path / "temp.mp4",
+        "graph",
+        True,
+        encoding=EncodingSettings(),
+    )
+
+    assert explicit == implicit
+
+
+def test_explicit_encoding_values_reach_ffmpeg(tmp_path: Path) -> None:
+    """CRF, preset, AAC bitrate and faststart map to their exact flags."""
+    args = render_ffmpeg_args(
+        tmp_path / "input.mp4",
+        tmp_path / "temp.mp4",
+        "graph",
+        True,
+        encoding=EncodingSettings(
+            crf=51,
+            preset="ultrafast",
+            audio_bitrate=64,
+            faststart=False,
+        ),
+    )
+
+    assert args[args.index("-c:v") + 1] == "libx264"
+    assert args[args.index("-preset") + 1] == "ultrafast"
+    assert args[args.index("-crf") + 1] == "51"
+    assert args[args.index("-c:a") + 1] == "aac"
+    assert args[args.index("-b:a") + 1] == "64k"
+    assert args[args.index("-fps_mode") + 1] == "vfr"
+    assert "-movflags" not in args
+    assert args[-1] == str(tmp_path / "temp.mp4")
+
+
+def test_faststart_and_audio_bitrate_flags_are_independent(tmp_path: Path) -> None:
+    """Faststart adds only +faststart; audio flags stay off for silent input."""
+    with_faststart = render_ffmpeg_args(
+        tmp_path / "input.mp4",
+        tmp_path / "temp.mp4",
+        "graph",
+        False,
+        encoding=EncodingSettings(crf=0, preset="placebo", audio_bitrate=320),
+    )
+
+    assert with_faststart[with_faststart.index("-crf") + 1] == "0"
+    assert with_faststart[with_faststart.index("-preset") + 1] == "placebo"
+    assert with_faststart[with_faststart.index("-movflags") + 1] == "+faststart"
+    assert "-c:a" not in with_faststart
+    assert "-b:a" not in with_faststart
+
+
+def test_service_threads_planned_encoding_to_ffmpeg_and_manifest(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """A production request with encoding passes the resolved values end to end."""
+    source = tmp_path / "input.mp4"
+    source.write_bytes(b"source bytes")
+    profile = build_profile(
+        "test/encoding-request",
+        (
+            ProfileEffect(
+                name="encoding",
+                params={
+                    "crf_min": 0,
+                    "crf_max": 0,
+                    "preset": "ultrafast",
+                    "audio_bitrate_min": 64,
+                    "audio_bitrate_max": 64,
+                    "faststart": False,
+                },
+            ),
+        ),
+    )
+    monkeypatch.setitem(PROFILE_REGISTRY, profile.id, profile)
+    render_request = request(tmp_path, source, profile.id)
+    commands: list[list[str]] = []
+
+    def fake_ffmpeg(
+        args: list[str],
+        *,
+        timeout: float | None = None,
+    ) -> subprocess.CompletedProcess[bytes]:
+        commands.append(args)
+        Path(args[-1]).write_bytes(b"rendered bytes")
+        return subprocess.CompletedProcess(args=["ffmpeg"], returncode=0, stdout=b"", stderr=b"")
+
+    monkeypatch.setattr(service, "ffmpeg_version", lambda: "8.0.1-test")
+    monkeypatch.setattr(service, "probe_media", lambda path: _media_info(path))
+    monkeypatch.setattr(qc_stage, "probe_media", lambda path: _media_info(path))
+    monkeypatch.setattr(ffmpeg_cmd, "run_ffmpeg", fake_ffmpeg)
+    monkeypatch.setattr(
+        qc_stage,
+        "run_qc",
+        lambda **kwargs: QcReport(passed=True, checks=(), suspicious_timestamps=()),
+    )
+
+    assert service.run_render_request(render_request) == 0
+    payload = read_result(render_request.result)
+    args = commands[0]
+
+    assert args[args.index("-crf") + 1] == "0"
+    assert args[args.index("-preset") + 1] == "ultrafast"
+    assert args[args.index("-b:a") + 1] == "64k"
+    assert "-movflags" not in args
+    assert payload["filter_complex"] == "[0:v:0]null[vout];[0:a:0]anull[aout]"
+    assert payload["effects"] == [
+        {
+            "name": "encoding",
+            "params": {
+                "crf_min": 0,
+                "crf_max": 0,
+                "preset": "ultrafast",
+                "audio_bitrate_min": 64,
+                "audio_bitrate_max": 64,
+                "faststart": False,
+                "crf": 0,
+                "audio_bitrate": 64,
+            },
+            "applied": True,
+            "reason": None,
+        }
+    ]
+    assert payload["params"] == payload["effects"][0]["params"]
+    assert render_request.output.exists()
+
+
+def _media_info(path: Path):
+    """Build media info for mocked probes."""
+    from tests.unit.render.request_helpers import media_info
+
+    return media_info(path)

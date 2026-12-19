@@ -21,6 +21,7 @@ __all__ = [
     "EffectDefinition",
     "EffectPlan",
     "EffectPlanner",
+    "EncodingSettings",
     "ProfilePlan",
 ]
 
@@ -133,6 +134,22 @@ class EffectContext:
 
 
 @dataclass(frozen=True)
+class EncodingSettings:
+    """Resolved output encoder settings carried from planning to FFmpeg.
+
+    The defaults reproduce the engine's fixed output contract: libx264 with
+    ``veryfast``, CRF 18, AAC 192 kbps and ``+faststart``. An ``encoding``
+    effect replaces them with its resolved values; a profile without one
+    keeps the defaults unchanged.
+    """
+
+    crf: int = 18
+    preset: str = "veryfast"
+    audio_bitrate: int = 192
+    faststart: bool = True
+
+
+@dataclass(frozen=True)
 class EffectPlan:
     """One effect stage: optional timing map, graphs and QC expectations.
 
@@ -147,7 +164,8 @@ class EffectPlan:
     compositing stage; they are addressed locally as ``[1:v]``, ``[2:v]`` and
     the stage must return ``[vout2]`` instead of ``[vout]``.
     ``source_start`` and ``source_duration`` are FFmpeg input-option trims
-    (``-ss``/``-t``) owned by a ``time_trim`` plan.
+    (``-ss``/``-t``) owned by a ``time_trim`` plan. ``encoding`` carries the
+    resolved output encoder settings when an ``encoding`` effect is present.
     """
 
     segments: tuple[Segment, ...] | None
@@ -163,6 +181,7 @@ class EffectPlan:
     source_start: float = 0.0
     source_duration: float | None = None
     provides_audio: bool = False
+    encoding: EncodingSettings | None = None
 
 
 EffectPlanner = Callable[[EffectContext, Any], EffectPlan]
@@ -196,3 +215,4 @@ class ProfilePlan:
     frame_map: tuple[int, ...] | None = None
     time_map_digest: str | None = None
     provides_audio: bool = False
+    encoding: EncodingSettings | None = None

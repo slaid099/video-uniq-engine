@@ -106,6 +106,10 @@ def _profile_plan(state: _StageState, qc_profile: QcProfile) -> ProfilePlan:
             state.source_start,
         ),
         provides_audio=state.provides_audio,
+        encoding=next(
+            (plan.encoding for plan in state.plans if plan.encoding is not None),
+            None,
+        ),
     )
 
 

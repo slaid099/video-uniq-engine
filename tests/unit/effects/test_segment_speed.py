@@ -324,6 +324,7 @@ def test_registry_is_an_explicit_effect_dictionary() -> None:
         "loudnorm",
         "audio_spectral_poison",
         "audio_replace",
+        "encoding",
     }
     definition = EFFECT_REGISTRY["segment_speed"]
     assert definition.params_model is SegmentSpeedParams
@@ -336,6 +337,7 @@ def test_registry_is_an_explicit_effect_dictionary() -> None:
         "frame_ghosting",
         "time_trim",
         "audio_replace",
+        "encoding",
     }
     assert EFFECT_REGISTRY["dct_perturb"].normalizes_geometry is True
     assert all(

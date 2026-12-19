@@ -5,7 +5,7 @@ from __future__ import annotations
 from collections.abc import Sequence
 from pathlib import Path
 
-from video_uniq_engine.schemas.effect.models import AssetInput
+from video_uniq_engine.schemas.effect.models import AssetInput, EncodingSettings
 from video_uniq_engine.schemas.qc.models import OutputColor
 from video_uniq_engine.utils.ffmpeg import run_ffmpeg
 
@@ -19,6 +19,7 @@ def render_ffmpeg_args(
     has_audio: bool,
     *,
     output_color: OutputColor | None = None,
+    encoding: EncodingSettings | None = None,
     extra_inputs: Sequence[AssetInput] = (),
     source_start: float = 0.0,
     source_duration: float | None = None,
@@ -39,6 +40,7 @@ def render_ffmpeg_args(
     checked by QC, so encoder tags and expectations cannot drift apart.
     """
     color = output_color or OutputColor()
+    settings = encoding or EncodingSettings()
     args = _input_args(
         input_path,
         filter_complex,
@@ -47,7 +49,7 @@ def render_ffmpeg_args(
         source_start,
         source_duration,
     )
-    args.extend(_output_args(temporary, color, has_audio))
+    args.extend(_output_args(temporary, color, has_audio, settings))
     return args
 
 
@@ -76,7 +78,12 @@ def _input_args(
     return args
 
 
-def _output_args(temporary: Path, color: OutputColor, has_audio: bool) -> list[str]:
+def _output_args(
+    temporary: Path,
+    color: OutputColor,
+    has_audio: bool,
+    encoding: EncodingSettings,
+) -> list[str]:
     """Build the engine output contract and container arguments."""
     args: list[str] = [
         "-map_metadata",
@@ -86,9 +93,9 @@ def _output_args(temporary: Path, color: OutputColor, has_audio: bool) -> list[s
         "-c:v",
         "libx264",
         "-preset",
-        "veryfast",
+        encoding.preset,
         "-crf",
-        "18",
+        str(encoding.crf),
         "-pix_fmt",
         color.pixel_format,
         "-color_range",
@@ -101,8 +108,11 @@ def _output_args(temporary: Path, color: OutputColor, has_audio: bool) -> list[s
         color.colorspace,
     ]
     if has_audio:
-        args.extend(["-c:a", "aac", "-b:a", "192k"])
-    args.extend(["-fps_mode", "vfr", "-movflags", "+faststart", str(temporary)])
+        args.extend(["-c:a", "aac", "-b:a", f"{encoding.audio_bitrate}k"])
+    args.extend(["-fps_mode", "vfr"])
+    if encoding.faststart:
+        args.extend(["-movflags", "+faststart"])
+    args.append(str(temporary))
     return args
 
 
@@ -113,6 +123,7 @@ def run_render_ffmpeg(
     has_audio: bool,
     *,
     output_color: OutputColor | None = None,
+    encoding: EncodingSettings | None = None,
     extra_inputs: Sequence[AssetInput] = (),
     source_start: float = 0.0,
     source_duration: float | None = None,
@@ -125,6 +136,7 @@ def run_render_ffmpeg(
             filter_complex,
             has_audio,
             output_color=output_color,
+            encoding=encoding,
             extra_inputs=extra_inputs,
             source_start=source_start,
             source_duration=source_duration,

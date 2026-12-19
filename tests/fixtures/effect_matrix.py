@@ -1,4 +1,4 @@
-"""The explicit objective sweep matrix: 57 registry effects plus aspect fill.
+"""The explicit objective sweep matrix: 59 registry effects.
 
 Every registry name appears exactly once. The three parameter vectors are a
 lower boundary, the donor defaults and an upper boundary; they are never a
@@ -79,6 +79,7 @@ EFFECT_NAMES: tuple[str, ...] = (
     "frame_repeat",
     "frame_ghosting",
     "time_trim",
+    "encoding",
 )
 
 _FIXTURES: dict[str, str] = {
@@ -104,10 +105,28 @@ _ACTIVE: dict[str, dict[str, Any]] = {
     "pip_composite": {"pip_dir": "backgrounds", "pip_require_asset": True},
 }
 
-_ASPECT_BOUNDS: dict[str, tuple[dict[str, int], dict[str, int]]] = {
+_BOUNDS: dict[str, tuple[dict[str, Any], dict[str, Any]]] = {
     "aspect_ratio_fill": (
         {"target_width": 240, "target_height": 360},
         {"target_width": 480, "target_height": 360},
+    ),
+    "encoding": (
+        {
+            "crf_min": 0,
+            "crf_max": 0,
+            "preset": "ultrafast",
+            "audio_bitrate_min": 64,
+            "audio_bitrate_max": 64,
+            "faststart": False,
+        },
+        {
+            "crf_min": 51,
+            "crf_max": 51,
+            "preset": "veryslow",
+            "audio_bitrate_min": 320,
+            "audio_bitrate_max": 320,
+            "faststart": True,
+        },
     ),
 }
 
@@ -124,7 +143,7 @@ class SweepCase:
 
 
 def sweep_cases() -> tuple[SweepCase, ...]:
-    """Build the 58 effects times three valid parameter vectors."""
+    """Build the 59 effects times three valid parameter vectors."""
     cases: list[SweepCase] = []
     for name in EFFECT_NAMES:
         fixture = _FIXTURES.get(name, "synthetic_source")
@@ -155,8 +174,8 @@ def _vectors(name: str) -> tuple[tuple[str, dict[str, Any]], ...]:
             upper[field] = upper[pair] = fields[pair].default
     lower.update(active)
     upper.update(active)
-    if name in _ASPECT_BOUNDS:
-        low, high = _ASPECT_BOUNDS[name]
+    if name in _BOUNDS:
+        low, high = _BOUNDS[name]
         lower.update(low)
         upper.update(high)
     return (

@@ -173,6 +173,7 @@ def _render(context: _RunContext) -> None:
                 context.filter_complex,
                 has_audio,
                 output_color=plan.qc_profile.output_color,
+                encoding=plan.encoding,
                 extra_inputs=_extra_inputs(plan),
                 source_start=plan.source_start,
                 source_duration=plan.source_duration,

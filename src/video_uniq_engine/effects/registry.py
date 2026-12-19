@@ -20,6 +20,7 @@ from video_uniq_engine.effects.camera import (
 from video_uniq_engine.effects.color import COLOR_EFFECT_DEFINITIONS
 from video_uniq_engine.effects.composition import plan_crop_zoom, plan_vignette
 from video_uniq_engine.effects.dct_perturb import plan_dct_perturb
+from video_uniq_engine.effects.encoding import ENCODING_NAME, plan_encoding
 from video_uniq_engine.effects.frequency import FREQUENCY_EFFECT_DEFINITIONS
 from video_uniq_engine.effects.geometry import (
     plan_aspect_ratio_fill,
@@ -48,6 +49,7 @@ from video_uniq_engine.effects.texture import (
 )
 from video_uniq_engine.effects.time_trim import plan_time_trim
 from video_uniq_engine.schemas.effect.audio_params import AudioReplaceParams
+from video_uniq_engine.schemas.effect.encoding_params import EncodingParams
 from video_uniq_engine.schemas.effect.models import EffectDefinition
 from video_uniq_engine.schemas.effect.params import (
     AspectRatioFillParams,
@@ -152,6 +154,7 @@ EFFECT_REGISTRY: dict[str, EffectDefinition] = {
     **TIMELINE_EFFECT_DEFINITIONS,
     "frame_ghosting": FRAME_GHOSTING_DEFINITION,
     "time_trim": EffectDefinition(TimeTrimParams, plan_time_trim),
+    ENCODING_NAME: EffectDefinition(EncodingParams, plan_encoding),
 }
 
 # Effects whose own output is a declared technical behaviour. The optional

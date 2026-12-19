@@ -11,7 +11,12 @@ from numpy.typing import NDArray
 
 from video_uniq_engine.qc import frames, metric_checks, metrics
 from video_uniq_engine.schemas.media.models import MediaInfo
-from video_uniq_engine.schemas.qc.models import QcExpectations, QcProfile, SolidWindow
+from video_uniq_engine.schemas.qc.models import (
+    FrameTimeline,
+    QcExpectations,
+    QcProfile,
+    SolidWindow,
+)
 from video_uniq_engine.schemas.result.models import QcCheck, Segment
 
 
@@ -218,3 +223,52 @@ def test_unmapped_duration_change_does_not_claim_identity_black(
 
     assert check.status == "fail"
     assert check.metrics["unexpected_black_intervals"] == 1
+
+
+def test_frame_index_alignment_compares_a_frame_preserving_retime(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """A declared frame-index profile compares equal frame indices aligned."""
+    calls: list[tuple[str, bool]] = []
+    monkeypatch.setattr(metrics, "vmaf_available", lambda: True)
+
+    def fake(name: str, value: float) -> object:
+        def measure(*args: object, **kwargs: object) -> float:
+            calls.append((name, bool(kwargs.get("frame_aligned"))))
+            return value
+
+        return measure
+
+    for name, method, value in (
+        ("ssim", "measure_ssim", 0.99),
+        ("psnr", "measure_psnr", 40.0),
+        ("vmaf", "measure_vmaf", 99.0),
+    ):
+        monkeypatch.setattr(metrics, method, fake(name, value))
+    profile = QcProfile(
+        temporal_mapping="segment_map",
+        time_alignment="frame_index",
+        expected_duration=2.0,
+    )
+
+    checks = (
+        metric_checks.ssim_check(_info(), _info(), profile),
+        metric_checks.psnr_check(_info(), _info(), profile),
+        metric_checks.vmaf_check(_info(), _info(), profile),
+    )
+
+    assert [check.status for check in checks] == ["pass", "pass", "pass"]
+    assert calls == [("ssim", True), ("psnr", True), ("vmaf", True)]
+
+
+def test_frame_index_alignment_keeps_a_frame_map_blocked() -> None:
+    """An explicit frame timeline still requires a map even when aligned."""
+    profile = QcProfile(
+        time_alignment="frame_index",
+        frame_timelines=(FrameTimeline(source_fps=30.0, output_fps=30.0),),
+    )
+
+    check = metric_checks.ssim_check(_info(), _info(), profile)
+
+    assert check.status == "skip"
+    assert check.reason == "time_map_required"

@@ -218,3 +218,74 @@ def test_merge_qc_profiles_drops_audio_when_an_effect_requires_it() -> None:
     merged = merge_qc_profiles([_empty_plan(audio="drop")])
 
     assert merged.audio == "drop"
+
+
+def test_plan_effect_propagates_explicit_qc_thresholds(test_effect: object) -> None:
+    """An effect definition may relax its own comparison thresholds explicitly."""
+    del test_effect
+    plan = plan_effect(ProfileEffect(name=TEST_EFFECT_NAME, params={}), _context())
+
+    merged = merge_qc_profiles([_empty_plan(), plan])
+
+    assert plan.qc_profile.ssim_min == 0.10
+    assert merged.ssim_min == 0.10
+    assert merged.psnr_min == 2.0
+    assert merged.vmaf_min == 0.0
+
+
+def test_merge_qc_profiles_keeps_an_explicit_threshold_over_default() -> None:
+    """A default threshold from a later stage does not erase an explicit one."""
+    explicit = EffectPlan(
+        segments=None,
+        filter_complex=None,
+        expected_duration=2.0,
+        geometry=None,
+        qc_profile=QcProfile(
+            temporal_mapping="identity",
+            ssim_min=0.5,
+            psnr_min=12.0,
+            vmaf_min=10.0,
+            face_ssim_min=0.72,
+            face_psnr_min=19.0,
+            face_match_ratio_min=0.65,
+            face_confidence_ratio_min=0.55,
+            face_sample_fps=2.0,
+            face_max_width=256,
+        ),
+    )
+
+    merged = merge_qc_profiles([explicit, _empty_plan()])
+
+    assert (merged.ssim_min, merged.psnr_min, merged.vmaf_min) == (0.5, 12.0, 10.0)
+    assert merged.face_ssim_min == 0.72
+    assert merged.face_psnr_min == 19.0
+    assert merged.face_match_ratio_min == 0.65
+    assert merged.face_confidence_ratio_min == 0.55
+    assert merged.face_sample_fps == 2.0
+    assert merged.face_max_width == 256
+
+
+def test_micro_cuts_explicitly_relaxes_geometry_comparison_thresholds() -> None:
+    """The geometry-normalizing cut pre-pass declares its own threshold overrides."""
+    plan = plan_effect(ProfileEffect(name="micro_cuts", params={}), _context())
+    merged = merge_qc_profiles([plan])
+
+    assert (plan.qc_profile.ssim_min, plan.qc_profile.psnr_min) == (0.10, 2.0)
+    assert plan.qc_profile.vmaf_min == 0.0
+    assert (merged.ssim_min, merged.psnr_min, merged.vmaf_min) == (0.10, 2.0, 0.0)
+
+
+def test_spectral_poison_declares_silence_without_disabling_clipping() -> None:
+    """Near-Nyquist poison on a silent track may stay silent, but must not clip."""
+    params = {
+        "audio_spectral_poison_channel_skip_min": 0.0,
+        "audio_spectral_poison_channel_skip_max": 0.0,
+    }
+    plan = plan_effect(
+        ProfileEffect(name="audio_spectral_poison", params=params),
+        _context(),
+    )
+
+    assert plan.qc_profile.expect is not None
+    assert plan.qc_profile.expect.audio_silence is True
+    assert plan.qc_profile.expect.audio_clipping is False

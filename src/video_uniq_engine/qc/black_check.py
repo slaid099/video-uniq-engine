@@ -27,8 +27,7 @@ def black_check(
     segments: Sequence[Segment] = (),
 ) -> QcCheck:
     """Detect unexpected full-black intervals, bars and empty corners."""
-    assert profile.expect is not None
-    expect = profile.expect
+    expect = profile.expect or QcExpectations()
     unexpected = _unexpected_black(video, source_video, source, output, profile, segments)
     values: dict[str, _MetricValue] = {
         "black_intervals": len(video.black),
@@ -81,8 +80,7 @@ def _unexpected_black(
     inserted solid windows before the comparison, so a trimmed, retimed or
     black-flash-extended inherited scene stays explained.
     """
-    expect = profile.expect
-    assert expect is not None
+    expect = profile.expect or QcExpectations()
     spans = [(window.start, window.end) for window in profile.intentional_solid_windows]
     return [
         interval

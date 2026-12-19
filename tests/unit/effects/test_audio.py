@@ -157,7 +157,7 @@ def test_noise_uses_a_seeded_source_and_limits_the_mix() -> None:
     assert f":seed={seed}" in graph
     assert "amix=inputs=2:weights='1 1':duration=first" in graph
     assert "dropout_transition=0:normalize=0" in graph
-    assert "alimiter=limit=0.95" in graph
+    assert "alimiter=limit=0.95:level=0" in graph
     assert "aformat=channel_layouts=stereo" in graph
     assert plan.qc_profile.expected_audio_channels == 2
 
@@ -187,7 +187,22 @@ def test_spectral_skips_at_nyquist_and_uses_its_own_seed() -> None:
     assert "highpass=f=18000" in graph
     assert "amix=inputs=2:weights='1 1':duration=first" in graph
     assert "dropout_transition=0:normalize=0" in graph
-    assert "alimiter=limit=0.95" in graph
+    assert "alimiter=limit=0.95:level=0" in graph
+
+
+def test_stereo_widen_limits_peaks_without_auto_level() -> None:
+    """Widening can exceed full scale, so a non-normalizing limiter protects peaks."""
+    params = AudioStereoWidenParams(
+        audio_stereo_widen_probability_min=1.0,
+        audio_stereo_widen_probability_max=1.0,
+        audio_stereo_widen_min=1.4,
+        audio_stereo_widen_max=1.4,
+    )
+    plan = plan_audio_group(context(), (("audio_stereo_widen", params),))
+    graph = plan.filter_complex or ""
+
+    assert "extrastereo=m=1.400000" in graph
+    assert "alimiter=limit=0.70:level=0:latency=1" in graph
 
 
 def test_spectral_channel_skip_branch() -> None:

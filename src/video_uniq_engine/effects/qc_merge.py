@@ -12,9 +12,10 @@ from video_uniq_engine.schemas.qc.models import (
     OutputColor,
     QcExpectations,
     QcProfile,
+    QcThresholdOverrides,
 )
 
-__all__ = ["merge_expectations", "merge_qc_profiles"]
+__all__ = ["merge_expectations", "merge_qc_profiles", "merge_thresholds"]
 
 
 def merge_qc_profiles(plans: Sequence[EffectPlan]) -> QcProfile:
@@ -34,8 +35,13 @@ def merge_qc_profiles(plans: Sequence[EffectPlan]) -> QcProfile:
         raise EngineError("invalid_job", "profile output geometry must be even")
     timelines = [timeline for plan in plans for timeline in plan.qc_profile.frame_timelines]
     has_segments = any(plan.segments is not None for plan in plans)
-    return QcProfile(
+    profile = QcProfile(
         temporal_mapping="segment_map" if has_segments else "identity",
+        time_alignment=(
+            "frame_index"
+            if any(plan.qc_profile.time_alignment == "frame_index" for plan in plans)
+            else "strict"
+        ),
         expected_geometry=final_geometry,
         audio=_audio(plans),
         intentional_solid_windows=tuple(
@@ -56,27 +62,58 @@ def merge_qc_profiles(plans: Sequence[EffectPlan]) -> QcProfile:
         frame_comparison=_frame_comparison(plans, timelines, has_segments),
         frame_count_tolerance=_frame_count_tolerance(plans),
         expect=merge_expectations([plan.qc_profile.expect for plan in plans]),
-        ssim_min=_last_threshold(plans, "ssim_min"),
-        psnr_min=_last_threshold(plans, "psnr_min"),
-        vmaf_min=_last_threshold(plans, "vmaf_min"),
         flicker_ydif=plans[-1].qc_profile.flicker_ydif,
         flicker_fraction=plans[-1].qc_profile.flicker_fraction,
         flicker_source_ratio=plans[-1].qc_profile.flicker_source_ratio,
         audio_silence_lufs=plans[-1].qc_profile.audio_silence_lufs,
         audio_peak_dbfs=plans[-1].qc_profile.audio_peak_dbfs,
     )
+    return profile.model_copy(update=_threshold_fields(plans))
 
 
-def _last_threshold(plans: Sequence[EffectPlan], attribute: str) -> float | None:
-    """Return the last non-null metric threshold declared by any stage."""
-    return next(
-        (
-            getattr(plan.qc_profile, attribute)
-            for plan in reversed(plans)
-            if getattr(plan.qc_profile, attribute) is not None
-        ),
-        None,
+_DEFAULT_PROFILE = QcProfile()
+
+
+def _threshold_fields(plans: Sequence[EffectPlan]) -> dict[str, float | int]:
+    """Return every merged guard threshold with its declared scalar type."""
+    names = (
+        "ssim_min",
+        "psnr_min",
+        "vmaf_min",
+        "face_ssim_min",
+        "face_psnr_min",
+        "face_match_ratio_min",
+        "face_confidence_ratio_min",
+        "face_sample_fps",
+        "face_max_width",
     )
+    return {name: _last_threshold(plans, name) for name in names}
+
+
+def _last_threshold(plans: Sequence[EffectPlan], attribute: str) -> float | int:
+    """Return the last explicitly declared guard threshold or its default."""
+    for plan in reversed(plans):
+        if attribute in plan.qc_profile.model_fields_set:
+            value = getattr(plan.qc_profile, attribute)
+            if isinstance(value, (int, float)):
+                return value
+    default = getattr(_DEFAULT_PROFILE, attribute)
+    return default if isinstance(default, (int, float)) else 0.0
+
+
+def merge_thresholds(
+    thresholds: Sequence[QcThresholdOverrides | None],
+) -> dict[str, float | int]:
+    """Merge explicit per-effect guard overrides; later declarations win."""
+    merged: dict[str, float | int] = {}
+    for item in thresholds:
+        if item is None:
+            continue
+        for name in item.model_fields_set:
+            value = getattr(item, name)
+            if value is not None:
+                merged[name] = value
+    return merged
 
 
 def merge_expectations(

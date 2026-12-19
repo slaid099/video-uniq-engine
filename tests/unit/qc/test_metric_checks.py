@@ -95,10 +95,42 @@ def test_audio_declared_silent_output_rejects_a_stream() -> None:
     assert check.status == "fail"
 
 
+def test_audio_declared_silence_allows_only_silence(monkeypatch: pytest.MonkeyPatch) -> None:
+    """An explicit audio-silence allowance keeps the clipping guard active."""
+    measured = metrics.AudioMetrics(-70.0, -70.0, -70.0)
+    monkeypatch.setattr(metrics, "measure_audio", lambda path: measured)
+
+    allowed = metric_checks.audio_level_check(
+        _info(),
+        _profile(QcExpectations(audio_silence=True)),
+    )
+    clipped_measured = metrics.AudioMetrics(-70.0, 0.5, -20.0)
+    monkeypatch.setattr(metrics, "measure_audio", lambda path: clipped_measured)
+    clipped = metric_checks.audio_level_check(
+        _info(),
+        _profile(QcExpectations(audio_silence=True)),
+    )
+
+    assert allowed.status == "pass"
+    assert clipped.status == "fail"
+    assert "clips" in clipped.details
+
+
 def test_freeze_skips_a_static_source() -> None:
     """A frozen output is only a failure when the source itself was moving."""
     video = _video(freeze=((0.0, 2.0),))
     source_stats = metrics.SignalStats(yavg=(10.0,), ydif=(0.1,))
+
+    check = metric_checks.freeze_check(video, source_stats, _profile())
+
+    assert check.status == "skip"
+    assert check.reason == "static_source"
+
+
+def test_freeze_skips_a_low_motion_small_frame_source() -> None:
+    """Sparse tiny-frame motion just above one level remains visually static."""
+    video = _video(freeze=((0.0, 0.5),))
+    source_stats = metrics.SignalStats(yavg=(10.0,), ydif=(1.01172,))
 
     check = metric_checks.freeze_check(video, source_stats, _profile())
 
@@ -269,17 +301,6 @@ def test_vmaf_skips_when_the_filter_is_unavailable(monkeypatch: pytest.MonkeyPat
 
     assert check.status == "skip"
     assert check.reason == "vmaf_unavailable"
-
-
-def test_metric_checks_are_opt_in(monkeypatch: pytest.MonkeyPatch) -> None:
-    """A profile without expectations keeps the original QC set."""
-
-    def fail(*args: object, **kwargs: object) -> None:
-        raise AssertionError("no metric should be measured without expectations")
-
-    monkeypatch.setattr(metrics, "measure_video", fail)
-
-    assert metric_checks.metric_checks(_info(), _info(), QcProfile()) == []
 
 
 def test_profile_size_overrides_the_output_frame() -> None:

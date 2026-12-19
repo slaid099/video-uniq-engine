@@ -24,6 +24,9 @@ from video_uniq_engine.utils import ffmpeg
 __all__ = ["measure_faces"]
 
 _CASCADE_FILE = "haarcascade_frontalface_default.xml"
+# Haar reject levels below this floor are weak responses; the synthetic
+# testsrc2 pattern scores about 1.9 while corpus frontal faces score above 3.
+_MIN_DETECTION_CONFIDENCE = 2.0
 _Detector = Callable[[NDArray[np.uint8]], Sequence[FaceDetection]]
 _Sampler = Callable[[Path], NDArray[np.uint8]]
 
@@ -35,6 +38,7 @@ def measure_faces(
     detector: _Detector | None = None,
     sampler: _Sampler | None = None,
     max_width: int = 320,
+    sample_fps: float = 1.0,
 ) -> FaceMetrics:
     """Detect and compare faces on sampled frames of a source and its output.
 
@@ -44,19 +48,20 @@ def measure_faces(
         detector: Optional face detector seam used by tests.
         sampler: Optional frame sampler seam returning ``(n, h, w, 3)`` RGB.
         max_width: Maximum sampled frame width before detection.
+        sample_fps: Timeline sampling rate in frames per second.
 
     Returns:
         Face-preservation metrics; a missing face in the source or a
         measurement failure is an explicit skip with a reason, never a crash.
     """
     try:
-        source_frames = _sample(source, sampler, max_width)
-        output_frames = _sample(output, sampler, max_width)
+        source_frames = _sample(source, sampler, max_width, sample_fps)
+        output_frames = _sample(output, sampler, max_width, sample_fps)
     except Exception as exc:
         return _failure_metrics(exc)
-    total = min(len(source_frames), len(output_frames))
-    if total == 0:
+    if len(source_frames) == 0:
         return _empty_metrics("no_frames")
+    total = min(len(source_frames), len(output_frames))
     try:
         detect = detector or _detect_faces
         return compare_faces(source_frames, output_frames, total, detect)
@@ -64,15 +69,20 @@ def measure_faces(
         return _failure_metrics(exc)
 
 
-def _sample(path: Path, sampler: _Sampler | None, max_width: int) -> NDArray[np.uint8]:
+def _sample(
+    path: Path,
+    sampler: _Sampler | None,
+    max_width: int,
+    sample_fps: float,
+) -> NDArray[np.uint8]:
     """Return sampled RGB frames from an injected sampler or FFmpeg."""
     if sampler is not None:
         return sampler(path)
-    return _sample_video_frames(path, max_width=max_width)
+    return _sample_video_frames(path, max_width=max_width, sample_fps=sample_fps)
 
 
-def _sample_video_frames(path: Path, *, max_width: int) -> NDArray[np.uint8]:
-    """Decode a one-frame-per-second RGB sample scaled to the detection width."""
+def _sample_video_frames(path: Path, *, max_width: int, sample_fps: float) -> NDArray[np.uint8]:
+    """Decode an RGB sample scaled to the detection width at ``sample_fps``."""
     info = ffmpeg.probe_media(path)
     width = max(2, min(max_width, info.display_width))
     height = max(2, round(info.display_height * width / max(1, info.display_width)))
@@ -88,7 +98,7 @@ def _sample_video_frames(path: Path, *, max_width: int) -> NDArray[np.uint8]:
             "-sn",
             "-dn",
             "-vf",
-            f"fps=1,scale={width}:{height}:flags=bilinear,format=rgb24",
+            f"fps={sample_fps:g},scale={width}:{height}:flags=bilinear,format=rgb24",
             "-f",
             "rawvideo",
             "-pix_fmt",
@@ -135,6 +145,7 @@ def _detect_faces(frame: NDArray[np.uint8]) -> tuple[FaceDetection, ...]:
             confidence=float(weight),
         )
         for (x, y, width, height), weight in zip(rects, weights, strict=False)
+        if float(weight) >= _MIN_DETECTION_CONFIDENCE
     ]
     detections.sort(key=lambda face: (face.x, face.y, face.width, face.height, -face.confidence))
     return tuple(detections)

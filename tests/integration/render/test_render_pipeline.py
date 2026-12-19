@@ -11,6 +11,7 @@ from typing import Any
 import pytest
 
 from video_uniq_engine.cli import main
+from video_uniq_engine.qc import metrics
 from video_uniq_engine.utils.ffmpeg import probe_media
 
 pytestmark = pytest.mark.integration
@@ -126,6 +127,32 @@ def test_synthetic_video_with_audio_renders_and_passes_qc(
     assert abs(output_info.duration - payload["expected_duration"]) <= tolerance
     _decode(ffmpeg_path, output, "0:v:0")
     _decode(ffmpeg_path, output, "0:a:0")
+
+
+def test_failing_guard_check_reports_qc_and_leaves_no_output(
+    synthetic_source: Path,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """A low SSIM fails QC with a failed result and no published output."""
+    monkeypatch.setattr(metrics, "measure_ssim", lambda *args, **kwargs: 0.25)
+    output = tmp_path / "failed-output.mp4"
+    result_path = tmp_path / "failed-result.json"
+    job = _write_job(tmp_path / "failed-job.json", synthetic_source, output)
+
+    assert _run(job, result_path) == 1
+    payload = _result(result_path)
+    checks = {check["name"]: check for check in payload["qc"]["checks"]}
+
+    assert payload["status"] == "failed"
+    assert payload["error"]["code"] == "qc_failed"
+    assert payload["error"]["step"] == "qc"
+    assert "ssim" in payload["error"]["message"]
+    assert payload["qc"]["passed"] is False
+    assert checks["ssim"]["status"] == "fail"
+    assert checks["ssim"]["metrics"]["ssim"] == pytest.approx(0.25)
+    assert not output.exists()
+    assert list(tmp_path.glob(".*.tmp.mp4")) == []
 
 
 @pytest.mark.parametrize("factor", [0.5, 2.0])

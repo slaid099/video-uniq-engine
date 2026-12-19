@@ -8,6 +8,8 @@ from dataclasses import dataclass
 __all__ = [
     "AudioMetrics",
     "EdgeDefects",
+    "FaceDetection",
+    "FaceMetrics",
     "SignalStats",
     "VideoMetrics",
     "percentile",
@@ -53,6 +55,37 @@ class AudioMetrics:
     integrated_lufs: float | None
     peak_dbfs: float | None
     rms_dbfs: float | None
+
+
+@dataclass(frozen=True)
+class FaceDetection:
+    """One detected face box in frame pixels with detector confidence."""
+
+    x: int
+    y: int
+    width: int
+    height: int
+    confidence: float
+
+
+@dataclass(frozen=True)
+class FaceMetrics:
+    """Face-preservation measurement between a source and a rendered output."""
+
+    status: str
+    reason: str | None
+    no_faces: bool
+    error: str | None
+    frames_compared: int
+    source_faces: int
+    output_faces: int
+    source_mean_confidence: float | None
+    output_mean_confidence: float | None
+    matched_regions: int
+    crop_ssim_mean: float | None
+    crop_ssim_min: float | None
+    crop_psnr_mean: float | None
+    crop_psnr_min: float | None
 
 
 @dataclass(frozen=True)

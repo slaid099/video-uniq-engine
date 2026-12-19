@@ -14,8 +14,10 @@ import re
 from pathlib import Path
 
 from video_uniq_engine.exceptions import EngineError
+from video_uniq_engine.qc.faces import measure_faces
 from video_uniq_engine.schemas.qc.metrics import (
     AudioMetrics,
+    FaceMetrics,
     SignalStats,
     VideoMetrics,
     percentile,
@@ -27,9 +29,11 @@ __all__ = [
     "CROPDETECT",
     "FREEZEDETECT",
     "AudioMetrics",
+    "FaceMetrics",
     "SignalStats",
     "VideoMetrics",
     "measure_audio",
+    "measure_faces",
     "measure_psnr",
     "measure_ssim",
     "measure_video",

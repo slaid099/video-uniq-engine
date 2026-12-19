@@ -1,0 +1,21 @@
+{
+  "cases": [
+    {
+      "id": "smoke-noise-grain",
+      "effects": [
+        {
+          "name": "noise_grain",
+          "params": {
+            "noise_grain_probability_min": 0.05,
+            "noise_grain_probability_max": 0.1,
+            "noise_grain_min": 1,
+            "noise_grain_max": 2
+          }
+        }
+      ],
+      "attempts": [
+        0
+      ]
+    }
+  ]
+}

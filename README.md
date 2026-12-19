@@ -21,6 +21,54 @@ uv sync --all-groups
 uv run video-uniq-engine --version
 ```
 
+## Docker image
+
+The production image is published to `ghcr.io/slaid099/video-uniq-engine`.
+Images built from pushes to `main` are tagged with the full commit SHA
+(`sha-<commit>`); git tags `v*` additionally publish a `v<version>` tag after
+verifying that the tag matches `video_uniq_engine.__version__`. Pull requests
+build and smoke-test the image without pushing. The cleanup workflow keeps the
+newest 10 package versions.
+
+The image pins every part of the runtime:
+
+- Python base: `python:3.12-slim-bookworm` by digest in
+  `docker/prod/Dockerfile`.
+- Python dependencies: installed with `uv sync --frozen --no-dev` from the
+  committed `uv.lock`.
+- FFmpeg/ffprobe: static build
+  `ffmpeg-n8.0.1-66-g27b8d1a017-linux64-gpl-8.0` from
+  [BtbN FFmpeg-Builds](https://github.com/FFmpeg-Builds/FFmpeg-Builds/releases/tag/autobuild-2026-02-28-12-59)
+  (includes `libx264`, AAC and `libvmaf`), pinned by URL and SHA-256
+  `26d2ecd0cefba99f9d1ea92252a3a4f743a58df4c1c3cf9f8bbaaa40b1fca5b0`
+  in `docker/prod/Dockerfile`.
+- Runtime user: unprivileged `app` (UID/GID `10001`), working directory
+  `/work`. Mounted input/output/result directories must be writable by UID
+  `10001` so the engine can write its temporary files in the destination
+  directory.
+- Build arg `VIDEO_UNIQ_ENGINE_COMMIT` (default `unknown`) is exported as
+  `VIDEO_UNIQ_ENGINE_COMMIT` in the container environment.
+
+```bash
+docker run --rm ghcr.io/slaid099/video-uniq-engine:sha-<commit> \
+  video-uniq-engine --version
+
+docker build \
+  -f docker/prod/Dockerfile \
+  --build-arg VIDEO_UNIQ_ENGINE_COMMIT="$(git rev-parse HEAD)" \
+  -t video-uniq-engine:local .
+```
+
+The GHCR package must be public for anonymous pulls (the workflow logs a
+warning when anonymous pull fails). If it is private, the repository owner
+switches it once in GitHub under Packages -> `video-uniq-engine` -> Package
+settings -> Change visibility -> Public, then verifies without credentials:
+
+```bash
+docker logout ghcr.io
+docker pull ghcr.io/slaid099/video-uniq-engine:sha-<commit>
+```
+
 ## Usage
 
 Create a job document with absolute paths. The input must exist, the output and

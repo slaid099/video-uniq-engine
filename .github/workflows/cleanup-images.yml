@@ -1,0 +1,55 @@
+name: Cleanup GHCR images
+
+on:
+  schedule:
+    - cron: "0 3 * * 0"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  cleanup:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      packages: write
+    steps:
+      - name: Check package exists
+        id: package
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          PACKAGE_NAME: video-uniq-engine
+        run: |
+          owner="${GITHUB_REPOSITORY_OWNER,,}"
+          api="${GITHUB_API_URL:-https://api.github.com}"
+          status=""
+          for scope in users orgs; do
+            code=$(curl -sS -o /dev/null -w '%{http_code}' \
+              -H "Authorization: Bearer ${GH_TOKEN}" \
+              -H "Accept: application/vnd.github+json" \
+              "${api}/${scope}/${owner}/packages/container/${PACKAGE_NAME}/versions?per_page=1")
+            if [ "${code}" = "200" ]; then
+              status="exists"
+              break
+            fi
+            if [ "${code}" != "404" ]; then
+              echo "::error::GitHub API returned ${code} for ${scope}/${owner} package."
+              exit 1
+            fi
+          done
+          if [ "${status}" = "exists" ]; then
+            echo "exists=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "Package ${PACKAGE_NAME} not found yet; nothing to clean."
+            echo "exists=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Delete old package versions
+        if: steps.package.outputs.exists == 'true'
+        uses: actions/delete-package-versions@v5.0.0
+        with:
+          package-name: video-uniq-engine
+          package-type: container
+          min-versions-to-keep: 10
+          token: ${{ secrets.GITHUB_TOKEN }}

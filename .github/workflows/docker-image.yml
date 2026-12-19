@@ -1,0 +1,102 @@
+name: Docker image
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+    tags:
+      - "v*"
+
+permissions:
+  contents: read
+
+env:
+  IMAGE_NAME: ghcr.io/slaid099/video-uniq-engine
+
+jobs:
+  build:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build image
+        run: |
+          docker build \
+            -f docker/prod/Dockerfile \
+            --build-arg "VIDEO_UNIQ_ENGINE_COMMIT=${GITHUB_SHA}" \
+            -t video-uniq-engine:pr .
+
+      - name: Smoke test
+        run: |
+          docker run --rm video-uniq-engine:pr video-uniq-engine --version
+          docker run --rm video-uniq-engine:pr video-uniq-engine profiles --json >/dev/null
+          docker run --rm video-uniq-engine:pr ffmpeg -version
+          docker run --rm video-uniq-engine:pr ffprobe -version
+          docker run --rm video-uniq-engine:pr sh -c "ffmpeg -hide_banner -encoders | grep -q ' libx264 ' && ffmpeg -hide_banner -encoders | grep -q ' aac ' && ffmpeg -hide_banner -filters | grep -q ' libvmaf '"
+          commit="$(docker run --rm video-uniq-engine:pr printenv VIDEO_UNIQ_ENGINE_COMMIT)"
+          test "${commit}" = "${GITHUB_SHA}"
+
+  publish:
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Verify release tag matches package version
+        if: github.ref_type == 'tag'
+        run: |
+          version=$(sed -n 's/^__version__ = "\(.*\)"/\1/p' src/video_uniq_engine/__init__.py)
+          if [ "${GITHUB_REF_NAME}" != "v${version}" ]; then
+            echo "::error::Tag ${GITHUB_REF_NAME} does not match package version v${version}."
+            exit 1
+          fi
+
+      - name: Build image
+        run: |
+          docker build \
+            -f docker/prod/Dockerfile \
+            --build-arg "VIDEO_UNIQ_ENGINE_COMMIT=${GITHUB_SHA}" \
+            -t video-uniq-engine:ci .
+
+      - name: Smoke test
+        run: |
+          docker run --rm video-uniq-engine:ci video-uniq-engine --version
+          docker run --rm video-uniq-engine:ci video-uniq-engine profiles --json >/dev/null
+          docker run --rm video-uniq-engine:ci ffmpeg -version
+          docker run --rm video-uniq-engine:ci ffprobe -version
+          docker run --rm video-uniq-engine:ci sh -c "ffmpeg -hide_banner -encoders | grep -q ' libx264 ' && ffmpeg -hide_banner -encoders | grep -q ' aac ' && ffmpeg -hide_banner -filters | grep -q ' libvmaf '"
+          commit="$(docker run --rm video-uniq-engine:ci printenv VIDEO_UNIQ_ENGINE_COMMIT)"
+          test "${commit}" = "${GITHUB_SHA}"
+
+      - name: Log in to GHCR
+        env:
+          GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: echo "${GHCR_TOKEN}" | docker login ghcr.io -u "${GITHUB_ACTOR}" --password-stdin
+
+      - name: Push image
+        run: |
+          docker tag video-uniq-engine:ci "${IMAGE_NAME}:sha-${GITHUB_SHA}"
+          docker push "${IMAGE_NAME}:sha-${GITHUB_SHA}"
+          if [ "${GITHUB_REF_TYPE}" = "tag" ]; then
+            docker tag video-uniq-engine:ci "${IMAGE_NAME}:${GITHUB_REF_NAME}"
+            docker push "${IMAGE_NAME}:${GITHUB_REF_NAME}"
+          fi
+
+      - name: Check anonymous pull
+        run: |
+          docker logout ghcr.io
+          docker rmi "${IMAGE_NAME}:sha-${GITHUB_SHA}" >/dev/null 2>&1 || true
+          if docker pull "${IMAGE_NAME}:sha-${GITHUB_SHA}"; then
+            echo "Anonymous pull succeeded."
+          else
+            echo "::warning::Package is not publicly pullable yet. Set visibility to public in GitHub package settings."
+          fi

@@ -15,9 +15,6 @@ dist/
 htmlcov/
 coverage.xml
 
-# uv lock is not committed for the library
-uv.lock
-
 # Local configuration and editors
 .env
 .env.*

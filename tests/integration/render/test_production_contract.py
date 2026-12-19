@@ -184,11 +184,11 @@ def test_unknown_profile_is_a_permanent_failure(
     synthetic_source: Path,
     tmp_path: Path,
 ) -> None:
-    """An unregistered profile never renders an output."""
+    """An unregistered reserved profile never renders an output."""
     output = tmp_path / "unknown.mp4"
     result = tmp_path / "unknown.json"
 
-    assert _render(synthetic_source, output, result, profile="missing/profile") == 1
+    assert _render(synthetic_source, output, result, profile="uniq/missing/profile") == 1
     payload = _result(result)
 
     assert payload["status"] == "failed"

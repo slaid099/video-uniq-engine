@@ -2,7 +2,15 @@
 
 from __future__ import annotations
 
-__all__ = ["ERROR_STEPS", "RETRYABLE_CODES", "EngineError", "is_retryable"]
+__all__ = [
+    "ERROR_STEPS",
+    "NON_RETRYABLE_CODES",
+    "RETRYABLE_CODES",
+    "EngineError",
+    "is_retryable",
+]
+
+NON_RETRYABLE_CODES = frozenset({"profile_not_calibrated"})
 
 RETRYABLE_CODES = frozenset(
     {
@@ -46,4 +54,4 @@ class EngineError(Exception):
 
 def is_retryable(code: str) -> bool:
     """Return whether a failure code describes a transient render failure."""
-    return code in RETRYABLE_CODES
+    return code in RETRYABLE_CODES and code not in NON_RETRYABLE_CODES

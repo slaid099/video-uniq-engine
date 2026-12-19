@@ -23,16 +23,35 @@ from video_uniq_engine.schemas.result.models import QcCheck, QcReport
 
 
 def test_unknown_profile_is_permanent(tmp_path: Path) -> None:
-    """A missing profile fails before probing or FFmpeg."""
+    """An unregistered reserved profile fails before probing or FFmpeg."""
     source = tmp_path / "input.mp4"
     source.write_bytes(b"source bytes")
-    render_request = request(tmp_path, source, "missing/profile")
+    render_request = request(tmp_path, source, "uniq/missing/profile")
 
     assert service.run_render_request(render_request) == 1
     payload = read_result(render_request.result)
 
     assert payload["status"] == "failed"
     assert payload["error"]["code"] == "unknown_profile"
+    assert payload["error"]["retryable"] is False
+    assert payload["error"]["step"] == "validate"
+    assert payload["input_path"] == str(source)
+    assert payload["output_path"] == str(render_request.output)
+    assert payload["repeat_command"] is not None
+    assert not render_request.output.exists()
+
+
+def test_profile_not_calibrated_is_permanent(tmp_path: Path) -> None:
+    """A valid external id without approved families never probes or renders."""
+    source = tmp_path / "input.mp4"
+    source.write_bytes(b"source bytes")
+    render_request = request(tmp_path, source, "browser-42")
+
+    assert service.run_render_request(render_request) == 1
+    payload = read_result(render_request.result)
+
+    assert payload["status"] == "failed"
+    assert payload["error"]["code"] == "profile_not_calibrated"
     assert payload["error"]["retryable"] is False
     assert payload["error"]["step"] == "validate"
     assert payload["input_path"] == str(source)

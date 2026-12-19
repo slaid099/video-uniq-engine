@@ -14,6 +14,7 @@ Runtime-зависимостей нет; pytest, pytest-cov, ruff и mypy — de
 - Пакет не импортирует `content_factory`, `video_uniq` и Prefect.
 - Content Factory подключается позже только через CLI/JSON-контракт.
 - Новый эффект принимается только с unit-тестами и QC-проверкой.
+- Допуск эффектов и диапазонов в профили — по скиллу `.opencode/skills/effect-admission/SKILL.md`.
 
 ## Гейт
 

@@ -10,6 +10,7 @@ from pathlib import Path
 
 from video_uniq_engine import __version__
 from video_uniq_engine.exceptions import EngineError
+from video_uniq_engine.render.dry_run import report_dry_run_error, run_dry_run
 from video_uniq_engine.render.profiles import (
     profiles_manifest,
     register_production_profiles,
@@ -24,6 +25,7 @@ from video_uniq_engine.render.validate import load_request
 __all__ = ["main"]
 
 _REQUEST_FIELDS = ("input", "output", "profile", "copy_index", "attempt")
+_JOB_OVERRIDES = (*_REQUEST_FIELDS, "seed", "dry_run")
 
 
 def _build_parser() -> argparse.ArgumentParser:
@@ -55,6 +57,12 @@ def _build_parser() -> argparse.ArgumentParser:
     render.add_argument("--profile", help="engine-owned profile id")
     render.add_argument("--copy-index", dest="copy_index", help="non-negative copy index")
     render.add_argument("--attempt", help="non-negative attempt number")
+    render.add_argument("--seed", type=int, help="explicit 64-bit unsigned seed")
+    render.add_argument(
+        "--dry-run",
+        action="store_true",
+        help="validate and print the production render plan without rendering",
+    )
     profiles = subparsers.add_parser(
         "profiles",
         help="print the production profile manifest",
@@ -95,10 +103,18 @@ def _run_render_command(args: argparse.Namespace) -> int:
 
 def _run_job_mode(args: argparse.Namespace) -> int:
     """Reject profile overrides and run a legacy v1 job."""
-    overrides = [name for name in _REQUEST_FIELDS if getattr(args, name) is not None]
+    overrides = [
+        name
+        for name in _JOB_OVERRIDES
+        if getattr(args, name) is not None and getattr(args, name) is not False
+    ]
     if overrides:
         joined = ", ".join(f"--{name.replace('_', '-')}" for name in overrides)
-        error = EngineError("invalid_job", f"--job cannot be combined with {joined}")
+        error = EngineError(
+            "invalid_job",
+            f"--job cannot be combined with {joined}",
+            "validate",
+        )
         return run_request_failure(args.result, error, profile=args.profile)
     return run_render(args.job, args.result)
 
@@ -108,7 +124,13 @@ def _run_request_mode(args: argparse.Namespace) -> int:
     missing = [name for name in _REQUEST_FIELDS if getattr(args, name) is None]
     if missing:
         joined = ", ".join(f"--{name.replace('_', '-')}" for name in missing)
-        error = EngineError("invalid_job", f"missing required arguments: {joined}")
+        error = EngineError(
+            "invalid_job",
+            f"missing required arguments: {joined}",
+            "validate",
+        )
+        if args.dry_run:
+            return report_dry_run_error(error)
         return run_request_failure(args.result, error, profile=args.profile)
     payload = {
         "schema_version": 2,
@@ -118,9 +140,14 @@ def _run_request_mode(args: argparse.Namespace) -> int:
         "copy_index": args.copy_index,
         "attempt": args.attempt,
         "result": args.result,
+        "seed": args.seed,
     }
     try:
         request = load_request(payload)
     except EngineError as exc:
+        if args.dry_run:
+            return report_dry_run_error(exc)
         return run_request_failure(args.result, exc, profile=args.profile)
+    if args.dry_run:
+        return run_dry_run(request)
     return run_render_request(request)

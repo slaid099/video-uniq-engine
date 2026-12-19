@@ -58,12 +58,12 @@ def build_profile(profile_id: str, effects: Sequence[ProfileEffect]) -> Profile:
             parameters outside the effect's typed contract.
     """
     if not profile_id:
-        raise EngineError("invalid_job", "profile id must not be empty")
+        raise EngineError("invalid_job", "profile id must not be empty", "validate")
     if not effects:
-        raise EngineError("invalid_job", f"profile {profile_id} has no effects")
+        raise EngineError("invalid_job", f"profile {profile_id} has no effects", "validate")
     names = [effect.name for effect in effects]
     if len(set(names)) != len(names):
-        raise EngineError("invalid_job", f"profile {profile_id} duplicates an effect")
+        raise EngineError("invalid_job", f"profile {profile_id} duplicates an effect", "validate")
     canonical = tuple(_canonical_effect(effect) for effect in effects)
     return Profile(
         id=profile_id,
@@ -76,13 +76,14 @@ def _canonical_effect(effect: ProfileEffect) -> ProfileEffect:
     """Validate one effect and store its canonical parameter dictionary."""
     definition = EFFECT_REGISTRY.get(effect.name)
     if definition is None:
-        raise EngineError("unknown_effect", f"unknown effect: {effect.name}")
+        raise EngineError("unknown_effect", f"unknown effect: {effect.name}", "validate")
     try:
         params = definition.params_model.model_validate(effect.params)
     except ValidationError as exc:
         raise EngineError(
             "invalid_job",
             f"effect {effect.name}: {format_validation_error(exc)}",
+            "validate",
         ) from exc
     return ProfileEffect(name=effect.name, params=params.model_dump(mode="json"))
 
@@ -109,7 +110,7 @@ def register_profile(profile: Profile) -> None:
     """Register one profile explicitly, refusing a conflicting replacement."""
     existing = PROFILE_REGISTRY.get(profile.id)
     if existing is not None and existing != profile:
-        raise EngineError("invalid_job", f"profile already registered: {profile.id}")
+        raise EngineError("invalid_job", f"profile already registered: {profile.id}", "validate")
     PROFILE_REGISTRY[profile.id] = profile
 
 
@@ -133,7 +134,7 @@ def resolve_profile(profile_id: str) -> Profile:
     """Return a registered profile or fail with a permanent ``unknown_profile``."""
     profile = PROFILE_REGISTRY.get(profile_id)
     if profile is None:
-        raise EngineError("unknown_profile", f"unknown profile: {profile_id}")
+        raise EngineError("unknown_profile", f"unknown profile: {profile_id}", "validate")
     return profile
 
 

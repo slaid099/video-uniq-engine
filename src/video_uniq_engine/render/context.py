@@ -5,9 +5,15 @@ from __future__ import annotations
 import time
 from dataclasses import dataclass
 from pathlib import Path
+from typing import Any, cast
 
 from video_uniq_engine import __version__
 from video_uniq_engine.exceptions import EngineError, is_retryable
+from video_uniq_engine.render.passport import (
+    engine_commit,
+    legacy_repeat_command,
+    production_repeat_command,
+)
 from video_uniq_engine.render.profiles import Profile
 from video_uniq_engine.schemas.job.models import Job, RenderRequest
 from video_uniq_engine.schemas.media.models import MediaInfo
@@ -15,13 +21,20 @@ from video_uniq_engine.schemas.qc.models import QcProfile
 from video_uniq_engine.schemas.result.models import (
     AppliedEffect,
     ErrorInfo,
+    ErrorStep,
     QcReport,
     RenderResult,
     Segment,
     TimingsMs,
 )
 
-__all__ = ["completed_result", "elapsed_ms", "failed_result", "timings"]
+__all__ = [
+    "completed_result",
+    "effect_entries",
+    "elapsed_ms",
+    "failed_result",
+    "timings",
+]
 
 
 @dataclass
@@ -32,12 +45,14 @@ class _RunContext:
     started: float
     request: RenderRequest | None = None
     job: Job | None = None
+    job_path: Path | None = None
     profile: Profile | None = None
     profile_id: str | None = None
     copy_index: int | None = None
     attempt: int | None = None
     recipe_version: str | None = None
     seed: int | None = None
+    stage: str = "validate"
     source: MediaInfo | None = None
     segments: tuple[Segment, ...] | None = None
     filter_complex: str | None = None
@@ -72,6 +87,58 @@ class _RunContext:
     output_published: bool = False
     applied_effects: tuple[AppliedEffect, ...] = ()
 
+    @property
+    def input_path(self) -> Path | None:
+        """Return the validated input path of either run mode."""
+        if self.request is not None:
+            return self.request.input
+        if self.job is not None:
+            return self.job.input
+        return None
+
+    @property
+    def output_path(self) -> Path | None:
+        """Return the validated output path of either run mode."""
+        if self.request is not None:
+            return self.request.output
+        if self.job is not None:
+            return self.job.output
+        return None
+
+    def repeat_command(self) -> str | None:
+        """Return the replay command when the request or job was parsed."""
+        if self.request is not None:
+            request = self.request
+            seed = self.seed if self.seed is not None else request.seed
+            return production_repeat_command(
+                input_path=str(request.input),
+                output_path=str(request.output),
+                profile=request.profile,
+                copy_index=request.copy_index,
+                attempt=request.attempt,
+                result_path=str(request.result),
+                seed=seed,
+            )
+        if self.job is not None and self.job_path is not None:
+            return legacy_repeat_command(self.job_path, self.result_path)
+        return None
+
+    def annotate_error(self, error: EngineError) -> EngineError:
+        """Attach the current pipeline stage to an unclassified engine failure."""
+        if error.step != "internal":
+            return error
+        return EngineError(error.code, error.message, self.stage)
+
+
+def _passport_fields(context: _RunContext) -> dict[str, Any]:
+    """Return the passport fields shared by completed and failed results."""
+    return {
+        "engine_commit": engine_commit(),
+        "input_path": str(context.input_path) if context.input_path is not None else None,
+        "output_path": str(context.output_path) if context.output_path is not None else None,
+        "repeat_command": context.repeat_command(),
+    }
+
 
 def completed_result(context: _RunContext) -> RenderResult:
     """Build a completed v2 result from a fully successful context."""
@@ -82,97 +149,76 @@ def completed_result(context: _RunContext) -> RenderResult:
     assert context.seed is not None and context.source_sha256 is not None
     assert context.output_sha256 is not None
     assert context.filter_complex is not None and context.expected_duration is not None
-    effects = _effect_entries(context, error_code=None)
+    effects = effect_entries(context, error_code=None)
     assert effects
     return RenderResult(
         status="completed",
-        engine_version=__version__,
-        ffmpeg_version=context.ffmpeg_version,
-        profile=context.profile_id,
-        recipe_version=context.recipe_version,
-        copy_index=context.copy_index,
-        attempt=context.attempt,
-        seed=context.seed,
-        source_sha256=context.source_sha256,
-        output_sha256=context.output_sha256,
-        duration_before=source.duration,
-        duration_after=context.duration_after,
-        expected_duration=context.expected_duration,
-        source_start=context.source_start,
-        source_duration=context.source_duration,
-        expected_frame_count=context.expected_frame_count,
-        expected_fps=context.expected_fps,
-        expected_audio_duration=context.expected_audio_duration,
-        expected_audio_streams=context.expected_audio_streams,
-        expected_audio_sample_rate=context.expected_audio_sample_rate,
-        expected_audio_channels=context.expected_audio_channels,
-        expected_audio_channel_layout=context.expected_audio_channel_layout,
-        actual_frame_count=context.actual_frame_count,
-        actual_fps=context.actual_fps,
-        actual_audio_duration=context.actual_audio_duration,
-        actual_audio_sample_rate=context.actual_audio_sample_rate,
-        actual_audio_channels=context.actual_audio_channels,
-        actual_audio_channel_layout=context.actual_audio_channel_layout,
-        frame_map=context.frame_map,
-        time_map_digest=context.time_map_digest,
-        segments=context.segments,
-        filter_complex=context.filter_complex,
-        params=effects[0].params,
-        effects=effects,
-        qc=context.qc,
-        timings_ms=timings(context),
+        **_passport_fields(context),
+        **_run_fields(context, effects),
     )
 
 
 def failed_result(context: _RunContext, error: EngineError) -> RenderResult:
     """Build a failed v2 result from whatever the run managed to collect."""
-    effects = _effect_entries(context, error_code=error.code)
+    effects = effect_entries(context, error_code=error.code)
     return RenderResult(
         status="failed",
-        engine_version=__version__,
-        ffmpeg_version=context.ffmpeg_version,
-        profile=context.profile_id,
-        recipe_version=context.recipe_version,
-        copy_index=context.copy_index,
-        attempt=context.attempt,
-        seed=context.seed,
-        source_sha256=context.source_sha256,
-        output_sha256=context.output_sha256,
-        duration_before=context.source.duration if context.source is not None else None,
-        duration_after=context.duration_after,
-        expected_duration=context.expected_duration,
-        source_start=context.source_start,
-        source_duration=context.source_duration,
-        expected_frame_count=context.expected_frame_count,
-        expected_fps=context.expected_fps,
-        expected_audio_duration=context.expected_audio_duration,
-        expected_audio_streams=context.expected_audio_streams,
-        expected_audio_sample_rate=context.expected_audio_sample_rate,
-        expected_audio_channels=context.expected_audio_channels,
-        expected_audio_channel_layout=context.expected_audio_channel_layout,
-        actual_frame_count=context.actual_frame_count,
-        actual_fps=context.actual_fps,
-        actual_audio_duration=context.actual_audio_duration,
-        actual_audio_sample_rate=context.actual_audio_sample_rate,
-        actual_audio_channels=context.actual_audio_channels,
-        actual_audio_channel_layout=context.actual_audio_channel_layout,
-        frame_map=context.frame_map,
-        time_map_digest=context.time_map_digest,
-        segments=context.segments,
-        filter_complex=context.filter_complex,
-        params=effects[0].params if effects else None,
-        effects=effects,
-        qc=context.qc,
-        timings_ms=timings(context),
+        **_passport_fields(context),
+        **_run_fields(context, effects),
         error=ErrorInfo(
             code=error.code,
             message=error.message,
             retryable=is_retryable(error.code),
+            step=cast(ErrorStep, error.step),
         ),
     )
 
 
-def _effect_entries(
+def _run_fields(
+    context: _RunContext,
+    effects: tuple[AppliedEffect, ...],
+) -> dict[str, Any]:
+    """Return every render, QC and effect field of a v2 result."""
+    return {
+        "engine_version": __version__,
+        "ffmpeg_version": context.ffmpeg_version,
+        "profile": context.profile_id,
+        "recipe_version": context.recipe_version,
+        "copy_index": context.copy_index,
+        "attempt": context.attempt,
+        "seed": context.seed,
+        "source_sha256": context.source_sha256,
+        "output_sha256": context.output_sha256,
+        "duration_before": context.source.duration if context.source is not None else None,
+        "duration_after": context.duration_after,
+        "expected_duration": context.expected_duration,
+        "source_start": context.source_start,
+        "source_duration": context.source_duration,
+        "expected_frame_count": context.expected_frame_count,
+        "expected_fps": context.expected_fps,
+        "expected_audio_duration": context.expected_audio_duration,
+        "expected_audio_streams": context.expected_audio_streams,
+        "expected_audio_sample_rate": context.expected_audio_sample_rate,
+        "expected_audio_channels": context.expected_audio_channels,
+        "expected_audio_channel_layout": context.expected_audio_channel_layout,
+        "actual_frame_count": context.actual_frame_count,
+        "actual_fps": context.actual_fps,
+        "actual_audio_duration": context.actual_audio_duration,
+        "actual_audio_sample_rate": context.actual_audio_sample_rate,
+        "actual_audio_channels": context.actual_audio_channels,
+        "actual_audio_channel_layout": context.actual_audio_channel_layout,
+        "frame_map": context.frame_map,
+        "time_map_digest": context.time_map_digest,
+        "segments": context.segments,
+        "filter_complex": context.filter_complex,
+        "params": effects[0].params if effects else None,
+        "effects": effects,
+        "qc": context.qc,
+        "timings_ms": timings(context),
+    }
+
+
+def effect_entries(
     context: _RunContext,
     *,
     error_code: str | None,

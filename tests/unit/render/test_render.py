@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import shlex
 import subprocess
 from pathlib import Path
 from typing import Any
@@ -458,6 +459,7 @@ def test_run_render_completes_a_job(
     result_path = tmp_path / "result.json"
     job_path = _write_job(tmp_path / "job.json", source, output)
     _install_success_mocks(monkeypatch, source)
+    monkeypatch.delenv("VIDEO_UNIQ_ENGINE_COMMIT", raising=False)
 
     assert service.run_render(job_path, result_path) == 0
     payload = _read_result(result_path)
@@ -465,6 +467,20 @@ def test_run_render_completes_a_job(
     assert payload["status"] == "completed"
     assert payload["schema_version"] == 2
     assert payload["profile"] == LEGACY_PROFILE_ID
+    assert payload["seed"] == 42
+    assert payload["engine_commit"] == "unknown"
+    assert payload["input_path"] == str(source)
+    assert payload["output_path"] == str(output)
+    assert payload["repeat_command"] == shlex.join(
+        [
+            "video-uniq-engine",
+            "render",
+            "--job",
+            str(job_path),
+            "--result",
+            str(result_path),
+        ]
+    )
     assert payload["qc"]["passed"] is True
     assert payload["segments"]
     assert payload["filter_complex"]
@@ -520,6 +536,19 @@ def test_run_render_removes_temp_when_ffmpeg_fails(
 
     assert payload["status"] == "failed"
     assert payload["error"]["code"] == "ffmpeg_failed"
+    assert payload["error"]["step"] == "render"
+    assert payload["input_path"] == str(source)
+    assert payload["output_path"] == str(output)
+    assert payload["repeat_command"] == shlex.join(
+        [
+            "video-uniq-engine",
+            "render",
+            "--job",
+            str(job_path),
+            "--result",
+            str(result_path),
+        ]
+    )
     assert payload["segments"]
     assert payload["filter_complex"]
     assert not output.exists()
@@ -548,6 +577,7 @@ def test_run_render_does_not_publish_when_qc_fails(
 
     assert payload["status"] == "failed"
     assert payload["error"]["code"] == "qc_failed"
+    assert payload["error"]["step"] == "qc"
     assert payload["qc"]["passed"] is False
     assert payload["output_sha256"] is None
     assert not output.exists()
@@ -576,6 +606,11 @@ def test_run_render_turns_unexpected_errors_into_a_failed_result(
 
     assert payload["status"] == "failed"
     assert payload["error"]["code"] == "internal_error"
+    assert payload["error"]["step"] == "internal"
+    assert payload["engine_commit"]
+    assert payload["input_path"] == str(source)
+    assert payload["output_path"] == str(output)
+    assert payload["repeat_command"] is not None
 
 
 def test_run_render_rejects_existing_output_without_touching_it(
@@ -596,6 +631,8 @@ def test_run_render_rejects_existing_output_without_touching_it(
 
     assert payload["status"] == "failed"
     assert payload["error"]["code"] == "output_exists"
+    assert payload["error"]["step"] == "validate"
+    assert payload["repeat_command"] is not None
     assert output.read_bytes() == b"user content"
 
 
@@ -666,6 +703,12 @@ def _build_result() -> RenderResult:
             "schema_version": 2,
             "status": "completed",
             "engine_version": "0.1.0",
+            "engine_commit": "unknown",
+            "input_path": "/tmp/input.mp4",
+            "output_path": "/tmp/output.mp4",
+            "repeat_command": (
+                "video-uniq-engine render --job /tmp/job.json --result /tmp/result.json"
+            ),
             "ffmpeg_version": "7.0.2",
             "profile": LEGACY_PROFILE_ID,
             "recipe_version": "c" * 64,

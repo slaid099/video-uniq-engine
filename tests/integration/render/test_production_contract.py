@@ -38,25 +38,30 @@ def _render(
     copy_index: int = 3,
     attempt: int = 1,
     profile: str = "test/profile",
+    seed: int | None = None,
+    dry_run: bool = False,
 ) -> int:
     """Run the exact production CLI contract in-process."""
-    return main(
-        [
-            "render",
-            "--input",
-            str(source),
-            "--output",
-            str(output),
-            "--profile",
-            profile,
-            "--copy-index",
-            str(copy_index),
-            "--attempt",
-            str(attempt),
-            "--result",
-            str(result),
-        ]
-    )
+    argv = [
+        "render",
+        "--input",
+        str(source),
+        "--output",
+        str(output),
+        "--profile",
+        profile,
+        "--copy-index",
+        str(copy_index),
+        "--attempt",
+        str(attempt),
+        "--result",
+        str(result),
+    ]
+    if seed is not None:
+        argv.extend(["--seed", str(seed)])
+    if dry_run:
+        argv.append("--dry-run")
+    return main(argv)
 
 
 def test_production_command_writes_the_full_v2_contract(
@@ -76,6 +81,11 @@ def test_production_command_writes_the_full_v2_contract(
     assert payload["schema_version"] == 2
     assert payload["status"] == "completed"
     assert payload["engine_version"]
+    assert payload["engine_commit"]
+    assert payload["input_path"] == str(synthetic_source)
+    assert payload["output_path"] == str(output)
+    assert payload["repeat_command"]
+    assert "--seed" in payload["repeat_command"]
     assert payload["output_sha256"] == _sha256(output)
     assert payload["qc"]["passed"] is True
     assert payload["error"] is None
@@ -184,6 +194,10 @@ def test_unknown_profile_is_a_permanent_failure(
     assert payload["status"] == "failed"
     assert payload["error"]["code"] == "unknown_profile"
     assert payload["error"]["retryable"] is False
+    assert payload["error"]["step"] == "validate"
+    assert payload["input_path"] == str(synthetic_source)
+    assert payload["output_path"] == str(output)
+    assert payload["repeat_command"] is not None
     assert not output.exists()
 
 
@@ -226,6 +240,104 @@ def test_production_uniq_profile_renders_a_reproducible_v2_result(
         "intensity_min": 0.04,
     }
     assert first["output_sha256"] == second["output_sha256"]
-    assert {key: value for key, value in first.items() if key != "timings_ms"} == {
-        key: value for key, value in second.items() if key != "timings_ms"
+    stable = {"timings_ms", "output_path", "repeat_command"}
+    assert {key: value for key, value in first.items() if key not in stable} == {
+        key: value for key, value in second.items() if key not in stable
     }
+
+
+def test_explicit_seed_controls_the_plan_and_output(
+    test_profile: Profile,
+    synthetic_source: Path,
+    tmp_path: Path,
+) -> None:
+    """The same explicit seed replays exactly; another seed changes the render."""
+    first_output = tmp_path / "seed-a-1.mp4"
+    first_result = tmp_path / "seed-a-1.json"
+    second_output = tmp_path / "seed-a-2.mp4"
+    second_result = tmp_path / "seed-a-2.json"
+    other_output = tmp_path / "seed-b.mp4"
+    other_result = tmp_path / "seed-b.json"
+
+    assert _render(synthetic_source, first_output, first_result, seed=101) == 0
+    assert _render(synthetic_source, second_output, second_result, seed=101) == 0
+    assert _render(synthetic_source, other_output, other_result, seed=202) == 0
+    first = _result(first_result)
+    second = _result(second_result)
+    other = _result(other_result)
+
+    assert first["seed"] == second["seed"] == 101
+    assert other["seed"] == 202
+    assert first["filter_complex"] == second["filter_complex"]
+    assert first["effects"] == second["effects"]
+    assert first["output_sha256"] == second["output_sha256"]
+    assert first["filter_complex"] != other["filter_complex"]
+    assert first["output_sha256"] != other["output_sha256"]
+
+
+def test_dry_run_prints_the_plan_without_touching_existing_files(
+    test_profile: Profile,
+    synthetic_source: Path,
+    tmp_path: Path,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    """Dry-run validates and plans, prints JSON and leaves files untouched."""
+    output = tmp_path / "output.mp4"
+    result = tmp_path / "result.json"
+    output.write_bytes(b"existing output")
+    result.write_text('{"existing": true}', encoding="utf-8")
+
+    assert (
+        _render(
+            synthetic_source,
+            output,
+            result,
+            seed=77,
+            dry_run=True,
+        )
+        == 0
+    )
+    captured = capsys.readouterr()
+    payload = json.loads(captured.out)
+
+    assert payload["dry_run"] is True
+    assert payload["profile"] == "test/profile"
+    assert payload["recipe_version"] == test_profile.recipe_version
+    assert payload["seed"] == 77
+    assert payload["copy_index"] == 3
+    assert payload["attempt"] == 1
+    assert [effect["name"] for effect in payload["effects"]] == [
+        "segment_speed",
+        "test/flip",
+    ]
+    assert all(effect["applied"] is True for effect in payload["effects"])
+    assert "--seed 77" in payload["repeat_command"]
+    assert output.read_bytes() == b"existing output"
+    assert result.read_text(encoding="utf-8") == '{"existing": true}'
+    assert list(tmp_path.glob(".*.tmp.mp4")) == []
+
+
+def test_broken_media_failure_reports_probe_step_and_tail(
+    tmp_path: Path,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    """A failed probe keeps the FFprobe tail, names the step and writes no output."""
+    source = tmp_path / "broken.mp4"
+    source.write_bytes(b"not a media file")
+    output = tmp_path / "broken-output.mp4"
+    result = tmp_path / "broken-result.json"
+
+    assert _render(source, output, result, profile=UNIQ_SEGMENT_SPEED_V1_ID) == 1
+    payload = _result(result)
+    captured = capsys.readouterr()
+
+    assert payload["status"] == "failed"
+    assert payload["error"]["code"] == "probe_failed"
+    assert payload["error"]["step"] == "probe"
+    assert payload["error"]["message"]
+    assert payload["input_path"] == str(source)
+    assert payload["output_path"] == str(output)
+    assert payload["repeat_command"] is not None
+    assert payload["engine_commit"]
+    assert not output.exists()
+    assert "video-uniq-engine: probe_failed: " in captured.err

@@ -91,3 +91,4 @@ class RenderRequest(StrictModel):
     copy_index: int = Field(ge=0)
     attempt: int = Field(ge=0)
     result: AbsolutePath
+    seed: int | None = Field(default=None, strict=True, ge=0, le=2**64 - 1)

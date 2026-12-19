@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-__all__ = ["RETRYABLE_CODES", "EngineError", "is_retryable"]
+__all__ = ["ERROR_STEPS", "RETRYABLE_CODES", "EngineError", "is_retryable"]
 
 RETRYABLE_CODES = frozenset(
     {
@@ -17,15 +17,31 @@ RETRYABLE_CODES = frozenset(
     }
 )
 
+ERROR_STEPS = frozenset(
+    {
+        "validate",
+        "probe",
+        "plan",
+        "render",
+        "qc",
+        "publish",
+        "result",
+        "internal",
+    }
+)
+
 
 class EngineError(Exception):
-    """A user-facing engine failure with a stable code and safe message."""
+    """A user-facing engine failure with a stable code, step and safe message."""
 
-    def __init__(self, code: str, message: str) -> None:
-        """Store the failure code and the message reported to the caller."""
+    def __init__(self, code: str, message: str, step: str = "internal") -> None:
+        """Store the failure code, message and failing pipeline step."""
+        if step not in ERROR_STEPS:
+            raise ValueError(f"unknown engine error step: {step}")
         super().__init__(message)
         self.code = code
         self.message = message
+        self.step = step
 
 
 def is_retryable(code: str) -> bool:

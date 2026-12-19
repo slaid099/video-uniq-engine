@@ -34,6 +34,10 @@ def test_unknown_profile_is_permanent(tmp_path: Path) -> None:
     assert payload["status"] == "failed"
     assert payload["error"]["code"] == "unknown_profile"
     assert payload["error"]["retryable"] is False
+    assert payload["error"]["step"] == "validate"
+    assert payload["input_path"] == str(source)
+    assert payload["output_path"] == str(render_request.output)
+    assert payload["repeat_command"] is not None
     assert not render_request.output.exists()
 
 
@@ -58,6 +62,7 @@ def test_unknown_effect_is_permanent(
 
     assert payload["error"]["code"] == "unknown_effect"
     assert payload["error"]["retryable"] is False
+    assert payload["error"]["step"] == "plan"
     assert payload["effects"][0]["applied"] is False
     assert payload["effects"][0]["reason"] == "unknown_effect"
 
@@ -83,6 +88,7 @@ def test_invalid_effect_parameters_are_permanent(
 
     assert payload["error"]["code"] == "invalid_job"
     assert payload["error"]["retryable"] is False
+    assert payload["error"]["step"] == "plan"
     assert payload["effects"][0]["reason"] == "invalid_job"
 
 
@@ -109,6 +115,7 @@ def test_ffmpeg_timeout_is_retryable(
 
     assert payload["error"]["code"] == "ffmpeg_timeout"
     assert payload["error"]["retryable"] is True
+    assert payload["error"]["step"] == "render"
     assert not render_request.output.exists()
     assert list(tmp_path.glob(".*.tmp.mp4")) == []
 
@@ -137,6 +144,7 @@ def test_unreadable_output_is_a_retryable_ffmpeg_failure(
 
     assert payload["error"]["code"] == "ffmpeg_failed"
     assert payload["error"]["retryable"] is True
+    assert payload["error"]["step"] == "qc"
     assert not render_request.output.exists()
 
 
@@ -161,6 +169,7 @@ def test_qc_failure_is_retryable(
 
     assert payload["error"]["code"] == "qc_failed"
     assert payload["error"]["retryable"] is True
+    assert payload["error"]["step"] == "qc"
     assert payload["qc"]["passed"] is False
     assert payload["output_sha256"] is None
     assert not render_request.output.exists()
@@ -181,6 +190,10 @@ def test_existing_output_is_not_replaced(
 
     assert payload["error"]["code"] == "output_exists"
     assert payload["error"]["retryable"] is False
+    assert payload["error"]["step"] == "validate"
+    assert payload["input_path"] == str(source)
+    assert payload["output_path"] == str(render_request.output)
+    assert payload["repeat_command"] is not None
     assert render_request.output.read_bytes() == b"user content"
 
 

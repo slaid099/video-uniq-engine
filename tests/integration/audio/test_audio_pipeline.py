@@ -15,6 +15,7 @@ from tests.integration.audio.audio_helpers import (
     float_peak,
 )
 from tests.integration.render.wave_helpers import (
+    qcheck,
     read_result,
     register_chain,
     register_effect,
@@ -235,9 +236,11 @@ def test_spectral_poison_adds_energy_above_17_khz(
 
     assert render(stereo_source, output, result, profile) == 0
     assert render(stereo_source, neutral_output, neutral_result, neutral_profile) == 0
+    payload = read_result(result)
     active_energy = band_energy(ffmpeg_path, output, 17500.0, 18500.0)
     neutral_energy = band_energy(ffmpeg_path, neutral_output, 17500.0, 18500.0)
 
+    assert qcheck(payload, "audio_level")["status"] == "pass"
     assert active_energy - neutral_energy > 6.0
 
 
@@ -270,6 +273,7 @@ def test_spectral_poison_applies_to_a_silent_audio_track(
     assert render(silent_audio_source, output, result, profile) == 0
     assert render(silent_audio_source, neutral_output, neutral_result, neutral_profile) == 0
     payload = read_result(result)
+    neutral_payload = read_result(neutral_result)
 
     assert_audio_contract(
         payload,
@@ -280,6 +284,8 @@ def test_spectral_poison_applies_to_a_silent_audio_track(
         channels=2,
         layout="stereo",
     )
+    assert qcheck(payload, "audio_level")["status"] == "pass"
+    assert qcheck(neutral_payload, "audio_level")["status"] == "pass"
     assert payload["effects"][0]["applied"] is True
     active_energy = band_energy(ffmpeg_path, output, 17500.0, 18500.0)
     neutral_energy = band_energy(ffmpeg_path, neutral_output, 17500.0, 18500.0)

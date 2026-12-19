@@ -346,6 +346,7 @@ def test_donor_rng_order_is_a_regression_contract() -> None:
     assert expected["curves"]["branch"] == "custom"
     assert curves.params["branch"] == "custom"
     assert curves.params["mode"] == expected["curves"]["mode"] == "linear"
+    assert curves.params["master"] == f"0/0 1/{expected['curves']['value']:.2f}"
     assert curves.applied is True
     shadows = _entry(plan, "colorbalance_shadows").params
     assert [shadows[key] for key in ("rs", "gs", "bs")] == [

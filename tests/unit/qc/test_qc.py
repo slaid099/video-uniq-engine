@@ -10,8 +10,9 @@ import pytest
 from numpy.typing import NDArray
 
 from video_uniq_engine.exceptions import EngineError
-from video_uniq_engine.qc import checks, frames
+from video_uniq_engine.qc import checks, frames, metrics
 from video_uniq_engine.schemas.media.models import MediaInfo
+from video_uniq_engine.schemas.qc.metrics import FaceMetrics
 from video_uniq_engine.schemas.qc.models import (
     Geometry,
     OutputColor,
@@ -209,6 +210,41 @@ def test_decode_check_fails_on_broken_stream(monkeypatch: pytest.MonkeyPatch) ->
     assert "invalid data" in check.details
 
 
+def _install_metric_mocks(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Make every always-on objective guard return deterministic pass values."""
+    video = metrics.VideoMetrics(
+        black=(),
+        freeze=(),
+        crop=(320, 240, 0, 0),
+        stats=metrics.SignalStats(yavg=(100.0,) * 4, ydif=(1.0,) * 4),
+    )
+    faces = FaceMetrics(
+        status="ok",
+        reason=None,
+        no_faces=False,
+        error=None,
+        frames_compared=3,
+        source_faces=3,
+        output_faces=3,
+        source_mean_confidence=1.0,
+        output_mean_confidence=1.0,
+        matched_regions=3,
+        crop_ssim_mean=0.95,
+        crop_ssim_min=0.9,
+        crop_psnr_mean=30.0,
+        crop_psnr_min=28.0,
+    )
+    monkeypatch.setattr(metrics, "measure_video", lambda path: video)
+    monkeypatch.setattr(
+        metrics, "measure_audio", lambda path: metrics.AudioMetrics(-20.0, -1.0, -15.0)
+    )
+    monkeypatch.setattr(metrics, "measure_ssim", lambda *args, **kwargs: 0.985)
+    monkeypatch.setattr(metrics, "measure_psnr", lambda *args, **kwargs: 40.0)
+    monkeypatch.setattr(metrics, "measure_vmaf", lambda *args, **kwargs: 99.0)
+    monkeypatch.setattr(metrics, "vmaf_available", lambda: True)
+    monkeypatch.setattr(metrics, "measure_faces", lambda *args, **kwargs: faces)
+
+
 def _run_clean_qc(
     monkeypatch: pytest.MonkeyPatch,
     *,
@@ -234,6 +270,7 @@ def _run_clean_qc(
     mapping = segments if segments is not None else [_segment(0.0, 2.0, 1.0)]
     monkeypatch.setattr(ffmpeg, "run_ffmpeg", lambda args: _completed())
     monkeypatch.setattr(frames, "sample_frames", sample)
+    _install_metric_mocks(monkeypatch)
     return checks.run_qc(
         source=source_info,
         output=output_info,
@@ -246,11 +283,16 @@ def _run_clean_qc(
 
 
 def test_clean_render_passes_qc(monkeypatch: pytest.MonkeyPatch) -> None:
-    """A matching render passes every check."""
+    """A matching render passes every check, including the always-on guard."""
     report = _run_clean_qc(monkeypatch)
 
     assert report.passed is True
     assert all(check.status == "pass" for check in report.checks)
+    assert {"audio_level", "face_preservation", "psnr", "ssim", "vmaf"} <= {
+        check.name for check in report.checks
+    }
+    face = next(check for check in report.checks if check.name == "face_preservation")
+    assert face.metrics["matched_regions"] == 3
     assert report.suspicious_timestamps == ()
 
 
@@ -541,6 +583,7 @@ def test_sampling_failure_is_a_warning(monkeypatch: pytest.MonkeyPatch) -> None:
 
     monkeypatch.setattr(ffmpeg, "run_ffmpeg", lambda args: _completed())
     monkeypatch.setattr(frames, "sample_frames", fail)
+    _install_metric_mocks(monkeypatch)
     report = checks.run_qc(
         source=_info(path="/tmp/source.mp4"),
         output=_info(path="/tmp/output.mp4"),

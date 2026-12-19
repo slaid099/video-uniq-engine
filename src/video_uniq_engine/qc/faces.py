@@ -24,6 +24,9 @@ from video_uniq_engine.utils import ffmpeg
 __all__ = ["measure_faces"]
 
 _CASCADE_FILE = "haarcascade_frontalface_default.xml"
+# Haar reject levels below this floor are weak responses; the synthetic
+# testsrc2 pattern scores about 1.9 while corpus frontal faces score above 3.
+_MIN_DETECTION_CONFIDENCE = 2.0
 _Detector = Callable[[NDArray[np.uint8]], Sequence[FaceDetection]]
 _Sampler = Callable[[Path], NDArray[np.uint8]]
 
@@ -35,6 +38,9 @@ def measure_faces(
     detector: _Detector | None = None,
     sampler: _Sampler | None = None,
     max_width: int = 320,
+    sample_fps: float = 1.0,
+    source_start: float = 0.0,
+    frame_aligned: bool = False,
 ) -> FaceMetrics:
     """Detect and compare faces on sampled frames of a source and its output.
 
@@ -44,19 +50,29 @@ def measure_faces(
         detector: Optional face detector seam used by tests.
         sampler: Optional frame sampler seam returning ``(n, h, w, 3)`` RGB.
         max_width: Maximum sampled frame width before detection.
+        sample_fps: Timeline sampling rate in frames per second.
+        source_start: Input-seek offset applied only when sampling the source.
+        frame_aligned: Select equal frame indices instead of output timestamps.
 
     Returns:
         Face-preservation metrics; a missing face in the source or a
         measurement failure is an explicit skip with a reason, never a crash.
     """
     try:
-        source_frames = _sample(source, sampler, max_width)
-        output_frames = _sample(output, sampler, max_width)
+        source_frames, output_frames = _sample_pair(
+            source,
+            output,
+            sampler,
+            max_width,
+            sample_fps,
+            source_start,
+            frame_aligned,
+        )
     except Exception as exc:
         return _failure_metrics(exc)
-    total = min(len(source_frames), len(output_frames))
-    if total == 0:
+    if len(source_frames) == 0:
         return _empty_metrics("no_frames")
+    total = min(len(source_frames), len(output_frames))
     try:
         detect = detector or _detect_faces
         return compare_faces(source_frames, output_frames, total, detect)
@@ -64,38 +80,94 @@ def measure_faces(
         return _failure_metrics(exc)
 
 
-def _sample(path: Path, sampler: _Sampler | None, max_width: int) -> NDArray[np.uint8]:
+def _sample_pair(
+    source: Path,
+    output: Path,
+    sampler: _Sampler | None,
+    max_width: int,
+    sample_fps: float,
+    source_start: float,
+    frame_aligned: bool,
+) -> tuple[NDArray[np.uint8], NDArray[np.uint8]]:
+    """Sample both files on the same timestamp or frame-index grid."""
+    step = _frame_step(source, sample_fps) if frame_aligned and sampler is None else 1
+    source_frames = _sample(
+        source,
+        sampler,
+        max_width,
+        sample_fps,
+        start=source_start,
+        frame_aligned=frame_aligned,
+        frame_step=step,
+    )
+    output_frames = _sample(
+        output,
+        sampler,
+        max_width,
+        sample_fps,
+        frame_aligned=frame_aligned,
+        frame_step=step,
+    )
+    return source_frames, output_frames
+
+
+def _frame_step(source: Path, sample_fps: float) -> int:
+    """Return the common frame-index stride derived from the source rate."""
+    info = ffmpeg.probe_media(source)
+    fps = info.fps if info.fps > 0 else info.nominal_fps
+    if fps <= 0 or sample_fps <= 0:
+        return 1
+    return max(1, round(fps / sample_fps))
+
+
+def _sample(
+    path: Path,
+    sampler: _Sampler | None,
+    max_width: int,
+    sample_fps: float,
+    *,
+    start: float = 0.0,
+    frame_aligned: bool = False,
+    frame_step: int = 1,
+) -> NDArray[np.uint8]:
     """Return sampled RGB frames from an injected sampler or FFmpeg."""
     if sampler is not None:
         return sampler(path)
-    return _sample_video_frames(path, max_width=max_width)
+    return _sample_video_frames(
+        path,
+        max_width=max_width,
+        sample_fps=sample_fps,
+        start=start,
+        frame_aligned=frame_aligned,
+        frame_step=frame_step,
+    )
 
 
-def _sample_video_frames(path: Path, *, max_width: int) -> NDArray[np.uint8]:
-    """Decode a one-frame-per-second RGB sample scaled to the detection width."""
+def _sample_video_frames(
+    path: Path,
+    *,
+    max_width: int,
+    sample_fps: float,
+    start: float,
+    frame_aligned: bool,
+    frame_step: int,
+) -> NDArray[np.uint8]:
+    """Decode an RGB sample scaled to the detection width on an aligned grid."""
     info = ffmpeg.probe_media(path)
     width = max(2, min(max_width, info.display_width))
     height = max(2, round(info.display_height * width / max(1, info.display_width)))
-    completed = ffmpeg.run_ffmpeg(
-        [
-            "-v",
-            "error",
-            "-i",
-            str(path),
-            "-map",
-            "0:v:0",
-            "-an",
-            "-sn",
-            "-dn",
-            "-vf",
-            f"fps=1,scale={width}:{height}:flags=bilinear,format=rgb24",
-            "-f",
-            "rawvideo",
-            "-pix_fmt",
-            "rgb24",
-            "-",
-        ]
-    )
+    scale = f"scale={width}:{height}:flags=bilinear,format=rgb24"
+    command = ["-v", "error"]
+    if start > 0:
+        command.extend(["-ss", f"{start:.6f}"])
+    command.extend(["-i", str(path), "-map", "0:v:0", "-an", "-sn", "-dn"])
+    if frame_aligned:
+        select = f"select='not(mod(n\\,{frame_step}))',{scale}"
+        command.extend(["-vf", select, "-fps_mode", "passthrough"])
+    else:
+        command.extend(["-vf", f"fps={sample_fps:g},{scale}"])
+    command.extend(["-f", "rawvideo", "-pix_fmt", "rgb24", "-"])
+    completed = ffmpeg.run_ffmpeg(command)
     raw = completed.stdout
     if not raw:
         return np.empty((0, height, width, 3), dtype=np.uint8)
@@ -135,6 +207,7 @@ def _detect_faces(frame: NDArray[np.uint8]) -> tuple[FaceDetection, ...]:
             confidence=float(weight),
         )
         for (x, y, width, height), weight in zip(rects, weights, strict=False)
+        if float(weight) >= _MIN_DETECTION_CONFIDENCE
     ]
     detections.sort(key=lambda face: (face.x, face.y, face.width, face.height, -face.confidence))
     return tuple(detections)

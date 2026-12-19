@@ -8,7 +8,7 @@ from video_uniq_engine.effects import EffectContext, EffectDefinition, EffectPla
 from video_uniq_engine.render.profiles import Profile, build_profile
 from video_uniq_engine.schemas.common.models import StrictModel
 from video_uniq_engine.schemas.job.models import ProfileEffect
-from video_uniq_engine.schemas.qc.models import Geometry, QcProfile
+from video_uniq_engine.schemas.qc.models import Geometry, QcProfile, QcThresholdOverrides
 
 TEST_EFFECT_NAME = "test/flip"
 TEST_PROFILE_ID = "test/profile"
@@ -40,7 +40,16 @@ def plan_flip(context: EffectContext, params: FlipParams) -> EffectPlan:
     )
 
 
-TEST_EFFECT_DEFINITION = EffectDefinition(params_model=FlipParams, planner=plan_flip)
+# The test-only flip deliberately mirrors the picture, so its explicit
+# overrides sit on the schema floors and VMAF is declared inapplicable instead
+# of relaxing any guard to zero. The always-on SSIM/PSNR checks still reject a
+# corrupted render.
+TEST_EFFECT_DEFINITION = EffectDefinition(
+    params_model=FlipParams,
+    planner=plan_flip,
+    qc_thresholds=QcThresholdOverrides(ssim_min=0.25, psnr_min=5.0, vmaf_min=1.0),
+    vmaf_applicable=False,
+)
 
 
 def build_test_profile() -> Profile:

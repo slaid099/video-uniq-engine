@@ -34,6 +34,6 @@ def noise_graph_fragment(base_label: str, out_label: str, plan: NoisePlan) -> st
     return (
         f"{source}[an_src];"
         f"[{base_label}][an_src]amix=inputs=2:weights='1 1':duration=first:"
-        f"dropout_transition=0:normalize=0,alimiter=limit=0.95,"
+        f"dropout_transition=0:normalize=0,alimiter=limit=0.95:level=0,"
         f"aformat=channel_layouts=stereo[{out_label}]"
     )

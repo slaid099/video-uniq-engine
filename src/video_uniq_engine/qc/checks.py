@@ -136,8 +136,8 @@ def _basic_checks(
     checks.extend(_audio_checks(output, input_sha256, output_sha256))
     if qc_profile is not None and qc_profile.output_color is not None:
         checks.extend(color_contract_checks(output, qc_profile.output_color))
-    if qc_profile is not None and qc_profile.expect is not None:
-        checks.extend(metric_checks(source, output, qc_profile, segments))
+    profile = qc_profile if qc_profile is not None else QcProfile()
+    checks.extend(metric_checks(source, output, profile, segments))
     return checks
 
 

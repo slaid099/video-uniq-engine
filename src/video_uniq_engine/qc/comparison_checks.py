@@ -6,6 +6,7 @@ import math
 
 from video_uniq_engine.exceptions import EngineError
 from video_uniq_engine.qc import metrics
+from video_uniq_engine.qc.timeline import planned_duration_changed
 from video_uniq_engine.schemas.media.models import MediaInfo
 from video_uniq_engine.schemas.qc.models import QcProfile
 from video_uniq_engine.schemas.result.models import QcCheck
@@ -23,13 +24,14 @@ def ssim_check(source: MediaInfo, output: MediaInfo, profile: QcProfile) -> QcCh
     if blocker is not None:
         return _skip("ssim", blocker, "SSIM needs aligned frame timing")
     scale = _comparison_scale(source, output)
+    aligned = profile.time_alignment == "frame_index"
     try:
-        value = metrics.measure_ssim(source.path, output.path, scale=scale)
+        value = metrics.measure_ssim(source.path, output.path, scale=scale, frame_aligned=aligned)
     except EngineError as exc:
         return _failure("ssim", exc)
     if value is None:
         return _skip("ssim", "ssim_unavailable", "the SSIM filter printed no value")
-    ok = profile.ssim_min is None or value >= profile.ssim_min
+    ok = value >= profile.ssim_min
     return QcCheck(
         name="ssim",
         status="pass" if ok else "fail",
@@ -44,13 +46,14 @@ def psnr_check(source: MediaInfo, output: MediaInfo, profile: QcProfile) -> QcCh
     if blocker is not None:
         return _skip("psnr", blocker, "PSNR needs aligned frame timing")
     scale = _comparison_scale(source, output)
+    aligned = profile.time_alignment == "frame_index"
     try:
-        value = metrics.measure_psnr(source.path, output.path, scale=scale)
+        value = metrics.measure_psnr(source.path, output.path, scale=scale, frame_aligned=aligned)
     except EngineError as exc:
         return _failure("psnr", exc)
     if value is None:
         return _skip("psnr", "psnr_unavailable", "the PSNR filter printed no value")
-    ok = profile.psnr_min is None or value >= profile.psnr_min
+    ok = value >= profile.psnr_min
     values: dict[str, _MetricValue] = {
         "psnr": None if math.isinf(value) else round(value, 3),
         "psnr_min": profile.psnr_min,
@@ -70,14 +73,21 @@ def vmaf_check(source: MediaInfo, output: MediaInfo, profile: QcProfile) -> QcCh
     blocker = _time_blocker(source, output, profile)
     if blocker is not None:
         return _skip("vmaf", blocker, "VMAF needs aligned frame timing")
+    if not profile.vmaf_applicable:
+        return _skip(
+            "vmaf",
+            "vmaf_not_applicable",
+            "the declared effect transform makes VMAF inapplicable",
+        )
     scale = _comparison_scale(source, output)
+    aligned = profile.time_alignment == "frame_index"
     try:
-        value = metrics.measure_vmaf(source.path, output.path, scale=scale)
+        value = metrics.measure_vmaf(source.path, output.path, scale=scale, frame_aligned=aligned)
     except EngineError as exc:
         return _skip("vmaf", "vmaf_model_unavailable", exc.message)
     if value is None:
         return _skip("vmaf", "vmaf_unavailable", "the VMAF filter printed no score")
-    ok = profile.vmaf_min is None or value >= profile.vmaf_min
+    ok = value >= profile.vmaf_min
     return QcCheck(
         name="vmaf",
         status="pass" if ok else "fail",
@@ -90,9 +100,13 @@ def _time_blocker(source: MediaInfo, output: MediaInfo, profile: QcProfile) -> s
     """Name why a frame-aligned comparison is not valid for this profile."""
     if profile.source_start > 0:
         return "time_map_required"
+    if profile.time_alignment == "frame_index":
+        if profile.frame_timelines:
+            return "time_map_required"
+        return None
     if profile.temporal_mapping == "segment_map" or profile.frame_timelines:
         return "time_map_required"
-    if _planned_duration_changed(source, profile):
+    if planned_duration_changed(source, profile):
         return "time_map_required"
     if (
         profile.expected_fps is not None
@@ -104,18 +118,6 @@ def _time_blocker(source: MediaInfo, output: MediaInfo, profile: QcProfile) -> s
     if abs(output.timeline_duration - source.timeline_duration) > _DURATION_TOLERANCE:
         return "duration_mismatch"
     return None
-
-
-def _planned_duration_changed(source: MediaInfo, profile: QcProfile) -> bool:
-    """Return whether the plan shortens or lengthens the source timeline."""
-    if profile.expected_duration is None:
-        return False
-    return not math.isclose(
-        profile.expected_duration,
-        source.timeline_duration,
-        rel_tol=0.0,
-        abs_tol=1e-6,
-    )
 
 
 def _comparison_scale(source: MediaInfo, output: MediaInfo) -> tuple[int, int] | None:

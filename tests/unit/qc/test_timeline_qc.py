@@ -9,8 +9,9 @@ import numpy as np
 import pytest
 from numpy.typing import NDArray
 
-from video_uniq_engine.qc import checks, frames, timeline, uniform
+from video_uniq_engine.qc import checks, frames, metrics, timeline, uniform
 from video_uniq_engine.schemas.media.models import MediaInfo
+from video_uniq_engine.schemas.qc.metrics import FaceMetrics
 from video_uniq_engine.schemas.qc.models import FrameTimeline, QcProfile
 from video_uniq_engine.schemas.result.models import QcReport, Segment
 from video_uniq_engine.utils import ffmpeg
@@ -58,7 +59,7 @@ def _ordinary(count: int = 4) -> NDArray[np.uint8]:
 def _green(count: int) -> NDArray[np.uint8]:
     """Return solid green sample frames."""
     sample = np.zeros((count, frames.SAMPLE_SIZE, frames.SAMPLE_SIZE, 3), dtype=np.uint8)
-    sample[:, :, 1] = 255
+    sample[:, :, :, 1] = 255
     return sample
 
 
@@ -70,6 +71,41 @@ def _completed() -> subprocess.CompletedProcess[bytes]:
 def _status(report: QcReport, name: str) -> str:
     """Return the status of one named QC check."""
     return next(check.status for check in report.checks if check.name == name)
+
+
+def _install_metric_mocks(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Make every always-on objective guard return deterministic pass values."""
+    video = metrics.VideoMetrics(
+        black=(),
+        freeze=(),
+        crop=(320, 240, 0, 0),
+        stats=metrics.SignalStats(yavg=(100.0,) * 4, ydif=(1.0,) * 4),
+    )
+    faces = FaceMetrics(
+        status="ok",
+        reason=None,
+        no_faces=False,
+        error=None,
+        frames_compared=3,
+        source_faces=3,
+        output_faces=3,
+        source_mean_confidence=1.0,
+        output_mean_confidence=1.0,
+        matched_regions=3,
+        crop_ssim_mean=0.95,
+        crop_ssim_min=0.9,
+        crop_psnr_mean=30.0,
+        crop_psnr_min=28.0,
+    )
+    monkeypatch.setattr(metrics, "measure_video", lambda path: video)
+    monkeypatch.setattr(
+        metrics, "measure_audio", lambda path: metrics.AudioMetrics(-20.0, -1.0, -15.0)
+    )
+    monkeypatch.setattr(metrics, "measure_ssim", lambda *args, **kwargs: 0.985)
+    monkeypatch.setattr(metrics, "measure_psnr", lambda *args, **kwargs: 40.0)
+    monkeypatch.setattr(metrics, "measure_vmaf", lambda *args, **kwargs: 99.0)
+    monkeypatch.setattr(metrics, "vmaf_available", lambda: True)
+    monkeypatch.setattr(metrics, "measure_faces", lambda *args, **kwargs: faces)
 
 
 def _run_qc(
@@ -93,6 +129,7 @@ def _run_qc(
 
     monkeypatch.setattr(ffmpeg, "run_ffmpeg", lambda args: _completed())
     monkeypatch.setattr(frames, "sample_frames", sample)
+    _install_metric_mocks(monkeypatch)
     return checks.run_qc(
         source=source_info,
         output=output_info,

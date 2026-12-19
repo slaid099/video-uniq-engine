@@ -64,6 +64,9 @@ def _collect(
 ) -> _Collected:
     """Compare detector results on evenly spaced common frame indices."""
     collected = _Collected()
+    if total == 0:
+        _collect_source_only(collected, source_frames, detect)
+        return collected
     for index in _sample_indices(total):
         source_faces = _sorted_faces(detect(source_frames[index]))
         output_faces = _sorted_faces(detect(output_frames[index]))
@@ -81,6 +84,19 @@ def _collect(
                 output_face,
             )
     return collected
+
+
+def _collect_source_only(
+    collected: _Collected,
+    source_frames: NDArray[np.uint8],
+    detect: _Detector,
+) -> None:
+    """Detect source faces when the output has no sampled frames to compare."""
+    for index in _sample_indices(len(source_frames)):
+        source_faces = _sorted_faces(detect(source_frames[index]))
+        collected.frames_compared += 1
+        collected.source_total += len(source_faces)
+        collected.source_confidences.extend(face.confidence for face in source_faces)
 
 
 def _sample_indices(total: int, limit: int = _MAX_FRAME_SAMPLES) -> list[int]:

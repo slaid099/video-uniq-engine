@@ -171,7 +171,7 @@ def draw_stereo_widen(
     if channels is not None and channels > 2:
         return AudioDraw(resolved=resolved, reason="stereo_only")
     return AudioDraw(
-        filter=f"extrastereo=m={amount:.6f}",
+        filter=(f"extrastereo=m={amount:.6f},alimiter=limit=0.70:level=0:latency=1"),
         resolved=resolved,
         applied=True,
     )

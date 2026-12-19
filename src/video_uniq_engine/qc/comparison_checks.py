@@ -72,6 +72,12 @@ def vmaf_check(source: MediaInfo, output: MediaInfo, profile: QcProfile) -> QcCh
     blocker = _time_blocker(source, output, profile)
     if blocker is not None:
         return _skip("vmaf", blocker, "VMAF needs aligned frame timing")
+    if not profile.vmaf_applicable:
+        return _skip(
+            "vmaf",
+            "vmaf_not_applicable",
+            "the declared effect transform makes VMAF inapplicable",
+        )
     scale = _comparison_scale(source, output)
     aligned = profile.time_alignment == "frame_index"
     try:

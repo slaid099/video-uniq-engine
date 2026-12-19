@@ -33,6 +33,7 @@ from video_uniq_engine.schemas.effect.models import (
     EffectPlan,
 )
 from video_uniq_engine.schemas.job.models import ProfileEffect
+from video_uniq_engine.schemas.qc.models import QcProfile
 
 __all__ = [
     "EFFECT_REGISTRY",
@@ -105,10 +106,14 @@ def _with_expectations(
     if expect is not None:
         updates["expect"] = expect
     updates.update(merge_thresholds([definition.qc_thresholds for definition in definitions]))
-    if not updates:
-        return plan
+    if not plan.qc_profile.vmaf_applicable or any(
+        not definition.vmaf_applicable for definition in definitions
+    ):
+        updates["vmaf_applicable"] = False
     profile = plan.qc_profile.model_copy(update=updates)
-    return replace(plan, qc_profile=profile)
+    validated = QcProfile.model_validate(profile.model_dump())
+    validated.__pydantic_fields_set__ = plan.qc_profile.model_fields_set | set(updates)
+    return replace(plan, qc_profile=validated)
 
 
 def _definition(name: str) -> EffectDefinition:

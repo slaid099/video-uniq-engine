@@ -269,12 +269,12 @@ def tiny_source(tmp_path_factory: pytest.TempPathFactory, ffmpeg_path: str) -> P
 
 @pytest.fixture(scope="session")
 def small_source(tmp_path_factory: pytest.TempPathFactory, ffmpeg_path: str) -> Path:
-    """A three-second 16x16 video with audio, for small-frame safety."""
+    """A slowly moving 16x16 gradient video with audio, for small-frame safety."""
     directory = tmp_path_factory.mktemp("small")
     return _generate(
         ffmpeg_path,
         directory / "small.mp4",
-        video_source="testsrc2=size=16x16:rate=30:duration=3",
+        video_source="gradients=size=16x16:rate=30:duration=3:speed=0.05",
         audio_sources=("sine=frequency=440:sample_rate=48000:duration=3",),
     )
 

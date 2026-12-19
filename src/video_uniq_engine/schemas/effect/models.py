@@ -202,6 +202,7 @@ class EffectDefinition:
     group: str | None = None
     qc_expectations: QcExpectations | None = None
     qc_thresholds: QcThresholdOverrides | None = None
+    vmaf_applicable: bool = True
 
 
 @dataclass(frozen=True)

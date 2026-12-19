@@ -234,7 +234,14 @@ def test_face_check_uses_profile_thresholds_and_sampling_settings(
     )
 
     assert check.status == "pass"
-    assert calls == [{"max_width": 160, "sample_fps": 2.0}]
+    assert calls == [
+        {
+            "max_width": 160,
+            "sample_fps": 2.0,
+            "source_start": 0.0,
+            "frame_aligned": False,
+        }
+    ]
     assert check.metrics["face_ssim_min"] == 0.5
     assert check.metrics["face_psnr_min"] == 10.0
     assert check.metrics["face_match_ratio_min"] == 0.3

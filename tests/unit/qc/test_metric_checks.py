@@ -116,6 +116,52 @@ def test_audio_declared_silence_allows_only_silence(monkeypatch: pytest.MonkeyPa
     assert "clips" in clipped.details
 
 
+def test_audio_silent_output_fails_for_an_audible_source(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """A lost/silent track may stay silent only when the source was silent too."""
+    audible = metrics.AudioMetrics(-18.0, -1.0, -15.0)
+    silent = metrics.AudioMetrics(-70.0, -70.0, -70.0)
+    source = _info(path="/tmp/source.mp4")
+    output = _info(path="/tmp/output.mp4")
+    monkeypatch.setattr(
+        metrics,
+        "measure_audio",
+        lambda path: silent if path == output.path else audible,
+    )
+
+    check = metric_checks.audio_level_check(output, _profile(), source)
+
+    assert check.status == "fail"
+    assert "silence" in check.details
+
+
+def test_audio_silent_output_passes_for_a_silent_source(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """A digital-silence source keeps its declared silent result."""
+    silent = metrics.AudioMetrics(-70.0, -70.0, -70.0)
+    source = _info(path="/tmp/source.mp4")
+    output = _info(path="/tmp/output.mp4")
+    monkeypatch.setattr(metrics, "measure_audio", lambda path: silent)
+
+    check = metric_checks.audio_level_check(output, _profile(), source)
+
+    assert check.status == "pass"
+
+
+def test_audio_lost_stream_fails_for_an_audible_source() -> None:
+    """Dropping an audible stream fails the audio guard rather than skipping."""
+    source = _info(path="/tmp/source.mp4")
+    output = _info(path="/tmp/output.mp4", audio_streams=0)
+
+    check = metric_checks.audio_level_check(output, _profile(), source)
+
+    assert check.status == "fail"
+    assert "audio" in check.details
+    assert "missing" in check.details
+
+
 def test_freeze_skips_a_static_source() -> None:
     """A frozen output is only a failure when the source itself was moving."""
     video = _video(freeze=((0.0, 2.0),))
@@ -127,15 +173,15 @@ def test_freeze_skips_a_static_source() -> None:
     assert check.reason == "static_source"
 
 
-def test_freeze_skips_a_low_motion_small_frame_source() -> None:
-    """Sparse tiny-frame motion just above one level remains visually static."""
+def test_freeze_fails_on_weak_motion_small_frame_source() -> None:
+    """Sparse tiny-frame motion just above one level is still real motion."""
     video = _video(freeze=((0.0, 0.5),))
     source_stats = metrics.SignalStats(yavg=(10.0,), ydif=(1.01172,))
 
     check = metric_checks.freeze_check(video, source_stats, _profile())
 
-    assert check.status == "skip"
-    assert check.reason == "static_source"
+    assert check.status == "fail"
+    assert check.metrics["source_ydif_p95"] == pytest.approx(1.01172)
 
 
 def test_freeze_fails_when_the_source_moved() -> None:

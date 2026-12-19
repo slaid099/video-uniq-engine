@@ -2,10 +2,12 @@
 
 from __future__ import annotations
 
+from dataclasses import replace
 from pathlib import Path
 from typing import Literal
 
 import pytest
+from pydantic import ValidationError
 from tests.fixtures.profiles import TEST_EFFECT_NAME
 
 from video_uniq_engine.effects import (
@@ -18,7 +20,14 @@ from video_uniq_engine.effects import (
 from video_uniq_engine.exceptions import EngineError
 from video_uniq_engine.schemas.job.models import ProfileEffect
 from video_uniq_engine.schemas.media.models import MediaInfo
-from video_uniq_engine.schemas.qc.models import Geometry, QcProfile
+from video_uniq_engine.schemas.qc.models import (
+    FLOOR_PSNR_MIN,
+    FLOOR_SSIM_MIN,
+    FLOOR_VMAF_MIN,
+    Geometry,
+    QcExpectations,
+    QcProfile,
+)
 from video_uniq_engine.schemas.result.models import Segment
 
 
@@ -221,16 +230,17 @@ def test_merge_qc_profiles_drops_audio_when_an_effect_requires_it() -> None:
 
 
 def test_plan_effect_propagates_explicit_qc_thresholds(test_effect: object) -> None:
-    """An effect definition may relax its own comparison thresholds explicitly."""
+    """An effect definition may relax thresholds to the floors and scope VMAF."""
     del test_effect
     plan = plan_effect(ProfileEffect(name=TEST_EFFECT_NAME, params={}), _context())
 
     merged = merge_qc_profiles([_empty_plan(), plan])
 
-    assert plan.qc_profile.ssim_min == 0.10
-    assert merged.ssim_min == 0.10
-    assert merged.psnr_min == 2.0
-    assert merged.vmaf_min == 0.0
+    assert (plan.qc_profile.ssim_min, plan.qc_profile.psnr_min) == (0.25, 5.0)
+    assert plan.qc_profile.vmaf_min == 1.0
+    assert plan.qc_profile.vmaf_applicable is False
+    assert (merged.ssim_min, merged.psnr_min, merged.vmaf_min) == (0.25, 5.0, 1.0)
+    assert merged.vmaf_applicable is False
 
 
 def test_merge_qc_profiles_keeps_an_explicit_threshold_over_default() -> None:
@@ -265,18 +275,81 @@ def test_merge_qc_profiles_keeps_an_explicit_threshold_over_default() -> None:
     assert merged.face_max_width == 256
 
 
-def test_micro_cuts_explicitly_relaxes_geometry_comparison_thresholds() -> None:
-    """The geometry-normalizing cut pre-pass declares its own threshold overrides."""
+def test_merge_qc_profiles_keeps_the_safest_explicit_guard_threshold() -> None:
+    """Chained visual transforms compose their calibration without dropping guards."""
+    crop = plan_effect(ProfileEffect(name="crop", params={}), _context())
+    jitter = plan_effect(ProfileEffect(name="camera_jitter", params={}), _context())
+
+    merged = merge_qc_profiles([crop, jitter])
+
+    assert merged.ssim_min == pytest.approx(0.43 * 0.60)
+    assert merged.psnr_min == pytest.approx(6.826377)
+    assert merged.vmaf_min == 1.0
+    assert merged.vmaf_applicable is False
+
+
+def test_micro_cuts_uses_calibrated_geometry_thresholds() -> None:
+    """The geometry-normalizing cut pre-pass carries its own calibrated floors."""
     plan = plan_effect(ProfileEffect(name="micro_cuts", params={}), _context())
     merged = merge_qc_profiles([plan])
 
-    assert (plan.qc_profile.ssim_min, plan.qc_profile.psnr_min) == (0.10, 2.0)
-    assert plan.qc_profile.vmaf_min == 0.0
-    assert (merged.ssim_min, merged.psnr_min, merged.vmaf_min) == (0.10, 2.0, 0.0)
+    assert (plan.qc_profile.ssim_min, plan.qc_profile.psnr_min) == (0.81, 21.7)
+    assert plan.qc_profile.vmaf_min == 56.4
+    assert plan.qc_profile.vmaf_applicable is True
+    assert (merged.ssim_min, merged.psnr_min, merged.vmaf_min) == (0.81, 21.7, 56.4)
 
 
-def test_spectral_poison_declares_silence_without_disabling_clipping() -> None:
-    """Near-Nyquist poison on a silent track may stay silent, but must not clip."""
+def test_visual_effects_have_calibrated_per_effect_thresholds() -> None:
+    """Each visual transform keeps its own safe thresholds above the schema floors."""
+    from video_uniq_engine.effects import EFFECT_REGISTRY
+
+    calibrated: dict[str, tuple[float, float, float, bool]] = {}
+    for name, definition in EFFECT_REGISTRY.items():
+        overrides = definition.qc_thresholds
+        if overrides is None:
+            continue
+        assert overrides.ssim_min is not None and overrides.psnr_min is not None
+        assert overrides.vmaf_min is not None
+        assert overrides.ssim_min >= FLOOR_SSIM_MIN
+        assert overrides.psnr_min >= FLOOR_PSNR_MIN
+        assert overrides.vmaf_min >= FLOOR_VMAF_MIN
+        calibrated[name] = (
+            overrides.ssim_min,
+            overrides.psnr_min,
+            overrides.vmaf_min,
+            definition.vmaf_applicable,
+        )
+
+    assert calibrated["encoding"] == (0.71, 21.5, 27.7, True)
+    assert calibrated["crop"] == (0.43, 7.6, 1.0, False)
+    assert calibrated["micro_cuts"] == (0.81, 21.7, 56.4, True)
+    assert len(set(calibrated.values())) > 20
+
+
+def test_crop_meta_declares_vmaf_inapplicable_in_merged_profile() -> None:
+    """A scoped VMAF inapplicability survives merging with a later stage."""
+    plan = plan_effect(ProfileEffect(name="crop", params={}), _context())
+    merged = merge_qc_profiles([plan, _empty_plan()])
+
+    assert plan.qc_profile.vmaf_applicable is False
+    assert merged.vmaf_applicable is False
+    assert (merged.ssim_min, merged.psnr_min, merged.vmaf_min) == (0.43, 7.6, 1.0)
+
+
+def test_merge_rejects_an_unvalidated_threshold_copy() -> None:
+    """A threshold lowered through an unchecked model copy is rejected."""
+    plan = plan_effect(ProfileEffect(name="crop", params={}), _context())
+    broken = replace(
+        plan,
+        qc_profile=plan.qc_profile.model_copy(update={"ssim_min": 0.01}),
+    )
+
+    with pytest.raises(ValidationError):
+        merge_qc_profiles([broken])
+
+
+def test_spectral_poison_does_not_declare_global_silence() -> None:
+    """Near-Nyquist poison keeps normal audio guards unless the source is silent."""
     params = {
         "audio_spectral_poison_channel_skip_min": 0.0,
         "audio_spectral_poison_channel_skip_max": 0.0,
@@ -286,6 +359,7 @@ def test_spectral_poison_declares_silence_without_disabling_clipping() -> None:
         _context(),
     )
 
-    assert plan.qc_profile.expect is not None
-    assert plan.qc_profile.expect.audio_silence is True
-    assert plan.qc_profile.expect.audio_clipping is False
+    assert plan.qc_profile.expect is None
+    effective = plan.qc_profile.expect or QcExpectations()
+    assert effective.audio_silence is False
+    assert effective.audio_clipping is False

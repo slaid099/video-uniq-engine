@@ -41,12 +41,14 @@ def plan_flip(context: EffectContext, params: FlipParams) -> EffectPlan:
 
 
 # The test-only flip deliberately mirrors the picture, so its explicit
-# overrides keep the always-on comparisons active with thresholds that reflect
-# the intended transform instead of failing a valid render.
+# overrides sit on the schema floors and VMAF is declared inapplicable instead
+# of relaxing any guard to zero. The always-on SSIM/PSNR checks still reject a
+# corrupted render.
 TEST_EFFECT_DEFINITION = EffectDefinition(
     params_model=FlipParams,
     planner=plan_flip,
-    qc_thresholds=QcThresholdOverrides(ssim_min=0.10, psnr_min=2.0, vmaf_min=0.0),
+    qc_thresholds=QcThresholdOverrides(ssim_min=0.25, psnr_min=5.0, vmaf_min=1.0),
+    vmaf_applicable=False,
 )
 
 

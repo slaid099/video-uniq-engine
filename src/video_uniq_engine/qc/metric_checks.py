@@ -41,8 +41,8 @@ def metric_checks(
             ssim_check(source, output, qc_profile),
             psnr_check(source, output, qc_profile),
             vmaf_check(source, output, qc_profile),
-            audio_level_check(output, qc_profile),
-            face_preservation_check(source, output, qc_profile),
+            audio_level_check(output, qc_profile, source),
+            face_preservation_check(source, output, qc_profile, segments),
         )
     )
     return checks

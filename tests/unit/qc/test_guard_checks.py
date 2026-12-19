@@ -146,16 +146,24 @@ def test_default_guard_thresholds_are_non_null_and_safe() -> None:
         {"ssim_min": None},
         {"ssim_min": 0.0},
         {"ssim_min": -0.1},
+        {"ssim_min": 0.05},
         {"psnr_min": None},
         {"psnr_min": 0.0},
+        {"psnr_min": 1.0},
         {"vmaf_min": None},
         {"vmaf_min": -1.0},
+        {"vmaf_min": 0.0},
+        {"vmaf_min": 0.5},
         {"face_ssim_min": None},
         {"face_ssim_min": 0.0},
+        {"face_ssim_min": 0.1},
         {"face_psnr_min": None},
         {"face_psnr_min": 0.0},
+        {"face_psnr_min": 5.0},
         {"face_match_ratio_min": 0.0},
+        {"face_match_ratio_min": 0.1},
         {"face_confidence_ratio_min": 0.0},
+        {"face_confidence_ratio_min": 0.1},
         {"face_sample_fps": 0.0},
         {"face_max_width": 32},
     ],
@@ -166,14 +174,31 @@ def test_profile_rejects_disabled_or_invalid_thresholds(overrides: dict[str, obj
         QcProfile(**overrides)  # type: ignore[arg-type]
 
 
-def test_threshold_overrides_accept_only_positive_bounds() -> None:
-    """Override fields are optional but validated when explicitly supplied."""
+def test_threshold_overrides_reject_below_safe_floors() -> None:
+    """Overrides are optional but cannot approach disabled zero thresholds."""
     assert QcThresholdOverrides().model_fields_set == set()
-    assert QcThresholdOverrides(vmaf_min=0.0).vmaf_min == 0.0
-    with pytest.raises(ValidationError):
-        QcThresholdOverrides(ssim_min=0.0)
-    with pytest.raises(ValidationError):
-        QcThresholdOverrides(face_match_ratio_min=0.0)
+    accepted = QcThresholdOverrides(
+        ssim_min=0.25,
+        psnr_min=5.0,
+        vmaf_min=1.0,
+        face_ssim_min=0.5,
+        face_psnr_min=10.0,
+        face_match_ratio_min=0.3,
+        face_confidence_ratio_min=0.25,
+    )
+    assert accepted.ssim_min == 0.25
+    for field, value in (
+        ("ssim_min", 0.24),
+        ("psnr_min", 4.9),
+        ("vmaf_min", 0.0),
+        ("vmaf_min", 0.9),
+        ("face_ssim_min", 0.49),
+        ("face_psnr_min", 9.9),
+        ("face_match_ratio_min", 0.29),
+        ("face_confidence_ratio_min", 0.24),
+    ):
+        with pytest.raises(ValidationError):
+            QcThresholdOverrides(**{field: value})  # type: ignore[arg-type]
 
 
 def test_profile_override_changes_verdict_against_default(

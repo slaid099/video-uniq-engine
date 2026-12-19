@@ -61,6 +61,14 @@ def test_vmaf_skip_requires_a_missing_tool() -> None:
     assert disallowed_skips(record, case, vmaf_ready=True) == ["vmaf_unavailable"]
 
 
+def test_vmaf_not_applicable_is_scoped_to_declared_effects() -> None:
+    """Only effects that declare VMAF inapplicable may skip with that reason."""
+    record = {"reason": "vmaf_not_applicable"}
+
+    assert disallowed_skips(record, _case("crop"), vmaf_ready=True) == []
+    assert disallowed_skips(record, _case("brightness"), vmaf_ready=True) == ["vmaf_not_applicable"]
+
+
 def test_timeline_effect_may_warn_on_the_disabled_frame_comparison() -> None:
     """A retimed timeline cannot map every sampled frame back to the source."""
     speed = _case("speed")

@@ -3,21 +3,26 @@
 from __future__ import annotations
 
 import math
+from collections.abc import Sequence
 
 from video_uniq_engine.exceptions import EngineError
 from video_uniq_engine.qc import metrics
 from video_uniq_engine.schemas.media.models import MediaInfo
 from video_uniq_engine.schemas.qc.metrics import FaceMetrics
 from video_uniq_engine.schemas.qc.models import QcProfile
-from video_uniq_engine.schemas.result.models import QcCheck
+from video_uniq_engine.schemas.result.models import QcCheck, Segment
 
 __all__ = ["face_preservation_check"]
+
+_DURATION_TOLERANCE = 0.25
+_FPS_TOLERANCE = 0.5
 
 
 def face_preservation_check(
     source: MediaInfo,
     output: MediaInfo,
     profile: QcProfile,
+    segments: Sequence[Segment] = (),
 ) -> QcCheck:
     """Check that source faces survive with matched boxes and crop quality.
 
@@ -27,15 +32,29 @@ def face_preservation_check(
     ``face_confidence_ratio_min`` of the source and mean crop similarity must
     clear the SSIM/PSNR thresholds. A source without any detected face skips
     with ``no_faces``; a real face that disappears has zero matched regions
-    and fails. Result and source lengths are compared on their common sampled
-    frames, so a shorter or longer output still gets a verdict.
+    and fails. Face samples follow the declared timeline: a trim shifts source
+    sampling by ``source_start``, a frame-preserving retime compares equal
+    frame indices, and an unmappable timeline skips with a reason instead of
+    comparing unrelated frames. Result and source lengths are compared on
+    their common sampled frames, so a shorter or longer output still gets a
+    verdict.
     """
+    blocker = _alignment_blocker(source, output, profile, segments)
+    if blocker is not None:
+        return _skip(
+            blocker[0],
+            blocker[1],
+            _alignment_values(profile),
+        )
+    aligned = profile.time_alignment == "frame_index"
     try:
         measured = metrics.measure_faces(
             source.path,
             output.path,
             max_width=profile.face_max_width,
             sample_fps=profile.face_sample_fps,
+            source_start=profile.source_start,
+            frame_aligned=aligned,
         )
     except EngineError as exc:
         return _failure(f"measurement failed: {exc.message}")
@@ -47,6 +66,100 @@ def face_preservation_check(
     if measured.no_faces or measured.reason == "no_faces":
         return _skip("no_faces", "no face was detected in the source sample", values)
     return _verdict(measured, profile, values)
+
+
+def _alignment_blocker(
+    source: MediaInfo,
+    output: MediaInfo,
+    profile: QcProfile,
+    segments: Sequence[Segment],
+) -> tuple[str, str] | None:
+    """Name why face samples cannot be aligned exactly for this plan."""
+    grid = "face samples need an aligned time grid"
+    if profile.frame_timelines:
+        # A blend/repeat map is non-uniform, so fixed-stride face sampling
+        # cannot follow it without comparing unrelated frames.
+        return "time_map_required", grid
+    if profile.time_alignment == "frame_index":
+        if not _segments_keep_frame_order(segments):
+            return "time_map_required", grid
+        return None
+    if profile.temporal_mapping == "segment_map" or _non_identity_segments(segments):
+        return "time_map_required", grid
+    if _fps_mismatch(source, output, profile):
+        return "time_map_required", grid
+    if profile.source_start > 0:
+        return None
+    if _planned_duration_changed(source, profile):
+        return "time_map_required", grid
+    if not math.isclose(
+        output.timeline_duration,
+        source.timeline_duration,
+        rel_tol=0.0,
+        abs_tol=_DURATION_TOLERANCE,
+    ):
+        return "duration_mismatch", "source and output durations need mapped samples"
+    return None
+
+
+def _segments_keep_frame_order(segments: Sequence[Segment]) -> bool:
+    """Return whether segments replay the input frames in order without cuts."""
+    if not segments:
+        return True
+    if not math.isclose(segments[0].start, 0.0, rel_tol=0.0, abs_tol=1e-6):
+        return False
+    if any(item.end <= item.start or item.speed <= 0.0 for item in segments):
+        return False
+    return all(
+        math.isclose(left.end, right.start, rel_tol=0.0, abs_tol=1e-6)
+        for left, right in zip(segments, segments[1:], strict=False)
+    )
+
+
+def _non_identity_segments(segments: Sequence[Segment]) -> bool:
+    """Return whether a segment list cuts or retimes the source timeline."""
+    if not segments:
+        return False
+    if not math.isclose(segments[0].start, 0.0, rel_tol=0.0, abs_tol=1e-6):
+        return True
+    if any(not math.isclose(item.speed, 1.0, rel_tol=0.0, abs_tol=1e-6) for item in segments):
+        return True
+    return any(
+        not math.isclose(left.end, right.start, rel_tol=0.0, abs_tol=1e-6)
+        for left, right in zip(segments, segments[1:], strict=False)
+    )
+
+
+def _fps_mismatch(source: MediaInfo, output: MediaInfo, profile: QcProfile) -> bool:
+    """Return whether the declared or measured rate breaks the shared grid."""
+    if (
+        profile.expected_fps is not None
+        and abs(profile.expected_fps - source.nominal_fps) > _FPS_TOLERANCE
+    ):
+        return True
+    return abs(output.nominal_fps - source.nominal_fps) > _FPS_TOLERANCE
+
+
+def _planned_duration_changed(source: MediaInfo, profile: QcProfile) -> bool:
+    """Return whether the plan changes the source timeline length."""
+    if profile.expected_duration is None:
+        return False
+    return not math.isclose(
+        profile.expected_duration,
+        source.timeline_duration,
+        rel_tol=0.0,
+        abs_tol=1e-6,
+    )
+
+
+def _alignment_values(profile: QcProfile) -> dict[str, float | int | str | bool | None]:
+    """Expose the profile timeline fields behind an alignment skip."""
+    return {
+        "source_start": profile.source_start,
+        "time_alignment": profile.time_alignment,
+        "temporal_mapping": profile.temporal_mapping,
+        "frame_timelines": len(profile.frame_timelines),
+    }
 
 
 def _verdict(

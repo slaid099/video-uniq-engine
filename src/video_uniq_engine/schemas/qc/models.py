@@ -19,6 +19,13 @@ __all__ = [
     "DEFAULT_PSNR_MIN",
     "DEFAULT_SSIM_MIN",
     "DEFAULT_VMAF_MIN",
+    "FLOOR_FACE_CONFIDENCE_RATIO_MIN",
+    "FLOOR_FACE_MATCH_RATIO_MIN",
+    "FLOOR_FACE_PSNR_MIN",
+    "FLOOR_FACE_SSIM_MIN",
+    "FLOOR_PSNR_MIN",
+    "FLOOR_SSIM_MIN",
+    "FLOOR_VMAF_MIN",
     "FrameTimeline",
     "Geometry",
     "OutputColor",
@@ -45,6 +52,17 @@ DEFAULT_FACE_MATCH_RATIO_MIN = 0.60
 DEFAULT_FACE_CONFIDENCE_RATIO_MIN = 0.50
 DEFAULT_FACE_SAMPLE_FPS = 1.0
 DEFAULT_FACE_MAX_WIDTH = 320
+# Hard floors for both profiles and per-effect overrides. A profile cannot
+# lower a guard toward a disabled zero threshold; an effect whose visual
+# transform makes a metric inapplicable must declare that explicitly on its
+# definition (VMAF only) instead of relaxing the numeric bound.
+FLOOR_SSIM_MIN = 0.25
+FLOOR_PSNR_MIN = 5.0
+FLOOR_VMAF_MIN = 1.0
+FLOOR_FACE_SSIM_MIN = 0.50
+FLOOR_FACE_PSNR_MIN = 10.0
+FLOOR_FACE_MATCH_RATIO_MIN = 0.30
+FLOOR_FACE_CONFIDENCE_RATIO_MIN = 0.25
 
 
 class Geometry(StrictModel):
@@ -141,13 +159,21 @@ class QcThresholdOverrides(StrictModel):
     negative values, so a profile cannot silently disable those checks.
     """
 
-    ssim_min: float | None = Field(default=None, gt=0.0, le=1.0)
-    psnr_min: float | None = Field(default=None, gt=0.0)
-    vmaf_min: float | None = Field(default=None, ge=0.0, le=100.0)
-    face_ssim_min: float | None = Field(default=None, gt=0.0, le=1.0)
-    face_psnr_min: float | None = Field(default=None, gt=0.0)
-    face_match_ratio_min: float | None = Field(default=None, gt=0.0, le=1.0)
-    face_confidence_ratio_min: float | None = Field(default=None, gt=0.0, le=1.0)
+    ssim_min: float | None = Field(default=None, ge=FLOOR_SSIM_MIN, le=1.0)
+    psnr_min: float | None = Field(default=None, ge=FLOOR_PSNR_MIN)
+    vmaf_min: float | None = Field(default=None, ge=FLOOR_VMAF_MIN, le=100.0)
+    face_ssim_min: float | None = Field(default=None, ge=FLOOR_FACE_SSIM_MIN, le=1.0)
+    face_psnr_min: float | None = Field(default=None, ge=FLOOR_FACE_PSNR_MIN)
+    face_match_ratio_min: float | None = Field(
+        default=None,
+        ge=FLOOR_FACE_MATCH_RATIO_MIN,
+        le=1.0,
+    )
+    face_confidence_ratio_min: float | None = Field(
+        default=None,
+        ge=FLOOR_FACE_CONFIDENCE_RATIO_MIN,
+        le=1.0,
+    )
     face_sample_fps: float | None = Field(default=None, gt=0.0, le=10.0)
     face_max_width: int | None = Field(default=None, ge=64, le=4096)
 
@@ -170,13 +196,16 @@ class QcProfile(StrictModel):
     stream between those maps. ``frame_count_tolerance`` widens the frame
     count check by the number of frames a decode-accurate input seek may shift.
     ``ssim_min``, ``psnr_min`` and ``vmaf_min`` are always active guard
-    thresholds with non-null defaults; an effect may relax them explicitly.
-    The ``face_*`` fields configure sampling and the aggregate face guard, so
-    a source without faces skips while a real face must survive with matched
-    regions, confidence and crop similarity. SSIM, PSNR and face thresholds
-    reject ``None``, zero and negative values, so a profile cannot silently
-    disable those guards; VMAF keeps its non-negative range because a declared
-    transform may legitimately score zero.
+    thresholds with non-null defaults above hard floors; an effect may relax
+    them only down to those floors. The ``face_*`` fields configure sampling
+    and the aggregate face guard, so a source without faces skips while a real
+    face must survive with matched regions, confidence and crop similarity.
+    SSIM, PSNR, VMAF and face thresholds reject ``None`` and values below
+    their floors, so a profile cannot silently disable those guards. A
+    transform that makes VMAF meaningless (for example an extreme crop or
+    edge map) declares ``vmaf_applicable=False`` instead; the VMAF check then
+    skips with ``vmaf_not_applicable`` while SSIM, PSNR and face guards stay
+    active.
     ``time_alignment="frame_index"`` authorizes frame-index comparisons for a
     frame-preserving retime such as ``segment_speed``; the strict default
     keeps shifted timelines on a reasoned skip.
@@ -202,14 +231,21 @@ class QcProfile(StrictModel):
     frame_comparison: Literal["exact", "warn"] = "exact"
     frame_count_tolerance: int = Field(default=0, ge=0)
     expect: QcExpectations | None = None
-    ssim_min: float = Field(default=DEFAULT_SSIM_MIN, gt=0.0, le=1.0)
-    psnr_min: float = Field(default=DEFAULT_PSNR_MIN, gt=0.0)
-    vmaf_min: float = Field(default=DEFAULT_VMAF_MIN, ge=0.0, le=100.0)
-    face_ssim_min: float = Field(default=DEFAULT_FACE_SSIM_MIN, gt=0.0, le=1.0)
-    face_psnr_min: float = Field(default=DEFAULT_FACE_PSNR_MIN, gt=0.0)
-    face_match_ratio_min: float = Field(default=DEFAULT_FACE_MATCH_RATIO_MIN, gt=0.0, le=1.0)
+    ssim_min: float = Field(default=DEFAULT_SSIM_MIN, ge=FLOOR_SSIM_MIN, le=1.0)
+    psnr_min: float = Field(default=DEFAULT_PSNR_MIN, ge=FLOOR_PSNR_MIN)
+    vmaf_min: float = Field(default=DEFAULT_VMAF_MIN, ge=FLOOR_VMAF_MIN, le=100.0)
+    vmaf_applicable: bool = True
+    face_ssim_min: float = Field(default=DEFAULT_FACE_SSIM_MIN, ge=FLOOR_FACE_SSIM_MIN, le=1.0)
+    face_psnr_min: float = Field(default=DEFAULT_FACE_PSNR_MIN, ge=FLOOR_FACE_PSNR_MIN)
+    face_match_ratio_min: float = Field(
+        default=DEFAULT_FACE_MATCH_RATIO_MIN,
+        ge=FLOOR_FACE_MATCH_RATIO_MIN,
+        le=1.0,
+    )
     face_confidence_ratio_min: float = Field(
-        default=DEFAULT_FACE_CONFIDENCE_RATIO_MIN, gt=0.0, le=1.0
+        default=DEFAULT_FACE_CONFIDENCE_RATIO_MIN,
+        ge=FLOOR_FACE_CONFIDENCE_RATIO_MIN,
+        le=1.0,
     )
     face_sample_fps: float = Field(default=DEFAULT_FACE_SAMPLE_FPS, gt=0.0, le=10.0)
     face_max_width: int = Field(default=DEFAULT_FACE_MAX_WIDTH, ge=64, le=4096)

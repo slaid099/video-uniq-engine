@@ -13,11 +13,20 @@ __all__ = ["audio_level_check"]
 _MetricValue = float | int | str | bool | None
 
 
-def audio_level_check(output: MediaInfo, profile: QcProfile) -> QcCheck:
-    """Check unexpected silence and clipping on the output audio stream."""
+def audio_level_check(
+    output: MediaInfo,
+    profile: QcProfile,
+    source: MediaInfo | None = None,
+) -> QcCheck:
+    """Check unexpected silence, lost audio and clipping on the output stream.
+
+    Silence is accepted only when the source audio is also silent or the
+    effect explicitly declared a silent result. When a source is supplied, an
+    audible source may not lose its audio stream or turn silent.
+    """
     expect = profile.expect or QcExpectations()
     if not output.has_audio:
-        return _no_audio_check(profile)
+        return _missing_audio_result(profile, source)
     if expect.no_audio:
         return QcCheck(
             name="audio_level",
@@ -41,20 +50,14 @@ def audio_level_check(output: MediaInfo, profile: QcProfile) -> QcCheck:
             details="no loudness or peak value was reported",
             metrics=values,
         )
-    silent = _is_silent(measured, profile.audio_silence_lufs)
-    clipped = (
-        measured.peak_dbfs is not None
-        and measured.peak_dbfs > profile.audio_peak_dbfs
-        and not expect.audio_clipping
-    )
-    if silent and not expect.audio_silence:
+    if _is_silent(measured, profile.audio_silence_lufs) and not _silence_allowed(
+        profile,
+        expect,
+        source,
+    ):
         return _audio_result(False, "unexpected silence in the output audio", values)
-    if clipped:
-        return _audio_result(
-            False,
-            "output audio clips above the technical peak limit",
-            values,
-        )
+    if _clips(measured, profile, expect):
+        return _audio_result(False, "output audio clips above the technical peak limit", values)
     return _audio_result(
         True,
         "audio level, silence and clipping stay inside technical limits",
@@ -62,17 +65,48 @@ def audio_level_check(output: MediaInfo, profile: QcProfile) -> QcCheck:
     )
 
 
-def _no_audio_check(profile: QcProfile) -> QcCheck:
-    """Report a missing audio stream with its machine-readable reason."""
+def _missing_audio_result(profile: QcProfile, source: MediaInfo | None) -> QcCheck:
+    """Report a dropped stream as failure for an audible source or as a skip."""
     expect = profile.expect or QcExpectations()
-    reason = (
-        "no_audio_expected" if expect.no_audio or profile.audio == "drop" else "no_audio_stream"
-    )
+    expected_absent = expect.no_audio or profile.audio == "drop"
+    if not expected_absent and source is not None and source.has_audio:
+        return QcCheck(
+            name="audio_level",
+            status="fail",
+            details="the output audio stream is missing for an audible source",
+        )
+    reason = "no_audio_expected" if expected_absent else "no_audio_stream"
     return QcCheck(
         name="audio_level",
         status="skip",
         reason=reason,
         details="there is no audio stream to measure",
+    )
+
+
+def _silence_allowed(
+    profile: QcProfile,
+    expect: QcExpectations,
+    source: MediaInfo | None,
+) -> bool:
+    """Return whether a silent output matches a silent source or declaration."""
+    if expect.audio_silence:
+        return True
+    if source is None or not source.has_audio:
+        return False
+    try:
+        source_measured = metrics.measure_audio(source.path)
+    except EngineError:
+        return False
+    return _is_silent(source_measured, profile.audio_silence_lufs)
+
+
+def _clips(measured: metrics.AudioMetrics, profile: QcProfile, expect: QcExpectations) -> bool:
+    """Return whether the output exceeds the technical peak limit."""
+    return (
+        measured.peak_dbfs is not None
+        and measured.peak_dbfs > profile.audio_peak_dbfs
+        and not expect.audio_clipping
     )
 
 

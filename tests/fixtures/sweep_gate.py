@@ -11,6 +11,7 @@ from collections.abc import Mapping
 from typing import Any
 
 from tests.fixtures.effect_matrix import SweepCase
+from video_uniq_engine.effects import EFFECT_REGISTRY
 
 __all__ = [
     "REQUIRED_CHECKS",
@@ -52,6 +53,11 @@ _TIMELINE_EFFECTS = frozenset(
 )
 _TIMELINE_SKIPS = frozenset({"time_map_required", "duration_mismatch"})
 _VMAF_SKIPS = frozenset({"vmaf_unavailable", "vmaf_model_unavailable"})
+# Only effects whose declared transform makes VMAF meaningless may skip it
+# with the explicit applicability reason.
+_VMAF_INAPPLICABLE_EFFECTS = frozenset(
+    name for name, definition in EFFECT_REGISTRY.items() if not definition.vmaf_applicable
+)
 # Synthetic sweep fixtures contain no human face, so the face guard must skip
 # explicitly instead of passing or failing on detector noise.
 _FACE_SKIPS = frozenset({"no_faces"})
@@ -66,6 +72,8 @@ def allowed_skips(case: SweepCase, *, vmaf_ready: bool) -> frozenset[str]:
     allowed = set(_FACE_SKIPS)
     if not vmaf_ready:
         allowed.update(_VMAF_SKIPS)
+    if case.effect in _VMAF_INAPPLICABLE_EFFECTS:
+        allowed.add("vmaf_not_applicable")
     if case.effect in _TIMELINE_EFFECTS:
         allowed.update(_TIMELINE_SKIPS)
     allowed.update(_FIXTURE_SKIPS.get(case.fixture, frozenset()))

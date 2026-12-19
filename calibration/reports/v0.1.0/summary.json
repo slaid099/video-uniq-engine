@@ -1,0 +1,4499 @@
+{
+  "version": "v0.1.0",
+  "corpus_manifest": "calibration/corpus/manifest.json",
+  "families": [
+    {
+      "id": "family/audio",
+      "status": "candidate",
+      "evidence": "calibration/reports/v0.1.0/summary.json",
+      "budget": 0.011619,
+      "description": "",
+      "effects": [
+        {
+          "name": "audio_pitch",
+          "params": {
+            "audio_pitch_min": 0.95,
+            "audio_pitch_max": 1.05
+          }
+        },
+        {
+          "name": "audio_volume",
+          "params": {
+            "audio_volume_min": 0.9,
+            "audio_volume_max": 1.02
+          }
+        },
+        {
+          "name": "audio_bass",
+          "params": {
+            "audio_bass_probability_min": 0.8,
+            "audio_bass_probability_max": 1.0,
+            "audio_bass_min": -2.5,
+            "audio_bass_max": 2.5,
+            "audio_bass_frequency": 100.0
+          }
+        },
+        {
+          "name": "audio_treble",
+          "params": {
+            "audio_treble_probability_min": 0.8,
+            "audio_treble_probability_max": 1.0,
+            "audio_treble_min": -2.5,
+            "audio_treble_max": 2.5,
+            "audio_treble_frequency": 3000.0
+          }
+        },
+        {
+          "name": "audio_stereo_widen",
+          "params": {
+            "audio_stereo_widen_probability_min": 0.8,
+            "audio_stereo_widen_probability_max": 1.0,
+            "audio_stereo_widen_min": 0.8,
+            "audio_stereo_widen_max": 1.4
+          }
+        },
+        {
+          "name": "loudnorm",
+          "params": {
+            "loudnorm_probability_min": 0.85,
+            "loudnorm_probability_max": 1.0,
+            "loudnorm_i_min": -16.0,
+            "loudnorm_i_max": -15.0,
+            "loudnorm_tp_min": -1.5,
+            "loudnorm_tp_max": -1.0,
+            "loudnorm_lra_min": 9.0,
+            "loudnorm_lra_max": 11.0
+          }
+        },
+        {
+          "name": "audio_spectral_poison",
+          "params": {
+            "audio_spectral_poison_channel_skip_min": 0.2,
+            "audio_spectral_poison_channel_skip_max": 0.4,
+            "audio_spectral_poison_freq_min": 17000.0,
+            "audio_spectral_poison_freq_max": 19000.0,
+            "audio_spectral_poison_noise_level_min": 0.001,
+            "audio_spectral_poison_noise_level_max": 0.003
+          }
+        }
+      ]
+    },
+    {
+      "id": "family/color",
+      "status": "candidate",
+      "evidence": "calibration/reports/v0.1.0/summary.json",
+      "budget": 0.036226,
+      "description": "",
+      "effects": [
+        {
+          "name": "hue_shift",
+          "params": {
+            "hue_shift_min": 5.0,
+            "hue_shift_max": 60.0
+          }
+        }
+      ]
+    },
+    {
+      "id": "family/color-grain",
+      "status": "candidate",
+      "evidence": "calibration/reports/v0.1.0/summary.json",
+      "budget": 0.054104,
+      "description": "",
+      "effects": [
+        {
+          "name": "hue_shift",
+          "params": {
+            "hue_shift_min": 5.0,
+            "hue_shift_max": 40.0
+          }
+        },
+        {
+          "name": "noise_grain",
+          "params": {
+            "noise_grain_probability_min": 0.8,
+            "noise_grain_probability_max": 1.0,
+            "noise_grain_min": 8,
+            "noise_grain_max": 12
+          }
+        }
+      ]
+    },
+    {
+      "id": "family/color-grain-audio",
+      "status": "candidate",
+      "evidence": "calibration/reports/v0.1.0/summary.json",
+      "budget": 0.054892,
+      "description": "",
+      "effects": [
+        {
+          "name": "hue_shift",
+          "params": {
+            "hue_shift_min": 5.0,
+            "hue_shift_max": 40.0
+          }
+        },
+        {
+          "name": "noise_grain",
+          "params": {
+            "noise_grain_probability_min": 0.8,
+            "noise_grain_probability_max": 1.0,
+            "noise_grain_min": 8,
+            "noise_grain_max": 12
+          }
+        },
+        {
+          "name": "audio_pitch",
+          "params": {
+            "audio_pitch_min": 0.95,
+            "audio_pitch_max": 1.05
+          }
+        },
+        {
+          "name": "audio_volume",
+          "params": {
+            "audio_volume_min": 0.9,
+            "audio_volume_max": 1.02
+          }
+        },
+        {
+          "name": "audio_bass",
+          "params": {
+            "audio_bass_probability_min": 0.8,
+            "audio_bass_probability_max": 1.0,
+            "audio_bass_min": -2.5,
+            "audio_bass_max": 2.5,
+            "audio_bass_frequency": 100.0
+          }
+        },
+        {
+          "name": "audio_treble",
+          "params": {
+            "audio_treble_probability_min": 0.8,
+            "audio_treble_probability_max": 1.0,
+            "audio_treble_min": -2.5,
+            "audio_treble_max": 2.5,
+            "audio_treble_frequency": 3000.0
+          }
+        },
+        {
+          "name": "audio_stereo_widen",
+          "params": {
+            "audio_stereo_widen_probability_min": 0.8,
+            "audio_stereo_widen_probability_max": 1.0,
+            "audio_stereo_widen_min": 0.8,
+            "audio_stereo_widen_max": 1.4
+          }
+        },
+        {
+          "name": "loudnorm",
+          "params": {
+            "loudnorm_probability_min": 0.85,
+            "loudnorm_probability_max": 1.0,
+            "loudnorm_i_min": -16.0,
+            "loudnorm_i_max": -15.0,
+            "loudnorm_tp_min": -1.5,
+            "loudnorm_tp_max": -1.0,
+            "loudnorm_lra_min": 9.0,
+            "loudnorm_lra_max": 11.0
+          }
+        },
+        {
+          "name": "audio_spectral_poison",
+          "params": {
+            "audio_spectral_poison_channel_skip_min": 0.2,
+            "audio_spectral_poison_channel_skip_max": 0.4,
+            "audio_spectral_poison_freq_min": 17000.0,
+            "audio_spectral_poison_freq_max": 19000.0,
+            "audio_spectral_poison_noise_level_min": 0.001,
+            "audio_spectral_poison_noise_level_max": 0.003
+          }
+        }
+      ]
+    },
+    {
+      "id": "family/encoding",
+      "status": "candidate",
+      "evidence": "calibration/reports/v0.1.0/summary.json",
+      "budget": 0.038844,
+      "description": "",
+      "effects": [
+        {
+          "name": "encoding",
+          "params": {
+            "crf_min": 24,
+            "crf_max": 28,
+            "preset": "veryfast",
+            "audio_bitrate_min": 96,
+            "audio_bitrate_max": 128,
+            "faststart": true
+          }
+        }
+      ]
+    },
+    {
+      "id": "family/grain",
+      "status": "candidate",
+      "evidence": "calibration/reports/v0.1.0/summary.json",
+      "budget": 0.134251,
+      "description": "",
+      "effects": [
+        {
+          "name": "noise_grain",
+          "params": {
+            "noise_grain_probability_min": 0.8,
+            "noise_grain_probability_max": 1.0,
+            "noise_grain_min": 8,
+            "noise_grain_max": 18
+          }
+        }
+      ]
+    },
+    {
+      "id": "family/microgeometry",
+      "status": "candidate",
+      "evidence": "calibration/reports/v0.1.0/summary.json",
+      "budget": 0.46452,
+      "description": "",
+      "effects": [
+        {
+          "name": "crop_zoom",
+          "params": {
+            "crop_zoom_min": 4.0,
+            "crop_zoom_max": 10.0
+          }
+        }
+      ]
+    },
+    {
+      "id": "family/microgeometry-encoding",
+      "status": "candidate",
+      "evidence": "calibration/reports/v0.1.0/summary.json",
+      "budget": 0.447273,
+      "description": "",
+      "effects": [
+        {
+          "name": "crop_zoom",
+          "params": {
+            "crop_zoom_min": 4.0,
+            "crop_zoom_max": 8.0
+          }
+        },
+        {
+          "name": "encoding",
+          "params": {
+            "crf_min": 24,
+            "crf_max": 26,
+            "preset": "veryfast",
+            "audio_bitrate_min": 96,
+            "audio_bitrate_max": 128,
+            "faststart": true
+          }
+        }
+      ]
+    }
+  ],
+  "modules": {
+    "color": {
+      "selected": [
+        {
+          "effect": "hue_shift",
+          "range": {
+            "hue_shift_min": 5.0,
+            "hue_shift_max": 60.0
+          },
+          "reason": "Hue 60 passed the guard on all 12 videos with SSIM 0.9638-0.9847 and face crop PSNR 23.10-29.45; hue 90 also passed both probe categories with SSIM 0.9556-0.9698 and face crop PSNR 23.28-26.22."
+        }
+      ],
+      "rejected": [
+        {
+          "effect": "brightness",
+          "range": [
+            1.0,
+            1.12
+          ],
+          "value": 1.12,
+          "reason": "Brightness 1.12 failed face_preservation on voice 53_02_05 (crop PSNR 17.85 < 18); 1.10 only reached 18.49-18.50 and 1.06 left 2/3 face matches on voice 53_02_01, so the margin is too narrow."
+        },
+        {
+          "effect": "saturation",
+          "range": [
+            1.15,
+            3.0
+          ],
+          "value": 3.0,
+          "reason": "Saturation 1.8-3.0 passed isolated probes but combined with hue 18 it failed face matching on voice 53_02_01 (matched regions 1/3); not selected for the color family."
+        },
+        {
+          "effect": "saturation+hue_shift",
+          "value": {
+            "saturation": 1.8,
+            "hue_shift": 18.0
+          },
+          "reason": "Boundary rerun failed face_preservation on voice/53_02_01: matched_regions 1/3 below 0.6 (match_ratio 0.333)."
+        }
+      ],
+      "boundaries": [
+        {
+          "effect": "hue_shift",
+          "value": 60.0,
+          "status": "safe_family_max",
+          "reason": "Selected validation passed 12/12 videos; see color sweep report."
+        },
+        {
+          "effect": "hue_shift",
+          "value": 90.0,
+          "status": "safe_probe",
+          "reason": "Exploratory probe2 passed voice and music with SSIM 0.9556-0.9698."
+        },
+        {
+          "effect": "brightness",
+          "value": 1.12,
+          "status": "failed_voice_probe",
+          "reason": "Exploratory probe1 failed face_preservation on voice."
+        },
+        {
+          "effect": "saturation+hue_shift",
+          "value": {
+            "saturation": 1.8,
+            "hue_shift": 18.0
+          },
+          "status": "failed_voice_boundary",
+          "reason": "Boundary rerun voice/53_02_01 failed matched_regions 1/3; music/53_74 passed with SSIM 0.9841."
+        }
+      ],
+      "probes": [
+        "runs/v0.1.0/exploratory-probe/report.json",
+        "runs/v0.1.0/exploratory-probe2/report.json",
+        "runs/v0.1.0/color-one/report.json",
+        "runs/v0.1.0/final-boundaries/report.json"
+      ],
+      "sweep": {
+        "command": "uv run python -m video_uniq_engine.calibration sweep --manifest calibration/corpus/manifest.json --corpus-dir \"<corpus-root>\" --cases \"<corpus-root>/runs/v0.1.0/selected-inputs/color.json\" --output-dir \"<corpus-root>/runs/v0.1.0/rerun-color\"",
+        "cases": "runs/v0.1.0/selected-inputs/color.json",
+        "report": "runs/v0.1.0/final/color/report.json"
+      },
+      "validation": {
+        "runs": 12,
+        "successes": 12,
+        "failures": 0,
+        "cases": [
+          "color-hue-60"
+        ],
+        "categories": {
+          "voice": {
+            "successes": 5,
+            "failures": 0,
+            "metrics": {
+              "ssim": {
+                "count": 5,
+                "min": 0.963774,
+                "mean": 0.973934,
+                "max": 0.984673,
+                "worst": 0.963774
+              },
+              "psnr": {
+                "count": 5,
+                "min": 28.269699,
+                "mean": 31.228087,
+                "max": 35.075274,
+                "worst": 28.269699
+              },
+              "vmaf": {
+                "count": 5,
+                "min": 98.107565,
+                "mean": 98.543203,
+                "max": 99.470076,
+                "worst": 98.107565
+              },
+              "face_crop_ssim_mean": {
+                "count": 5,
+                "min": 0.735772,
+                "mean": 0.906043,
+                "max": 0.983711,
+                "worst": 0.735772
+              },
+              "face_crop_ssim_min": {
+                "count": 5,
+                "min": 0.230028,
+                "mean": 0.764086,
+                "max": 0.977436,
+                "worst": 0.230028
+              },
+              "face_crop_psnr_mean": {
+                "count": 5,
+                "min": 23.0988,
+                "mean": 24.539277,
+                "max": 25.823352,
+                "worst": 23.0988
+              },
+              "face_crop_psnr_min": {
+                "count": 5,
+                "min": 10.475713,
+                "mean": 20.002712,
+                "max": 24.438127,
+                "worst": 10.475713
+              },
+              "face_source_mean_confidence": {
+                "count": 5,
+                "min": 5.149962,
+                "mean": 7.126949,
+                "max": 8.877717,
+                "worst": 5.149962
+              },
+              "face_output_mean_confidence": {
+                "count": 5,
+                "min": 4.426556,
+                "mean": 7.235137,
+                "max": 8.889857,
+                "worst": 4.426556
+              },
+              "face_source_count": {
+                "count": 5,
+                "min": 3.0,
+                "mean": 3.2,
+                "max": 4.0,
+                "worst": 3.0
+              },
+              "face_output_count": {
+                "count": 5,
+                "min": 3.0,
+                "mean": 3.2,
+                "max": 4.0,
+                "worst": 3.0
+              },
+              "audio_integrated_lufs": {
+                "count": 5,
+                "min": -23.8,
+                "mean": -18.4,
+                "max": -12.2,
+                "worst": -23.8
+              },
+              "audio_peak_dbfs": {
+                "count": 5,
+                "min": -10.988853,
+                "mean": -5.770745,
+                "max": -0.453116,
+                "worst": -10.988853
+              },
+              "audio_rms_dbfs": {
+                "count": 5,
+                "min": -28.145257,
+                "mean": -23.541593,
+                "max": -17.044447,
+                "worst": -28.145257
+              }
+            }
+          },
+          "music": {
+            "successes": 7,
+            "failures": 0,
+            "metrics": {
+              "ssim": {
+                "count": 7,
+                "min": 0.975977,
+                "mean": 0.979742,
+                "max": 0.981554,
+                "worst": 0.975977
+              },
+              "psnr": {
+                "count": 7,
+                "min": 30.50953,
+                "mean": 32.878125,
+                "max": 35.088551,
+                "worst": 30.50953
+              },
+              "vmaf": {
+                "count": 7,
+                "min": 99.15185,
+                "mean": 99.613513,
+                "max": 99.881667,
+                "worst": 99.15185
+              },
+              "face_crop_ssim_mean": {
+                "count": 7,
+                "min": 0.969025,
+                "mean": 0.97664,
+                "max": 0.983296,
+                "worst": 0.969025
+              },
+              "face_crop_ssim_min": {
+                "count": 7,
+                "min": 0.950567,
+                "mean": 0.963887,
+                "max": 0.977647,
+                "worst": 0.950567
+              },
+              "face_crop_psnr_mean": {
+                "count": 7,
+                "min": 23.57951,
+                "mean": 27.130888,
+                "max": 29.45366,
+                "worst": 23.57951
+              },
+              "face_crop_psnr_min": {
+                "count": 7,
+                "min": 20.267458,
+                "mean": 24.483046,
+                "max": 28.885373,
+                "worst": 20.267458
+              },
+              "face_source_mean_confidence": {
+                "count": 7,
+                "min": 5.025285,
+                "mean": 6.883111,
+                "max": 8.568471,
+                "worst": 5.025285
+              },
+              "face_output_mean_confidence": {
+                "count": 7,
+                "min": 5.149808,
+                "mean": 6.938602,
+                "max": 8.661107,
+                "worst": 5.149808
+              },
+              "face_source_count": {
+                "count": 7,
+                "min": 2.0,
+                "mean": 2.571429,
+                "max": 3.0,
+                "worst": 2.0
+              },
+              "face_output_count": {
+                "count": 7,
+                "min": 2.0,
+                "mean": 2.571429,
+                "max": 3.0,
+                "worst": 2.0
+              },
+              "audio_integrated_lufs": {
+                "count": 7,
+                "min": -16.5,
+                "mean": -15.514286,
+                "max": -14.5,
+                "worst": -16.5
+              },
+              "audio_peak_dbfs": {
+                "count": 7,
+                "min": -4.984887,
+                "mean": -2.484464,
+                "max": -1.242012,
+                "worst": -4.984887
+              },
+              "audio_rms_dbfs": {
+                "count": 7,
+                "min": -17.132212,
+                "mean": -16.86946,
+                "max": -16.76919,
+                "worst": -17.132212
+              }
+            }
+          }
+        }
+      }
+    },
+    "grain": {
+      "selected": [
+        {
+          "effect": "noise_grain",
+          "range": {
+            "noise_grain_probability_min": 0.8,
+            "noise_grain_probability_max": 1.0,
+            "noise_grain_min": 8,
+            "noise_grain_max": 18
+          },
+          "reason": "Probability 1.0 strength 18 passed all 12 videos with SSIM 0.8657-0.9092 and face crop PSNR 23.05-40.38; strength 12 at probability 0.8 passed probes with SSIM 0.961."
+        }
+      ],
+      "rejected": [
+        {
+          "effect": "noise_grain",
+          "value": {
+            "probability": 1.0,
+            "strength": 30
+          },
+          "reason": "Passed probe1 but minimum SSIM 0.7172-0.7240 sits close to the 0.65 threshold; excluded to keep safe margin."
+        },
+        {
+          "effect": "noise_grain",
+          "value": {
+            "probability": 1.0,
+            "strength": 70
+          },
+          "reason": "Failed ssim on both voice and music in probe2 and boundary rerun."
+        }
+      ],
+      "boundaries": [
+        {
+          "effect": "noise_grain",
+          "value": {
+            "probability": 1.0,
+            "strength": 18
+          },
+          "status": "safe_family_max",
+          "reason": "Selected validation passed 12/12 videos."
+        },
+        {
+          "effect": "noise_grain",
+          "value": {
+            "probability": 1.0,
+            "strength": 30
+          },
+          "status": "pass_narrow_margin",
+          "reason": "Probe1 voice/music SSIM 0.7240/0.7172 against 0.65 threshold."
+        },
+        {
+          "effect": "noise_grain",
+          "value": {
+            "probability": 1.0,
+            "strength": 70
+          },
+          "status": "failed_both_categories",
+          "reason": "Probe2 and boundary rerun failed ssim on voice and music (0.3874 voice, 0.3694 music)."
+        }
+      ],
+      "probes": [
+        "runs/v0.1.0/exploratory-probe/report.json",
+        "runs/v0.1.0/exploratory-probe2/report.json",
+        "runs/v0.1.0/final-boundaries/report.json"
+      ],
+      "sweep": {
+        "command": "uv run python -m video_uniq_engine.calibration sweep --manifest calibration/corpus/manifest.json --corpus-dir \"<corpus-root>\" --cases \"<corpus-root>/runs/v0.1.0/selected-inputs/grain.json\" --output-dir \"<corpus-root>/runs/v0.1.0/rerun-grain\"",
+        "cases": "runs/v0.1.0/selected-inputs/grain.json",
+        "report": "runs/v0.1.0/final/grain/report.json"
+      },
+      "validation": {
+        "runs": 12,
+        "successes": 12,
+        "failures": 0,
+        "cases": [
+          "grain-p1-s18"
+        ],
+        "categories": {
+          "voice": {
+            "successes": 5,
+            "failures": 0,
+            "metrics": {
+              "ssim": {
+                "count": 5,
+                "min": 0.865749,
+                "mean": 0.886488,
+                "max": 0.904126,
+                "worst": 0.865749
+              },
+              "psnr": {
+                "count": 5,
+                "min": 37.016862,
+                "mean": 37.479185,
+                "max": 37.783861,
+                "worst": 37.016862
+              },
+              "vmaf": {
+                "count": 5,
+                "min": 97.918084,
+                "mean": 98.433233,
+                "max": 99.344901,
+                "worst": 97.918084
+              },
+              "face_crop_ssim_mean": {
+                "count": 5,
+                "min": 0.739571,
+                "mean": 0.92956,
+                "max": 0.991772,
+                "worst": 0.739571
+              },
+              "face_crop_ssim_min": {
+                "count": 5,
+                "min": 0.232265,
+                "mean": 0.815385,
+                "max": 0.988792,
+                "worst": 0.232265
+              },
+              "face_crop_psnr_mean": {
+                "count": 5,
+                "min": 23.944757,
+                "mean": 27.33687,
+                "max": 30.183792,
+                "worst": 23.944757
+              },
+              "face_crop_psnr_min": {
+                "count": 5,
+                "min": 10.358857,
+                "mean": 23.1949,
+                "max": 28.521979,
+                "worst": 10.358857
+              },
+              "face_source_mean_confidence": {
+                "count": 5,
+                "min": 5.149962,
+                "mean": 7.126949,
+                "max": 8.877717,
+                "worst": 5.149962
+              },
+              "face_output_mean_confidence": {
+                "count": 5,
+                "min": 4.261182,
+                "mean": 7.141013,
+                "max": 8.509584,
+                "worst": 4.261182
+              },
+              "face_source_count": {
+                "count": 5,
+                "min": 3.0,
+                "mean": 3.2,
+                "max": 4.0,
+                "worst": 3.0
+              },
+              "face_output_count": {
+                "count": 5,
+                "min": 3.0,
+                "mean": 3.0,
+                "max": 3.0,
+                "worst": 3.0
+              },
+              "audio_integrated_lufs": {
+                "count": 5,
+                "min": -23.8,
+                "mean": -18.4,
+                "max": -12.2,
+                "worst": -23.8
+              },
+              "audio_peak_dbfs": {
+                "count": 5,
+                "min": -10.988853,
+                "mean": -5.770745,
+                "max": -0.453116,
+                "worst": -10.988853
+              },
+              "audio_rms_dbfs": {
+                "count": 5,
+                "min": -28.145257,
+                "mean": -23.541593,
+                "max": -17.044447,
+                "worst": -28.145257
+              }
+            }
+          },
+          "music": {
+            "successes": 7,
+            "failures": 0,
+            "metrics": {
+              "ssim": {
+                "count": 7,
+                "min": 0.872304,
+                "mean": 0.888117,
+                "max": 0.909153,
+                "worst": 0.872304
+              },
+              "psnr": {
+                "count": 7,
+                "min": 37.186408,
+                "mean": 37.707931,
+                "max": 38.40518,
+                "worst": 37.186408
+              },
+              "vmaf": {
+                "count": 7,
+                "min": 98.996386,
+                "mean": 99.349777,
+                "max": 99.771774,
+                "worst": 98.996386
+              },
+              "face_crop_ssim_mean": {
+                "count": 7,
+                "min": 0.90874,
+                "mean": 0.974297,
+                "max": 0.995488,
+                "worst": 0.90874
+              },
+              "face_crop_ssim_min": {
+                "count": 7,
+                "min": 0.852506,
+                "mean": 0.955911,
+                "max": 0.98857,
+                "worst": 0.852506
+              },
+              "face_crop_psnr_mean": {
+                "count": 7,
+                "min": 23.045178,
+                "mean": 31.928047,
+                "max": 40.38198,
+                "worst": 23.045178
+              },
+              "face_crop_psnr_min": {
+                "count": 7,
+                "min": 20.11178,
+                "mean": 25.337146,
+                "max": 31.617489,
+                "worst": 20.11178
+              },
+              "face_source_mean_confidence": {
+                "count": 7,
+                "min": 5.025285,
+                "mean": 6.883111,
+                "max": 8.568471,
+                "worst": 5.025285
+              },
+              "face_output_mean_confidence": {
+                "count": 7,
+                "min": 5.007629,
+                "mean": 6.71472,
+                "max": 8.486416,
+                "worst": 5.007629
+              },
+              "face_source_count": {
+                "count": 7,
+                "min": 2.0,
+                "mean": 2.571429,
+                "max": 3.0,
+                "worst": 2.0
+              },
+              "face_output_count": {
+                "count": 7,
+                "min": 2.0,
+                "mean": 2.571429,
+                "max": 3.0,
+                "worst": 2.0
+              },
+              "audio_integrated_lufs": {
+                "count": 7,
+                "min": -16.5,
+                "mean": -15.514286,
+                "max": -14.5,
+                "worst": -16.5
+              },
+              "audio_peak_dbfs": {
+                "count": 7,
+                "min": -4.984887,
+                "mean": -2.484464,
+                "max": -1.242012,
+                "worst": -4.984887
+              },
+              "audio_rms_dbfs": {
+                "count": 7,
+                "min": -17.132212,
+                "mean": -16.86946,
+                "max": -16.76919,
+                "worst": -17.132212
+              }
+            }
+          }
+        }
+      }
+    },
+    "microgeometry": {
+      "selected": [
+        {
+          "effect": "crop_zoom",
+          "range": {
+            "crop_zoom_min": 4.0,
+            "crop_zoom_max": 10.0
+          },
+          "reason": "Crop zoom 10 passed the selected sweep on all 12 videos with SSIM 0.5355-0.6915 and face crop PSNR at least 19.68; crop 16 failed face_preservation on music/52_01_01 (matched_regions 1/2), so 10 keeps margin below that boundary."
+        }
+      ],
+      "rejected": [
+        {
+          "effect": "camera_jitter",
+          "range": {
+            "camera_jitter_amplitude_min": 1.0,
+            "camera_jitter_amplitude_max": 4.0
+          },
+          "value": {
+            "amplitude": [
+              1.0,
+              2.0
+            ]
+          },
+          "reason": "Failed vmaf on voice (0.016) and music (0.000), minimum 3.0 in probe1."
+        },
+        {
+          "effect": "rotation_wobble",
+          "range": {
+            "rotation_wobble_depth_min": 0.3,
+            "rotation_wobble_depth_max": 0.7
+          },
+          "value": {
+            "depth": 0.5
+          },
+          "reason": "Failed psnr (15.78-16.94 < 17.7) and vmaf (0.0 < 30.4) on both categories in probe1."
+        },
+        {
+          "effect": "crop_zoom",
+          "value": 16.0,
+          "reason": "Failed face_preservation on music/52_01_01 in the first full sweep: output_faces 1, matched_regions 1/2 below 0.6."
+        },
+        {
+          "effect": "crop_zoom",
+          "value": 40.0,
+          "reason": "Failed face_preservation on both voice and music in probe2 and boundary rerun."
+        },
+        {
+          "effect": "pixel_perturb",
+          "range": [
+            2.0,
+            10.0
+          ],
+          "value": 10.0,
+          "reason": "Probes at strength 2/6/10 passed on two videos, but the effect was not selected for v0.1.0 families because full-corpus validation and render cost were not budgeted."
+        }
+      ],
+      "boundaries": [
+        {
+          "effect": "crop_zoom",
+          "value": 10.0,
+          "status": "safe_family_max",
+          "reason": "Selected validation passed 12/12 videos."
+        },
+        {
+          "effect": "crop_zoom",
+          "value": 16.0,
+          "status": "failed_music_boundary",
+          "reason": "First full sweep failed face_preservation on music/52_01_01."
+        },
+        {
+          "effect": "crop_zoom",
+          "value": 25.0,
+          "status": "pass_narrow_margin",
+          "reason": "Probe2 passed both categories but voice face crop PSNR 19.23."
+        },
+        {
+          "effect": "crop_zoom",
+          "value": 40.0,
+          "status": "failed_both_categories",
+          "reason": "Probe2 and boundary rerun failed face_preservation on voice and music."
+        }
+      ],
+      "probes": [
+        "runs/v0.1.0/exploratory-probe/report.json",
+        "runs/v0.1.0/exploratory-probe2/report.json",
+        "runs/v0.1.0/final-attempt1/microgeometry/report.json",
+        "runs/v0.1.0/final-boundaries/report.json"
+      ],
+      "sweep": {
+        "command": "uv run python -m video_uniq_engine.calibration sweep --manifest calibration/corpus/manifest.json --corpus-dir \"<corpus-root>\" --cases \"<corpus-root>/runs/v0.1.0/selected-inputs/microgeometry.json\" --output-dir \"<corpus-root>/runs/v0.1.0/rerun-microgeometry\"",
+        "cases": "runs/v0.1.0/selected-inputs/microgeometry.json",
+        "report": "runs/v0.1.0/final/microgeometry/report.json"
+      },
+      "validation": {
+        "runs": 12,
+        "successes": 12,
+        "failures": 0,
+        "cases": [
+          "crop-zoom-10"
+        ],
+        "categories": {
+          "voice": {
+            "successes": 5,
+            "failures": 0,
+            "metrics": {
+              "ssim": {
+                "count": 5,
+                "min": 0.53548,
+                "mean": 0.602317,
+                "max": 0.668607,
+                "worst": 0.53548
+              },
+              "psnr": {
+                "count": 5,
+                "min": 12.595886,
+                "mean": 12.915723,
+                "max": 13.388483,
+                "worst": 12.595886
+              },
+              "vmaf": {
+                "count": 5,
+                "min": 0.0,
+                "mean": 0.000287,
+                "max": 0.001197,
+                "worst": 0.0
+              },
+              "face_crop_ssim_mean": {
+                "count": 5,
+                "min": 0.857479,
+                "mean": 0.91462,
+                "max": 0.9799,
+                "worst": 0.857479
+              },
+              "face_crop_ssim_min": {
+                "count": 5,
+                "min": 0.811172,
+                "mean": 0.874871,
+                "max": 0.978628,
+                "worst": 0.811172
+              },
+              "face_crop_psnr_mean": {
+                "count": 5,
+                "min": 19.675216,
+                "mean": 22.354993,
+                "max": 25.242826,
+                "worst": 19.675216
+              },
+              "face_crop_psnr_min": {
+                "count": 5,
+                "min": 17.028888,
+                "mean": 19.827922,
+                "max": 24.922282,
+                "worst": 17.028888
+              },
+              "face_source_mean_confidence": {
+                "count": 5,
+                "min": 5.149962,
+                "mean": 7.126949,
+                "max": 8.877717,
+                "worst": 5.149962
+              },
+              "face_output_mean_confidence": {
+                "count": 5,
+                "min": 5.268184,
+                "mean": 6.688579,
+                "max": 8.267476,
+                "worst": 5.268184
+              },
+              "face_source_count": {
+                "count": 5,
+                "min": 3.0,
+                "mean": 3.2,
+                "max": 4.0,
+                "worst": 3.0
+              },
+              "face_output_count": {
+                "count": 5,
+                "min": 2.0,
+                "mean": 3.2,
+                "max": 4.0,
+                "worst": 2.0
+              },
+              "audio_integrated_lufs": {
+                "count": 5,
+                "min": -23.8,
+                "mean": -18.4,
+                "max": -12.2,
+                "worst": -23.8
+              },
+              "audio_peak_dbfs": {
+                "count": 5,
+                "min": -10.988853,
+                "mean": -5.770745,
+                "max": -0.453116,
+                "worst": -10.988853
+              },
+              "audio_rms_dbfs": {
+                "count": 5,
+                "min": -28.145257,
+                "mean": -23.541593,
+                "max": -17.044447,
+                "worst": -28.145257
+              }
+            }
+          },
+          "music": {
+            "successes": 7,
+            "failures": 0,
+            "metrics": {
+              "ssim": {
+                "count": 7,
+                "min": 0.554777,
+                "mean": 0.629458,
+                "max": 0.691434,
+                "worst": 0.554777
+              },
+              "psnr": {
+                "count": 7,
+                "min": 10.853862,
+                "mean": 13.063811,
+                "max": 14.573324,
+                "worst": 10.853862
+              },
+              "vmaf": {
+                "count": 7,
+                "min": 0.0,
+                "mean": 0.549406,
+                "max": 2.986852,
+                "worst": 0.0
+              },
+              "face_crop_ssim_mean": {
+                "count": 7,
+                "min": 0.847511,
+                "mean": 0.936212,
+                "max": 0.976383,
+                "worst": 0.847511
+              },
+              "face_crop_ssim_min": {
+                "count": 7,
+                "min": 0.642757,
+                "mean": 0.881778,
+                "max": 0.967272,
+                "worst": 0.642757
+              },
+              "face_crop_psnr_mean": {
+                "count": 7,
+                "min": 20.258767,
+                "mean": 23.908687,
+                "max": 26.486978,
+                "worst": 20.258767
+              },
+              "face_crop_psnr_min": {
+                "count": 7,
+                "min": 16.270825,
+                "mean": 20.056953,
+                "max": 24.523988,
+                "worst": 16.270825
+              },
+              "face_source_mean_confidence": {
+                "count": 7,
+                "min": 5.025285,
+                "mean": 6.883111,
+                "max": 8.568471,
+                "worst": 5.025285
+              },
+              "face_output_mean_confidence": {
+                "count": 7,
+                "min": 5.149706,
+                "mean": 6.840523,
+                "max": 8.527179,
+                "worst": 5.149706
+              },
+              "face_source_count": {
+                "count": 7,
+                "min": 2.0,
+                "mean": 2.571429,
+                "max": 3.0,
+                "worst": 2.0
+              },
+              "face_output_count": {
+                "count": 7,
+                "min": 2.0,
+                "mean": 2.857143,
+                "max": 4.0,
+                "worst": 2.0
+              },
+              "audio_integrated_lufs": {
+                "count": 7,
+                "min": -16.5,
+                "mean": -15.514286,
+                "max": -14.5,
+                "worst": -16.5
+              },
+              "audio_peak_dbfs": {
+                "count": 7,
+                "min": -4.984887,
+                "mean": -2.484464,
+                "max": -1.242012,
+                "worst": -4.984887
+              },
+              "audio_rms_dbfs": {
+                "count": 7,
+                "min": -17.132212,
+                "mean": -16.86946,
+                "max": -16.76919,
+                "worst": -17.132212
+              }
+            }
+          }
+        }
+      }
+    },
+    "audio": {
+      "selected": [
+        {
+          "effect": "audio_pitch",
+          "range": {
+            "audio_pitch_min": 0.95,
+            "audio_pitch_max": 1.05
+          },
+          "reason": "Pitch 0.95 and 1.05 passed all 12 videos in the selected sweep."
+        },
+        {
+          "effect": "audio_volume",
+          "range": {
+            "audio_volume_min": 0.9,
+            "audio_volume_max": 1.02
+          },
+          "reason": "Volume 0.90 and 1.02 passed all 12 videos; 1.15 clipped voice."
+        },
+        {
+          "effect": "audio_bass",
+          "range": {
+            "audio_bass_probability_min": 0.8,
+            "audio_bass_probability_max": 1.0,
+            "audio_bass_min": -2.5,
+            "audio_bass_max": 2.5
+          },
+          "reason": "Shelf +2.5 dB at probability 1.0 passed all 12 videos."
+        },
+        {
+          "effect": "audio_treble",
+          "range": {
+            "audio_treble_probability_min": 0.8,
+            "audio_treble_probability_max": 1.0,
+            "audio_treble_min": -2.5,
+            "audio_treble_max": 2.5
+          },
+          "reason": "Shelf +2.5 dB at 3 kHz and probability 1.0 passed all 12 videos."
+        },
+        {
+          "effect": "audio_stereo_widen",
+          "range": {
+            "audio_stereo_widen_probability_min": 0.8,
+            "audio_stereo_widen_probability_max": 1.0,
+            "audio_stereo_widen_min": 0.8,
+            "audio_stereo_widen_max": 1.4
+          },
+          "reason": "Widen 1.4 at probability 1.0 passed all 12 videos."
+        },
+        {
+          "effect": "loudnorm",
+          "range": {
+            "loudnorm_probability_min": 0.85,
+            "loudnorm_probability_max": 1.0,
+            "loudnorm_i_min": -16.0,
+            "loudnorm_i_max": -15.0,
+            "loudnorm_tp_min": -1.5,
+            "loudnorm_tp_max": -1.0,
+            "loudnorm_lra_min": 9.0,
+            "loudnorm_lra_max": 11.0
+          },
+          "reason": "Single-pass loudnorm I -16..-15, TP -1.5..-1.0, LRA 9..11 passed."
+        },
+        {
+          "effect": "audio_spectral_poison",
+          "range": {
+            "audio_spectral_poison_channel_skip_min": 0.2,
+            "audio_spectral_poison_channel_skip_max": 0.4,
+            "audio_spectral_poison_freq_min": 17000.0,
+            "audio_spectral_poison_freq_max": 19000.0,
+            "audio_spectral_poison_noise_level_min": 0.001,
+            "audio_spectral_poison_noise_level_max": 0.003
+          },
+          "reason": "High-frequency inaudible poison up to 19 kHz and level 0.003 passed."
+        }
+      ],
+      "rejected": [
+        {
+          "effect": "audio_volume",
+          "value": 1.15,
+          "reason": "Failed audio_level on voice 53_02_05 due to clipping (peak 0.712 dBFS above -0.1 dBFS) in probe1, selected sweep and boundary rerun."
+        },
+        {
+          "effect": "audio_volume",
+          "value": 0.01,
+          "reason": "Guard audio_level passed but output integrated loudness fell to -54.5/-52.1 LUFS with peaks near -42 dBFS; rejected as near-silence."
+        },
+        {
+          "effect": "audio_pitch",
+          "value": [
+            0.5,
+            1.07
+          ],
+          "reason": "Probe2 guard passed but 0.5 is extreme voice/music formant distortion and 1.07 is outside the selected 0.95-1.05 margin."
+        }
+      ],
+      "boundaries": [
+        {
+          "effect": "audio_volume",
+          "value": 1.15,
+          "status": "failed_voice_probe",
+          "reason": "Probe1, selected sweep and hard boundary rerun failed audio_level on voice/53_02_05 clipping (peak 0.712 dBFS); music stayed below peak."
+        },
+        {
+          "effect": "audio_volume",
+          "value": 0.01,
+          "status": "pass_but_rejected_quality",
+          "reason": "Near-silent output at -52.1..-54.5 LUFS, rejected by technical judgment."
+        },
+        {
+          "effect": "audio_pitch",
+          "value": 0.5,
+          "status": "pass_but_rejected_quality",
+          "reason": "Guard passed on voice and music; extreme pitch shift not selected."
+        },
+        {
+          "effect": "audio_family_max",
+          "value": {
+            "pitch": 1.05,
+            "volume": 1.02,
+            "bass": 2.5,
+            "treble": 2.5,
+            "widen": 1.4,
+            "loudnorm": {
+              "i": -15,
+              "tp": -1,
+              "lra": 9
+            }
+          },
+          "status": "safe_family_max",
+          "reason": "Selected audio-family chain passed 12/12 videos."
+        }
+      ],
+      "probes": [
+        "runs/v0.1.0/exploratory-probe/report.json",
+        "runs/v0.1.0/exploratory-probe2/report.json",
+        "runs/v0.1.0/final/audio/report.json",
+        "runs/v0.1.0/final-boundaries-hard/report.json"
+      ],
+      "sweep": {
+        "command": "uv run python -m video_uniq_engine.calibration sweep --manifest calibration/corpus/manifest.json --corpus-dir \"<corpus-root>\" --cases \"<corpus-root>/runs/v0.1.0/selected-inputs/audio.json\" --output-dir \"<corpus-root>/runs/v0.1.0/rerun-audio\"",
+        "cases": "runs/v0.1.0/selected-inputs/audio.json",
+        "report": "runs/v0.1.0/final/audio/report.json"
+      },
+      "validation": {
+        "runs": 132,
+        "successes": 131,
+        "failures": 1,
+        "cases": [
+          "audio-bass-p1-25",
+          "audio-family-max",
+          "audio-loudnorm-i16-tp1",
+          "audio-pitch-095",
+          "audio-pitch-105",
+          "audio-spectral-poison-max",
+          "audio-stereo-widen-p1-14",
+          "audio-treble-p1-25",
+          "audio-volume-090",
+          "audio-volume-102",
+          "audio-volume-115"
+        ],
+        "categories": {
+          "voice": {
+            "successes": 54,
+            "failures": 1,
+            "metrics": {
+              "ssim": {
+                "count": 54,
+                "min": 0.989575,
+                "mean": 0.991332,
+                "max": 0.992406,
+                "worst": 0.989575
+              },
+              "psnr": {
+                "count": 54,
+                "min": 44.903651,
+                "mean": 45.991321,
+                "max": 47.024016,
+                "worst": 44.903651
+              },
+              "vmaf": {
+                "count": 54,
+                "min": 98.102468,
+                "mean": 98.540828,
+                "max": 99.482661,
+                "worst": 98.102468
+              },
+              "face_crop_ssim_mean": {
+                "count": 54,
+                "min": 0.742248,
+                "mean": 0.933038,
+                "max": 0.990917,
+                "worst": 0.742248
+              },
+              "face_crop_ssim_min": {
+                "count": 54,
+                "min": 0.237728,
+                "mean": 0.824173,
+                "max": 0.986124,
+                "worst": 0.237728
+              },
+              "face_crop_psnr_mean": {
+                "count": 54,
+                "min": 27.291287,
+                "mean": 30.445576,
+                "max": 34.790485,
+                "worst": 27.291287
+              },
+              "face_crop_psnr_min": {
+                "count": 54,
+                "min": 10.394653,
+                "mean": 23.206294,
+                "max": 28.331378,
+                "worst": 10.394653
+              },
+              "face_source_mean_confidence": {
+                "count": 54,
+                "min": 5.149962,
+                "mean": 7.094527,
+                "max": 8.877717,
+                "worst": 5.149962
+              },
+              "face_output_mean_confidence": {
+                "count": 54,
+                "min": 4.846269,
+                "mean": 7.135389,
+                "max": 8.710995,
+                "worst": 4.846269
+              },
+              "face_source_count": {
+                "count": 54,
+                "min": 3.0,
+                "mean": 3.203704,
+                "max": 4.0,
+                "worst": 3.0
+              },
+              "face_output_count": {
+                "count": 54,
+                "min": 3.0,
+                "mean": 3.0,
+                "max": 3.0,
+                "worst": 3.0
+              },
+              "audio_integrated_lufs": {
+                "count": 54,
+                "min": -24.7,
+                "mean": -17.687037,
+                "max": -12.0,
+                "worst": -24.7
+              },
+              "audio_peak_dbfs": {
+                "count": 54,
+                "min": -11.90308,
+                "mean": -5.152605,
+                "max": -0.339468,
+                "worst": -11.90308
+              },
+              "audio_rms_dbfs": {
+                "count": 54,
+                "min": -29.062286,
+                "mean": -22.830418,
+                "max": -16.885785,
+                "worst": -29.062286
+              }
+            }
+          },
+          "music": {
+            "successes": 77,
+            "failures": 0,
+            "metrics": {
+              "ssim": {
+                "count": 77,
+                "min": 0.988381,
+                "mean": 0.991267,
+                "max": 0.993583,
+                "worst": 0.988381
+              },
+              "psnr": {
+                "count": 77,
+                "min": 44.711507,
+                "mean": 46.036423,
+                "max": 47.458533,
+                "worst": 44.711507
+              },
+              "vmaf": {
+                "count": 77,
+                "min": 99.147574,
+                "mean": 99.605477,
+                "max": 99.877534,
+                "worst": 99.147574
+              },
+              "face_crop_ssim_mean": {
+                "count": 77,
+                "min": 0.967938,
+                "mean": 0.984598,
+                "max": 0.995564,
+                "worst": 0.967938
+              },
+              "face_crop_ssim_min": {
+                "count": 77,
+                "min": 0.960878,
+                "mean": 0.976196,
+                "max": 0.993186,
+                "worst": 0.960878
+              },
+              "face_crop_psnr_mean": {
+                "count": 77,
+                "min": 24.147461,
+                "mean": 31.861654,
+                "max": 40.26296,
+                "worst": 24.147461
+              },
+              "face_crop_psnr_min": {
+                "count": 77,
+                "min": 22.792851,
+                "mean": 26.641571,
+                "max": 31.372316,
+                "worst": 22.792851
+              },
+              "face_source_mean_confidence": {
+                "count": 77,
+                "min": 5.025285,
+                "mean": 6.883111,
+                "max": 8.568471,
+                "worst": 5.025285
+              },
+              "face_output_mean_confidence": {
+                "count": 77,
+                "min": 4.550835,
+                "mean": 6.805165,
+                "max": 8.568471,
+                "worst": 4.550835
+              },
+              "face_source_count": {
+                "count": 77,
+                "min": 2.0,
+                "mean": 2.571429,
+                "max": 3.0,
+                "worst": 2.0
+              },
+              "face_output_count": {
+                "count": 77,
+                "min": 2.0,
+                "mean": 2.714286,
+                "max": 3.0,
+                "worst": 2.0
+              },
+              "audio_integrated_lufs": {
+                "count": 77,
+                "min": -17.4,
+                "mean": -15.372727,
+                "max": -13.3,
+                "worst": -17.4
+              },
+              "audio_peak_dbfs": {
+                "count": 77,
+                "min": -5.751472,
+                "mean": -2.633783,
+                "max": -0.233171,
+                "worst": -5.751472
+              },
+              "audio_rms_dbfs": {
+                "count": 77,
+                "min": -18.354945,
+                "mean": -16.73222,
+                "max": -15.274887,
+                "worst": -18.354945
+              }
+            }
+          }
+        }
+      },
+      "solo_cases": {
+        "audio-bass-p1-25": [
+          "audio_bass"
+        ],
+        "audio-loudnorm-i16-tp1": [
+          "loudnorm"
+        ],
+        "audio-pitch-095": [
+          "audio_pitch"
+        ],
+        "audio-pitch-105": [
+          "audio_pitch"
+        ],
+        "audio-spectral-poison-max": [
+          "audio_spectral_poison"
+        ],
+        "audio-stereo-widen-p1-14": [
+          "audio_stereo_widen"
+        ],
+        "audio-treble-p1-25": [
+          "audio_treble"
+        ],
+        "audio-volume-090": [
+          "audio_volume"
+        ],
+        "audio-volume-102": [
+          "audio_volume"
+        ],
+        "audio-volume-115": [
+          "audio_volume"
+        ]
+      },
+      "family_max_case": "audio-family-max"
+    },
+    "encoding": {
+      "selected": [
+        {
+          "effect": "encoding",
+          "range": {
+            "crf_min": 24,
+            "crf_max": 28,
+            "preset": "veryfast",
+            "audio_bitrate_min": 96,
+            "audio_bitrate_max": 128,
+            "faststart": true
+          },
+          "reason": "CRF 28 with veryfast preset, AAC 96 kbps and faststart passed the selected sweep on all 12 videos with SSIM at least 0.9612 and VMAF at least 88.29; CRF 32 failed face_preservation on music/52_01_01 and CRF 38 failed on music/022, so 28 keeps margin."
+        }
+      ],
+      "rejected": [
+        {
+          "effect": "encoding",
+          "value": {
+            "crf": 32,
+            "preset": "veryfast",
+            "audio_bitrate": 96
+          },
+          "reason": "Failed face_preservation on music/52_01_01 in the narrowed sweep: output_faces 1, matched_regions 1/2 below 0.6."
+        },
+        {
+          "effect": "encoding",
+          "value": {
+            "crf": 38,
+            "preset": "veryfast",
+            "audio_bitrate": 96
+          },
+          "reason": "Failed face_preservation on music/022 in the first full sweep: output_faces 1, matched_regions 1/2 below 0.6."
+        },
+        {
+          "effect": "encoding",
+          "value": {
+            "crf": 46,
+            "preset": "veryfast",
+            "audio_bitrate": 96
+          },
+          "reason": "Passed probe2 on both categories but VMAF 39.2-39.9 and SSIM 0.859-0.874 sit close to the calibrated boundary; kept outside the candidate family."
+        },
+        {
+          "effect": "encoding",
+          "value": {
+            "crf": 51,
+            "preset": "veryfast",
+            "audio_bitrate": 96
+          },
+          "reason": "Failed freeze on voice/53_02_05 in probe2 and hard boundary rerun; music passed at CRF 51."
+        }
+      ],
+      "boundaries": [
+        {
+          "effect": "encoding",
+          "value": {
+            "crf": 28,
+            "preset": "veryfast",
+            "audio_bitrate": 96
+          },
+          "status": "safe_family_max",
+          "reason": "Selected validation passed 12/12 videos."
+        },
+        {
+          "effect": "encoding",
+          "value": {
+            "crf": 32,
+            "preset": "veryfast",
+            "audio_bitrate": 96
+          },
+          "status": "failed_music_boundary",
+          "reason": "Narrowed sweep failed face_preservation on music/52_01_01."
+        },
+        {
+          "effect": "encoding",
+          "value": {
+            "crf": 38,
+            "preset": "veryfast",
+            "audio_bitrate": 96
+          },
+          "status": "failed_music_boundary",
+          "reason": "First full sweep failed face_preservation on music/022."
+        },
+        {
+          "effect": "encoding",
+          "value": {
+            "crf": 46,
+            "preset": "veryfast",
+            "audio_bitrate": 96
+          },
+          "status": "pass_narrow_margin",
+          "reason": "Probe2 passed both categories; VMAF 39.2-39.9."
+        },
+        {
+          "effect": "encoding",
+          "value": {
+            "crf": 51,
+            "preset": "veryfast",
+            "audio_bitrate": 96
+          },
+          "status": "failed_voice_probe",
+          "reason": "Probe2 and hard boundary rerun failed freeze on voice; music completed."
+        }
+      ],
+      "probes": [
+        "runs/v0.1.0/exploratory-probe/report.json",
+        "runs/v0.1.0/exploratory-probe2/report.json",
+        "runs/v0.1.0/encoding-probe-hard/report.json",
+        "runs/v0.1.0/final-attempt1/encoding/report.json",
+        "runs/v0.1.0/final-attempt1/encoding-crf32/report.json",
+        "runs/v0.1.0/final-boundaries-hard/report.json"
+      ],
+      "sweep": {
+        "command": "uv run python -m video_uniq_engine.calibration sweep --manifest calibration/corpus/manifest.json --corpus-dir \"<corpus-root>\" --cases \"<corpus-root>/runs/v0.1.0/selected-inputs/encoding.json\" --output-dir \"<corpus-root>/runs/v0.1.0/rerun-encoding\"",
+        "cases": "runs/v0.1.0/selected-inputs/encoding.json",
+        "report": "runs/v0.1.0/final/encoding/report.json"
+      },
+      "validation": {
+        "runs": 12,
+        "successes": 12,
+        "failures": 0,
+        "cases": [
+          "encoding-crf28-a96"
+        ],
+        "categories": {
+          "voice": {
+            "successes": 5,
+            "failures": 0,
+            "metrics": {
+              "ssim": {
+                "count": 5,
+                "min": 0.963325,
+                "mean": 0.970991,
+                "max": 0.975736,
+                "worst": 0.963325
+              },
+              "psnr": {
+                "count": 5,
+                "min": 38.041351,
+                "mean": 39.095663,
+                "max": 40.07132,
+                "worst": 38.041351
+              },
+              "vmaf": {
+                "count": 5,
+                "min": 89.893981,
+                "mean": 90.433567,
+                "max": 90.999019,
+                "worst": 89.893981
+              },
+              "face_crop_ssim_mean": {
+                "count": 5,
+                "min": 0.941485,
+                "mean": 0.979193,
+                "max": 0.995307,
+                "worst": 0.941485
+              },
+              "face_crop_ssim_min": {
+                "count": 5,
+                "min": 0.898082,
+                "mean": 0.953361,
+                "max": 0.991792,
+                "worst": 0.898082
+              },
+              "face_crop_psnr_mean": {
+                "count": 5,
+                "min": 25.309336,
+                "mean": 32.155672,
+                "max": 37.305814,
+                "worst": 25.309336
+              },
+              "face_crop_psnr_min": {
+                "count": 5,
+                "min": 19.693835,
+                "mean": 25.55534,
+                "max": 31.317514,
+                "worst": 19.693835
+              },
+              "face_source_mean_confidence": {
+                "count": 5,
+                "min": 5.149962,
+                "mean": 7.126949,
+                "max": 8.877717,
+                "worst": 5.149962
+              },
+              "face_output_mean_confidence": {
+                "count": 5,
+                "min": 4.533398,
+                "mean": 7.033037,
+                "max": 8.560231,
+                "worst": 4.533398
+              },
+              "face_source_count": {
+                "count": 5,
+                "min": 3.0,
+                "mean": 3.2,
+                "max": 4.0,
+                "worst": 3.0
+              },
+              "face_output_count": {
+                "count": 5,
+                "min": 3.0,
+                "mean": 3.2,
+                "max": 4.0,
+                "worst": 3.0
+              },
+              "audio_integrated_lufs": {
+                "count": 5,
+                "min": -23.9,
+                "mean": -18.46,
+                "max": -12.2,
+                "worst": -23.9
+              },
+              "audio_peak_dbfs": {
+                "count": 5,
+                "min": -11.208453,
+                "mean": -5.825005,
+                "max": -0.483903,
+                "worst": -11.208453
+              },
+              "audio_rms_dbfs": {
+                "count": 5,
+                "min": -28.175098,
+                "mean": -23.589739,
+                "max": -17.094077,
+                "worst": -28.175098
+              }
+            }
+          },
+          "music": {
+            "successes": 7,
+            "failures": 0,
+            "metrics": {
+              "ssim": {
+                "count": 7,
+                "min": 0.961156,
+                "mean": 0.972208,
+                "max": 0.980865,
+                "worst": 0.961156
+              },
+              "psnr": {
+                "count": 7,
+                "min": 38.00824,
+                "mean": 39.245768,
+                "max": 40.868198,
+                "worst": 38.00824
+              },
+              "vmaf": {
+                "count": 7,
+                "min": 87.549015,
+                "mean": 90.631818,
+                "max": 92.603391,
+                "worst": 87.549015
+              },
+              "face_crop_ssim_mean": {
+                "count": 7,
+                "min": 0.863175,
+                "mean": 0.95653,
+                "max": 0.998348,
+                "worst": 0.863175
+              },
+              "face_crop_ssim_min": {
+                "count": 7,
+                "min": 0.625887,
+                "mean": 0.915292,
+                "max": 0.997856,
+                "worst": 0.625887
+              },
+              "face_crop_psnr_mean": {
+                "count": 7,
+                "min": 22.27839,
+                "mean": 27.872674,
+                "max": 38.676096,
+                "worst": 22.27839
+              },
+              "face_crop_psnr_min": {
+                "count": 7,
+                "min": 16.06956,
+                "mean": 24.225156,
+                "max": 37.009956,
+                "worst": 16.06956
+              },
+              "face_source_mean_confidence": {
+                "count": 7,
+                "min": 5.025285,
+                "mean": 6.883111,
+                "max": 8.568471,
+                "worst": 5.025285
+              },
+              "face_output_mean_confidence": {
+                "count": 7,
+                "min": 5.388315,
+                "mean": 7.334023,
+                "max": 8.84833,
+                "worst": 5.388315
+              },
+              "face_source_count": {
+                "count": 7,
+                "min": 2.0,
+                "mean": 2.571429,
+                "max": 3.0,
+                "worst": 2.0
+              },
+              "face_output_count": {
+                "count": 7,
+                "min": 2.0,
+                "mean": 2.571429,
+                "max": 3.0,
+                "worst": 2.0
+              },
+              "audio_integrated_lufs": {
+                "count": 7,
+                "min": -16.4,
+                "mean": -15.471429,
+                "max": -14.5,
+                "worst": -16.4
+              },
+              "audio_peak_dbfs": {
+                "count": 7,
+                "min": -4.217775,
+                "mean": -2.088896,
+                "max": -0.560076,
+                "worst": -4.217775
+              },
+              "audio_rms_dbfs": {
+                "count": 7,
+                "min": -17.114315,
+                "mean": -16.840358,
+                "max": -16.746631,
+                "worst": -17.114315
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "combinations": [
+    {
+      "family_id": "family/color-grain",
+      "case_id": "combined-color-grain-safe",
+      "status": "passed",
+      "runs": 12,
+      "successes": 12,
+      "failures": 0,
+      "metrics": {
+        "ssim": {
+          "count": 12,
+          "min": 0.945896,
+          "mean": 0.954108,
+          "max": 0.965126
+        },
+        "psnr": {
+          "count": 12,
+          "min": 31.28456,
+          "mean": 34.742214,
+          "max": 37.378202
+        },
+        "vmaf": {
+          "count": 12,
+          "min": 98.285166,
+          "mean": 99.247352,
+          "max": 99.90949
+        },
+        "face_crop_ssim_mean": {
+          "count": 12,
+          "min": 0.744199,
+          "mean": 0.947198,
+          "max": 0.995966
+        },
+        "face_crop_psnr_mean": {
+          "count": 12,
+          "min": 21.511847,
+          "mean": 26.589165,
+          "max": 34.668452
+        },
+        "face_crop_psnr_min": {
+          "count": 12,
+          "min": 10.563087,
+          "mean": 23.165292,
+          "max": 30.573906
+        },
+        "audio_integrated_lufs": {
+          "count": 12,
+          "min": -23.8,
+          "mean": -16.716667,
+          "max": -12.2
+        },
+        "audio_peak_dbfs": {
+          "count": 12,
+          "min": -10.988853,
+          "mean": -3.853748,
+          "max": -0.453116
+        }
+      }
+    },
+    {
+      "family_id": "family/microgeometry-encoding",
+      "case_id": "combined-micro-encoding-safe",
+      "status": "passed",
+      "runs": 12,
+      "successes": 12,
+      "failures": 0,
+      "metrics": {
+        "ssim": {
+          "count": 12,
+          "min": 0.552727,
+          "mean": 0.631667,
+          "max": 0.700966
+        },
+        "psnr": {
+          "count": 12,
+          "min": 11.178696,
+          "mean": 13.322914,
+          "max": 15.040395
+        },
+        "vmaf": {
+          "count": 12,
+          "min": 0.0,
+          "mean": 0.281162,
+          "max": 2.363256
+        },
+        "face_crop_ssim_mean": {
+          "count": 12,
+          "min": 0.756524,
+          "mean": 0.928307,
+          "max": 0.990751
+        },
+        "face_crop_psnr_mean": {
+          "count": 12,
+          "min": 19.677191,
+          "mean": 25.186731,
+          "max": 31.62486
+        },
+        "face_crop_psnr_min": {
+          "count": 12,
+          "min": 10.639659,
+          "mean": 20.874268,
+          "max": 27.850061
+        },
+        "audio_integrated_lufs": {
+          "count": 12,
+          "min": -23.9,
+          "mean": -16.716667,
+          "max": -12.2
+        },
+        "audio_peak_dbfs": {
+          "count": 12,
+          "min": -11.208453,
+          "mean": -3.645608,
+          "max": -0.483903
+        }
+      }
+    },
+    {
+      "family_id": "family/color-grain-audio",
+      "case_id": "combined-color-grain-audio-safe",
+      "status": "passed",
+      "runs": 12,
+      "successes": 12,
+      "failures": 0,
+      "metrics": {
+        "ssim": {
+          "count": 12,
+          "min": 0.945108,
+          "mean": 0.954166,
+          "max": 0.963163
+        },
+        "psnr": {
+          "count": 12,
+          "min": 31.270892,
+          "mean": 34.72849,
+          "max": 37.31191
+        },
+        "vmaf": {
+          "count": 12,
+          "min": 98.112828,
+          "mean": 99.237063,
+          "max": 99.873739
+        },
+        "face_crop_ssim_mean": {
+          "count": 12,
+          "min": 0.747451,
+          "mean": 0.958441,
+          "max": 0.992808
+        },
+        "face_crop_psnr_mean": {
+          "count": 12,
+          "min": 23.214149,
+          "mean": 28.272911,
+          "max": 32.775333
+        },
+        "face_crop_psnr_min": {
+          "count": 12,
+          "min": 10.561551,
+          "mean": 24.474088,
+          "max": 30.382826
+        },
+        "audio_integrated_lufs": {
+          "count": 12,
+          "min": -15.2,
+          "mean": -14.458333,
+          "max": -13.1
+        },
+        "audio_peak_dbfs": {
+          "count": 12,
+          "min": -4.396952,
+          "mean": -2.625872,
+          "max": -0.998852
+        }
+      }
+    }
+  ],
+  "profiles": [
+    {
+      "profile_id": "calib/audio-1",
+      "family_id": "family/audio",
+      "recipe_version": "2747efe04ffb49ff4e325e0a43d19e7f62ba7a49355a790fa52e9b9ed462d1bb",
+      "effects": [
+        {
+          "name": "audio_pitch",
+          "params": {
+            "audio_pitch_enabled": true,
+            "audio_pitch_min": 0.965417,
+            "audio_pitch_max": 1.023741
+          }
+        },
+        {
+          "name": "audio_volume",
+          "params": {
+            "audio_volume_enabled": true,
+            "audio_volume_min": 0.93243,
+            "audio_volume_max": 0.960981
+          }
+        },
+        {
+          "name": "audio_bass",
+          "params": {
+            "audio_bass_enabled": true,
+            "audio_bass_probability_min": 0.860657,
+            "audio_bass_probability_max": 0.962694,
+            "audio_bass_min": 0.652926,
+            "audio_bass_max": 2.000845,
+            "audio_bass_frequency": 100.0
+          }
+        },
+        {
+          "name": "audio_treble",
+          "params": {
+            "audio_treble_enabled": true,
+            "audio_treble_probability_min": 0.842184,
+            "audio_treble_probability_max": 0.940414,
+            "audio_treble_min": -2.29121,
+            "audio_treble_max": 0.388543,
+            "audio_treble_frequency": 3000.0
+          }
+        },
+        {
+          "name": "audio_stereo_widen",
+          "params": {
+            "audio_stereo_widen_enabled": true,
+            "audio_stereo_widen_probability_min": 0.819226,
+            "audio_stereo_widen_probability_max": 0.930288,
+            "audio_stereo_widen_min": 1.114518,
+            "audio_stereo_widen_max": 1.336093
+          }
+        },
+        {
+          "name": "loudnorm",
+          "params": {
+            "loudnorm_enabled": true,
+            "loudnorm_probability_min": 0.910303,
+            "loudnorm_probability_max": 0.988704,
+            "loudnorm_i_min": -15.6573,
+            "loudnorm_i_max": -15.079773,
+            "loudnorm_tp_min": -1.301961,
+            "loudnorm_tp_max": -1.131709,
+            "loudnorm_lra_min": 9.381616,
+            "loudnorm_lra_max": 10.309623
+          }
+        },
+        {
+          "name": "audio_spectral_poison",
+          "params": {
+            "audio_spectral_poison_enabled": true,
+            "audio_spectral_poison_channel_skip_min": 0.266513,
+            "audio_spectral_poison_channel_skip_max": 0.356874,
+            "audio_spectral_poison_freq_min": 17854.484246,
+            "audio_spectral_poison_freq_max": 18713.715717,
+            "audio_spectral_poison_noise_level_min": 0.001956,
+            "audio_spectral_poison_noise_level_max": 0.002489
+          }
+        }
+      ],
+      "ranges": [
+        {
+          "effect": "audio_pitch",
+          "range": {
+            "audio_pitch_min": 0.965417,
+            "audio_pitch_max": 1.023741
+          }
+        },
+        {
+          "effect": "audio_volume",
+          "range": {
+            "audio_volume_min": 0.93243,
+            "audio_volume_max": 0.960981
+          }
+        },
+        {
+          "effect": "audio_bass",
+          "range": {
+            "audio_bass_probability_min": 0.860657,
+            "audio_bass_probability_max": 0.962694,
+            "audio_bass_min": 0.652926,
+            "audio_bass_max": 2.000845
+          }
+        },
+        {
+          "effect": "audio_treble",
+          "range": {
+            "audio_treble_probability_min": 0.842184,
+            "audio_treble_probability_max": 0.940414,
+            "audio_treble_min": -2.29121,
+            "audio_treble_max": 0.388543
+          }
+        },
+        {
+          "effect": "audio_stereo_widen",
+          "range": {
+            "audio_stereo_widen_probability_min": 0.819226,
+            "audio_stereo_widen_probability_max": 0.930288,
+            "audio_stereo_widen_min": 1.114518,
+            "audio_stereo_widen_max": 1.336093
+          }
+        },
+        {
+          "effect": "loudnorm",
+          "range": {
+            "loudnorm_probability_min": 0.910303,
+            "loudnorm_probability_max": 0.988704,
+            "loudnorm_i_min": -15.6573,
+            "loudnorm_i_max": -15.079773,
+            "loudnorm_tp_min": -1.301961,
+            "loudnorm_tp_max": -1.131709,
+            "loudnorm_lra_min": 9.381616,
+            "loudnorm_lra_max": 10.309623
+          }
+        },
+        {
+          "effect": "audio_spectral_poison",
+          "range": {
+            "audio_spectral_poison_channel_skip_min": 0.266513,
+            "audio_spectral_poison_channel_skip_max": 0.356874,
+            "audio_spectral_poison_freq_min": 17854.484246,
+            "audio_spectral_poison_freq_max": 18713.715717,
+            "audio_spectral_poison_noise_level_min": 0.001956,
+            "audio_spectral_poison_noise_level_max": 0.002489
+          }
+        }
+      ],
+      "metrics": {
+        "voice": {
+          "status": "passed",
+          "runs": 5,
+          "successes": 5,
+          "failures": 0,
+          "metrics": {
+            "ssim": {
+              "count": 5,
+              "min": 0.989575,
+              "mean": 0.991338,
+              "max": 0.992406
+            },
+            "psnr": {
+              "count": 5,
+              "min": 44.903651,
+              "mean": 45.983069,
+              "max": 47.024016
+            },
+            "vmaf": {
+              "count": 5,
+              "min": 98.102468,
+              "mean": 98.538131,
+              "max": 99.482661
+            },
+            "face_crop_ssim_mean": {
+              "count": 5,
+              "min": 0.742248,
+              "mean": 0.933777,
+              "max": 0.990917
+            },
+            "face_crop_psnr_mean": {
+              "count": 5,
+              "min": 27.291287,
+              "mean": 30.388225,
+              "max": 34.790485
+            },
+            "face_crop_psnr_min": {
+              "count": 5,
+              "min": 10.394653,
+              "mean": 23.263075,
+              "max": 28.331378
+            },
+            "audio_integrated_lufs": {
+              "count": 5,
+              "min": -14.8,
+              "mean": -13.94,
+              "max": -13.2
+            },
+            "audio_peak_dbfs": {
+              "count": 5,
+              "min": -4.302965,
+              "mean": -1.931622,
+              "max": -1.194575
+            }
+          }
+        },
+        "music": {
+          "status": "passed",
+          "runs": 7,
+          "successes": 7,
+          "failures": 0,
+          "metrics": {
+            "ssim": {
+              "count": 7,
+              "min": 0.988381,
+              "mean": 0.991267,
+              "max": 0.993583
+            },
+            "psnr": {
+              "count": 7,
+              "min": 44.711507,
+              "mean": 46.036423,
+              "max": 47.458533
+            },
+            "vmaf": {
+              "count": 7,
+              "min": 99.147574,
+              "mean": 99.605477,
+              "max": 99.877534
+            },
+            "face_crop_ssim_mean": {
+              "count": 7,
+              "min": 0.967938,
+              "mean": 0.984598,
+              "max": 0.995564
+            },
+            "face_crop_psnr_mean": {
+              "count": 7,
+              "min": 24.147461,
+              "mean": 31.861654,
+              "max": 40.26296
+            },
+            "face_crop_psnr_min": {
+              "count": 7,
+              "min": 22.792851,
+              "mean": 26.641571,
+              "max": 31.372316
+            },
+            "audio_integrated_lufs": {
+              "count": 7,
+              "min": -15.8,
+              "mean": -15.4,
+              "max": -15.0
+            },
+            "audio_peak_dbfs": {
+              "count": 7,
+              "min": -3.972582,
+              "mean": -2.985056,
+              "max": -1.474403
+            }
+          }
+        }
+      },
+      "category_status": {
+        "voice": "passed",
+        "music": "passed"
+      },
+      "status": "passed",
+      "production_not_calibrated": true,
+      "deterministic_repeat": {
+        "video_id": "voice/53_02_01",
+        "matched": true,
+        "seed": 11026345604263150035,
+        "output_sha256": "329c460248a8444d5b651d6b59626621ac6715a928585a9ef79463a50f455432",
+        "repeat_output_sha256": "329c460248a8444d5b651d6b59626621ac6715a928585a9ef79463a50f455432"
+      },
+      "runs": 12,
+      "failures": 0
+    },
+    {
+      "profile_id": "calib/color-12",
+      "family_id": "family/color",
+      "recipe_version": "311bbbc943be430f5f3e2675fe9532926fb9871dc934a557a9b0a27e08078411",
+      "effects": [
+        {
+          "name": "hue_shift",
+          "params": {
+            "hue_shift_min": 31.692429,
+            "hue_shift_max": 55.255435
+          }
+        }
+      ],
+      "ranges": [
+        {
+          "effect": "hue_shift",
+          "range": {
+            "hue_shift_min": 31.692429,
+            "hue_shift_max": 55.255435
+          }
+        }
+      ],
+      "metrics": {
+        "voice": {
+          "status": "passed",
+          "runs": 5,
+          "successes": 5,
+          "failures": 0,
+          "metrics": {
+            "ssim": {
+              "count": 5,
+              "min": 0.974956,
+              "mean": 0.98364,
+              "max": 0.989098
+            },
+            "psnr": {
+              "count": 5,
+              "min": 31.860327,
+              "mean": 35.045173,
+              "max": 37.222421
+            },
+            "vmaf": {
+              "count": 5,
+              "min": 98.10596,
+              "mean": 98.534857,
+              "max": 99.467858
+            },
+            "face_crop_ssim_mean": {
+              "count": 5,
+              "min": 0.745798,
+              "mean": 0.920023,
+              "max": 0.989107
+            },
+            "face_crop_psnr_mean": {
+              "count": 5,
+              "min": 23.455394,
+              "mean": 27.972678,
+              "max": 32.106942
+            },
+            "face_crop_psnr_min": {
+              "count": 5,
+              "min": 10.524731,
+              "mean": 22.439708,
+              "max": 27.928626
+            },
+            "audio_integrated_lufs": {
+              "count": 5,
+              "min": -23.8,
+              "mean": -18.4,
+              "max": -12.2
+            },
+            "audio_peak_dbfs": {
+              "count": 5,
+              "min": -10.988853,
+              "mean": -5.770745,
+              "max": -0.453116
+            }
+          }
+        },
+        "music": {
+          "status": "passed",
+          "runs": 7,
+          "successes": 7,
+          "failures": 0,
+          "metrics": {
+            "ssim": {
+              "count": 7,
+              "min": 0.981755,
+              "mean": 0.985025,
+              "max": 0.989563
+            },
+            "psnr": {
+              "count": 7,
+              "min": 31.235224,
+              "mean": 35.895426,
+              "max": 38.756266
+            },
+            "vmaf": {
+              "count": 7,
+              "min": 99.146437,
+              "mean": 99.609767,
+              "max": 99.878538
+            },
+            "face_crop_ssim_mean": {
+              "count": 7,
+              "min": 0.9651,
+              "mean": 0.977191,
+              "max": 0.993582
+            },
+            "face_crop_psnr_mean": {
+              "count": 7,
+              "min": 23.660315,
+              "mean": 28.120623,
+              "max": 34.829497
+            },
+            "face_crop_psnr_min": {
+              "count": 7,
+              "min": 20.078749,
+              "mean": 24.720766,
+              "max": 30.991811
+            },
+            "audio_integrated_lufs": {
+              "count": 7,
+              "min": -16.5,
+              "mean": -15.514286,
+              "max": -14.5
+            },
+            "audio_peak_dbfs": {
+              "count": 7,
+              "min": -4.984887,
+              "mean": -2.484464,
+              "max": -1.242012
+            }
+          }
+        }
+      },
+      "category_status": {
+        "voice": "passed",
+        "music": "passed"
+      },
+      "status": "passed",
+      "production_not_calibrated": true,
+      "deterministic_repeat": {
+        "video_id": "voice/53_02_01",
+        "matched": true,
+        "seed": 14411674400960003630,
+        "output_sha256": "b6ca23da595451fed3bfc161167167614c43de7c09057845958730d45c641e6e",
+        "repeat_output_sha256": "b6ca23da595451fed3bfc161167167614c43de7c09057845958730d45c641e6e"
+      },
+      "runs": 12,
+      "failures": 0
+    },
+    {
+      "profile_id": "calib/color-14",
+      "family_id": "family/color",
+      "recipe_version": "fd36f03136898cf69a82ef26cdd7531249569c8e808dafa89fe685a323b835ac",
+      "effects": [
+        {
+          "name": "hue_shift",
+          "params": {
+            "hue_shift_min": 13.351412,
+            "hue_shift_max": 40.212036
+          }
+        }
+      ],
+      "ranges": [
+        {
+          "effect": "hue_shift",
+          "range": {
+            "hue_shift_min": 13.351412,
+            "hue_shift_max": 40.212036
+          }
+        }
+      ],
+      "metrics": {
+        "voice": {
+          "status": "passed",
+          "runs": 5,
+          "successes": 5,
+          "failures": 0,
+          "metrics": {
+            "ssim": {
+              "count": 5,
+              "min": 0.97915,
+              "mean": 0.985896,
+              "max": 0.991037
+            },
+            "psnr": {
+              "count": 5,
+              "min": 32.612144,
+              "mean": 37.086546,
+              "max": 41.063445
+            },
+            "vmaf": {
+              "count": 5,
+              "min": 98.110155,
+              "mean": 98.540448,
+              "max": 99.472026
+            },
+            "face_crop_ssim_mean": {
+              "count": 5,
+              "min": 0.743933,
+              "mean": 0.916196,
+              "max": 0.99448
+            },
+            "face_crop_psnr_mean": {
+              "count": 5,
+              "min": 24.085343,
+              "mean": 27.471998,
+              "max": 33.424493
+            },
+            "face_crop_psnr_min": {
+              "count": 5,
+              "min": 10.519379,
+              "mean": 22.542501,
+              "max": 28.950368
+            },
+            "audio_integrated_lufs": {
+              "count": 5,
+              "min": -23.8,
+              "mean": -18.4,
+              "max": -12.2
+            },
+            "audio_peak_dbfs": {
+              "count": 5,
+              "min": -10.988853,
+              "mean": -5.770745,
+              "max": -0.453116
+            }
+          }
+        },
+        "music": {
+          "status": "passed",
+          "runs": 7,
+          "successes": 7,
+          "failures": 0,
+          "metrics": {
+            "ssim": {
+              "count": 7,
+              "min": 0.98717,
+              "mean": 0.989131,
+              "max": 0.992299
+            },
+            "psnr": {
+              "count": 7,
+              "min": 37.980122,
+              "mean": 39.987646,
+              "max": 42.415228
+            },
+            "vmaf": {
+              "count": 7,
+              "min": 99.149772,
+              "mean": 99.613412,
+              "max": 99.879298
+            },
+            "face_crop_ssim_mean": {
+              "count": 7,
+              "min": 0.962767,
+              "mean": 0.981903,
+              "max": 0.993669
+            },
+            "face_crop_psnr_mean": {
+              "count": 7,
+              "min": 23.467519,
+              "mean": 31.425905,
+              "max": 37.875282
+            },
+            "face_crop_psnr_min": {
+              "count": 7,
+              "min": 20.897492,
+              "mean": 25.564025,
+              "max": 31.16494
+            },
+            "audio_integrated_lufs": {
+              "count": 7,
+              "min": -16.5,
+              "mean": -15.514286,
+              "max": -14.5
+            },
+            "audio_peak_dbfs": {
+              "count": 7,
+              "min": -4.984887,
+              "mean": -2.484464,
+              "max": -1.242012
+            }
+          }
+        }
+      },
+      "category_status": {
+        "voice": "passed",
+        "music": "passed"
+      },
+      "status": "passed",
+      "production_not_calibrated": true,
+      "deterministic_repeat": {
+        "video_id": "voice/53_02_01",
+        "matched": true,
+        "seed": 9739944781014979724,
+        "output_sha256": "38a40420dd49bb81dcdd07dcc5f84f388382cc4f967ad16bd1e21b4d735e9dfd",
+        "repeat_output_sha256": "38a40420dd49bb81dcdd07dcc5f84f388382cc4f967ad16bd1e21b4d735e9dfd"
+      },
+      "runs": 12,
+      "failures": 0
+    },
+    {
+      "profile_id": "calib/color-grain-3",
+      "family_id": "family/color-grain",
+      "recipe_version": "a14e659dd6062708172f4c8cf0fa0c27e9249818bc6a00c010b598119856c3d3",
+      "effects": [
+        {
+          "name": "hue_shift",
+          "params": {
+            "hue_shift_min": 7.16848,
+            "hue_shift_max": 17.864443
+          }
+        },
+        {
+          "name": "noise_grain",
+          "params": {
+            "noise_grain_probability_min": 0.903227,
+            "noise_grain_probability_max": 0.946695,
+            "noise_grain_min": 10,
+            "noise_grain_max": 12
+          }
+        }
+      ],
+      "ranges": [
+        {
+          "effect": "hue_shift",
+          "range": {
+            "hue_shift_min": 7.16848,
+            "hue_shift_max": 17.864443
+          }
+        },
+        {
+          "effect": "noise_grain",
+          "range": {
+            "noise_grain_probability_min": 0.903227,
+            "noise_grain_probability_max": 0.946695,
+            "noise_grain_min": 10,
+            "noise_grain_max": 12
+          }
+        }
+      ],
+      "metrics": {
+        "voice": {
+          "status": "passed",
+          "runs": 5,
+          "successes": 5,
+          "failures": 0,
+          "metrics": {
+            "ssim": {
+              "count": 5,
+              "min": 0.945407,
+              "mean": 0.964847,
+              "max": 0.977014
+            },
+            "psnr": {
+              "count": 5,
+              "min": 37.954732,
+              "mean": 40.201884,
+              "max": 41.845304
+            },
+            "vmaf": {
+              "count": 5,
+              "min": 98.250857,
+              "mean": 98.739682,
+              "max": 99.526658
+            },
+            "face_crop_ssim_mean": {
+              "count": 5,
+              "min": 0.747334,
+              "mean": 0.930152,
+              "max": 0.997436
+            },
+            "face_crop_psnr_mean": {
+              "count": 5,
+              "min": 24.651989,
+              "mean": 30.888294,
+              "max": 38.861231
+            },
+            "face_crop_psnr_min": {
+              "count": 5,
+              "min": 10.429681,
+              "mean": 23.40078,
+              "max": 29.471055
+            },
+            "audio_integrated_lufs": {
+              "count": 5,
+              "min": -23.8,
+              "mean": -18.4,
+              "max": -12.2
+            },
+            "audio_peak_dbfs": {
+              "count": 5,
+              "min": -10.988853,
+              "mean": -5.770745,
+              "max": -0.453116
+            }
+          }
+        },
+        "music": {
+          "status": "passed",
+          "runs": 7,
+          "successes": 7,
+          "failures": 0,
+          "metrics": {
+            "ssim": {
+              "count": 7,
+              "min": 0.95843,
+              "mean": 0.969545,
+              "max": 0.977508
+            },
+            "psnr": {
+              "count": 7,
+              "min": 39.955464,
+              "mean": 41.478074,
+              "max": 43.075211
+            },
+            "vmaf": {
+              "count": 7,
+              "min": 99.289087,
+              "mean": 99.637975,
+              "max": 99.85752
+            },
+            "face_crop_ssim_mean": {
+              "count": 7,
+              "min": 0.912951,
+              "mean": 0.972367,
+              "max": 0.993746
+            },
+            "face_crop_psnr_mean": {
+              "count": 7,
+              "min": 23.880203,
+              "mean": 30.123383,
+              "max": 35.282703
+            },
+            "face_crop_psnr_min": {
+              "count": 7,
+              "min": 20.052581,
+              "mean": 24.285389,
+              "max": 29.776409
+            },
+            "audio_integrated_lufs": {
+              "count": 7,
+              "min": -16.5,
+              "mean": -15.514286,
+              "max": -14.5
+            },
+            "audio_peak_dbfs": {
+              "count": 7,
+              "min": -4.984887,
+              "mean": -2.484464,
+              "max": -1.242012
+            }
+          }
+        }
+      },
+      "category_status": {
+        "voice": "passed",
+        "music": "passed"
+      },
+      "status": "passed",
+      "production_not_calibrated": true,
+      "deterministic_repeat": {
+        "video_id": "voice/53_02_01",
+        "matched": true,
+        "seed": 5553329841367071484,
+        "output_sha256": "ac91c78b9bf44fd3d61b9292da7be279b4ae5e99cd2b629e761344d8709feb22",
+        "repeat_output_sha256": "ac91c78b9bf44fd3d61b9292da7be279b4ae5e99cd2b629e761344d8709feb22"
+      },
+      "runs": 12,
+      "failures": 0
+    },
+    {
+      "profile_id": "calib/color-grain-audio-19",
+      "family_id": "family/color-grain-audio",
+      "recipe_version": "a92145b71ea80bcf27260da39c6eca52150916cef7de9caad581cd9a5e20e6b6",
+      "effects": [
+        {
+          "name": "hue_shift",
+          "params": {
+            "hue_shift_min": 29.956364,
+            "hue_shift_max": 38.815311
+          }
+        },
+        {
+          "name": "noise_grain",
+          "params": {
+            "noise_grain_probability_min": 0.899931,
+            "noise_grain_probability_max": 0.948383,
+            "noise_grain_min": 10,
+            "noise_grain_max": 11
+          }
+        },
+        {
+          "name": "audio_pitch",
+          "params": {
+            "audio_pitch_enabled": true,
+            "audio_pitch_min": 0.966078,
+            "audio_pitch_max": 1.0191
+          }
+        },
+        {
+          "name": "audio_volume",
+          "params": {
+            "audio_volume_enabled": true,
+            "audio_volume_min": 0.978853,
+            "audio_volume_max": 1.005253
+          }
+        },
+        {
+          "name": "audio_bass",
+          "params": {
+            "audio_bass_enabled": true,
+            "audio_bass_probability_min": 0.833202,
+            "audio_bass_probability_max": 0.920662,
+            "audio_bass_min": -2.115504,
+            "audio_bass_max": 0.522756,
+            "audio_bass_frequency": 100.0
+          }
+        },
+        {
+          "name": "audio_treble",
+          "params": {
+            "audio_treble_enabled": true,
+            "audio_treble_probability_min": 0.834929,
+            "audio_treble_probability_max": 0.893627,
+            "audio_treble_min": -1.160951,
+            "audio_treble_max": 0.644712,
+            "audio_treble_frequency": 3000.0
+          }
+        },
+        {
+          "name": "audio_stereo_widen",
+          "params": {
+            "audio_stereo_widen_enabled": true,
+            "audio_stereo_widen_probability_min": 0.81359,
+            "audio_stereo_widen_probability_max": 0.920427,
+            "audio_stereo_widen_min": 0.810606,
+            "audio_stereo_widen_max": 0.970542
+          }
+        },
+        {
+          "name": "loudnorm",
+          "params": {
+            "loudnorm_enabled": true,
+            "loudnorm_probability_min": 0.909067,
+            "loudnorm_probability_max": 0.988122,
+            "loudnorm_i_min": -15.795453,
+            "loudnorm_i_max": -15.528154,
+            "loudnorm_tp_min": -1.273444,
+            "loudnorm_tp_max": -1.141781,
+            "loudnorm_lra_min": 9.443701,
+            "loudnorm_lra_max": 10.211434
+          }
+        },
+        {
+          "name": "audio_spectral_poison",
+          "params": {
+            "audio_spectral_poison_enabled": true,
+            "audio_spectral_poison_channel_skip_min": 0.23685,
+            "audio_spectral_poison_channel_skip_max": 0.311246,
+            "audio_spectral_poison_freq_min": 17423.266237,
+            "audio_spectral_poison_freq_max": 18476.204702,
+            "audio_spectral_poison_noise_level_min": 0.001306,
+            "audio_spectral_poison_noise_level_max": 0.002425
+          }
+        }
+      ],
+      "ranges": [
+        {
+          "effect": "hue_shift",
+          "range": {
+            "hue_shift_min": 29.956364,
+            "hue_shift_max": 38.815311
+          }
+        },
+        {
+          "effect": "noise_grain",
+          "range": {
+            "noise_grain_probability_min": 0.899931,
+            "noise_grain_probability_max": 0.948383,
+            "noise_grain_min": 10,
+            "noise_grain_max": 11
+          }
+        },
+        {
+          "effect": "audio_pitch",
+          "range": {
+            "audio_pitch_min": 0.966078,
+            "audio_pitch_max": 1.0191
+          }
+        },
+        {
+          "effect": "audio_volume",
+          "range": {
+            "audio_volume_min": 0.978853,
+            "audio_volume_max": 1.005253
+          }
+        },
+        {
+          "effect": "audio_bass",
+          "range": {
+            "audio_bass_probability_min": 0.833202,
+            "audio_bass_probability_max": 0.920662,
+            "audio_bass_min": -2.115504,
+            "audio_bass_max": 0.522756
+          }
+        },
+        {
+          "effect": "audio_treble",
+          "range": {
+            "audio_treble_probability_min": 0.834929,
+            "audio_treble_probability_max": 0.893627,
+            "audio_treble_min": -1.160951,
+            "audio_treble_max": 0.644712
+          }
+        },
+        {
+          "effect": "audio_stereo_widen",
+          "range": {
+            "audio_stereo_widen_probability_min": 0.81359,
+            "audio_stereo_widen_probability_max": 0.920427,
+            "audio_stereo_widen_min": 0.810606,
+            "audio_stereo_widen_max": 0.970542
+          }
+        },
+        {
+          "effect": "loudnorm",
+          "range": {
+            "loudnorm_probability_min": 0.909067,
+            "loudnorm_probability_max": 0.988122,
+            "loudnorm_i_min": -15.795453,
+            "loudnorm_i_max": -15.528154,
+            "loudnorm_tp_min": -1.273444,
+            "loudnorm_tp_max": -1.141781,
+            "loudnorm_lra_min": 9.443701,
+            "loudnorm_lra_max": 10.211434
+          }
+        },
+        {
+          "effect": "audio_spectral_poison",
+          "range": {
+            "audio_spectral_poison_channel_skip_min": 0.23685,
+            "audio_spectral_poison_channel_skip_max": 0.311246,
+            "audio_spectral_poison_freq_min": 17423.266237,
+            "audio_spectral_poison_freq_max": 18476.204702,
+            "audio_spectral_poison_noise_level_min": 0.001306,
+            "audio_spectral_poison_noise_level_max": 0.002425
+          }
+        }
+      ],
+      "metrics": {
+        "voice": {
+          "status": "passed",
+          "runs": 5,
+          "successes": 5,
+          "failures": 0,
+          "metrics": {
+            "ssim": {
+              "count": 5,
+              "min": 0.962649,
+              "mean": 0.966802,
+              "max": 0.969814
+            },
+            "psnr": {
+              "count": 5,
+              "min": 32.497146,
+              "mean": 34.896752,
+              "max": 37.685912
+            },
+            "vmaf": {
+              "count": 5,
+              "min": 98.264749,
+              "mean": 98.727218,
+              "max": 99.558841
+            },
+            "face_crop_ssim_mean": {
+              "count": 5,
+              "min": 0.749553,
+              "mean": 0.935001,
+              "max": 0.994845
+            },
+            "face_crop_psnr_mean": {
+              "count": 5,
+              "min": 25.689806,
+              "mean": 29.104456,
+              "max": 34.769784
+            },
+            "face_crop_psnr_min": {
+              "count": 5,
+              "min": 10.558208,
+              "mean": 23.353679,
+              "max": 29.099589
+            },
+            "audio_integrated_lufs": {
+              "count": 5,
+              "min": -15.5,
+              "mean": -14.3,
+              "max": -13.6
+            },
+            "audio_peak_dbfs": {
+              "count": 5,
+              "min": -4.829822,
+              "mean": -2.167701,
+              "max": -1.083217
+            }
+          }
+        },
+        "music": {
+          "status": "passed",
+          "runs": 7,
+          "successes": 7,
+          "failures": 0,
+          "metrics": {
+            "ssim": {
+              "count": 7,
+              "min": 0.962007,
+              "mean": 0.970963,
+              "max": 0.986506
+            },
+            "psnr": {
+              "count": 7,
+              "min": 33.890303,
+              "mean": 36.725074,
+              "max": 38.475954
+            },
+            "vmaf": {
+              "count": 7,
+              "min": 99.256948,
+              "mean": 99.659208,
+              "max": 99.880852
+            },
+            "face_crop_ssim_mean": {
+              "count": 7,
+              "min": 0.958501,
+              "mean": 0.983471,
+              "max": 0.99893
+            },
+            "face_crop_psnr_mean": {
+              "count": 7,
+              "min": 23.373172,
+              "mean": 30.249758,
+              "max": 35.710327
+            },
+            "face_crop_psnr_min": {
+              "count": 7,
+              "min": 21.188913,
+              "mean": 27.125202,
+              "max": 35.517569
+            },
+            "audio_integrated_lufs": {
+              "count": 7,
+              "min": -15.9,
+              "mean": -15.5,
+              "max": -14.7
+            },
+            "audio_peak_dbfs": {
+              "count": 7,
+              "min": -3.551758,
+              "mean": -3.010752,
+              "max": -2.290077
+            }
+          }
+        }
+      },
+      "category_status": {
+        "voice": "passed",
+        "music": "passed"
+      },
+      "status": "passed",
+      "production_not_calibrated": true,
+      "deterministic_repeat": {
+        "video_id": "voice/53_02_01",
+        "matched": true,
+        "seed": 6826891665915887877,
+        "output_sha256": "1bffc432f0d0735c87e7b874d027babae48e4b2da3e53a18ba4837f40f1e03e8",
+        "repeat_output_sha256": "1bffc432f0d0735c87e7b874d027babae48e4b2da3e53a18ba4837f40f1e03e8"
+      },
+      "runs": 12,
+      "failures": 0
+    },
+    {
+      "profile_id": "calib/color-grain-audio-318",
+      "family_id": "family/color-grain-audio",
+      "recipe_version": "e82ed9722974fdf2f52b2d348ae4d95c0896612d5a37d16910b0ec08d2775fb3",
+      "effects": [
+        {
+          "name": "hue_shift",
+          "params": {
+            "hue_shift_min": 21.357827,
+            "hue_shift_max": 36.582289
+          }
+        },
+        {
+          "name": "noise_grain",
+          "params": {
+            "noise_grain_probability_min": 0.907269,
+            "noise_grain_probability_max": 0.986471,
+            "noise_grain_min": 10,
+            "noise_grain_max": 11
+          }
+        },
+        {
+          "name": "audio_pitch",
+          "params": {
+            "audio_pitch_enabled": true,
+            "audio_pitch_min": 1.018791,
+            "audio_pitch_max": 1.045002
+          }
+        },
+        {
+          "name": "audio_volume",
+          "params": {
+            "audio_volume_enabled": true,
+            "audio_volume_min": 0.915908,
+            "audio_volume_max": 0.951771
+          }
+        },
+        {
+          "name": "audio_bass",
+          "params": {
+            "audio_bass_enabled": true,
+            "audio_bass_probability_min": 0.855247,
+            "audio_bass_probability_max": 0.94828,
+            "audio_bass_min": -0.408921,
+            "audio_bass_max": 1.480861,
+            "audio_bass_frequency": 100.0
+          }
+        },
+        {
+          "name": "audio_treble",
+          "params": {
+            "audio_treble_enabled": true,
+            "audio_treble_probability_min": 0.83449,
+            "audio_treble_probability_max": 0.928918,
+            "audio_treble_min": 0.430851,
+            "audio_treble_max": 2.474036,
+            "audio_treble_frequency": 3000.0
+          }
+        },
+        {
+          "name": "audio_stereo_widen",
+          "params": {
+            "audio_stereo_widen_enabled": true,
+            "audio_stereo_widen_probability_min": 0.88208,
+            "audio_stereo_widen_probability_max": 0.978725,
+            "audio_stereo_widen_min": 0.972616,
+            "audio_stereo_widen_max": 1.288673
+          }
+        },
+        {
+          "name": "loudnorm",
+          "params": {
+            "loudnorm_enabled": true,
+            "loudnorm_probability_min": 0.874049,
+            "loudnorm_probability_max": 0.943633,
+            "loudnorm_i_min": -15.940055,
+            "loudnorm_i_max": -15.725322,
+            "loudnorm_tp_min": -1.458726,
+            "loudnorm_tp_max": -1.199856,
+            "loudnorm_lra_min": 9.826817,
+            "loudnorm_lra_max": 10.331107
+          }
+        },
+        {
+          "name": "audio_spectral_poison",
+          "params": {
+            "audio_spectral_poison_enabled": true,
+            "audio_spectral_poison_channel_skip_min": 0.246429,
+            "audio_spectral_poison_channel_skip_max": 0.33342,
+            "audio_spectral_poison_freq_min": 17083.672873,
+            "audio_spectral_poison_freq_max": 17678.605522,
+            "audio_spectral_poison_noise_level_min": 0.001417,
+            "audio_spectral_poison_noise_level_max": 0.002106
+          }
+        }
+      ],
+      "ranges": [
+        {
+          "effect": "hue_shift",
+          "range": {
+            "hue_shift_min": 21.357827,
+            "hue_shift_max": 36.582289
+          }
+        },
+        {
+          "effect": "noise_grain",
+          "range": {
+            "noise_grain_probability_min": 0.907269,
+            "noise_grain_probability_max": 0.986471,
+            "noise_grain_min": 10,
+            "noise_grain_max": 11
+          }
+        },
+        {
+          "effect": "audio_pitch",
+          "range": {
+            "audio_pitch_min": 1.018791,
+            "audio_pitch_max": 1.045002
+          }
+        },
+        {
+          "effect": "audio_volume",
+          "range": {
+            "audio_volume_min": 0.915908,
+            "audio_volume_max": 0.951771
+          }
+        },
+        {
+          "effect": "audio_bass",
+          "range": {
+            "audio_bass_probability_min": 0.855247,
+            "audio_bass_probability_max": 0.94828,
+            "audio_bass_min": -0.408921,
+            "audio_bass_max": 1.480861
+          }
+        },
+        {
+          "effect": "audio_treble",
+          "range": {
+            "audio_treble_probability_min": 0.83449,
+            "audio_treble_probability_max": 0.928918,
+            "audio_treble_min": 0.430851,
+            "audio_treble_max": 2.474036
+          }
+        },
+        {
+          "effect": "audio_stereo_widen",
+          "range": {
+            "audio_stereo_widen_probability_min": 0.88208,
+            "audio_stereo_widen_probability_max": 0.978725,
+            "audio_stereo_widen_min": 0.972616,
+            "audio_stereo_widen_max": 1.288673
+          }
+        },
+        {
+          "effect": "loudnorm",
+          "range": {
+            "loudnorm_probability_min": 0.874049,
+            "loudnorm_probability_max": 0.943633,
+            "loudnorm_i_min": -15.940055,
+            "loudnorm_i_max": -15.725322,
+            "loudnorm_tp_min": -1.458726,
+            "loudnorm_tp_max": -1.199856,
+            "loudnorm_lra_min": 9.826817,
+            "loudnorm_lra_max": 10.331107
+          }
+        },
+        {
+          "effect": "audio_spectral_poison",
+          "range": {
+            "audio_spectral_poison_channel_skip_min": 0.246429,
+            "audio_spectral_poison_channel_skip_max": 0.33342,
+            "audio_spectral_poison_freq_min": 17083.672873,
+            "audio_spectral_poison_freq_max": 17678.605522,
+            "audio_spectral_poison_noise_level_min": 0.001417,
+            "audio_spectral_poison_noise_level_max": 0.002106
+          }
+        }
+      ],
+      "metrics": {
+        "voice": {
+          "status": "passed",
+          "runs": 5,
+          "successes": 5,
+          "failures": 0,
+          "metrics": {
+            "ssim": {
+              "count": 5,
+              "min": 0.955761,
+              "mean": 0.967472,
+              "max": 0.973964
+            },
+            "psnr": {
+              "count": 5,
+              "min": 34.819565,
+              "mean": 36.583462,
+              "max": 38.69242
+            },
+            "vmaf": {
+              "count": 5,
+              "min": 98.189018,
+              "mean": 98.710421,
+              "max": 99.520177
+            },
+            "face_crop_ssim_mean": {
+              "count": 5,
+              "min": 0.74142,
+              "mean": 0.918266,
+              "max": 0.991433
+            },
+            "face_crop_psnr_mean": {
+              "count": 5,
+              "min": 23.098427,
+              "mean": 27.512674,
+              "max": 30.680244
+            },
+            "face_crop_psnr_min": {
+              "count": 5,
+              "min": 10.478565,
+              "mean": 21.988596,
+              "max": 28.95918
+            },
+            "audio_integrated_lufs": {
+              "count": 5,
+              "min": -15.1,
+              "mean": -14.38,
+              "max": -13.7
+            },
+            "audio_peak_dbfs": {
+              "count": 5,
+              "min": -4.597723,
+              "mean": -2.269854,
+              "max": -1.359019
+            }
+          }
+        },
+        "music": {
+          "status": "passed",
+          "runs": 7,
+          "successes": 7,
+          "failures": 0,
+          "metrics": {
+            "ssim": {
+              "count": 7,
+              "min": 0.960852,
+              "mean": 0.976262,
+              "max": 0.988646
+            },
+            "psnr": {
+              "count": 7,
+              "min": 35.938133,
+              "mean": 38.056379,
+              "max": 40.046804
+            },
+            "vmaf": {
+              "count": 7,
+              "min": 99.263286,
+              "mean": 99.646365,
+              "max": 99.889207
+            },
+            "face_crop_ssim_mean": {
+              "count": 7,
+              "min": 0.958772,
+              "mean": 0.98029,
+              "max": 0.996209
+            },
+            "face_crop_psnr_mean": {
+              "count": 7,
+              "min": 23.41447,
+              "mean": 29.944747,
+              "max": 37.375593
+            },
+            "face_crop_psnr_min": {
+              "count": 7,
+              "min": 19.60771,
+              "mean": 25.570234,
+              "max": 30.022788
+            },
+            "audio_integrated_lufs": {
+              "count": 7,
+              "min": -16.1,
+              "mean": -15.671429,
+              "max": -15.2
+            },
+            "audio_peak_dbfs": {
+              "count": 7,
+              "min": -4.276161,
+              "mean": -3.069865,
+              "max": -1.947523
+            }
+          }
+        }
+      },
+      "category_status": {
+        "voice": "passed",
+        "music": "passed"
+      },
+      "status": "passed",
+      "production_not_calibrated": true,
+      "deterministic_repeat": {
+        "video_id": "voice/53_02_01",
+        "matched": true,
+        "seed": 14057095487096832784,
+        "output_sha256": "12e073923d251a8145e3d9170a7d739daa6c84b45f46d3bc7e2d5689a9d43b1a",
+        "repeat_output_sha256": "12e073923d251a8145e3d9170a7d739daa6c84b45f46d3bc7e2d5689a9d43b1a"
+      },
+      "runs": 12,
+      "failures": 0
+    },
+    {
+      "profile_id": "calib/encoding-55",
+      "family_id": "family/encoding",
+      "recipe_version": "e8e6639ed7d42b7ae30c7fb51bb525a91973d4d6b33fde390839fa9237936cc0",
+      "effects": [
+        {
+          "name": "encoding",
+          "params": {
+            "crf_min": 25,
+            "crf_max": 27,
+            "preset": "veryfast",
+            "audio_bitrate_min": 101,
+            "audio_bitrate_max": 113,
+            "faststart": true
+          }
+        }
+      ],
+      "ranges": [
+        {
+          "effect": "encoding",
+          "range": {
+            "crf_min": 25,
+            "crf_max": 27,
+            "audio_bitrate_min": 101,
+            "audio_bitrate_max": 113
+          }
+        }
+      ],
+      "metrics": {
+        "voice": {
+          "status": "passed",
+          "runs": 5,
+          "successes": 5,
+          "failures": 0,
+          "metrics": {
+            "ssim": {
+              "count": 5,
+              "min": 0.971134,
+              "mean": 0.975984,
+              "max": 0.980318
+            },
+            "psnr": {
+              "count": 5,
+              "min": 39.325975,
+              "mean": 40.153206,
+              "max": 41.27679
+            },
+            "vmaf": {
+              "count": 5,
+              "min": 91.295983,
+              "mean": 92.537883,
+              "max": 93.821439
+            },
+            "face_crop_ssim_mean": {
+              "count": 5,
+              "min": 0.740036,
+              "mean": 0.9262,
+              "max": 0.992166
+            },
+            "face_crop_psnr_mean": {
+              "count": 5,
+              "min": 21.797128,
+              "mean": 27.331544,
+              "max": 31.103204
+            },
+            "face_crop_psnr_min": {
+              "count": 5,
+              "min": 10.459024,
+              "mean": 23.374064,
+              "max": 29.162315
+            },
+            "audio_integrated_lufs": {
+              "count": 5,
+              "min": -23.8,
+              "mean": -18.4,
+              "max": -12.2
+            },
+            "audio_peak_dbfs": {
+              "count": 5,
+              "min": -10.887502,
+              "mean": -5.671081,
+              "max": -0.344105
+            }
+          }
+        },
+        "music": {
+          "status": "passed",
+          "runs": 7,
+          "successes": 7,
+          "failures": 0,
+          "metrics": {
+            "ssim": {
+              "count": 7,
+              "min": 0.969263,
+              "mean": 0.9781,
+              "max": 0.984148
+            },
+            "psnr": {
+              "count": 7,
+              "min": 39.332643,
+              "mean": 40.674112,
+              "max": 42.217102
+            },
+            "vmaf": {
+              "count": 7,
+              "min": 92.028019,
+              "mean": 93.848709,
+              "max": 96.337899
+            },
+            "face_crop_ssim_mean": {
+              "count": 7,
+              "min": 0.960701,
+              "mean": 0.975803,
+              "max": 0.990358
+            },
+            "face_crop_psnr_mean": {
+              "count": 7,
+              "min": 23.507982,
+              "mean": 28.607931,
+              "max": 32.940127
+            },
+            "face_crop_psnr_min": {
+              "count": 7,
+              "min": 21.004752,
+              "mean": 24.312276,
+              "max": 27.528912
+            },
+            "audio_integrated_lufs": {
+              "count": 7,
+              "min": -16.5,
+              "mean": -15.485714,
+              "max": -14.5
+            },
+            "audio_peak_dbfs": {
+              "count": 7,
+              "min": -4.278171,
+              "mean": -2.347257,
+              "max": -1.283543
+            }
+          }
+        }
+      },
+      "category_status": {
+        "voice": "passed",
+        "music": "passed"
+      },
+      "status": "passed",
+      "production_not_calibrated": true,
+      "deterministic_repeat": {
+        "video_id": "voice/53_02_01",
+        "matched": true,
+        "seed": 13267785543562516069,
+        "output_sha256": "d2f8418c608666ee3a3c3772e1be1bf5c6bd6731a931d81eec2978154d7c0511",
+        "repeat_output_sha256": "d2f8418c608666ee3a3c3772e1be1bf5c6bd6731a931d81eec2978154d7c0511"
+      },
+      "runs": 12,
+      "failures": 0
+    },
+    {
+      "profile_id": "calib/grain-6",
+      "family_id": "family/grain",
+      "recipe_version": "111887d8eed019937f7b2d73408536e810337d6450914f5071201c58c1355701",
+      "effects": [
+        {
+          "name": "noise_grain",
+          "params": {
+            "noise_grain_probability_min": 0.810292,
+            "noise_grain_probability_max": 0.870913,
+            "noise_grain_min": 11,
+            "noise_grain_max": 14
+          }
+        }
+      ],
+      "ranges": [
+        {
+          "effect": "noise_grain",
+          "range": {
+            "noise_grain_probability_min": 0.810292,
+            "noise_grain_probability_max": 0.870913,
+            "noise_grain_min": 11,
+            "noise_grain_max": 14
+          }
+        }
+      ],
+      "metrics": {
+        "voice": {
+          "status": "passed",
+          "runs": 5,
+          "successes": 5,
+          "failures": 0,
+          "metrics": {
+            "ssim": {
+              "count": 5,
+              "min": 0.949993,
+              "mean": 0.96051,
+              "max": 0.970697
+            },
+            "psnr": {
+              "count": 5,
+              "min": 41.108455,
+              "mean": 41.869537,
+              "max": 42.529751
+            },
+            "vmaf": {
+              "count": 5,
+              "min": 98.179964,
+              "mean": 98.670008,
+              "max": 99.407838
+            },
+            "face_crop_ssim_mean": {
+              "count": 5,
+              "min": 0.886893,
+              "mean": 0.967775,
+              "max": 0.997593
+            },
+            "face_crop_psnr_mean": {
+              "count": 5,
+              "min": 23.955305,
+              "mean": 30.972195,
+              "max": 41.178958
+            },
+            "face_crop_psnr_min": {
+              "count": 5,
+              "min": 21.983076,
+              "mean": 26.29414,
+              "max": 29.807563
+            },
+            "audio_integrated_lufs": {
+              "count": 5,
+              "min": -23.8,
+              "mean": -18.4,
+              "max": -12.2
+            },
+            "audio_peak_dbfs": {
+              "count": 5,
+              "min": -10.988853,
+              "mean": -5.770745,
+              "max": -0.453116
+            }
+          }
+        },
+        "music": {
+          "status": "passed",
+          "runs": 7,
+          "successes": 7,
+          "failures": 0,
+          "metrics": {
+            "ssim": {
+              "count": 7,
+              "min": 0.935292,
+              "mean": 0.963111,
+              "max": 0.993583
+            },
+            "psnr": {
+              "count": 7,
+              "min": 39.891035,
+              "mean": 42.721848,
+              "max": 47.354691
+            },
+            "vmaf": {
+              "count": 7,
+              "min": 99.147574,
+              "mean": 99.547806,
+              "max": 99.866479
+            },
+            "face_crop_ssim_mean": {
+              "count": 7,
+              "min": 0.951241,
+              "mean": 0.978576,
+              "max": 0.990889
+            },
+            "face_crop_psnr_mean": {
+              "count": 7,
+              "min": 24.147461,
+              "mean": 31.494097,
+              "max": 40.26296
+            },
+            "face_crop_psnr_min": {
+              "count": 7,
+              "min": 21.011386,
+              "mean": 25.086189,
+              "max": 29.603124
+            },
+            "audio_integrated_lufs": {
+              "count": 7,
+              "min": -16.5,
+              "mean": -15.514286,
+              "max": -14.5
+            },
+            "audio_peak_dbfs": {
+              "count": 7,
+              "min": -4.984887,
+              "mean": -2.484464,
+              "max": -1.242012
+            }
+          }
+        }
+      },
+      "category_status": {
+        "voice": "passed",
+        "music": "passed"
+      },
+      "status": "passed",
+      "production_not_calibrated": true,
+      "deterministic_repeat": {
+        "video_id": "voice/53_02_01",
+        "matched": true,
+        "seed": 9493935195102341522,
+        "output_sha256": "ee6cc97ab24f51238c9bd1e903aa00445d16da79b92bc435e9369a551d4d9f58",
+        "repeat_output_sha256": "ee6cc97ab24f51238c9bd1e903aa00445d16da79b92bc435e9369a551d4d9f58"
+      },
+      "runs": 12,
+      "failures": 0
+    },
+    {
+      "profile_id": "calib/microgeometry-2",
+      "family_id": "family/microgeometry",
+      "recipe_version": "8ac83807bfd6e2bfe20074ffad6f6a6e93f9f7e7b834c7b931b99ad92a52cd2c",
+      "effects": [
+        {
+          "name": "crop_zoom",
+          "params": {
+            "crop_zoom_min": 7.276723,
+            "crop_zoom_max": 8.582009
+          }
+        }
+      ],
+      "ranges": [
+        {
+          "effect": "crop_zoom",
+          "range": {
+            "crop_zoom_min": 7.276723,
+            "crop_zoom_max": 8.582009
+          }
+        }
+      ],
+      "metrics": {
+        "voice": {
+          "status": "passed",
+          "runs": 5,
+          "successes": 5,
+          "failures": 0,
+          "metrics": {
+            "ssim": {
+              "count": 5,
+              "min": 0.543809,
+              "mean": 0.609636,
+              "max": 0.677744
+            },
+            "psnr": {
+              "count": 5,
+              "min": 12.878751,
+              "mean": 13.192292,
+              "max": 13.692142
+            },
+            "vmaf": {
+              "count": 5,
+              "min": 0.0,
+              "mean": 0.020724,
+              "max": 0.10362
+            },
+            "face_crop_ssim_mean": {
+              "count": 5,
+              "min": 0.753914,
+              "mean": 0.909176,
+              "max": 0.990663
+            },
+            "face_crop_psnr_mean": {
+              "count": 5,
+              "min": 21.962402,
+              "mean": 24.393166,
+              "max": 29.11812
+            },
+            "face_crop_psnr_min": {
+              "count": 5,
+              "min": 10.676225,
+              "mean": 19.581424,
+              "max": 26.819703
+            },
+            "audio_integrated_lufs": {
+              "count": 5,
+              "min": -23.8,
+              "mean": -18.4,
+              "max": -12.2
+            },
+            "audio_peak_dbfs": {
+              "count": 5,
+              "min": -10.988853,
+              "mean": -5.770745,
+              "max": -0.453116
+            }
+          }
+        },
+        "music": {
+          "status": "passed",
+          "runs": 7,
+          "successes": 7,
+          "failures": 0,
+          "metrics": {
+            "ssim": {
+              "count": 7,
+              "min": 0.561282,
+              "mean": 0.637238,
+              "max": 0.696352
+            },
+            "psnr": {
+              "count": 7,
+              "min": 11.21165,
+              "mean": 13.368136,
+              "max": 14.925584
+            },
+            "vmaf": {
+              "count": 7,
+              "min": 0.0,
+              "mean": 0.483493,
+              "max": 2.517798
+            },
+            "face_crop_ssim_mean": {
+              "count": 7,
+              "min": 0.898986,
+              "mean": 0.961002,
+              "max": 0.989711
+            },
+            "face_crop_psnr_mean": {
+              "count": 7,
+              "min": 22.017337,
+              "mean": 26.390654,
+              "max": 33.640102
+            },
+            "face_crop_psnr_min": {
+              "count": 7,
+              "min": 19.862823,
+              "mean": 22.504454,
+              "max": 28.503817
+            },
+            "audio_integrated_lufs": {
+              "count": 7,
+              "min": -16.5,
+              "mean": -15.514286,
+              "max": -14.5
+            },
+            "audio_peak_dbfs": {
+              "count": 7,
+              "min": -4.984887,
+              "mean": -2.484464,
+              "max": -1.242012
+            }
+          }
+        }
+      },
+      "category_status": {
+        "voice": "passed",
+        "music": "passed"
+      },
+      "status": "passed",
+      "production_not_calibrated": true,
+      "deterministic_repeat": {
+        "video_id": "voice/53_02_01",
+        "matched": true,
+        "seed": 2186866522258541377,
+        "output_sha256": "9744876d6a0a3f3dfff3e2a2c8c538b5acae0dcd8cd5c3a04f30caa32c357629",
+        "repeat_output_sha256": "9744876d6a0a3f3dfff3e2a2c8c538b5acae0dcd8cd5c3a04f30caa32c357629"
+      },
+      "runs": 12,
+      "failures": 0
+    },
+    {
+      "profile_id": "calib/microgeometry-encoding-21",
+      "family_id": "family/microgeometry-encoding",
+      "recipe_version": "596c84c67381edaa8f647a59d2c574b3ec6be97b4efc74d694a4d3d9c69a63c9",
+      "effects": [
+        {
+          "name": "crop_zoom",
+          "params": {
+            "crop_zoom_min": 4.040612,
+            "crop_zoom_max": 4.979221
+          }
+        },
+        {
+          "name": "encoding",
+          "params": {
+            "crf_min": 24,
+            "crf_max": 25,
+            "preset": "veryfast",
+            "audio_bitrate_min": 108,
+            "audio_bitrate_max": 122,
+            "faststart": true
+          }
+        }
+      ],
+      "ranges": [
+        {
+          "effect": "crop_zoom",
+          "range": {
+            "crop_zoom_min": 4.040612,
+            "crop_zoom_max": 4.979221
+          }
+        },
+        {
+          "effect": "encoding",
+          "range": {
+            "crf_min": 24,
+            "crf_max": 25,
+            "audio_bitrate_min": 108,
+            "audio_bitrate_max": 122
+          }
+        }
+      ],
+      "metrics": {
+        "voice": {
+          "status": "passed",
+          "runs": 5,
+          "successes": 5,
+          "failures": 0,
+          "metrics": {
+            "ssim": {
+              "count": 5,
+              "min": 0.563367,
+              "mean": 0.630629,
+              "max": 0.700555
+            },
+            "psnr": {
+              "count": 5,
+              "min": 13.057446,
+              "mean": 13.630717,
+              "max": 14.072848
+            },
+            "vmaf": {
+              "count": 5,
+              "min": 0.0,
+              "mean": 0.0,
+              "max": 0.0
+            },
+            "face_crop_ssim_mean": {
+              "count": 5,
+              "min": 0.913036,
+              "mean": 0.942107,
+              "max": 0.974252
+            },
+            "face_crop_psnr_mean": {
+              "count": 5,
+              "min": 21.078458,
+              "mean": 23.5839,
+              "max": 25.270756
+            },
+            "face_crop_psnr_min": {
+              "count": 5,
+              "min": 17.402854,
+              "mean": 20.711712,
+              "max": 23.802766
+            },
+            "audio_integrated_lufs": {
+              "count": 5,
+              "min": -23.8,
+              "mean": -18.4,
+              "max": -12.2
+            },
+            "audio_peak_dbfs": {
+              "count": 5,
+              "min": -10.918038,
+              "mean": -5.823771,
+              "max": -0.471878
+            }
+          }
+        },
+        "music": {
+          "status": "passed",
+          "runs": 7,
+          "successes": 7,
+          "failures": 0,
+          "metrics": {
+            "ssim": {
+              "count": 7,
+              "min": 0.572617,
+              "mean": 0.658479,
+              "max": 0.715332
+            },
+            "psnr": {
+              "count": 7,
+              "min": 12.234393,
+              "mean": 14.098801,
+              "max": 15.765851
+            },
+            "vmaf": {
+              "count": 7,
+              "min": 0.0,
+              "mean": 0.947294,
+              "max": 5.36817
+            },
+            "face_crop_ssim_mean": {
+              "count": 7,
+              "min": 0.888525,
+              "mean": 0.950832,
+              "max": 0.984238
+            },
+            "face_crop_psnr_mean": {
+              "count": 7,
+              "min": 22.72975,
+              "mean": 24.771885,
+              "max": 27.995827
+            },
+            "face_crop_psnr_min": {
+              "count": 7,
+              "min": 17.990596,
+              "mean": 21.45864,
+              "max": 26.191925
+            },
+            "audio_integrated_lufs": {
+              "count": 7,
+              "min": -16.5,
+              "mean": -15.5,
+              "max": -14.5
+            },
+            "audio_peak_dbfs": {
+              "count": 7,
+              "min": -4.433959,
+              "mean": -2.285717,
+              "max": -0.729703
+            }
+          }
+        }
+      },
+      "category_status": {
+        "voice": "passed",
+        "music": "passed"
+      },
+      "status": "passed",
+      "production_not_calibrated": true,
+      "deterministic_repeat": {
+        "video_id": "voice/53_02_01",
+        "matched": true,
+        "seed": 529546016985905444,
+        "output_sha256": "ba8b66ab2feb98f06be9f5d2596f70e40da913249838737f6ddb94c2da2811ea",
+        "repeat_output_sha256": "ba8b66ab2feb98f06be9f5d2596f70e40da913249838737f6ddb94c2da2811ea"
+      },
+      "runs": 12,
+      "failures": 0
+    }
+  ],
+  "corpus": [
+    {
+      "id": "music/022",
+      "category": "music",
+      "duration_s": 5.167007,
+      "width": 1080,
+      "height": 1920,
+      "fps": 24.0,
+      "audio": true,
+      "has_text": true,
+      "bytes": 8025037,
+      "sha256": "51adc0224730a8ae98a3193686c53bd8f467dd38109defb44c2860221471cd46"
+    },
+    {
+      "id": "music/023",
+      "category": "music",
+      "duration_s": 5.167007,
+      "width": 1080,
+      "height": 1920,
+      "fps": 24.0,
+      "audio": true,
+      "has_text": true,
+      "bytes": 7639707,
+      "sha256": "5a5ed4ef9288a9af0ca8eaca075f4b19249766c11bee785a0453dee6a7718e67"
+    },
+    {
+      "id": "music/52_01_01",
+      "category": "music",
+      "duration_s": 5.166667,
+      "width": 1080,
+      "height": 1920,
+      "fps": 24.0,
+      "audio": true,
+      "has_text": true,
+      "bytes": 6722789,
+      "sha256": "3bf2b2edbd2127b67dcb9128de9eacf01d8ad29c4d2106239b03596202bd822d"
+    },
+    {
+      "id": "music/52_01_02",
+      "category": "music",
+      "duration_s": 5.166667,
+      "width": 1080,
+      "height": 1920,
+      "fps": 24.0,
+      "audio": true,
+      "has_text": true,
+      "bytes": 4388466,
+      "sha256": "7f4968252c54f5dae7935b87e649a04a3de450f6ed7706a4b16a0432b5598454"
+    },
+    {
+      "id": "music/52_01_03",
+      "category": "music",
+      "duration_s": 5.167007,
+      "width": 1080,
+      "height": 1920,
+      "fps": 24.0,
+      "audio": true,
+      "has_text": true,
+      "bytes": 4585447,
+      "sha256": "10a4c32236069e8d0ca85f9648953b751484da836ed5705f6a1bec0278a314dc"
+    },
+    {
+      "id": "music/52_77",
+      "category": "music",
+      "duration_s": 5.167007,
+      "width": 1080,
+      "height": 1920,
+      "fps": 24.0,
+      "audio": true,
+      "has_text": true,
+      "bytes": 5364560,
+      "sha256": "335807106ecac67450bbd38cce0a28028b35e10ea0f040d433bb78a933a7af22"
+    },
+    {
+      "id": "music/53_74",
+      "category": "music",
+      "duration_s": 5.166667,
+      "width": 1080,
+      "height": 1920,
+      "fps": 24.0,
+      "audio": true,
+      "has_text": true,
+      "bytes": 3833691,
+      "sha256": "ccf778b4808fb4d133833354c010f533214f345ac93a1999b640e8b1fef04713"
+    },
+    {
+      "id": "voice/53_02_01",
+      "category": "voice",
+      "duration_s": 5.167,
+      "width": 1080,
+      "height": 1920,
+      "fps": 24.0,
+      "audio": true,
+      "has_text": true,
+      "bytes": 6800342,
+      "sha256": "e816d56217291483b5b439b5fbf425880d138ac38a126fef52c3f2daccd7d352"
+    },
+    {
+      "id": "voice/53_02_02",
+      "category": "voice",
+      "duration_s": 5.167,
+      "width": 1080,
+      "height": 1920,
+      "fps": 24.0,
+      "audio": true,
+      "has_text": true,
+      "bytes": 5365148,
+      "sha256": "32c31fa7f7625bce355ddb2ac3f93fe37a7adc51773f488232b666f1930d01a9"
+    },
+    {
+      "id": "voice/53_02_03",
+      "category": "voice",
+      "duration_s": 5.167,
+      "width": 1080,
+      "height": 1920,
+      "fps": 24.0,
+      "audio": true,
+      "has_text": true,
+      "bytes": 3928841,
+      "sha256": "c6271212de02675942ab197a5c5e25b34efeae11a2717dd377775ae76c8e3d70"
+    },
+    {
+      "id": "voice/53_02_04",
+      "category": "voice",
+      "duration_s": 5.167,
+      "width": 1080,
+      "height": 1920,
+      "fps": 24.0,
+      "audio": true,
+      "has_text": true,
+      "bytes": 3782355,
+      "sha256": "d2a991d8d366f76b662d72cc8241730c180555db5e263f17acb4b288cfb75931"
+    },
+    {
+      "id": "voice/53_02_05",
+      "category": "voice",
+      "duration_s": 5.167,
+      "width": 1080,
+      "height": 1920,
+      "fps": 24.0,
+      "audio": true,
+      "has_text": true,
+      "bytes": 4343129,
+      "sha256": "218388a4323903aadf3b933f5d2e72a8a33dc5b2028631a84739908a6e305206"
+    }
+  ],
+  "results": {
+    "voice": {
+      "runs": 50,
+      "successes": 50,
+      "failures": 0,
+      "metrics": {
+        "ssim": {
+          "count": 50,
+          "min": 0.543809,
+          "mean": 0.903675,
+          "max": 0.992406
+        },
+        "psnr": {
+          "count": 50,
+          "min": 12.878751,
+          "mean": 33.864264,
+          "max": 47.024016
+        },
+        "vmaf": {
+          "count": 50,
+          "min": 0.0,
+          "mean": 78.301937,
+          "max": 99.558841
+        },
+        "face_crop_ssim_mean": {
+          "count": 50,
+          "min": 0.740036,
+          "mean": 0.929867,
+          "max": 0.997593
+        },
+        "face_crop_psnr_mean": {
+          "count": 50,
+          "min": 21.078458,
+          "mean": 27.961913,
+          "max": 41.178958
+        },
+        "face_crop_psnr_min": {
+          "count": 50,
+          "min": 10.394653,
+          "mean": 22.694968,
+          "max": 29.807563
+        },
+        "audio_integrated_lufs": {
+          "count": 50,
+          "min": -23.8,
+          "mean": -17.142,
+          "max": -12.2
+        },
+        "audio_peak_dbfs": {
+          "count": 50,
+          "min": -10.988853,
+          "mean": -4.671776,
+          "max": -0.344105
+        },
+        "profiles": {
+          "runs": 50,
+          "successes": 50,
+          "failures": 0
+        }
+      }
+    },
+    "music": {
+      "runs": 70,
+      "successes": 70,
+      "failures": 0,
+      "metrics": {
+        "ssim": {
+          "count": 70,
+          "min": 0.561282,
+          "mean": 0.911912,
+          "max": 0.993583
+        },
+        "psnr": {
+          "count": 70,
+          "min": 11.21165,
+          "mean": 34.904192,
+          "max": 47.458533
+        },
+        "vmaf": {
+          "count": 70,
+          "min": 0.0,
+          "mean": 79.259951,
+          "max": 99.889207
+        },
+        "face_crop_ssim_mean": {
+          "count": 70,
+          "min": 0.888525,
+          "mean": 0.974603,
+          "max": 0.99893
+        },
+        "face_crop_psnr_mean": {
+          "count": 70,
+          "min": 22.017337,
+          "mean": 29.299064,
+          "max": 40.26296
+        },
+        "face_crop_psnr_min": {
+          "count": 70,
+          "min": 17.990596,
+          "mean": 24.726875,
+          "max": 35.517569
+        },
+        "audio_integrated_lufs": {
+          "count": 70,
+          "min": -16.5,
+          "mean": -15.512857,
+          "max": -14.5
+        },
+        "audio_peak_dbfs": {
+          "count": 70,
+          "min": -4.984887,
+          "mean": -2.612097,
+          "max": -0.729703
+        },
+        "profiles": {
+          "runs": 70,
+          "successes": 70,
+          "failures": 0
+        }
+      }
+    }
+  },
+  "combination_failures": [
+    {
+      "family_id": "family/microgeometry-encoding",
+      "effects": {
+        "crop_zoom": 10.0,
+        "crf": 28,
+        "preset": "veryfast",
+        "audio_bitrate": 96
+      },
+      "category": "music",
+      "video_id": "music/022",
+      "check": "face_preservation",
+      "reason": "matched_regions 1/2 below 0.6 at the first narrowed combined maximum.",
+      "raw_report": "runs/v0.1.0/final/combined/report.json"
+    },
+    {
+      "family_id": "family/color-grain",
+      "effects": {
+        "hue_shift": 60.0,
+        "noise_grain_probability": 1.0,
+        "noise_grain_strength": 18
+      },
+      "category": "music",
+      "video_id": "music/52_01_01",
+      "check": "face_preservation",
+      "reason": "matched_regions 1/2 below 0.6 at the full solo-family maxima.",
+      "raw_report": "runs/v0.1.0/final-attempt1/combined/report.json"
+    },
+    {
+      "family_id": "family/microgeometry-encoding",
+      "effects": {
+        "crop_zoom": 16.0,
+        "crf": 38,
+        "preset": "veryfast",
+        "audio_bitrate": 96
+      },
+      "category": "music",
+      "video_id": "music/52_01_01",
+      "check": "face_preservation",
+      "reason": "matched_regions 1/2 below 0.6 at the full solo-family maxima.",
+      "raw_report": "runs/v0.1.0/final-attempt1/combined/report.json"
+    }
+  ],
+  "rejected_effects": [
+    {
+      "effect": "camera_jitter",
+      "reason": "Failed VMAF on voice and music at amplitude 1-2 and 2-4."
+    },
+    {
+      "effect": "rotation_wobble",
+      "reason": "Failed PSNR and VMAF on both categories at depth 0.5."
+    },
+    {
+      "effect": "brightness",
+      "reason": "Failed face_preservation at 1.12; 1.06-1.10 margin too narrow."
+    }
+  ],
+  "external": {
+    "corpus_root": "<corpus-root>",
+    "runs": "runs/v0.1.0",
+    "approval": "approval/v0.1.0",
+    "profile_report": "runs/v0.1.0/final-profiles/profile-report.json",
+    "combined_reports": [
+      "runs/v0.1.0/combined/report.json",
+      "runs/v0.1.0/combined-micro/report.json"
+    ],
+    "approval_readme": "approval/v0.1.0/README.md"
+  },
+  "rerun_commands": [
+    {
+      "name": "verify-corpus",
+      "command": "uv run python -m video_uniq_engine.calibration verify --manifest calibration/corpus/manifest.json --corpus-dir \"<corpus-root>\""
+    },
+    {
+      "name": "render-10-profiles",
+      "command": "uv run python \"<corpus-root>/runs/v0.1.0/tools/run_profiles.py\" --manifest calibration/corpus/manifest.json --corpus-dir \"<corpus-root>\" --profiles calib/audio-1 calib/color-12 calib/color-14 calib/color-grain-3 calib/color-grain-audio-19 calib/color-grain-audio-318 calib/encoding-55 calib/grain-6 calib/microgeometry-2 calib/microgeometry-encoding-21 --output-dir \"<corpus-root>/runs/v0.1.0/rerun-profiles\""
+    },
+    {
+      "name": "live-calibration-test",
+      "command": "PATH=\"<ffmpeg-static-bin>:$PATH\" uv run pytest -m live tests/integration/calibration -q --no-cov"
+    },
+    {
+      "name": "sweep-color",
+      "command": "uv run python -m video_uniq_engine.calibration sweep --manifest calibration/corpus/manifest.json --corpus-dir \"<corpus-root>\" --cases \"<corpus-root>/runs/v0.1.0/selected-inputs/color.json\" --output-dir \"<corpus-root>/runs/v0.1.0/rerun-color\""
+    },
+    {
+      "name": "sweep-grain",
+      "command": "uv run python -m video_uniq_engine.calibration sweep --manifest calibration/corpus/manifest.json --corpus-dir \"<corpus-root>\" --cases \"<corpus-root>/runs/v0.1.0/selected-inputs/grain.json\" --output-dir \"<corpus-root>/runs/v0.1.0/rerun-grain\""
+    },
+    {
+      "name": "sweep-microgeometry",
+      "command": "uv run python -m video_uniq_engine.calibration sweep --manifest calibration/corpus/manifest.json --corpus-dir \"<corpus-root>\" --cases \"<corpus-root>/runs/v0.1.0/selected-inputs/microgeometry.json\" --output-dir \"<corpus-root>/runs/v0.1.0/rerun-microgeometry\""
+    },
+    {
+      "name": "sweep-encoding",
+      "command": "uv run python -m video_uniq_engine.calibration sweep --manifest calibration/corpus/manifest.json --corpus-dir \"<corpus-root>\" --cases \"<corpus-root>/runs/v0.1.0/selected-inputs/encoding.json\" --output-dir \"<corpus-root>/runs/v0.1.0/rerun-encoding\""
+    },
+    {
+      "name": "sweep-combined",
+      "command": "uv run python -m video_uniq_engine.calibration sweep --manifest calibration/corpus/manifest.json --corpus-dir \"<corpus-root>\" --cases \"<corpus-root>/runs/v0.1.0/selected-inputs/combined.json\" --output-dir \"<corpus-root>/runs/v0.1.0/rerun-combined\""
+    },
+    {
+      "name": "sweep-audio",
+      "command": "uv run python -m video_uniq_engine.calibration sweep --manifest calibration/corpus/manifest.json --corpus-dir \"<corpus-root>\" --cases \"<corpus-root>/runs/v0.1.0/selected-inputs/audio.json\" --output-dir \"<corpus-root>/runs/v0.1.0/rerun-audio\""
+    }
+  ]
+}

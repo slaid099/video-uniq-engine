@@ -88,6 +88,7 @@ jobs:
         run: |
           docker run --rm video-uniq-engine:ci video-uniq-engine --version
           docker run --rm video-uniq-engine:ci video-uniq-engine profiles --json >/dev/null
+          docker run --rm video-uniq-engine:ci python -c "from video_uniq_engine.render.profiles import resolve_profile; resolve_profile('calib/color-12')"
           docker run --rm video-uniq-engine:ci ffmpeg -version
           docker run --rm video-uniq-engine:ci ffprobe -version
           docker run --rm video-uniq-engine:ci sh -c "ffmpeg -hide_banner -encoders | grep -q ' libx264 ' && ffmpeg -hide_banner -encoders | grep -q ' aac ' && ffmpeg -hide_banner -filters | grep -q ' libvmaf '"

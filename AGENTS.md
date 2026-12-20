@@ -24,6 +24,9 @@ AAC и `libvmaf` — внешнее требование.
   стенду через `allow_candidates=True`.
 - Approval-запись релиза — `calibration/approvals/v0.1.0.json`, числовые
   отчёты — `calibration/reports/v0.1.0/summary.json` и `summary.md`.
+  `calibration/reports/` упаковываются в wheel/образ как package data
+  (`force-include` в `pyproject.toml`), поэтому evidence-проверка работает и
+  в установленном пакете; smoke-тест образа резолвит `calib/color-12`.
   Медиа и персональные данные в репозиторий не коммитятся.
 
 ## Гейт

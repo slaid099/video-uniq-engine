@@ -31,6 +31,9 @@ path = "src/video_uniq_engine/__init__.py"
 [tool.hatch.build.targets.wheel]
 packages = ["src/video_uniq_engine"]
 
+[tool.hatch.build.targets.wheel.force-include]
+"calibration/reports" = "video_uniq_engine/calibration/reports"
+
 [tool.ruff]
 line-length = 100
 target-version = "py312"

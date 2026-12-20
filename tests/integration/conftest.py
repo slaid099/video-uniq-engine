@@ -337,7 +337,7 @@ def odd_source(tmp_path_factory: pytest.TempPathFactory, ffmpeg_path: str) -> Pa
         ),
         audio_sources=("sine=frequency=440:sample_rate=48000:duration=1",),
         pixel_format="yuv444p",
-        video_codec="ffv1",
+        video_codec="libx264",
     )
 
 

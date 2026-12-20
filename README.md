@@ -142,7 +142,9 @@ corpus: `family/color` (hue shift 5..15 degrees, narrowed by PR #41),
 `family/color-grain`, `family/microgeometry-encoding`,
 `family/color-grain-audio`. The ten calibrated profiles from
 `calibration/reports/v0.1.0/summary.json` resolve through the production path.
-The user approval record and report hashes are in
+The wheel and image package `calibration/reports/` as package data so the
+evidence check resolves in installed packages too; the container smoke test
+resolves `calib/color-12`. The user approval record and report hashes are in
 `calibration/approvals/v0.1.0.json`.
 
 Effect and range admission follows

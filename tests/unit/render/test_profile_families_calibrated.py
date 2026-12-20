@@ -85,6 +85,24 @@ def test_calibrated_families_are_approved_with_existing_evidence() -> None:
     assert any(effect.name == "audio_pitch" for family in families for effect in family.effects)
 
 
+def test_installed_package_resolves_evidence_from_packaged_reports(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Without a checkout, approved evidence resolves inside packaged reports."""
+    package_root = tmp_path / "site-packages" / "video_uniq_engine"
+    packaged = package_root / "calibration" / "reports" / "v0.1.0" / "summary.json"
+    packaged.parent.mkdir(parents=True)
+    packaged.write_text("{}", encoding="utf-8")
+    monkeypatch.setattr(profile_families, "REPO_ROOT", tmp_path / "empty-root")
+    monkeypatch.setattr(profile_families, "_PACKAGE_ROOT", package_root)
+
+    profile = resolve_profile("calib/color-12")
+
+    assert profile.id == "calib/color-12"
+    assert profile.effects
+
+
 def test_color_family_hue_shift_stays_in_natural_range() -> None:
     """family/color caps hue_shift at 15.0 while the other hue families stay unchanged."""
     families = {family.id: family for family in profile_families.FAMILIES}

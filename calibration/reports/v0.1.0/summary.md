@@ -15,6 +15,26 @@ Candidate families stay unapproved until external review accepts the package.
 
 VMAF statistics in module validation, combinations and profile results include only passing checks; skipped VMAF checks (`vmaf_not_applicable`) are excluded from every VMAF statistic and counted per module/category and per profile in `summary.json`.
 
+## Encoding measurements
+
+Measured from each rendered output with FFprobe stream bit rates and output file size; `planned` records the case CRF and AAC bitrate request.
+
+### Voice and music aggregates
+
+| category | runs | video kbps min/mean/max | audio kbps min/mean/max | size bytes min/mean/max |
+| --- | ---: | --- | --- | --- |
+| voice | 10 | 1231.813 / 2439.6159 / 4636.573 | 95.573 / 112.3839 / 131.593 | 863454.0 / 1654325.1 / 3083173.0 |
+| music | 14 | 1468.363 / 3080.904214 / 5502.501 | 95.519 / 111.986071 / 128.493 | 1016346.0 / 2067874.857143 / 3642409.0 |
+
+### Per-case values
+
+| case | planned | category | runs | video kbps min/mean/max | audio kbps min/mean/max | size bytes min/mean/max |
+| --- | --- | --- | ---: | --- | --- | --- |
+| encoding-crf24-a128 | crf=24, audio=128 kbps | voice | 5 | 2323.477 / 3160.004 / 4636.573 | 127.697 / 128.9554 / 131.593 | 1591846.0 / 2130380.4 / 3083173.0 |
+| encoding-crf24-a128 | crf=24, audio=128 kbps | music | 7 | 2524.617 / 3966.714286 / 5502.501 | 127.176 / 127.789429 / 128.493 | 1718643.0 / 2650222.285714 / 3642409.0 |
+| encoding-crf28-a96 | crf=28, audio=96 kbps | voice | 5 | 1231.813 / 1719.2278 / 2561.479 | 95.573 / 95.8124 / 96.271 | 863454.0 / 1178269.8 / 1722195.0 |
+| encoding-crf28-a96 | crf=28, audio=96 kbps | music | 7 | 1468.363 / 2195.094143 / 2923.977 | 95.519 / 96.182714 / 96.834 | 1016346.0 / 1485527.428571 / 1956472.0 |
+
 ## Families
 
 | family | status | budget | evidence |
@@ -58,7 +78,7 @@ VMAF statistics in module validation, combinations and profile results include o
 | --- | --- | --- | --- | --- |
 | family/microgeometry-encoding | voice | voice/53_02_01 | face_preservation | matched_regions 1/3 below 0.6 at the original lower bound crop 4. |
 | family/microgeometry-encoding | music | music/022 | face_preservation | matched_regions 1/2 below 0.6 at the first narrowed combined maximum. |
-| family/color-grain | music | music/52_01_01 | face_preservation | matched_regions 1/2 below 0.6 at the full solo-family maxima. |
+| family/color-grain | music | music/52_01_01 | face_preservation | matched_regions 1/2 below 0.6 at hue 60 with grain strength 18. |
 | family/microgeometry-encoding | music | music/52_01_01 | face_preservation | matched_regions 1/2 below 0.6 at the full solo-family maxima. |
 
 ## Profiles
@@ -66,8 +86,8 @@ VMAF statistics in module validation, combinations and profile results include o
 | profile | family | recipe | status | voice | music | repeat | vmaf skipped |
 | --- | --- | --- | --- | --- | --- | --- | ---: |
 | calib/audio-1 | family/audio | 2747efe04ffb | passed | passed | passed | yes | 0 |
-| calib/color-12 | family/color | 311bbbc943be | passed | passed | passed | yes | 0 |
-| calib/color-14 | family/color | fd36f0313689 | passed | passed | passed | yes | 0 |
+| calib/color-12 | family/color | 0ad8c6410a5b | passed | passed | passed | yes | 0 |
+| calib/color-14 | family/color | 56cb6206e8ff | passed | passed | passed | yes | 0 |
 | calib/color-grain-3 | family/color-grain | a14e659dd606 | passed | passed | passed | yes | 0 |
 | calib/color-grain-audio-19 | family/color-grain-audio | a92145b71ea8 | passed | passed | passed | yes | 0 |
 | calib/color-grain-audio-318 | family/color-grain-audio | e82ed9722974 | passed | passed | passed | yes | 0 |
@@ -83,19 +103,19 @@ VMAF is not applicable (`vmaf_not_applicable`) to frame-mismatched microgeometry
 ### voice
 
 - Runs: 50, successes: 50, failures: 0
-- SSIM min/mean/max: 0.54729 / 0.902423 / 0.992406
-- PSNR min/mean/max: 12.793002 / 33.827061 / 47.024016
-- VMAF min/mean/max (passing checks only, 40 of 50 runs, 10 skipped: vmaf_not_applicable=10): 91.296 / 97.874775 / 99.559
-- Face crop PSNR min/mean/max: 18.859738 / 27.885622 / 41.178958
+- SSIM min/mean/max: 0.54729 / 0.899151 / 0.992406
+- PSNR min/mean/max: 12.793002 / 32.562446 / 47.024016
+- VMAF min/mean/max (passing checks only, 40 of 50 runs, 10 skipped: vmaf_not_applicable=10): 91.296 / 97.875825 / 99.559
+- Face crop PSNR min/mean/max: 18.859738 / 27.258897 / 41.178958
 - Audio peak dBFS min/mean/max: -11.110737 / -4.680661 / -0.344105
 
 ### music
 
 - Runs: 70, successes: 70, failures: 0
-- SSIM min/mean/max: 0.56128 / 0.910345 / 0.993583
-- PSNR min/mean/max: 11.235404 / 34.838798 / 47.458533
-- VMAF min/mean/max (passing checks only, 56 of 70 runs, 14 skipped: vmaf_not_applicable=14): 92.028 / 98.896107 / 99.889
-- Face crop PSNR min/mean/max: 21.159251 / 29.350274 / 40.26296
+- SSIM min/mean/max: 0.56128 / 0.908632 / 0.993583
+- PSNR min/mean/max: 11.235404 / 33.887624 / 47.458533
+- VMAF min/mean/max (passing checks only, 56 of 70 runs, 14 skipped: vmaf_not_applicable=14): 92.028 / 98.896839 / 99.889
+- Face crop PSNR min/mean/max: 21.159251 / 28.821164 / 40.26296
 - Audio peak dBFS min/mean/max: -4.984887 / -2.604833 / -0.554327
 
 ## Corpus
@@ -118,12 +138,15 @@ VMAF is not applicable (`vmaf_not_applicable`) to frame-mismatched microgeometry
 ## Rejected and boundary notes
 
 ### color
-- selected `hue_shift`: Hue range endpoints 5 and 60 both passed the guard on all 12 videos (color-hue-05 and color-hue-60); hue 60 measured SSIM 0.9638-0.9847 and face crop PSNR 23.10-29.45. Hue 90 also passed both probe categories with SSIM 0.9556-0.9698 and face crop PSNR 23.28-26.22.
+- selected `hue_shift`: Hue range endpoints 5 and 120 both passed the guard on all 12 videos (color-hue-05 and color-hue-120), covering every declared endpoint; hue 120 measured SSIM 0.9310-0.9725, PSNR 23.54-30.49 dB, VMAF 98.11-99.88 and face crop PSNR 20.80-27.82. Full-corpus solo sweeps also passed 12/12 at hue 90 (SSIM 0.9461-0.9782, face crop PSNR 21.33-28.87), 150 and 180; 150-180 are rejected on visual quality because they approach complementary color inversion, so max 120 keeps a 30-degree margin to the first rejected value 150 and a 60-degree margin to 180.
+- rejected `hue_shift`: Full-corpus solo sweeps passed the guard at 150 and 180 on all 12 videos (SSIM 0.9167-0.9681 and 0.9091-0.9656; face crop PSNR 21.83-24.98 and 22.19-26.47), but both are rejected on visual quality as extreme color inversion; max 120 keeps 30-degree margin to 150 and 60-degree margin to 180.
 - rejected `brightness`: Brightness 1.12 failed face_preservation on voice 53_02_05 (crop PSNR 17.85 < 18); 1.10 only reached 18.49-18.50 and 1.06 left 2/3 face matches on voice 53_02_01, so the margin is too narrow.
 - rejected `saturation`: Saturation 1.8-3.0 passed isolated probes but combined with hue 18 it failed face matching on voice 53_02_01 (matched regions 1/3); not selected for the color family.
 - rejected `saturation+hue_shift`: Boundary rerun failed face_preservation on voice/53_02_01: matched_regions 1/3 below 0.6 (match_ratio 0.333).
-- boundary `hue_shift` (safe_family_max): Selected validation passed 12/12 videos; see color sweep report.
-- boundary `hue_shift` (safe_probe): Exploratory probe2 passed voice and music with SSIM 0.9556-0.9698.
+- boundary `hue_shift` (safe_family_max): Selected full-corpus validation passed 12/12 videos (color-hue-120); SSIM 0.9310-0.9725, face crop PSNR 20.80-27.82.
+- boundary `hue_shift` (full_corpus_passed_below_max): Full-corpus solo sweep passed 12/12 videos at hue 90 (SSIM 0.9461-0.9782, face crop PSNR 21.33-28.87), confirming the earlier two-video probe on all five voice and seven music clips.
+- boundary `hue_shift` (pass_but_rejected_quality): Full-corpus solo sweep passed the guard on 12/12 videos (SSIM 0.9167-0.9681, face crop PSNR 21.83-24.98) but 150-degree rotation produces extreme color inversion and is rejected on visual quality, leaving a 30-degree margin above selected max 120.
+- boundary `hue_shift` (pass_but_rejected_quality): Full-corpus solo sweep passed the guard on 12/12 videos (SSIM 0.9091-0.9656, face crop PSNR 22.19-26.47) but full complementary color inversion is rejected on visual quality, leaving a 60-degree margin above selected max 120.
 - boundary `brightness` (failed_voice_probe): Exploratory probe1 failed face_preservation on voice.
 - boundary `saturation+hue_shift` (failed_voice_boundary): Boundary rerun voice/53_02_01 failed matched_regions 1/3; music/53_74 passed with SSIM 0.9841.
 
@@ -178,7 +201,7 @@ VMAF is not applicable (`vmaf_not_applicable`) to frame-mismatched microgeometry
 - boundary `audio_family_max` (safe_family_max): Selected audio-family chain passed 12/12 videos.
 
 ### encoding
-- selected `encoding`: CRF 28 with AAC 96 kbps and CRF 24 with AAC 128 kbps (both veryfast with faststart) passed the selected sweep on all 12 videos (encoding-crf28-a96 and encoding-crf24-a128), covering the declared CRF and bitrate endpoints; CRF 28 measured SSIM at least 0.9612 and VMAF at least 87.55. CRF 32 failed face_preservation on music/52_01_01 and CRF 38 failed on music/022, so 28 keeps margin.
+- selected `encoding`: CRF 28 with AAC 96 kbps and CRF 24 with AAC 128 kbps (both veryfast with faststart) passed the selected sweep on all 12 videos (encoding-crf28-a96 and encoding-crf24-a128), covering the declared CRF and bitrate endpoints; CRF 28 measured SSIM at least 0.9612 and VMAF at least 87.55. CRF 32 failed face_preservation on music/52_01_01 and CRF 38 failed on music/022, so 28 keeps margin. Measured output traffic averaged over 12 renders per case: CRF 24 / AAC 128 kbps averaged video 3631 kbps, audio 128.3 kbps, 2433622 bytes; CRF 28 / AAC 96 kbps averaged video 1997 kbps, audio 96.0 kbps, 1357503 bytes.
 - rejected `encoding`: Failed face_preservation on music/52_01_01 in the narrowed sweep: output_faces 1, matched_regions 1/2 below 0.6.
 - rejected `encoding`: Failed face_preservation on music/022 in the first full sweep: output_faces 1, matched_regions 1/2 below 0.6.
 - rejected `encoding`: Passed probe2 on both categories but VMAF 39.2-39.9 and SSIM 0.859-0.874 sit close to the calibrated boundary; kept outside the candidate family.

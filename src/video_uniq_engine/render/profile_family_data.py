@@ -31,7 +31,7 @@ def _family(family_id: str, budget: float, *effects: ProfileEffect) -> ProfileFa
     )
 
 
-_HUE = _effect("hue_shift", hue_shift_min=5.0, hue_shift_max=60.0)
+_HUE = _effect("hue_shift", hue_shift_min=5.0, hue_shift_max=120.0)
 _GRAIN = _effect(
     "noise_grain",
     noise_grain_probability_min=0.8,

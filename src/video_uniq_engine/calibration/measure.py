@@ -29,6 +29,9 @@ def measure_artifacts(source: Path, output: Path) -> dict[str, Any]:
     return {
         "source_duration_s": _safe_number(source_info.duration),
         "output_duration_s": _safe_number(output_info.duration),
+        "output_size_bytes": _output_size_bytes(output, output_info),
+        "output_video_bitrate_kbps": _bitrate_kbps(output_info.video_bit_rate_bps),
+        "output_audio_bitrate_kbps": _bitrate_kbps(output_info.audio_bit_rate_bps),
         "ssim": _score_metric(
             metrics.measure_ssim,
             source,
@@ -145,6 +148,20 @@ def _is_silent(
         return False
     levels = [value for value in (peak_dbfs, rms_dbfs) if value is not None]
     return all(value < _SILENCE_LUFS for value in levels)
+
+
+def _output_size_bytes(output: Path, output_info: MediaInfo) -> int | None:
+    """Return the rendered file size from the filesystem or FFprobe."""
+    if output.is_file():
+        return output.stat().st_size
+    return output_info.size_bytes
+
+
+def _bitrate_kbps(bits_per_second: int | None) -> float | None:
+    """Convert a probed stream bit rate from bits/s to kbit/s."""
+    if bits_per_second is None or bits_per_second <= 0:
+        return None
+    return round(bits_per_second / 1000.0, 3)
 
 
 def _safe_number(value: float | None) -> float | None:

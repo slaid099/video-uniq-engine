@@ -44,6 +44,8 @@ def parse_probe(path: Path, payload: Mapping[str, Any]) -> MediaInfo:
 
     duration = _media_duration(payload, video_duration)
     sample_rate, channels, layout = _audio_stream_fields(first_audio)
+    format_info = payload.get("format")
+    raw_size = format_info.get("size") if isinstance(format_info, Mapping) else None
     return MediaInfo(
         path=path,
         duration=duration,
@@ -67,6 +69,11 @@ def parse_probe(path: Path, payload: Mapping[str, Any]) -> MediaInfo:
         audio_sample_rate=sample_rate,
         audio_channels=channels,
         audio_channel_layout=layout,
+        size_bytes=_positive_int(raw_size),
+        video_bit_rate_bps=_positive_int(first_video.get("bit_rate")),
+        audio_bit_rate_bps=(
+            _positive_int(first_audio.get("bit_rate")) if first_audio is not None else None
+        ),
     )
 
 

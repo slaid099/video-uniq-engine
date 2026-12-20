@@ -264,3 +264,101 @@ def test_summary_audio_selected_effects_have_rejected_boundary_evidence() -> Non
     assert "nyquist_exceeded" in poison_reason
     assert "applies only on music" in poison_reason
     assert "up to 19 kHz" not in poison_reason
+
+
+def test_summary_encoding_reports_measured_bitrates_and_file_size() -> None:
+    """Encoding validation records measured video/audio bitrates and output size."""
+    encoding = _summary()["modules"]["encoding"]
+    validation = encoding["validation"]
+    for category, expected_count in (("voice", 10), ("music", 14)):
+        aggregate = validation["categories"][category]
+        assert aggregate["successes"] == expected_count
+        assert aggregate["failures"] == 0
+        metrics = aggregate["metrics"]
+        for name in (
+            "output_video_bitrate_kbps",
+            "output_audio_bitrate_kbps",
+            "output_size_bytes",
+        ):
+            stats = metrics[name]
+            assert stats["count"] == expected_count
+            assert stats["min"] > 0
+            assert stats["min"] <= stats["mean"] <= stats["max"]
+    per_case = validation["per_case"]
+    assert set(per_case) == {"encoding-crf24-a128", "encoding-crf28-a96"}
+    expected_audio = {"encoding-crf24-a128": 128, "encoding-crf28-a96": 96}
+    for case_id, entry in per_case.items():
+        assert entry["planned"]["audio_bitrate_kbps"] == expected_audio[case_id]
+        for category, expected_count in (("voice", 5), ("music", 7)):
+            case_category = entry["categories"][category]
+            assert case_category["successes"] == expected_count
+            assert case_category["failures"] == 0
+            metrics = case_category["metrics"]
+            for name in (
+                "output_video_bitrate_kbps",
+                "output_audio_bitrate_kbps",
+                "output_size_bytes",
+            ):
+                assert metrics[name]["count"] == expected_count
+                assert metrics[name]["min"] > 0
+    reason = encoding["selected"][0]["reason"]
+    assert "measured" in reason.lower()
+    assert "kbps" in reason
+    assert "bytes" in reason
+    markdown = SUMMARY_MD.read_text(encoding="utf-8")
+    assert "## Encoding measurements" in markdown
+    assert "### Voice and music aggregates" in markdown
+    assert "### Per-case values" in markdown
+    assert "video kbps min/mean/max" in markdown
+    assert "audio kbps min/mean/max" in markdown
+    assert "size bytes min/mean/max" in markdown
+    assert "encoding-crf24-a128" in markdown
+    assert "encoding-crf28-a96" in markdown
+
+
+def test_summary_hue_shift_has_full_corpus_boundary_and_stronger_max() -> None:
+    """The color hue range uses a stronger full-corpus max and rejected boundary."""
+    summary = _summary()
+    color = summary["modules"]["color"]
+    selected = next(entry for entry in color["selected"] if entry["effect"] == "hue_shift")
+    declared_max = selected["range"]["hue_shift_max"]
+    assert declared_max > 60.0
+    boundary = next(
+        entry
+        for entry in color["boundaries"]
+        if entry["effect"] == "hue_shift" and entry.get("status") == "safe_family_max"
+    )
+    assert boundary["value"] == declared_max
+    assert "12/12" in boundary["reason"]
+    failed = [
+        entry
+        for entry in color["boundaries"]
+        if entry["effect"] == "hue_shift" and "failed" in entry.get("status", "")
+    ] or [
+        entry
+        for entry in color["boundaries"]
+        if entry["effect"] == "hue_shift" and "rejected" in entry.get("status", "")
+    ]
+    assert failed, color["boundaries"]
+    assert any(
+        isinstance(entry.get("value"), (int, float)) and entry["value"] > declared_max
+        for entry in failed
+    )
+    rejected = [
+        entry
+        for entry in color["rejected"]
+        if entry["effect"] == "hue_shift"
+        and (isinstance(entry.get("value"), (int, float)) or isinstance(entry.get("range"), list))
+    ]
+    assert rejected
+    cases = summary["range_validation"]["family/color"]["cases"]
+    max_case = f"color-hue-{int(declared_max):02d}"
+    assert max_case in cases
+    assert cases[max_case] == {"runs": 12, "successes": 12, "failures": 0}
+    tested = summary["range_validation"]["family/color"]["bounds"]["hue_shift"]["hue_shift_max"][
+        "tested_values"
+    ]
+    assert any(math.isclose(float(declared_max), float(value)) for value in tested)
+    markdown = SUMMARY_MD.read_text(encoding="utf-8")
+    assert selected["reason"] in markdown
+    assert str(int(declared_max)) in markdown

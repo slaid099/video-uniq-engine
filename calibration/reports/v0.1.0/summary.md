@@ -7,7 +7,7 @@ Candidate families stay unapproved until external review accepts the package.
 
 | module | runs | successes | failures | report |
 | --- | ---: | ---: | ---: | --- |
-| color | 24 | 24 | 0 | runs/v0.1.0/final/color/report.json |
+| color | 24 | 24 | 0 | runs/v0.1.0/color-fix-r2/color/report.json |
 | grain | 24 | 24 | 0 | runs/v0.1.0/final/grain/report.json |
 | microgeometry | 24 | 24 | 0 | runs/v0.1.0/final/microgeometry/report.json |
 | audio | 204 | 203 | 1 | runs/v0.1.0/final/audio/report.json |
@@ -86,8 +86,8 @@ Measured from each rendered output with FFprobe stream bit rates and output file
 | profile | family | recipe | status | voice | music | repeat | vmaf skipped |
 | --- | --- | --- | --- | --- | --- | --- | ---: |
 | calib/audio-1 | family/audio | 2747efe04ffb | passed | passed | passed | yes | 0 |
-| calib/color-12 | family/color | 0ad8c6410a5b | passed | passed | passed | yes | 0 |
-| calib/color-14 | family/color | 56cb6206e8ff | passed | passed | passed | yes | 0 |
+| calib/color-12 | family/color | af76c6b7d462 | passed | passed | passed | yes | 0 |
+| calib/color-14 | family/color | 5f83daca577e | passed | passed | passed | yes | 0 |
 | calib/color-grain-3 | family/color-grain | a14e659dd606 | passed | passed | passed | yes | 0 |
 | calib/color-grain-audio-19 | family/color-grain-audio | a92145b71ea8 | passed | passed | passed | yes | 0 |
 | calib/color-grain-audio-318 | family/color-grain-audio | e82ed9722974 | passed | passed | passed | yes | 0 |
@@ -98,24 +98,31 @@ Measured from each rendered output with FFprobe stream bit rates and output file
 
 VMAF is not applicable (`vmaf_not_applicable`) to frame-mismatched microgeometry profiles `calib/microgeometry-2`, `calib/microgeometry-encoding-112`: 24 skipped VMAF checks are excluded from every VMAF statistic below. SSIM, PSNR and face guards still cover those runs.
 
+## Color hue fix r2
+
+| profile | hue range | rendered voice hue | rendered music hue | voice SSIM | music SSIM | voice face PSNR | music face PSNR | repeat |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| calib/color-12 | 9.853..14.137 | 11.69..14.03 | 10.14..13.31 | 0.988062 / 0.990269 / 0.991832 | 0.98757 / 0.990615 / 0.993156 | 27.281996 / 32.226074 / 39.271349 | 27.369295 / 32.910644 / 38.698472 | yes |
+| calib/color-14 | 6.518..11.402 | 9.13..9.94 | 7.05..11.25 | 0.988753 / 0.990686 / 0.992128 | 0.987665 / 0.990851 / 0.993086 | 25.649252 / 31.326167 / 40.632327 | 24.268305 / 34.581333 / 45.001791 | yes |
+
 ## Results
 
 ### voice
 
 - Runs: 50, successes: 50, failures: 0
-- SSIM min/mean/max: 0.54729 / 0.899151 / 0.992406
-- PSNR min/mean/max: 12.793002 / 32.562446 / 47.024016
-- VMAF min/mean/max (passing checks only, 40 of 50 runs, 10 skipped: vmaf_not_applicable=10): 91.296 / 97.875825 / 99.559
-- Face crop PSNR min/mean/max: 18.859738 / 27.258897 / 41.178958
+- SSIM min/mean/max: 0.54729 / 0.903565 / 0.992406
+- PSNR min/mean/max: 12.793002 / 35.153338 / 47.024016
+- VMAF min/mean/max (passing checks only, 40 of 50 runs, 10 skipped: vmaf_not_applicable=10): 91.296 / 97.875525 / 99.559
+- Face crop PSNR min/mean/max: 18.859738 / 28.696379 / 41.178958
 - Audio peak dBFS min/mean/max: -11.110737 / -4.680661 / -0.344105
 
 ### music
 
 - Runs: 70, successes: 70, failures: 0
-- SSIM min/mean/max: 0.56128 / 0.908632 / 0.993583
-- PSNR min/mean/max: 11.235404 / 33.887624 / 47.458533
-- VMAF min/mean/max (passing checks only, 56 of 70 runs, 14 skipped: vmaf_not_applicable=14): 92.028 / 98.896839 / 99.889
-- Face crop PSNR min/mean/max: 21.159251 / 28.821164 / 40.26296
+- SSIM min/mean/max: 0.56128 / 0.911076 / 0.993583
+- PSNR min/mean/max: 11.235404 / 36.00345 / 47.458533
+- VMAF min/mean/max (passing checks only, 56 of 70 runs, 14 skipped: vmaf_not_applicable=14): 92.028 / 98.896107 / 99.889
+- Face crop PSNR min/mean/max: 21.159251 / 30.144819 / 45.001791
 - Audio peak dBFS min/mean/max: -4.984887 / -2.604833 / -0.554327
 
 ## Corpus
@@ -138,15 +145,19 @@ VMAF is not applicable (`vmaf_not_applicable`) to frame-mismatched microgeometry
 ## Rejected and boundary notes
 
 ### color
-- selected `hue_shift`: Hue range endpoints 5 and 120 both passed the guard on all 12 videos (color-hue-05 and color-hue-120), covering every declared endpoint; hue 120 measured SSIM 0.9310-0.9725, PSNR 23.54-30.49 dB, VMAF 98.11-99.88 and face crop PSNR 20.80-27.82. Full-corpus solo sweeps also passed 12/12 at hue 90 (SSIM 0.9461-0.9782, face crop PSNR 21.33-28.87), 150 and 180; 150-180 are rejected on visual quality because they approach complementary color inversion, so max 120 keeps a 30-degree margin to the first rejected value 150 and a 60-degree margin to 180.
-- rejected `hue_shift`: Full-corpus solo sweeps passed the guard at 150 and 180 on all 12 videos (SSIM 0.9167-0.9681 and 0.9091-0.9656; face crop PSNR 21.83-24.98 and 22.19-26.47), but both are rejected on visual quality as extreme color inversion; max 120 keeps 30-degree margin to 150 and 60-degree margin to 180.
+- selected `hue_shift`: Hue range endpoints 5 and 15 both passed the runtime guard on all 12 videos (color-hue-05 and color-hue-15), covering every declared endpoint; hue 15 measured SSIM 0.9872-0.9927, PSNR 38.98-44.01 dB, VMAF 98.10-99.88 and face crop PSNR 24.56-37.80, and hue 5 measured SSIM 0.9882-0.9934 and face crop PSNR 22.94-45.93. The previous 5..120 family range was retired after calib/color-12 and calib/color-14 rendered hue shifts of 64.6, 87.4, 65.7 and 27.2 degrees and were rejected by the user as visibly green despite passing every guard check; max 15.0 keeps the color shift in the natural range. New renders stayed at 10.14..14.03 degrees for calib/color-12 and 7.05..11.25 degrees for calib/color-14 across all 12 videos.
+- rejected `hue_shift`: Visual-quality reject: the old family/color range 5.0..120.0 generated profile ranges 60.811442..110.079545 (calib/color-12) and 22.462044..78.625166 (calib/color-14); rendered hue_shift was 64.6, 87.4, 65.7 and 27.2 degrees and the user rejected color-12 and color-14 renders on voice/music as too green (Hulk) even though SSIM, PSNR, VMAF, face and audio guards all passed. The old 5.0..120.0 range is retired in favour of 5.0..15.0.
+- rejected `hue_shift`: Old family/color range rejected as visual-quality failure: the 120-degree endpoint passed the runtime guard on 12/12 videos (SSIM 0.9310-0.9725, face crop PSNR 20.80-27.82) but produces visibly green/yellow color shift; retired after user review.
+- rejected `hue_shift`: Full-corpus solo sweeps passed the guard at 150 and 180 on all 12 videos (SSIM 0.9167-0.9681 and 0.9091-0.9656; face crop PSNR 21.83-24.98 and 22.19-26.47), but both are rejected on visual quality as extreme color inversion; the current max is 15.0.
 - rejected `brightness`: Brightness 1.12 failed face_preservation on voice 53_02_05 (crop PSNR 17.85 < 18); 1.10 only reached 18.49-18.50 and 1.06 left 2/3 face matches on voice 53_02_01, so the margin is too narrow.
 - rejected `saturation`: Saturation 1.8-3.0 passed isolated probes but combined with hue 18 it failed face matching on voice 53_02_01 (matched regions 1/3); not selected for the color family.
 - rejected `saturation+hue_shift`: Boundary rerun failed face_preservation on voice/53_02_01: matched_regions 1/3 below 0.6 (match_ratio 0.333).
-- boundary `hue_shift` (safe_family_max): Selected full-corpus validation passed 12/12 videos (color-hue-120); SSIM 0.9310-0.9725, face crop PSNR 20.80-27.82.
-- boundary `hue_shift` (full_corpus_passed_below_max): Full-corpus solo sweep passed 12/12 videos at hue 90 (SSIM 0.9461-0.9782, face crop PSNR 21.33-28.87), confirming the earlier two-video probe on all five voice and seven music clips.
-- boundary `hue_shift` (pass_but_rejected_quality): Full-corpus solo sweep passed the guard on 12/12 videos (SSIM 0.9167-0.9681, face crop PSNR 21.83-24.98) but 150-degree rotation produces extreme color inversion and is rejected on visual quality, leaving a 30-degree margin above selected max 120.
-- boundary `hue_shift` (pass_but_rejected_quality): Full-corpus solo sweep passed the guard on 12/12 videos (SSIM 0.9091-0.9656, face crop PSNR 22.19-26.47) but full complementary color inversion is rejected on visual quality, leaving a 60-degree margin above selected max 120.
+- boundary `hue_shift` (safe_family_max): Full-corpus validation passed 12/12 videos (color-hue-15); SSIM 0.9872-0.9927, PSNR 38.98-44.01 dB, VMAF 98.10-99.88 and face crop PSNR 24.56-37.80 in color-fix-r2.
+- boundary `hue_shift` (safe_family_min): Full-corpus validation passed 12/12 videos (color-hue-05); SSIM 0.9882-0.9934 and face crop PSNR 22.94-45.93 in color-fix-r2.
+- boundary `hue_shift` (visual_quality_rejected_green): Rejected green example: old calib/color-12 on music/022 rendered hue_shift 87.4 degrees; the user rejected it on visual review as too green although every guard check passed. Contact sheet: approval/v0.1.0/contact_sheets/boundaries/color/music_rejected_green.png.
+- boundary `hue_shift` (pass_but_rejected_quality): Old family max 120 passed the guard on 12/12 videos (SSIM 0.9310-0.9725, face crop PSNR 20.80-27.82) but produces visibly green/yellow shift and was rejected on visual quality; retired in favor of max 15.0.
+- boundary `hue_shift` (pass_but_rejected_quality): Full-corpus solo sweep passed the guard on 12/12 videos (SSIM 0.9167-0.9681, face crop PSNR 21.83-24.98) but 150-degree rotation produces extreme color inversion and is rejected on visual quality.
+- boundary `hue_shift` (pass_but_rejected_quality): Full-corpus solo sweep passed the guard on 12/12 videos (SSIM 0.9091-0.9656, face crop PSNR 22.19-26.47) but full complementary color inversion is rejected on visual quality.
 - boundary `brightness` (failed_voice_probe): Exploratory probe1 failed face_preservation on voice.
 - boundary `saturation+hue_shift` (failed_voice_boundary): Boundary rerun voice/53_02_01 failed matched_regions 1/3; music/53_74 passed with SSIM 0.9841.
 
@@ -216,7 +227,7 @@ VMAF is not applicable (`vmaf_not_applicable`) to frame-mismatched microgeometry
 
 - Corpus root: `<corpus-root>`
 - Raw runs: `runs/v0.1.0`
-- Profile report: `runs/v0.1.0/final-profiles/profile-report.json`
+- Profile report: `runs/v0.1.0/color-fix-r2/profile-report.json`
 - Combined report: `runs/v0.1.0/final/combined/report.json`
 - Combined report: `runs/v0.1.0/final/combined-micro/report.json`
 - Approval package: `approval/v0.1.0`

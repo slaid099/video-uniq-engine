@@ -68,7 +68,7 @@ def test_summary_families_profiles_corpus_and_results_are_consistent() -> None:
     """Families, ten profiles, twelve corpus entries and voice/music results agree."""
     summary = _summary()
     families = summary["families"]
-    assert len(families) >= 7
+    assert len(families) == 8
     for family in families:
         assert set(family) >= _REQUIRED_FAMILY_KEYS
         assert family["status"] == "candidate"
@@ -316,13 +316,19 @@ def test_summary_encoding_reports_measured_bitrates_and_file_size() -> None:
     assert "encoding-crf28-a96" in markdown
 
 
-def test_summary_hue_shift_has_full_corpus_boundary_and_stronger_max() -> None:
-    """The color hue range uses a stronger full-corpus max and rejected boundary."""
+def test_summary_hue_shift_is_narrowed_to_natural_range_with_rejected_green() -> None:
+    """The color hue range is capped at 15 degrees and records the old green reject."""
     summary = _summary()
     color = summary["modules"]["color"]
     selected = next(entry for entry in color["selected"] if entry["effect"] == "hue_shift")
+    declared_min = selected["range"]["hue_shift_min"]
     declared_max = selected["range"]["hue_shift_max"]
-    assert declared_max > 60.0
+    assert declared_min == 5.0
+    assert declared_max == 15.0
+    assert declared_max <= 15.0
+    family = next(entry for entry in summary["families"] if entry["id"] == "family/color")
+    assert family["effects"][0]["params"]["hue_shift_min"] == 5.0
+    assert family["effects"][0]["params"]["hue_shift_max"] == 15.0
     boundary = next(
         entry
         for entry in color["boundaries"]
@@ -330,14 +336,18 @@ def test_summary_hue_shift_has_full_corpus_boundary_and_stronger_max() -> None:
     )
     assert boundary["value"] == declared_max
     assert "12/12" in boundary["reason"]
+    green = next(
+        entry
+        for entry in color["boundaries"]
+        if entry["effect"] == "hue_shift" and entry.get("status") == "visual_quality_rejected_green"
+    )
+    assert green["value"] > declared_max
+    assert "green" in green["reason"].lower()
     failed = [
         entry
         for entry in color["boundaries"]
-        if entry["effect"] == "hue_shift" and "failed" in entry.get("status", "")
-    ] or [
-        entry
-        for entry in color["boundaries"]
-        if entry["effect"] == "hue_shift" and "rejected" in entry.get("status", "")
+        if entry["effect"] == "hue_shift"
+        and ("failed" in entry.get("status", "") or "rejected" in entry.get("status", ""))
     ]
     assert failed, color["boundaries"]
     assert any(
@@ -351,6 +361,16 @@ def test_summary_hue_shift_has_full_corpus_boundary_and_stronger_max() -> None:
         and (isinstance(entry.get("value"), (int, float)) or isinstance(entry.get("range"), list))
     ]
     assert rejected
+    old_profile_reject = next(
+        entry
+        for entry in rejected
+        if isinstance(entry.get("range"), list) and entry["range"][0] >= 60.0
+    )
+    assert "visual" in old_profile_reject["reason"].lower()
+    assert "green" in old_profile_reject["reason"].lower()
+    assert "5.0..120.0" in old_profile_reject["reason"]
+    old_range_reject = next(entry for entry in rejected if entry.get("range") == [5.0, 120.0])
+    assert old_range_reject["value"] == 120.0
     cases = summary["range_validation"]["family/color"]["cases"]
     max_case = f"color-hue-{int(declared_max):02d}"
     assert max_case in cases
@@ -359,6 +379,14 @@ def test_summary_hue_shift_has_full_corpus_boundary_and_stronger_max() -> None:
         "tested_values"
     ]
     assert any(math.isclose(float(declared_max), float(value)) for value in tested)
+    profiles = {entry["profile_id"]: entry for entry in summary["profiles"]}
+    for profile_id in ("calib/color-12", "calib/color-14"):
+        ranges = profiles[profile_id]["ranges"]
+        hue = ranges[0]["range"]
+        assert hue["hue_shift_min"] >= 5.0
+        assert hue["hue_shift_max"] <= 15.0
     markdown = SUMMARY_MD.read_text(encoding="utf-8")
     assert selected["reason"] in markdown
+    assert "visual-quality" in markdown.lower()
+    assert "green" in markdown.lower()
     assert str(int(declared_max)) in markdown

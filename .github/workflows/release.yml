@@ -74,17 +74,8 @@ jobs:
 
       # Pushing a tag with GITHUB_TOKEN does not trigger other workflows, so
       # this same workflow builds and publishes the semver image below. The
-      # tag is created before the image push and only when it is absent.
-      - name: Create git tag
-        if: steps.release.outputs.tag_exists == 'false'
-        env:
-          TAG: ${{ steps.release.outputs.tag }}
-        run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git tag "${TAG}" "${GITHUB_SHA}"
-          git push origin "refs/tags/${TAG}"
-
+      # git tag is created only after the image is published, so a build or
+      # push failure never leaves an existing tag blocking the semver image.
       - name: Build image
         run: |
           docker build \
@@ -139,3 +130,16 @@ jobs:
               echo "::warning::Package is not publicly pullable yet (${ref}). Set visibility to public in GitHub package settings."
             fi
           done
+
+      # The tag is created last, after the image is published to GHCR. A
+      # failed build or push therefore leaves no tag behind, so a retry still
+      # sees tag_exists=false and publishes the semver image before tagging.
+      - name: Create git tag
+        if: steps.release.outputs.tag_exists == 'false'
+        env:
+          TAG: ${{ steps.release.outputs.tag }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git tag "${TAG}" "${GITHUB_SHA}"
+          git push origin "refs/tags/${TAG}"

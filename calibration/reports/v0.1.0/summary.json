@@ -89,7 +89,7 @@
           "name": "hue_shift",
           "params": {
             "hue_shift_min": 5.0,
-            "hue_shift_max": 120.0
+            "hue_shift_max": 15.0
           }
         }
       ]
@@ -611,7 +611,7 @@
           "successes": 12,
           "failures": 0
         },
-        "color-hue-120": {
+        "color-hue-15": {
           "runs": 12,
           "successes": 12,
           "failures": 0
@@ -623,14 +623,14 @@
             "declared": 5.0,
             "tested_values": [
               5.0,
-              120.0
+              15.0
             ]
           },
           "hue_shift_max": {
-            "declared": 120.0,
+            "declared": 15.0,
             "tested_values": [
               5.0,
-              120.0
+              15.0
             ]
           }
         }
@@ -1178,12 +1178,30 @@
           "effect": "hue_shift",
           "range": {
             "hue_shift_min": 5.0,
-            "hue_shift_max": 120.0
+            "hue_shift_max": 15.0
           },
-          "reason": "Hue range endpoints 5 and 120 both passed the guard on all 12 videos (color-hue-05 and color-hue-120), covering every declared endpoint; hue 120 measured SSIM 0.9310-0.9725, PSNR 23.54-30.49 dB, VMAF 98.11-99.88 and face crop PSNR 20.80-27.82. Full-corpus solo sweeps also passed 12/12 at hue 90 (SSIM 0.9461-0.9782, face crop PSNR 21.33-28.87), 150 and 180; 150-180 are rejected on visual quality because they approach complementary color inversion, so max 120 keeps a 30-degree margin to the first rejected value 150 and a 60-degree margin to 180."
+          "reason": "Hue range endpoints 5 and 15 both passed the runtime guard on all 12 videos (color-hue-05 and color-hue-15), covering every declared endpoint; hue 15 measured SSIM 0.9872-0.9927, PSNR 38.98-44.01 dB, VMAF 98.10-99.88 and face crop PSNR 24.56-37.80, and hue 5 measured SSIM 0.9882-0.9934 and face crop PSNR 22.94-45.93. The previous 5..120 family range was retired after calib/color-12 and calib/color-14 rendered hue shifts of 64.6, 87.4, 65.7 and 27.2 degrees and were rejected by the user as visibly green despite passing every guard check; max 15.0 keeps the color shift in the natural range. New renders stayed at 10.14..14.03 degrees for calib/color-12 and 7.05..11.25 degrees for calib/color-14 across all 12 videos."
         }
       ],
       "rejected": [
+        {
+          "effect": "hue_shift",
+          "range": [
+            60.0,
+            110.0
+          ],
+          "value": 110.079545,
+          "reason": "Visual-quality reject: the old family/color range 5.0..120.0 generated profile ranges 60.811442..110.079545 (calib/color-12) and 22.462044..78.625166 (calib/color-14); rendered hue_shift was 64.6, 87.4, 65.7 and 27.2 degrees and the user rejected color-12 and color-14 renders on voice/music as too green (Hulk) even though SSIM, PSNR, VMAF, face and audio guards all passed. The old 5.0..120.0 range is retired in favour of 5.0..15.0."
+        },
+        {
+          "effect": "hue_shift",
+          "range": [
+            5.0,
+            120.0
+          ],
+          "value": 120.0,
+          "reason": "Old family/color range rejected as visual-quality failure: the 120-degree endpoint passed the runtime guard on 12/12 videos (SSIM 0.9310-0.9725, face crop PSNR 20.80-27.82) but produces visibly green/yellow color shift; retired after user review."
+        },
         {
           "effect": "hue_shift",
           "range": [
@@ -1191,7 +1209,7 @@
             180.0
           ],
           "value": 180.0,
-          "reason": "Full-corpus solo sweeps passed the guard at 150 and 180 on all 12 videos (SSIM 0.9167-0.9681 and 0.9091-0.9656; face crop PSNR 21.83-24.98 and 22.19-26.47), but both are rejected on visual quality as extreme color inversion; max 120 keeps 30-degree margin to 150 and 60-degree margin to 180."
+          "reason": "Full-corpus solo sweeps passed the guard at 150 and 180 on all 12 videos (SSIM 0.9167-0.9681 and 0.9091-0.9656; face crop PSNR 21.83-24.98 and 22.19-26.47), but both are rejected on visual quality as extreme color inversion; the current max is 15.0."
         },
         {
           "effect": "brightness",
@@ -1223,27 +1241,39 @@
       "boundaries": [
         {
           "effect": "hue_shift",
-          "value": 120.0,
+          "value": 15.0,
           "status": "safe_family_max",
-          "reason": "Selected full-corpus validation passed 12/12 videos (color-hue-120); SSIM 0.9310-0.9725, face crop PSNR 20.80-27.82."
+          "reason": "Full-corpus validation passed 12/12 videos (color-hue-15); SSIM 0.9872-0.9927, PSNR 38.98-44.01 dB, VMAF 98.10-99.88 and face crop PSNR 24.56-37.80 in color-fix-r2."
         },
         {
           "effect": "hue_shift",
-          "value": 90.0,
-          "status": "full_corpus_passed_below_max",
-          "reason": "Full-corpus solo sweep passed 12/12 videos at hue 90 (SSIM 0.9461-0.9782, face crop PSNR 21.33-28.87), confirming the earlier two-video probe on all five voice and seven music clips."
+          "value": 5.0,
+          "status": "safe_family_min",
+          "reason": "Full-corpus validation passed 12/12 videos (color-hue-05); SSIM 0.9882-0.9934 and face crop PSNR 22.94-45.93 in color-fix-r2."
+        },
+        {
+          "effect": "hue_shift",
+          "value": 87.4,
+          "status": "visual_quality_rejected_green",
+          "reason": "Rejected green example: old calib/color-12 on music/022 rendered hue_shift 87.4 degrees; the user rejected it on visual review as too green although every guard check passed. Contact sheet: approval/v0.1.0/contact_sheets/boundaries/color/music_rejected_green.png."
+        },
+        {
+          "effect": "hue_shift",
+          "value": 120.0,
+          "status": "pass_but_rejected_quality",
+          "reason": "Old family max 120 passed the guard on 12/12 videos (SSIM 0.9310-0.9725, face crop PSNR 20.80-27.82) but produces visibly green/yellow shift and was rejected on visual quality; retired in favor of max 15.0."
         },
         {
           "effect": "hue_shift",
           "value": 150.0,
           "status": "pass_but_rejected_quality",
-          "reason": "Full-corpus solo sweep passed the guard on 12/12 videos (SSIM 0.9167-0.9681, face crop PSNR 21.83-24.98) but 150-degree rotation produces extreme color inversion and is rejected on visual quality, leaving a 30-degree margin above selected max 120."
+          "reason": "Full-corpus solo sweep passed the guard on 12/12 videos (SSIM 0.9167-0.9681, face crop PSNR 21.83-24.98) but 150-degree rotation produces extreme color inversion and is rejected on visual quality."
         },
         {
           "effect": "hue_shift",
           "value": 180.0,
           "status": "pass_but_rejected_quality",
-          "reason": "Full-corpus solo sweep passed the guard on 12/12 videos (SSIM 0.9091-0.9656, face crop PSNR 22.19-26.47) but full complementary color inversion is rejected on visual quality, leaving a 60-degree margin above selected max 120."
+          "reason": "Full-corpus solo sweep passed the guard on 12/12 videos (SSIM 0.9091-0.9656, face crop PSNR 22.19-26.47) but full complementary color inversion is rejected on visual quality."
         },
         {
           "effect": "brightness",
@@ -1266,12 +1296,13 @@
         "runs/v0.1.0/exploratory-probe2/report.json",
         "runs/v0.1.0/color-one/report.json",
         "runs/v0.1.0/final-boundaries/report.json",
-        "runs/v0.1.0/hue-boundary-r3/report.json"
+        "runs/v0.1.0/hue-boundary-r3/report.json",
+        "runs/v0.1.0/color-fix-r2/color/report.json"
       ],
       "sweep": {
         "command": "uv run python -m video_uniq_engine.calibration sweep --manifest calibration/corpus/manifest.json --corpus-dir \"<corpus-root>\" --cases \"<corpus-root>/runs/v0.1.0/selected-inputs/color.json\" --output-dir \"<corpus-root>/runs/v0.1.0/rerun-color\"",
         "cases": "runs/v0.1.0/selected-inputs/color.json",
-        "report": "runs/v0.1.0/final/color/report.json"
+        "report": "runs/v0.1.0/color-fix-r2/color/report.json"
       },
       "validation": {
         "runs": 24,
@@ -1279,41 +1310,59 @@
         "failures": 0,
         "cases": [
           "color-hue-05",
-          "color-hue-120"
+          "color-hue-15"
         ],
         "categories": {
           "voice": {
             "successes": 10,
             "failures": 0,
             "metrics": {
+              "output_video_bitrate_kbps": {
+                "count": 10,
+                "min": 5456.096,
+                "mean": 7145.2001,
+                "max": 10171.791
+              },
+              "output_audio_bitrate_kbps": {
+                "count": 10,
+                "min": 173.677,
+                "mean": 178.2766,
+                "max": 184.746
+              },
+              "output_size_bytes": {
+                "count": 10,
+                "min": 3649653.0,
+                "mean": 4736311.2,
+                "max": 6689802.0
+              },
               "ssim": {
                 "count": 10,
-                "min": 0.931043,
-                "mean": 0.970269,
+                "min": 0.987624,
+                "mean": 0.990501,
                 "max": 0.992292
               },
               "psnr": {
                 "count": 10,
-                "min": 23.543694,
-                "mean": 35.81621,
+                "min": 38.981158,
+                "mean": 43.141787,
                 "max": 46.498194
               },
               "face_crop_ssim_mean": {
                 "count": 10,
-                "min": 0.73644,
-                "mean": 0.90887,
+                "min": 0.738405,
+                "mean": 0.926901,
                 "max": 0.991617
               },
               "face_crop_psnr_mean": {
                 "count": 10,
-                "min": 20.804159,
-                "mean": 27.489501,
+                "min": 25.694663,
+                "mean": 30.613545,
                 "max": 34.840633
               },
               "face_crop_psnr_min": {
                 "count": 10,
                 "min": 10.390686,
-                "mean": 20.943883,
+                "mean": 22.694207,
                 "max": 30.599572
               },
               "audio_integrated_lufs": {
@@ -1330,9 +1379,9 @@
               },
               "vmaf": {
                 "count": 10,
-                "min": 98.107,
-                "mean": 98.5389,
-                "max": 99.48
+                "min": 98.103082,
+                "mean": 98.537609,
+                "max": 99.477147
               },
               "vmaf_skipped": 0,
               "vmaf_skip_reasons": {}
@@ -1342,34 +1391,52 @@
             "successes": 14,
             "failures": 0,
             "metrics": {
+              "output_video_bitrate_kbps": {
+                "count": 14,
+                "min": 5615.219,
+                "mean": 8763.513429,
+                "max": 12247.2
+              },
+              "output_audio_bitrate_kbps": {
+                "count": 14,
+                "min": 161.78,
+                "mean": 186.664857,
+                "max": 193.54
+              },
+              "output_size_bytes": {
+                "count": 14,
+                "min": 3737084.0,
+                "mean": 5786383.642857,
+                "max": 8040904.0
+              },
               "ssim": {
                 "count": 14,
-                "min": 0.957443,
-                "mean": 0.977048,
+                "min": 0.987226,
+                "mean": 0.990706,
                 "max": 0.993425
               },
               "psnr": {
                 "count": 14,
-                "min": 25.787511,
-                "mean": 36.811988,
+                "min": 41.167708,
+                "mean": 43.810941,
                 "max": 46.533409
               },
               "face_crop_ssim_mean": {
                 "count": 14,
                 "min": 0.952351,
-                "mean": 0.976166,
+                "mean": 0.983725,
                 "max": 0.999847
               },
               "face_crop_psnr_mean": {
                 "count": 14,
-                "min": 22.185793,
-                "mean": 29.804488,
+                "min": 22.943795,
+                "mean": 32.843342,
                 "max": 45.932208
               },
               "face_crop_psnr_min": {
                 "count": 14,
-                "min": 19.137326,
-                "mean": 26.224734,
+                "min": 22.454305,
+                "mean": 28.355681,
                 "max": 45.263371
               },
               "audio_integrated_lufs": {
@@ -1387,8 +1454,8 @@
               "vmaf": {
                 "count": 14,
                 "min": 99.143,
-                "mean": 99.610071,
-                "max": 99.881
+                "mean": 99.610958,
+                "max": 99.881391
               },
               "vmaf_skipped": 0,
               "vmaf_skip_reasons": {}
@@ -3686,13 +3753,13 @@
     {
       "profile_id": "calib/color-12",
       "family_id": "family/color",
-      "recipe_version": "0ad8c6410a5b060e918f99fc9ded9a964d84c11f1601a7ba5cb8e7d1d0a41c4f",
+      "recipe_version": "af76c6b7d462685c1c983125990c0c7e9096a887be63af397f920efb702f379d",
       "effects": [
         {
           "name": "hue_shift",
           "params": {
-            "hue_shift_min": 60.811442,
-            "hue_shift_max": 110.079545
+            "hue_shift_min": 9.853169,
+            "hue_shift_max": 14.137352
           }
         }
       ],
@@ -3700,8 +3767,8 @@
         {
           "effect": "hue_shift",
           "range": {
-            "hue_shift_min": 60.811442,
-            "hue_shift_max": 110.079545
+            "hue_shift_min": 9.853169,
+            "hue_shift_max": 14.137352
           }
         }
       ],
@@ -3716,9 +3783,9 @@
           "metrics": {
             "output_video_bitrate_kbps": {
               "count": 5,
-              "min": 5499.728,
-              "mean": 7177.448,
-              "max": 10192.149
+              "min": 5462.181,
+              "mean": 7148.3222,
+              "max": 10172.265
             },
             "output_audio_bitrate_kbps": {
               "count": 5,
@@ -3728,39 +3795,39 @@
             },
             "output_size_bytes": {
               "count": 5,
-              "min": 3677832.0,
-              "mean": 4757138.2,
-              "max": 6702950.0
+              "min": 3653583.0,
+              "mean": 4738327.6,
+              "max": 6690108.0
             },
             "ssim": {
               "count": 5,
-              "min": 0.953267,
-              "mean": 0.965571,
-              "max": 0.975883
+              "min": 0.988062,
+              "mean": 0.990269,
+              "max": 0.991832
             },
             "psnr": {
               "count": 5,
-              "min": 26.696817,
-              "mean": 28.935501,
-              "max": 31.456767
+              "min": 40.067581,
+              "mean": 42.054925,
+              "max": 44.265818
             },
             "face_crop_ssim_mean": {
               "count": 5,
-              "min": 0.746745,
-              "mean": 0.917374,
-              "max": 0.989495
+              "min": 0.741523,
+              "mean": 0.934305,
+              "max": 0.996924
             },
             "face_crop_psnr_mean": {
               "count": 5,
-              "min": 22.12536,
-              "mean": 24.273941,
-              "max": 26.407035
+              "min": 27.281996,
+              "mean": 32.226074,
+              "max": 39.271349
             },
             "face_crop_psnr_min": {
               "count": 5,
-              "min": 10.653315,
-              "mean": 21.165685,
-              "max": 26.190532
+              "min": 10.361585,
+              "mean": 23.15706,
+              "max": 28.892182
             },
             "audio_integrated_lufs": {
               "count": 5,
@@ -3776,9 +3843,9 @@
             },
             "vmaf": {
               "count": 5,
-              "min": 98.106,
-              "mean": 98.5414,
-              "max": 99.474
+              "min": 98.107,
+              "mean": 98.5408,
+              "max": 99.476
             },
             "vmaf_skipped": 0,
             "vmaf_skip_reasons": {}
@@ -3794,9 +3861,9 @@
           "metrics": {
             "output_video_bitrate_kbps": {
               "count": 7,
-              "min": 5730.961,
-              "mean": 8819.596571,
-              "max": 12277.257
+              "min": 5651.817,
+              "mean": 8773.402571,
+              "max": 12254.121
             },
             "output_audio_bitrate_kbps": {
               "count": 7,
@@ -3806,39 +3873,39 @@
             },
             "output_size_bytes": {
               "count": 7,
-              "min": 3811834.0,
-              "mean": 5822604.0,
-              "max": 8060316.0
+              "min": 3760720.0,
+              "mean": 5792770.428571,
+              "max": 8045374.0
             },
             "ssim": {
               "count": 7,
-              "min": 0.967438,
-              "mean": 0.97195,
-              "max": 0.97534
+              "min": 0.98757,
+              "mean": 0.990615,
+              "max": 0.993156
             },
             "psnr": {
               "count": 7,
-              "min": 27.032613,
-              "mean": 30.264836,
-              "max": 32.620762
+              "min": 42.305965,
+              "mean": 43.280052,
+              "max": 44.748988
             },
             "face_crop_ssim_mean": {
               "count": 7,
-              "min": 0.945764,
-              "mean": 0.971778,
-              "max": 0.986712
+              "min": 0.978201,
+              "mean": 0.986988,
+              "max": 0.994835
             },
             "face_crop_psnr_mean": {
               "count": 7,
-              "min": 21.740951,
-              "mean": 26.296494,
-              "max": 29.54374
+              "min": 27.369295,
+              "mean": 32.910644,
+              "max": 38.698472
             },
             "face_crop_psnr_min": {
               "count": 7,
-              "min": 17.473219,
-              "mean": 23.566277,
-              "max": 27.147135
+              "min": 23.51215,
+              "mean": 26.959836,
+              "max": 31.536233
             },
             "audio_integrated_lufs": {
               "count": 7,
@@ -3854,9 +3921,9 @@
             },
             "vmaf": {
               "count": 7,
-              "min": 99.157,
-              "mean": 99.615429,
-              "max": 99.881
+              "min": 99.153,
+              "mean": 99.611286,
+              "max": 99.88
             },
             "vmaf_skipped": 0,
             "vmaf_skip_reasons": {}
@@ -3872,23 +3939,89 @@
       "deterministic_repeat": {
         "video_id": "voice/53_02_01",
         "matched": true,
-        "seed": 11705768572760508564,
-        "output_sha256": "286c2515ec0daff452a934d530ba18b5cc3ab02142536f8396ae3c8ed17f0d70",
-        "repeat_output_sha256": "286c2515ec0daff452a934d530ba18b5cc3ab02142536f8396ae3c8ed17f0d70"
+        "seed": 8121382269561276721,
+        "output_sha256": "36eab77fb1d45ff5652af39b43dee6945b8147726f1bf384ebad667ace2ffb3d",
+        "repeat_output_sha256": "36eab77fb1d45ff5652af39b43dee6945b8147726f1bf384ebad667ace2ffb3d"
       },
       "runs": 12,
-      "failures": 0
+      "failures": 0,
+      "rendered_hue_shift": {
+        "min": 10.144756,
+        "max": 14.025752,
+        "values": [
+          {
+            "video_id": "voice/53_02_01",
+            "category": "voice",
+            "hue_shift": 13.132457
+          },
+          {
+            "video_id": "voice/53_02_02",
+            "category": "voice",
+            "hue_shift": 12.637657
+          },
+          {
+            "video_id": "voice/53_02_03",
+            "category": "voice",
+            "hue_shift": 11.687152
+          },
+          {
+            "video_id": "voice/53_02_04",
+            "category": "voice",
+            "hue_shift": 14.025752
+          },
+          {
+            "video_id": "voice/53_02_05",
+            "category": "voice",
+            "hue_shift": 12.731603
+          },
+          {
+            "video_id": "music/022",
+            "category": "music",
+            "hue_shift": 12.250225
+          },
+          {
+            "video_id": "music/023",
+            "category": "music",
+            "hue_shift": 10.518555
+          },
+          {
+            "video_id": "music/52_01_01",
+            "category": "music",
+            "hue_shift": 13.307339
+          },
+          {
+            "video_id": "music/52_01_02",
+            "category": "music",
+            "hue_shift": 10.144756
+          },
+          {
+            "video_id": "music/52_01_03",
+            "category": "music",
+            "hue_shift": 13.283116
+          },
+          {
+            "video_id": "music/52_77",
+            "category": "music",
+            "hue_shift": 11.890398
+          },
+          {
+            "video_id": "music/53_74",
+            "category": "music",
+            "hue_shift": 11.897892
+          }
+        ]
+      }
     },
     {
       "profile_id": "calib/color-14",
       "family_id": "family/color",
-      "recipe_version": "56cb6206e8ff83d3d497919edaf316b81062bea4ba682925c9ec10427fd2c42f",
+      "recipe_version": "5f83daca577e5ace48978a7c2964f8acb02e9487c073b245214bac2ee2b41880",
       "effects": [
         {
           "name": "hue_shift",
           "params": {
-            "hue_shift_min": 22.462044,
-            "hue_shift_max": 78.625166
+            "hue_shift_min": 6.518439,
+            "hue_shift_max": 11.402188
           }
         }
       ],
@@ -3896,8 +4029,8 @@
         {
           "effect": "hue_shift",
           "range": {
-            "hue_shift_min": 22.462044,
-            "hue_shift_max": 78.625166
+            "hue_shift_min": 6.518439,
+            "hue_shift_max": 11.402188
           }
         }
       ],
@@ -3912,9 +4045,9 @@
           "metrics": {
             "output_video_bitrate_kbps": {
               "count": 5,
-              "min": 5478.029,
-              "mean": 7167.6376,
-              "max": 10192.058
+              "min": 5451.25,
+              "mean": 7142.4122,
+              "max": 10166.243
             },
             "output_audio_bitrate_kbps": {
               "count": 5,
@@ -3924,39 +4057,39 @@
             },
             "output_size_bytes": {
               "count": 5,
-              "min": 3663818.0,
-              "mean": 4750802.2,
-              "max": 6702891.0
+              "min": 3646523.0,
+              "mean": 4734510.8,
+              "max": 6686219.0
             },
             "ssim": {
               "count": 5,
-              "min": 0.960134,
-              "mean": 0.971245,
-              "max": 0.984274
+              "min": 0.988753,
+              "mean": 0.990686,
+              "max": 0.992128
             },
             "psnr": {
               "count": 5,
-              "min": 26.887689,
-              "mean": 30.550062,
-              "max": 34.861887
+              "min": 41.478783,
+              "mean": 43.339557,
+              "max": 45.604781
             },
             "face_crop_ssim_mean": {
               "count": 5,
-              "min": 0.741091,
-              "mean": 0.91391,
-              "max": 0.988448
+              "min": 0.742609,
+              "mean": 0.926302,
+              "max": 0.996338
             },
             "face_crop_psnr_mean": {
               "count": 5,
-              "min": 22.218136,
-              "mean": 24.903481,
-              "max": 26.808895
+              "min": 25.649252,
+              "mean": 31.326167,
+              "max": 40.632327
             },
             "face_crop_psnr_min": {
               "count": 5,
-              "min": 10.533809,
-              "mean": 21.256529,
-              "max": 25.415464
+              "min": 10.406282,
+              "mean": 23.584345,
+              "max": 30.576613
             },
             "audio_integrated_lufs": {
               "count": 5,
@@ -3972,9 +4105,9 @@
             },
             "vmaf": {
               "count": 5,
-              "min": 98.102,
-              "mean": 98.5422,
-              "max": 99.482
+              "min": 98.105,
+              "mean": 98.5404,
+              "max": 99.478
             },
             "vmaf_skipped": 0,
             "vmaf_skip_reasons": {}
@@ -3990,9 +4123,9 @@
           "metrics": {
             "output_video_bitrate_kbps": {
               "count": 7,
-              "min": 5697.222,
-              "mean": 8791.51,
-              "max": 12263.673
+              "min": 5631.257,
+              "mean": 8765.932714,
+              "max": 12249.01
             },
             "output_audio_bitrate_kbps": {
               "count": 7,
@@ -4002,39 +4135,39 @@
             },
             "output_size_bytes": {
               "count": 7,
-              "min": 3790044.0,
-              "mean": 5804464.857143,
-              "max": 8051543.0
+              "min": 3747442.0,
+              "mean": 5787946.142857,
+              "max": 8042073.0
             },
             "ssim": {
               "count": 7,
-              "min": 0.979065,
-              "mean": 0.985076,
-              "max": 0.989681
+              "min": 0.987665,
+              "mean": 0.990851,
+              "max": 0.993086
             },
             "psnr": {
               "count": 7,
-              "min": 30.144375,
-              "mean": 36.106495,
-              "max": 41.027412
+              "min": 43.022163,
+              "mean": 44.249536,
+              "max": 44.817576
             },
             "face_crop_ssim_mean": {
               "count": 7,
-              "min": 0.934188,
-              "mean": 0.971475,
-              "max": 0.988707
+              "min": 0.939468,
+              "mean": 0.980585,
+              "max": 0.999776
             },
             "face_crop_psnr_mean": {
               "count": 7,
-              "min": 22.212079,
-              "mean": 27.958926,
-              "max": 31.921035
+              "min": 24.268305,
+              "mean": 34.581333,
+              "max": 45.001791
             },
             "face_crop_psnr_min": {
               "count": 7,
-              "min": 20.204216,
-              "mean": 24.041252,
-              "max": 29.357326
+              "min": 20.766996,
+              "mean": 28.208368,
+              "max": 44.762672
             },
             "audio_integrated_lufs": {
               "count": 7,
@@ -4050,9 +4183,9 @@
             },
             "vmaf": {
               "count": 7,
-              "min": 99.154,
-              "mean": 99.613571,
-              "max": 99.881
+              "min": 99.145,
+              "mean": 99.611857,
+              "max": 99.879
             },
             "vmaf_skipped": 0,
             "vmaf_skip_reasons": {}
@@ -4068,12 +4201,78 @@
       "deterministic_repeat": {
         "video_id": "voice/53_02_01",
         "matched": true,
-        "seed": 10874394382674425124,
-        "output_sha256": "afe981fd7c614eeda2dd4def082fac8ae3b9407e1617d7e8139d5dc4ed7c8162",
-        "repeat_output_sha256": "afe981fd7c614eeda2dd4def082fac8ae3b9407e1617d7e8139d5dc4ed7c8162"
+        "seed": 17712676847825131071,
+        "output_sha256": "a796e8579be294cd0a4a24fe3e07e4255069a5c1dbffe58481162c4b21659c9e",
+        "repeat_output_sha256": "a796e8579be294cd0a4a24fe3e07e4255069a5c1dbffe58481162c4b21659c9e"
       },
       "runs": 12,
-      "failures": 0
+      "failures": 0,
+      "rendered_hue_shift": {
+        "min": 7.048875,
+        "max": 11.247848,
+        "values": [
+          {
+            "video_id": "voice/53_02_01",
+            "category": "voice",
+            "hue_shift": 9.548823
+          },
+          {
+            "video_id": "voice/53_02_02",
+            "category": "voice",
+            "hue_shift": 9.610171
+          },
+          {
+            "video_id": "voice/53_02_03",
+            "category": "voice",
+            "hue_shift": 9.632046
+          },
+          {
+            "video_id": "voice/53_02_04",
+            "category": "voice",
+            "hue_shift": 9.127938
+          },
+          {
+            "video_id": "voice/53_02_05",
+            "category": "voice",
+            "hue_shift": 9.944851
+          },
+          {
+            "video_id": "music/022",
+            "category": "music",
+            "hue_shift": 11.247848
+          },
+          {
+            "video_id": "music/023",
+            "category": "music",
+            "hue_shift": 7.048875
+          },
+          {
+            "video_id": "music/52_01_01",
+            "category": "music",
+            "hue_shift": 7.420079
+          },
+          {
+            "video_id": "music/52_01_02",
+            "category": "music",
+            "hue_shift": 10.904902
+          },
+          {
+            "video_id": "music/52_01_03",
+            "category": "music",
+            "hue_shift": 9.330292
+          },
+          {
+            "video_id": "music/52_77",
+            "category": "music",
+            "hue_shift": 9.364807
+          },
+          {
+            "video_id": "music/53_74",
+            "category": "music",
+            "hue_shift": 7.693211
+          }
+        ]
+      }
     },
     {
       "profile_id": "calib/color-grain-3",
@@ -5961,7 +6160,7 @@
         "output_video_bitrate_kbps": {
           "count": 50,
           "min": 1449.415,
-          "mean": 7928.0326,
+          "mean": 7922.59748,
           "max": 18819.415
         },
         "output_audio_bitrate_kbps": {
@@ -5973,38 +6172,38 @@
         "output_size_bytes": {
           "count": 50,
           "min": 1009881.0,
-          "mean": 5233531.16,
+          "mean": 5230020.96,
           "max": 12274726.0
         },
         "ssim": {
           "count": 50,
           "min": 0.54729,
-          "mean": 0.899151,
+          "mean": 0.903565,
           "max": 0.992406
         },
         "psnr": {
           "count": 50,
           "min": 12.793002,
-          "mean": 32.562446,
+          "mean": 35.153338,
           "max": 47.024016
         },
         "face_crop_ssim_mean": {
           "count": 50,
           "min": 0.740036,
-          "mean": 0.929422,
+          "mean": 0.932355,
           "max": 0.997593
         },
         "face_crop_psnr_mean": {
           "count": 50,
           "min": 18.859738,
-          "mean": 27.258897,
+          "mean": 28.696379,
           "max": 41.178958
         },
         "face_crop_psnr_min": {
           "count": 50,
-          "min": 10.394653,
-          "mean": 22.467966,
-          "max": 29.807563
+          "min": 10.361585,
+          "mean": 22.899885,
+          "max": 30.576613
         },
         "audio_integrated_lufs": {
           "count": 50,
@@ -6021,7 +6220,7 @@
         "vmaf": {
           "count": 40,
           "min": 91.296,
-          "mean": 97.875825,
+          "mean": 97.875525,
           "max": 99.559
         },
         "vmaf_skipped": 10,
@@ -6047,7 +6246,7 @@
         "output_video_bitrate_kbps": {
           "count": 70,
           "min": 1920.061,
-          "mean": 10118.296257,
+          "mean": 10111.119129,
           "max": 25779.168
         },
         "output_audio_bitrate_kbps": {
@@ -6059,38 +6258,38 @@
         "output_size_bytes": {
           "count": 70,
           "min": 1319052.0,
-          "mean": 6651773.014286,
+          "mean": 6647137.785714,
           "max": 16780300.0
         },
         "ssim": {
           "count": 70,
           "min": 0.56128,
-          "mean": 0.908632,
+          "mean": 0.911076,
           "max": 0.993583
         },
         "psnr": {
           "count": 70,
           "min": 11.235404,
-          "mean": 33.887624,
+          "mean": 36.00345,
           "max": 47.458533
         },
         "face_crop_ssim_mean": {
           "count": 70,
           "min": 0.912951,
-          "mean": 0.974593,
-          "max": 0.99893
+          "mean": 0.977025,
+          "max": 0.999776
         },
         "face_crop_psnr_mean": {
           "count": 70,
           "min": 21.159251,
-          "mean": 28.821164,
-          "max": 40.26296
+          "mean": 30.144819,
+          "max": 45.001791
         },
         "face_crop_psnr_min": {
           "count": 70,
           "min": 17.360943,
-          "mean": 24.623754,
-          "max": 35.517569
+          "mean": 25.379822,
+          "max": 44.762672
         },
         "audio_integrated_lufs": {
           "count": 70,
@@ -6107,7 +6306,7 @@
         "vmaf": {
           "count": 56,
           "min": 92.028,
-          "mean": 98.896839,
+          "mean": 98.896107,
           "max": 99.889
         },
         "vmaf_skipped": 14,
@@ -6197,7 +6396,8 @@
     "corpus_root": "<corpus-root>",
     "runs": "runs/v0.1.0",
     "approval": "approval/v0.1.0",
-    "profile_report": "runs/v0.1.0/final-profiles/profile-report.json",
+    "profile_report": "runs/v0.1.0/color-fix-r2/profile-report.json",
+    "previous_profile_report": "runs/v0.1.0/final-profiles/profile-report.json",
     "combined_reports": [
       "runs/v0.1.0/final/combined/report.json",
       "runs/v0.1.0/final/combined-micro/report.json"

@@ -84,6 +84,32 @@ def test_calibrated_families_are_candidate_with_existing_evidence() -> None:
     assert any(effect.name == "audio_pitch" for family in families for effect in family.effects)
 
 
+def test_color_family_hue_shift_stays_in_natural_range() -> None:
+    """family/color caps hue_shift at 15.0 while the other hue families stay unchanged."""
+    families = {family.id: family for family in profile_families.FAMILIES}
+    color = families["family/color"]
+    assert color.status == "candidate"
+    assert color.evidence
+    assert (ROOT / color.evidence).is_file()
+    assert len(color.effects) == 1
+    effect = color.effects[0]
+    assert effect.name == "hue_shift"
+    assert effect.params["hue_shift_min"] == 5.0
+    assert effect.params["hue_shift_max"] == 15.0
+    assert effect.params["hue_shift_max"] <= 15.0
+    for family_id in ("family/color-grain", "family/color-grain-audio"):
+        hue = next(effect for effect in families[family_id].effects if effect.name == "hue_shift")
+        assert hue.params["hue_shift_min"] == 5.0
+        assert hue.params["hue_shift_max"] == 40.0
+    for profile_id in ("calib/color-12", "calib/color-14"):
+        profile = generate_profile(profile_id, allow_candidates=True)
+        params = profile.effects[0].params
+        assert params["hue_shift_min"] >= 5.0
+        assert params["hue_shift_max"] <= 15.0
+        assert params["hue_shift_min"] <= params["hue_shift_max"]
+        assert build_profile(profile.id, profile.effects) == profile
+
+
 def test_all_five_modules_and_combined_families_match_summary() -> None:
     """The committed summary describes every registered candidate family."""
     summary = _summary()

@@ -130,3 +130,25 @@ def test_summary_markdown_is_readable_and_contains_no_absolute_home_paths() -> N
     assert "/home/openchamber" not in raw
     assert ".mp4" not in raw
     assert "base64" not in raw.lower()
+
+
+def test_summary_combined_report_paths_and_rerun_commands_match_external_runs() -> None:
+    """Combined report links and narrowed rerun instructions point at real paths."""
+    summary = _summary()
+    assert summary["external"]["combined_reports"] == [
+        "runs/v0.1.0/final/combined/report.json",
+        "runs/v0.1.0/final/combined-micro/report.json",
+    ]
+    commands = {entry["name"]: entry["command"] for entry in summary["rerun_commands"]}
+    narrowed = commands["sweep-combined-micro"]
+    assert "runs/v0.1.0/selected-inputs/combined-micro.json" in narrowed
+    assert "runs/v0.1.0/rerun-combined-micro" in narrowed
+
+
+def test_summary_encoding_reason_matches_measured_vmaf_minimum() -> None:
+    """The encoding rationale quotes the actual worst VMAF from validation."""
+    encoding = _summary()["modules"]["encoding"]
+    measured = encoding["validation"]["categories"]["music"]["metrics"]["vmaf"]["min"]
+    reason = encoding["selected"][0]["reason"]
+    assert f"VMAF at least {measured:.2f}" in reason
+    assert "88.29" not in reason

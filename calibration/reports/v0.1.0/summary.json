@@ -1611,7 +1611,7 @@
             "audio_bitrate_max": 128,
             "faststart": true
           },
-          "reason": "CRF 28 with veryfast preset, AAC 96 kbps and faststart passed the selected sweep on all 12 videos with SSIM at least 0.9612 and VMAF at least 88.29; CRF 32 failed face_preservation on music/52_01_01 and CRF 38 failed on music/022, so 28 keeps margin."
+          "reason": "CRF 28 with veryfast preset, AAC 96 kbps and faststart passed the selected sweep on all 12 videos with SSIM at least 0.9612 and VMAF at least 87.55; CRF 32 failed face_preservation on music/52_01_01 and CRF 38 failed on music/022, so 28 keeps margin."
         }
       ],
       "rejected": [
@@ -4453,8 +4453,8 @@
     "approval": "approval/v0.1.0",
     "profile_report": "runs/v0.1.0/final-profiles/profile-report.json",
     "combined_reports": [
-      "runs/v0.1.0/combined/report.json",
-      "runs/v0.1.0/combined-micro/report.json"
+      "runs/v0.1.0/final/combined/report.json",
+      "runs/v0.1.0/final/combined-micro/report.json"
     ],
     "approval_readme": "approval/v0.1.0/README.md"
   },
@@ -4494,6 +4494,10 @@
     {
       "name": "sweep-audio",
       "command": "uv run python -m video_uniq_engine.calibration sweep --manifest calibration/corpus/manifest.json --corpus-dir \"<corpus-root>\" --cases \"<corpus-root>/runs/v0.1.0/selected-inputs/audio.json\" --output-dir \"<corpus-root>/runs/v0.1.0/rerun-audio\""
+    },
+    {
+      "name": "sweep-combined-micro",
+      "command": "uv run python -m video_uniq_engine.calibration sweep --manifest calibration/corpus/manifest.json --corpus-dir \"<corpus-root>\" --cases \"<corpus-root>/runs/v0.1.0/selected-inputs/combined-micro.json\" --output-dir \"<corpus-root>/runs/v0.1.0/rerun-combined-micro\""
     }
   ]
 }

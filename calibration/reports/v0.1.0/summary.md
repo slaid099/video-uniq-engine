@@ -143,7 +143,7 @@ Candidate families stay unapproved until external review accepts the package.
 - boundary `audio_family_max` (safe_family_max): Selected audio-family chain passed 12/12 videos.
 
 ### encoding
-- selected `encoding`: CRF 28 with veryfast preset, AAC 96 kbps and faststart passed the selected sweep on all 12 videos with SSIM at least 0.9612 and VMAF at least 88.29; CRF 32 failed face_preservation on music/52_01_01 and CRF 38 failed on music/022, so 28 keeps margin.
+- selected `encoding`: CRF 28 with veryfast preset, AAC 96 kbps and faststart passed the selected sweep on all 12 videos with SSIM at least 0.9612 and VMAF at least 87.55; CRF 32 failed face_preservation on music/52_01_01 and CRF 38 failed on music/022, so 28 keeps margin.
 - rejected `encoding`: Failed face_preservation on music/52_01_01 in the narrowed sweep: output_faces 1, matched_regions 1/2 below 0.6.
 - rejected `encoding`: Failed face_preservation on music/022 in the first full sweep: output_faces 1, matched_regions 1/2 below 0.6.
 - rejected `encoding`: Passed probe2 on both categories but VMAF 39.2-39.9 and SSIM 0.859-0.874 sit close to the calibrated boundary; kept outside the candidate family.
@@ -159,6 +159,8 @@ Candidate families stay unapproved until external review accepts the package.
 - Corpus root: `<corpus-root>`
 - Raw runs: `runs/v0.1.0`
 - Profile report: `runs/v0.1.0/final-profiles/profile-report.json`
+- Combined report: `runs/v0.1.0/final/combined/report.json`
+- Combined report: `runs/v0.1.0/final/combined-micro/report.json`
 - Approval package: `approval/v0.1.0`
 - Approval README: `approval/v0.1.0/README.md`
 
@@ -216,4 +218,10 @@ uv run python -m video_uniq_engine.calibration sweep --manifest calibration/corp
 
 ```bash
 uv run python -m video_uniq_engine.calibration sweep --manifest calibration/corpus/manifest.json --corpus-dir "<corpus-root>" --cases "<corpus-root>/runs/v0.1.0/selected-inputs/audio.json" --output-dir "<corpus-root>/runs/v0.1.0/rerun-audio"
+```
+
+### sweep-combined-micro
+
+```bash
+uv run python -m video_uniq_engine.calibration sweep --manifest calibration/corpus/manifest.json --corpus-dir "<corpus-root>" --cases "<corpus-root>/runs/v0.1.0/selected-inputs/combined-micro.json" --output-dir "<corpus-root>/runs/v0.1.0/rerun-combined-micro"
 ```

@@ -7,11 +7,13 @@ Candidate families stay unapproved until external review accepts the package.
 
 | module | runs | successes | failures | report |
 | --- | ---: | ---: | ---: | --- |
-| color | 12 | 12 | 0 | runs/v0.1.0/final/color/report.json |
-| grain | 12 | 12 | 0 | runs/v0.1.0/final/grain/report.json |
-| microgeometry | 12 | 12 | 0 | runs/v0.1.0/final/microgeometry/report.json |
-| audio | 132 | 131 | 1 | runs/v0.1.0/final/audio/report.json |
-| encoding | 12 | 12 | 0 | runs/v0.1.0/final/encoding/report.json |
+| color | 24 | 24 | 0 | runs/v0.1.0/final/color/report.json |
+| grain | 24 | 24 | 0 | runs/v0.1.0/final/grain/report.json |
+| microgeometry | 24 | 24 | 0 | runs/v0.1.0/final/microgeometry/report.json |
+| audio | 204 | 203 | 1 | runs/v0.1.0/final/audio/report.json |
+| encoding | 24 | 24 | 0 | runs/v0.1.0/final/encoding/report.json |
+
+VMAF statistics in module validation, combinations and profile results include only passing checks; skipped VMAF checks (`vmaf_not_applicable`) are excluded from every VMAF statistic and counted per module/category and per profile in `summary.json`.
 
 ## Families
 
@@ -26,56 +28,75 @@ Candidate families stay unapproved until external review accepts the package.
 | family/microgeometry | candidate | 0.46452 | calibration/reports/v0.1.0/summary.json |
 | family/microgeometry-encoding | candidate | 0.447273 | calibration/reports/v0.1.0/summary.json |
 
+## Range validation
+
+| family | cases | runs | successes | failures |
+| --- | ---: | ---: | ---: | ---: |
+| family/audio | 16 | 192 | 192 | 0 |
+| family/color | 2 | 24 | 24 | 0 |
+| family/color-grain | 2 | 24 | 24 | 0 |
+| family/color-grain-audio | 2 | 24 | 24 | 0 |
+| family/encoding | 2 | 24 | 24 | 0 |
+| family/grain | 2 | 24 | 24 | 0 |
+| family/microgeometry | 2 | 24 | 24 | 0 |
+| family/microgeometry-encoding | 2 | 24 | 24 | 0 |
+
 ## Combinations
 
 | family | case | status | runs | failures |
 | --- | --- | --- | ---: | ---: |
 | family/color-grain | combined-color-grain-safe | passed | 12 | 0 |
+| family/color-grain | combined-color-grain-min | passed | 12 | 0 |
 | family/microgeometry-encoding | combined-micro-encoding-safe | passed | 12 | 0 |
+| family/microgeometry-encoding | combined-micro-encoding-min | passed | 12 | 0 |
 | family/color-grain-audio | combined-color-grain-audio-safe | passed | 12 | 0 |
+| family/color-grain-audio | combined-color-grain-audio-min | passed | 12 | 0 |
 
 ## Combination failures
 
 | family | category | video | check | reason |
 | --- | --- | --- | --- | --- |
+| family/microgeometry-encoding | voice | voice/53_02_01 | face_preservation | matched_regions 1/3 below 0.6 at the original lower bound crop 4. |
 | family/microgeometry-encoding | music | music/022 | face_preservation | matched_regions 1/2 below 0.6 at the first narrowed combined maximum. |
 | family/color-grain | music | music/52_01_01 | face_preservation | matched_regions 1/2 below 0.6 at the full solo-family maxima. |
 | family/microgeometry-encoding | music | music/52_01_01 | face_preservation | matched_regions 1/2 below 0.6 at the full solo-family maxima. |
 
 ## Profiles
 
-| profile | family | recipe | status | voice | music | repeat |
-| --- | --- | --- | --- | --- | --- | --- |
-| calib/audio-1 | family/audio | 2747efe04ffb | passed | passed | passed | yes |
-| calib/color-12 | family/color | 311bbbc943be | passed | passed | passed | yes |
-| calib/color-14 | family/color | fd36f0313689 | passed | passed | passed | yes |
-| calib/color-grain-3 | family/color-grain | a14e659dd606 | passed | passed | passed | yes |
-| calib/color-grain-audio-19 | family/color-grain-audio | a92145b71ea8 | passed | passed | passed | yes |
-| calib/color-grain-audio-318 | family/color-grain-audio | e82ed9722974 | passed | passed | passed | yes |
-| calib/encoding-55 | family/encoding | e8e6639ed7d4 | passed | passed | passed | yes |
-| calib/grain-6 | family/grain | 111887d8eed0 | passed | passed | passed | yes |
-| calib/microgeometry-2 | family/microgeometry | 8ac83807bfd6 | passed | passed | passed | yes |
-| calib/microgeometry-encoding-21 | family/microgeometry-encoding | 596c84c67381 | passed | passed | passed | yes |
+| profile | family | recipe | status | voice | music | repeat | vmaf skipped |
+| --- | --- | --- | --- | --- | --- | --- | ---: |
+| calib/audio-1 | family/audio | 2747efe04ffb | passed | passed | passed | yes | 0 |
+| calib/color-12 | family/color | 311bbbc943be | passed | passed | passed | yes | 0 |
+| calib/color-14 | family/color | fd36f0313689 | passed | passed | passed | yes | 0 |
+| calib/color-grain-3 | family/color-grain | a14e659dd606 | passed | passed | passed | yes | 0 |
+| calib/color-grain-audio-19 | family/color-grain-audio | a92145b71ea8 | passed | passed | passed | yes | 0 |
+| calib/color-grain-audio-318 | family/color-grain-audio | e82ed9722974 | passed | passed | passed | yes | 0 |
+| calib/encoding-55 | family/encoding | e8e6639ed7d4 | passed | passed | passed | yes | 0 |
+| calib/grain-6 | family/grain | 111887d8eed0 | passed | passed | passed | yes | 0 |
+| calib/microgeometry-2 | family/microgeometry | 77b7deea917c | passed | passed | passed | yes | 12 |
+| calib/microgeometry-encoding-112 | family/microgeometry-encoding | 7955624c2e96 | passed | passed | passed | yes | 12 |
+
+VMAF is not applicable (`vmaf_not_applicable`) to frame-mismatched microgeometry profiles `calib/microgeometry-2`, `calib/microgeometry-encoding-112`: 24 skipped VMAF checks are excluded from every VMAF statistic below. SSIM, PSNR and face guards still cover those runs.
 
 ## Results
 
 ### voice
 
 - Runs: 50, successes: 50, failures: 0
-- SSIM min/mean/max: 0.543809 / 0.903675 / 0.992406
-- PSNR min/mean/max: 12.878751 / 33.864264 / 47.024016
-- VMAF min/mean/max: 0.0 / 78.301937 / 99.558841
-- Face crop PSNR min/mean/max: 21.078458 / 27.961913 / 41.178958
-- Audio peak dBFS min/mean/max: -10.988853 / -4.671776 / -0.344105
+- SSIM min/mean/max: 0.54729 / 0.902423 / 0.992406
+- PSNR min/mean/max: 12.793002 / 33.827061 / 47.024016
+- VMAF min/mean/max (passing checks only, 40 of 50 runs, 10 skipped: vmaf_not_applicable=10): 91.296 / 97.874775 / 99.559
+- Face crop PSNR min/mean/max: 18.859738 / 27.885622 / 41.178958
+- Audio peak dBFS min/mean/max: -11.110737 / -4.680661 / -0.344105
 
 ### music
 
 - Runs: 70, successes: 70, failures: 0
-- SSIM min/mean/max: 0.561282 / 0.911912 / 0.993583
-- PSNR min/mean/max: 11.21165 / 34.904192 / 47.458533
-- VMAF min/mean/max: 0.0 / 79.259951 / 99.889207
-- Face crop PSNR min/mean/max: 22.017337 / 29.299064 / 40.26296
-- Audio peak dBFS min/mean/max: -4.984887 / -2.612097 / -0.729703
+- SSIM min/mean/max: 0.56128 / 0.910345 / 0.993583
+- PSNR min/mean/max: 11.235404 / 34.838798 / 47.458533
+- VMAF min/mean/max (passing checks only, 56 of 70 runs, 14 skipped: vmaf_not_applicable=14): 92.028 / 98.896107 / 99.889
+- Face crop PSNR min/mean/max: 21.159251 / 29.350274 / 40.26296
+- Audio peak dBFS min/mean/max: -4.984887 / -2.604833 / -0.554327
 
 ## Corpus
 
@@ -97,7 +118,7 @@ Candidate families stay unapproved until external review accepts the package.
 ## Rejected and boundary notes
 
 ### color
-- selected `hue_shift`: Hue 60 passed the guard on all 12 videos with SSIM 0.9638-0.9847 and face crop PSNR 23.10-29.45; hue 90 also passed both probe categories with SSIM 0.9556-0.9698 and face crop PSNR 23.28-26.22.
+- selected `hue_shift`: Hue range endpoints 5 and 60 both passed the guard on all 12 videos (color-hue-05 and color-hue-60); hue 60 measured SSIM 0.9638-0.9847 and face crop PSNR 23.10-29.45. Hue 90 also passed both probe categories with SSIM 0.9556-0.9698 and face crop PSNR 23.28-26.22.
 - rejected `brightness`: Brightness 1.12 failed face_preservation on voice 53_02_05 (crop PSNR 17.85 < 18); 1.10 only reached 18.49-18.50 and 1.06 left 2/3 face matches on voice 53_02_01, so the margin is too narrow.
 - rejected `saturation`: Saturation 1.8-3.0 passed isolated probes but combined with hue 18 it failed face matching on voice 53_02_01 (matched regions 1/3); not selected for the color family.
 - rejected `saturation+hue_shift`: Boundary rerun failed face_preservation on voice/53_02_01: matched_regions 1/3 below 0.6 (match_ratio 0.333).
@@ -107,7 +128,7 @@ Candidate families stay unapproved until external review accepts the package.
 - boundary `saturation+hue_shift` (failed_voice_boundary): Boundary rerun voice/53_02_01 failed matched_regions 1/3; music/53_74 passed with SSIM 0.9841.
 
 ### grain
-- selected `noise_grain`: Probability 1.0 strength 18 passed all 12 videos with SSIM 0.8657-0.9092 and face crop PSNR 23.05-40.38; strength 12 at probability 0.8 passed probes with SSIM 0.961.
+- selected `noise_grain`: Probability 0.8 strength 8 and probability 1.0 strength 18 both passed all 12 videos (grain-p08-s8 and grain-p1-s18), covering every declared probability and strength endpoint; strength 18 at probability 1.0 measured SSIM 0.8657-0.9092 and face crop PSNR 23.05-40.38. Strength 12 at probability 0.8 passed probes with SSIM 0.961.
 - rejected `noise_grain`: Passed probe1 but minimum SSIM 0.7172-0.7240 sits close to the 0.65 threshold; excluded to keep safe margin.
 - rejected `noise_grain`: Failed ssim on both voice and music in probe2 and boundary rerun.
 - boundary `noise_grain` (safe_family_max): Selected validation passed 12/12 videos.
@@ -115,12 +136,15 @@ Candidate families stay unapproved until external review accepts the package.
 - boundary `noise_grain` (failed_both_categories): Probe2 and boundary rerun failed ssim on voice and music (0.3874 voice, 0.3694 music).
 
 ### microgeometry
-- selected `crop_zoom`: Crop zoom 10 passed the selected sweep on all 12 videos with SSIM 0.5355-0.6915 and face crop PSNR at least 19.68; crop 16 failed face_preservation on music/52_01_01 (matched_regions 1/2), so 10 keeps margin below that boundary.
+- selected `crop_zoom`: Crop zoom endpoints 5 and 10 both passed the selected sweep on all 12 videos (crop-zoom-05 and crop-zoom-10); crop 10 measured SSIM 0.5355-0.6915 and face crop PSNR at least 19.68. Crop 4 failed face_preservation on voice/53_02_01 in the full-corpus range completion sweep (matched_regions 1/3 below 0.6), so the lower bound was narrowed to 5; crop 16 failed face_preservation on music/52_01_01 (matched_regions 1/2), so 10 keeps margin below that boundary.
 - rejected `camera_jitter`: Failed vmaf on voice (0.016) and music (0.000), minimum 3.0 in probe1.
 - rejected `rotation_wobble`: Failed psnr (15.78-16.94 < 17.7) and vmaf (0.0 < 30.4) on both categories in probe1.
+- rejected `crop_zoom`: Failed face_preservation on voice/53_02_01 in the full-corpus range-completion sweep: source_faces 3, output_faces 2, matched_regions 1/3 below 0.6; crop 5-10 passed 12/12.
 - rejected `crop_zoom`: Failed face_preservation on music/52_01_01 in the first full sweep: output_faces 1, matched_regions 1/2 below 0.6.
 - rejected `crop_zoom`: Failed face_preservation on both voice and music in probe2 and boundary rerun.
 - rejected `pixel_perturb`: Probes at strength 2/6/10 passed on two videos, but the effect was not selected for v0.1.0 families because full-corpus validation and render cost were not budgeted.
+- boundary `crop_zoom` (safe_family_min): Selected validation passed 12/12 videos.
+- boundary `crop_zoom` (failed_voice_lower_bound): Full-corpus range-completion sweep failed face_preservation on voice/53_02_01 (matched_regions 1/3 below 0.6).
 - boundary `crop_zoom` (safe_family_max): Selected validation passed 12/12 videos.
 - boundary `crop_zoom` (failed_music_boundary): First full sweep failed face_preservation on music/52_01_01.
 - boundary `crop_zoom` (pass_narrow_margin): Probe2 passed both categories but voice face crop PSNR 19.23.
@@ -129,21 +153,32 @@ Candidate families stay unapproved until external review accepts the package.
 ### audio
 - selected `audio_pitch`: Pitch 0.95 and 1.05 passed all 12 videos in the selected sweep.
 - selected `audio_volume`: Volume 0.90 and 1.02 passed all 12 videos; 1.15 clipped voice.
-- selected `audio_bass`: Shelf +2.5 dB at probability 1.0 passed all 12 videos.
-- selected `audio_treble`: Shelf +2.5 dB at 3 kHz and probability 1.0 passed all 12 videos.
-- selected `audio_stereo_widen`: Widen 1.4 at probability 1.0 passed all 12 videos.
-- selected `loudnorm`: Single-pass loudnorm I -16..-15, TP -1.5..-1.0, LRA 9..11 passed.
-- selected `audio_spectral_poison`: High-frequency inaudible poison up to 19 kHz and level 0.003 passed.
+- selected `audio_bass`: Bass -2.5 dB at probability 0.8 (audio-bass-p08-m25) and +2.5 dB at probability 1.0 (audio-bass-p1-25) passed all 12 videos; schema-extreme +/-20 dB probes passed guard on both voice and music but were rejected as extreme tonal reshaping.
+- selected `audio_treble`: Treble -2.5 dB at probability 0.8 (audio-treble-p08-m25) and +2.5 dB at probability 1.0 (audio-treble-p1-25) passed all 12 videos; +20 dB failed audio_level clipping on both categories (peak 1.130962 dBFS voice, 0.165313 dBFS music above -0.1 dBFS).
+- selected `audio_stereo_widen`: Stereo widen 0.8 at probability 0.8 (audio-stereo-widen-p08-08) and 1.4 at probability 1.0 (audio-stereo-widen-p1-14) passed all 12 videos; widen 10 passed guard through its limiter on both probe categories but was rejected as extreme widening.
+- selected `loudnorm`: Single-pass loudnorm endpoints passed all 12 videos: I -16, TP -1.5, LRA 11 at probability 0.85 (audio-loudnorm-p085-min), I -16, TP -1, LRA 11 at probability 1.0 (audio-loudnorm-i16-tp1) and family max I -15, TP -1, LRA 9 (audio-family-max); extreme I -5, TP 0, LRA 20 failed audio_level clipping on voice (0.003164 dBFS) and music (0.033679 dBFS) above -0.1 dBFS.
+- selected `audio_spectral_poison`: Guard passed all 12 videos at endpoints 17-19 kHz, level 0.001-0.003 and channel skip 0.2-0.4 (audio-spectral-poison-max 17 kHz/0.003/0.2, audio-spectral-poison-19k 19 kHz/0.003/0.2, audio-spectral-poison-skip04-low 17 kHz/0.001/0.4). All five voice clips run at 32 kHz (Nyquist 16 kHz), so 17-19 kHz cannot apply on voice: those runs are skipped by nyquist_exceeded or channel_skip and the effect applies only on music (19k case applied 6/12 runs, skip04-low 5/12). Audible 1 kHz level 0.1 probe passed guard but was rejected as audible.
 - rejected `audio_volume`: Failed audio_level on voice 53_02_05 due to clipping (peak 0.712 dBFS above -0.1 dBFS) in probe1, selected sweep and boundary rerun.
 - rejected `audio_volume`: Guard audio_level passed but output integrated loudness fell to -54.5/-52.1 LUFS with peaks near -42 dBFS; rejected as near-silence.
 - rejected `audio_pitch`: Probe2 guard passed but 0.5 is extreme voice/music formant distortion and 1.07 is outside the selected 0.95-1.05 margin.
+- rejected `audio_bass`: Schema-extreme +/-20 dB shelves passed guard on both voice/53_02_05 and music/53_74 (peaks -0.456/-4.064 dBFS), but are rejected as extreme tonal reshaping outside the selected -2.5..+2.5 dB margin.
+- rejected `audio_treble`: Failed audio_level on both probe categories: peak 1.130962 dBFS (voice) and 0.165313 dBFS (music) exceed the -0.1 dBFS limit.
+- rejected `audio_stereo_widen`: Passed guard on both probe categories because the effect ends with a limiter (peaks -2.630/-3.099 dBFS), but is rejected as extreme stereo widening outside the selected 0.8-1.4 margin.
+- rejected `loudnorm`: Failed audio_level clipping on both probe categories: peak 0.003164 dBFS (voice) and 0.033679 dBFS (music) exceed -0.1 dBFS.
+- rejected `audio_spectral_poison`: Passed guard on both probe categories (peaks -0.467/-2.833 dBFS) but 1 kHz pink noise at level 0.1 is audible; rejected as not inaudible poison.
 - boundary `audio_volume` (failed_voice_probe): Probe1, selected sweep and hard boundary rerun failed audio_level on voice/53_02_05 clipping (peak 0.712 dBFS); music stayed below peak.
 - boundary `audio_volume` (pass_but_rejected_quality): Near-silent output at -52.1..-54.5 LUFS, rejected by technical judgment.
 - boundary `audio_pitch` (pass_but_rejected_quality): Guard passed on voice and music; extreme pitch shift not selected.
+- boundary `audio_bass` (pass_but_rejected_quality): Schema-extreme +/-20 dB shelves passed guard on voice and music (peak -0.24..-4.06 dBFS); rejected as extreme tonal reshaping.
+- boundary `audio_treble` (failed_both_categories): audio_level clipping on voice (peak 1.130962 dBFS) and music (0.165313 dBFS) above -0.1 dBFS.
+- boundary `audio_stereo_widen` (pass_but_rejected_quality): Passed guard on both categories via its limiter (peaks -2.630/-3.099 dBFS); rejected as extreme stereo widening.
+- boundary `loudnorm` (failed_both_categories): audio_level clipping on voice (peak 0.003164 dBFS) and music (0.033679 dBFS) above -0.1 dBFS.
+- boundary `audio_spectral_poison` (pass_but_rejected_quality): Passed guard on both categories (peaks -0.467/-2.833 dBFS) but 1 kHz pink noise at level 0.1 is audible.
+- boundary `audio_spectral_poison` (skipped_by_nyquist_on_voice): Voice clips are 32 kHz (Nyquist 16 kHz), so 17-19 kHz is skipped on every voice video (nyquist_exceeded unless channel_skip triggered first) and applies only on music.
 - boundary `audio_family_max` (safe_family_max): Selected audio-family chain passed 12/12 videos.
 
 ### encoding
-- selected `encoding`: CRF 28 with veryfast preset, AAC 96 kbps and faststart passed the selected sweep on all 12 videos with SSIM at least 0.9612 and VMAF at least 87.55; CRF 32 failed face_preservation on music/52_01_01 and CRF 38 failed on music/022, so 28 keeps margin.
+- selected `encoding`: CRF 28 with AAC 96 kbps and CRF 24 with AAC 128 kbps (both veryfast with faststart) passed the selected sweep on all 12 videos (encoding-crf28-a96 and encoding-crf24-a128), covering the declared CRF and bitrate endpoints; CRF 28 measured SSIM at least 0.9612 and VMAF at least 87.55. CRF 32 failed face_preservation on music/52_01_01 and CRF 38 failed on music/022, so 28 keeps margin.
 - rejected `encoding`: Failed face_preservation on music/52_01_01 in the narrowed sweep: output_faces 1, matched_regions 1/2 below 0.6.
 - rejected `encoding`: Failed face_preservation on music/022 in the first full sweep: output_faces 1, matched_regions 1/2 below 0.6.
 - rejected `encoding`: Passed probe2 on both categories but VMAF 39.2-39.9 and SSIM 0.859-0.874 sit close to the calibrated boundary; kept outside the candidate family.
@@ -175,7 +210,7 @@ uv run python -m video_uniq_engine.calibration verify --manifest calibration/cor
 ### render-10-profiles
 
 ```bash
-uv run python "<corpus-root>/runs/v0.1.0/tools/run_profiles.py" --manifest calibration/corpus/manifest.json --corpus-dir "<corpus-root>" --profiles calib/audio-1 calib/color-12 calib/color-14 calib/color-grain-3 calib/color-grain-audio-19 calib/color-grain-audio-318 calib/encoding-55 calib/grain-6 calib/microgeometry-2 calib/microgeometry-encoding-21 --output-dir "<corpus-root>/runs/v0.1.0/rerun-profiles"
+uv run python "<corpus-root>/runs/v0.1.0/tools/run_profiles.py" --manifest calibration/corpus/manifest.json --corpus-dir "<corpus-root>" --profiles calib/audio-1 calib/color-12 calib/color-14 calib/color-grain-3 calib/color-grain-audio-19 calib/color-grain-audio-318 calib/encoding-55 calib/grain-6 calib/microgeometry-2 calib/microgeometry-encoding-112 --output-dir "<corpus-root>/runs/v0.1.0/rerun-profiles"
 ```
 
 ### live-calibration-test

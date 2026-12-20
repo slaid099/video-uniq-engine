@@ -47,8 +47,8 @@ _GRAIN_SAFE = _effect(
     noise_grain_min=8,
     noise_grain_max=12,
 )
-_CROP = _effect("crop_zoom", crop_zoom_min=4.0, crop_zoom_max=10.0)
-_CROP_SAFE = _effect("crop_zoom", crop_zoom_min=4.0, crop_zoom_max=8.0)
+_CROP = _effect("crop_zoom", crop_zoom_min=5.0, crop_zoom_max=10.0)
+_CROP_SAFE = _effect("crop_zoom", crop_zoom_min=5.0, crop_zoom_max=8.0)
 _ENCODING_SAFE = _effect(
     "encoding",
     crf_min=24,

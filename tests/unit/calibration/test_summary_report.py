@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import math
 from pathlib import Path
 from typing import Any
 
@@ -152,3 +153,114 @@ def test_summary_encoding_reason_matches_measured_vmaf_minimum() -> None:
     reason = encoding["selected"][0]["reason"]
     assert f"VMAF at least {measured:.2f}" in reason
     assert "88.29" not in reason
+
+
+def test_summary_vmaf_excludes_skipped_checks_and_discloses_skips() -> None:
+    """Skipped VMAF checks stay out of statistics and are counted per profile/category."""
+    summary = _summary()
+    profiles = {entry["profile_id"]: entry for entry in summary["profiles"]}
+    skipped_profiles = ("calib/microgeometry-2", "calib/microgeometry-encoding-112")
+    for profile_id in skipped_profiles:
+        profile = profiles[profile_id]
+        for category, expected_skips in (("voice", 5), ("music", 7)):
+            category_entry = profile["metrics"][category]
+            assert category_entry["vmaf_skipped"] == expected_skips
+            assert category_entry["vmaf_skip_reasons"] == {"vmaf_not_applicable": expected_skips}
+            metrics = category_entry["metrics"]
+            assert metrics["vmaf_skipped"] == expected_skips
+            assert metrics["vmaf_skip_reasons"] == {"vmaf_not_applicable": expected_skips}
+            assert "vmaf" not in metrics
+    for profile_id, profile in profiles.items():
+        if profile_id in skipped_profiles:
+            continue
+        for category, expected_count in (("voice", 5), ("music", 7)):
+            metrics = profile["metrics"][category]["metrics"]
+            assert metrics["vmaf_skipped"] == 0
+            assert metrics["vmaf_skip_reasons"] == {}
+            assert metrics["vmaf"]["count"] == expected_count
+            assert metrics["vmaf"]["min"] > 80.0
+    for category, total_runs, expected_skips, expected_count in (
+        ("voice", 50, 10, 40),
+        ("music", 70, 14, 56),
+    ):
+        result = summary["results"][category]
+        metrics = result["metrics"]
+        assert result["runs"] == total_runs
+        assert result["vmaf_skipped"] == expected_skips
+        assert result["vmaf_skip_reasons"] == {"vmaf_not_applicable": expected_skips}
+        assert metrics["vmaf_skipped"] == expected_skips
+        assert metrics["vmaf_skip_reasons"] == {"vmaf_not_applicable": expected_skips}
+        assert metrics["vmaf"]["count"] == expected_count
+        assert metrics["vmaf"]["min"] > 80.0
+    micro_module = summary["modules"]["microgeometry"]["validation"]["categories"]
+    for category, expected_skips in (("voice", 10), ("music", 14)):
+        metrics = micro_module[category]["metrics"]
+        assert metrics["vmaf_skipped"] == expected_skips
+        assert metrics["vmaf_skip_reasons"] == {"vmaf_not_applicable": expected_skips}
+        assert "vmaf" not in metrics
+    encoding_module = summary["modules"]["encoding"]["validation"]["categories"]
+    for category, expected_count in (("voice", 10), ("music", 14)):
+        metrics = encoding_module[category]["metrics"]
+        assert metrics["vmaf_skipped"] == 0
+        assert metrics["vmaf_skip_reasons"] == {}
+        assert metrics["vmaf"]["count"] == expected_count
+        assert metrics["vmaf"]["min"] > 80.0
+    text = SUMMARY_MD.read_text(encoding="utf-8")
+    assert "VMAF is not applicable" in text
+    assert "excluded from every VMAF statistic" in text
+    assert "24 skipped VMAF checks" in text
+    for profile_id in skipped_profiles:
+        assert profile_id in text
+    assert "passing checks only" in text
+    assert "vmaf_not_applicable" in text
+    assert "skipped VMAF checks (`vmaf_not_applicable`) are excluded" in text
+
+
+def test_summary_range_validation_covers_every_declared_family_bound() -> None:
+    """Every declared family min/max is exercised by passing full-corpus cases."""
+    summary = _summary()
+    families = {entry["id"]: entry for entry in summary["families"]}
+    range_validation = summary["range_validation"]
+    assert set(range_validation) == set(families)
+    for family_id, family in families.items():
+        entry = range_validation[family_id]
+        assert entry["cases"], family_id
+        for case_id, stats in entry["cases"].items():
+            assert stats["runs"] == 12, (family_id, case_id)
+            assert stats["failures"] == 0, (family_id, case_id)
+            assert stats["successes"] == 12, (family_id, case_id)
+        for effect in family["effects"]:
+            effect_bounds = entry["bounds"][effect["name"]]
+            for key, value in effect["params"].items():
+                if not key.endswith(("_min", "_max")):
+                    continue
+                tested = [float(item) for item in effect_bounds[key]["tested_values"]]
+                assert any(math.isclose(float(value), item) for item in tested), (
+                    family_id,
+                    effect["name"],
+                    key,
+                    value,
+                    tested,
+                )
+    text = SUMMARY_MD.read_text(encoding="utf-8")
+    assert "## Range validation" in text
+
+
+def test_summary_audio_selected_effects_have_rejected_boundary_evidence() -> None:
+    """Each selected audio effect records a rejected value and boundary reason."""
+    audio = _summary()["modules"]["audio"]
+    selected = {entry["effect"] for entry in audio["selected"]}
+    rejected = {entry["effect"] for entry in audio["rejected"]}
+    boundaries = {entry["effect"] for entry in audio["boundaries"]}
+    for name in selected:
+        assert name in rejected, name
+        assert name in boundaries, name
+    poison_reason = next(
+        entry["reason"] for entry in audio["selected"] if entry["effect"] == "audio_spectral_poison"
+    )
+    assert "17-19 kHz" in poison_reason
+    assert "0.001-0.003" in poison_reason
+    assert "0.2-0.4" in poison_reason
+    assert "nyquist_exceeded" in poison_reason
+    assert "applies only on music" in poison_reason
+    assert "up to 19 kHz" not in poison_reason

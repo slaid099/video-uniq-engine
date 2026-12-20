@@ -80,7 +80,7 @@ def test_production_command_writes_the_full_v2_contract(
 
     assert payload["schema_version"] == 2
     assert payload["status"] == "completed"
-    assert payload["engine_version"]
+    assert payload["engine_version"] == "0.1.0"
     assert payload["engine_commit"]
     assert payload["input_path"] == str(synthetic_source)
     assert payload["output_path"] == str(output)

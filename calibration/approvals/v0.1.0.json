@@ -1,0 +1,34 @@
+{
+  "schema_version": 1,
+  "version": "v0.1.0",
+  "status": "approved",
+  "approver": "user",
+  "date": "2026-12-20",
+  "confirmation": "Explicit user approval in chat on 2026-12-20 after visual review of the ten calibrated profiles and the corrected color profiles from PR #41: all eight candidate families and ten profiles approved for activation and release v0.1.0.",
+  "report": "calibration/reports/v0.1.0/summary.json",
+  "report_sha256": "2d405ff25ff31df4137f73a85174e3bcfd58f163183017877e0d691d86ba8d22",
+  "report_markdown": "calibration/reports/v0.1.0/summary.md",
+  "report_markdown_sha256": "3f6144e383b630e02dfe041433764388963d6d6a13523fe1b12fe89f36574a22",
+  "approved_family_ids": [
+    "family/audio",
+    "family/color",
+    "family/color-grain",
+    "family/color-grain-audio",
+    "family/encoding",
+    "family/grain",
+    "family/microgeometry",
+    "family/microgeometry-encoding"
+  ],
+  "approved_profile_ids": [
+    "calib/audio-1",
+    "calib/color-12",
+    "calib/color-14",
+    "calib/color-grain-3",
+    "calib/color-grain-audio-19",
+    "calib/color-grain-audio-318",
+    "calib/encoding-55",
+    "calib/grain-6",
+    "calib/microgeometry-2",
+    "calib/microgeometry-encoding-112"
+  ]
+}

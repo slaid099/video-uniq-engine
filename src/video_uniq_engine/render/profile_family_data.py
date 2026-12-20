@@ -1,8 +1,8 @@
-"""Calibrated v0.1.0 candidate profile family data.
+"""Calibrated v0.1.0 approved profile family data.
 
 Ranges were validated on the 12-video real corpus at
-``calibration/reports/v0.1.0/summary.json``. Every family stays a candidate
-until the external approval package is reviewed and accepted.
+``calibration/reports/v0.1.0/summary.json`` and approved for production by the
+user on 2026-12-20. The approval record is ``calibration/approvals/v0.1.0.json``.
 """
 
 from __future__ import annotations
@@ -25,7 +25,7 @@ def _family(family_id: str, budget: float, *effects: ProfileEffect) -> ProfileFa
     return ProfileFamily(
         id=family_id,
         effects=effects,
-        status="candidate",
+        status="approved",
         evidence=_EVIDENCE,
         budget=budget,
     )

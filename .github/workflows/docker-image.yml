@@ -4,7 +4,6 @@ on:
   pull_request:
     branches: [main]
   push:
-    branches: [main]
     tags:
       - "v*"
 
@@ -42,7 +41,7 @@ jobs:
           test "${commit}" = "${GITHUB_SHA}"
 
   publish:
-    if: github.event_name == 'push'
+    if: github.event_name == 'push' && github.ref_type == 'tag'
     runs-on: ubuntu-latest
     timeout-minutes: 25
     permissions:

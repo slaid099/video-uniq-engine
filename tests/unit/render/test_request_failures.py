@@ -15,7 +15,7 @@ from tests.unit.render.request_helpers import (
 )
 
 from video_uniq_engine.exceptions import EngineError
-from video_uniq_engine.render import ffmpeg_cmd, qc_stage, service
+from video_uniq_engine.render import ffmpeg_cmd, profile_families, qc_stage, service
 from video_uniq_engine.render.profiles import PROFILE_REGISTRY, Profile
 from video_uniq_engine.schemas.job.models import ProfileEffect
 from video_uniq_engine.schemas.media.models import MediaInfo
@@ -41,8 +41,12 @@ def test_unknown_profile_is_permanent(tmp_path: Path) -> None:
     assert not render_request.output.exists()
 
 
-def test_profile_not_calibrated_is_permanent(tmp_path: Path) -> None:
+def test_profile_not_calibrated_is_permanent(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
     """A valid external id without approved families never probes or renders."""
+    monkeypatch.setattr(profile_families, "FAMILIES", ())
     source = tmp_path / "input.mp4"
     source.write_bytes(b"source bytes")
     render_request = request(tmp_path, source, "browser-42")

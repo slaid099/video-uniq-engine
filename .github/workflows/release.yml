@@ -1,0 +1,147 @@
+name: Release
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Release tag to create and publish (must match __version__)"
+        required: true
+        default: "v0.1.0"
+        type: string
+
+permissions:
+  contents: read
+
+env:
+  IMAGE_NAME: ghcr.io/slaid099/video-uniq-engine
+
+concurrency:
+  group: release-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  release:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: write
+      packages: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      # The release tag is derived from __version__ on main pushes, or taken
+      # from the explicit workflow_dispatch input. A tag that already exists is
+      # never moved and its semver image is never overwritten; the workflow
+      # still exits successfully and publishes only the commit image below.
+      - name: Verify version and resolve release tag
+        id: release
+        env:
+          INPUT_TAG: ${{ inputs.tag }}
+          EVENT_NAME: ${{ github.event_name }}
+        run: |
+          version=$(sed -n 's/^__version__ = "\(.*\)"/\1/p' src/video_uniq_engine/__init__.py)
+          if [ -z "${version}" ]; then
+            echo "::error::Could not read __version__ from src/video_uniq_engine/__init__.py."
+            exit 1
+          fi
+          tag="v${version}"
+          if [ "${EVENT_NAME}" = "workflow_dispatch" ]; then
+            tag="${INPUT_TAG}"
+          fi
+          if ! printf '%s' "${tag}" | grep -Eq '^v[0-9]+\.[0-9]+\.[0-9]+$'; then
+            echo "::error::Release tag ${tag} is not a vMAJOR.MINOR.PATCH tag."
+            exit 1
+          fi
+          if [ "${tag}" != "v${version}" ]; then
+            echo "::error::Release tag ${tag} does not match package version v${version}."
+            exit 1
+          fi
+          if git ls-remote --exit-code --tags origin "refs/tags/${tag}" >/dev/null 2>&1; then
+            echo "tag_exists=true" >> "$GITHUB_OUTPUT"
+            echo "Tag ${tag} already exists; skipping tag creation and semver image publish."
+          else
+            echo "tag_exists=false" >> "$GITHUB_OUTPUT"
+            echo "Tag ${tag} is missing; it will be created on ${GITHUB_SHA}."
+          fi
+          {
+            echo "tag=${tag}"
+            echo "version=${version}"
+          } >> "$GITHUB_OUTPUT"
+
+      # Pushing a tag with GITHUB_TOKEN does not trigger other workflows, so
+      # this same workflow builds and publishes the semver image below. The
+      # git tag is created only after the image is published, so a build or
+      # push failure never leaves an existing tag blocking the semver image.
+      - name: Build image
+        run: |
+          docker build \
+            -f docker/prod/Dockerfile \
+            --build-arg "VIDEO_UNIQ_ENGINE_COMMIT=${GITHUB_SHA}" \
+            -t video-uniq-engine:ci .
+
+      - name: Smoke test
+        run: |
+          docker run --rm video-uniq-engine:ci video-uniq-engine --version
+          docker run --rm video-uniq-engine:ci video-uniq-engine profiles --json >/dev/null
+          docker run --rm video-uniq-engine:ci python -c "from video_uniq_engine.render.profiles import resolve_profile; resolve_profile('calib/color-12')"
+          docker run --rm video-uniq-engine:ci ffmpeg -version
+          docker run --rm video-uniq-engine:ci ffprobe -version
+          docker run --rm video-uniq-engine:ci sh -c "ffmpeg -hide_banner -encoders | grep -q ' libx264 ' && ffmpeg -hide_banner -encoders | grep -q ' aac ' && ffmpeg -hide_banner -filters | grep -q ' libvmaf '"
+          commit="$(docker run --rm video-uniq-engine:ci printenv VIDEO_UNIQ_ENGINE_COMMIT)"
+          test "${commit}" = "${GITHUB_SHA}"
+
+      - name: Log in to GHCR
+        env:
+          GHCR_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: echo "${GHCR_TOKEN}" | docker login ghcr.io -u "${GITHUB_ACTOR}" --password-stdin
+
+      - name: Push image
+        env:
+          TAG: ${{ steps.release.outputs.tag }}
+          TAG_EXISTS: ${{ steps.release.outputs.tag_exists }}
+        run: |
+          docker tag video-uniq-engine:ci "${IMAGE_NAME}:sha-${GITHUB_SHA}"
+          docker push "${IMAGE_NAME}:sha-${GITHUB_SHA}"
+          if [ "${TAG_EXISTS}" = "false" ]; then
+            docker tag video-uniq-engine:ci "${IMAGE_NAME}:${TAG}"
+            docker push "${IMAGE_NAME}:${TAG}"
+          else
+            echo "Tag ${TAG} already exists; skipping ${IMAGE_NAME}:${TAG} push."
+          fi
+
+      - name: Check anonymous pull
+        env:
+          TAG: ${{ steps.release.outputs.tag }}
+          TAG_EXISTS: ${{ steps.release.outputs.tag_exists }}
+        run: |
+          docker logout ghcr.io
+          refs="${IMAGE_NAME}:sha-${GITHUB_SHA}"
+          if [ "${TAG_EXISTS}" = "false" ]; then
+            refs="${refs} ${IMAGE_NAME}:${TAG}"
+          fi
+          for ref in ${refs}; do
+            docker rmi "${ref}" >/dev/null 2>&1 || true
+            if docker pull "${ref}"; then
+              echo "Anonymous pull succeeded: ${ref}"
+            else
+              echo "::warning::Package is not publicly pullable yet (${ref}). Set visibility to public in GitHub package settings."
+            fi
+          done
+
+      # The tag is created last, after the image is published to GHCR. A
+      # failed build or push therefore leaves no tag behind, so a retry still
+      # sees tag_exists=false and publishes the semver image before tagging.
+      - name: Create git tag
+        if: steps.release.outputs.tag_exists == 'false'
+        env:
+          TAG: ${{ steps.release.outputs.tag }}
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git tag "${TAG}" "${GITHUB_SHA}"
+          git push origin "refs/tags/${TAG}"

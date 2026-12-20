@@ -41,11 +41,13 @@ description: Допуск нового эффекта или изменения 
    `approved` не выставляется и approval не записывается.
 7. **Approved-семейство с evidence.** Записать итоговый отчёт в
    `calibration/reports/` (JSON), добавить/обновить `ProfileFamily` в
-   `src/video_uniq_engine/render/profile_families.py`:
+   `src/video_uniq_engine/render/profile_family_data.py` (`FAMILIES`):
    `status="approved"`, непустой `effects`, относительный `evidence` внутри
-   `calibration/reports/`, неотрицательный `budget`. Gate отклоняет
-   `approved` без существующего evidence, с пустым `effects` или невалидным
-   профилем.
+   `calibration/reports/`, неотрицательный `budget`, и зафиксировать approval в
+   `calibration/approvals/` (для текущего релиза —
+   `calibration/approvals/v0.1.0.json`). Gate в
+   `src/video_uniq_engine/render/profile_families.py` отклоняет `approved` без
+   существующего evidence, с пустым `effects` или невалидным профилем.
 8. **Регрессионные тесты и CI.** Добавить unit/integration-тесты генерации и
    рендера с фикстурой семейства; проверить детерминизм `profile_id`,
    `profile_not_calibrated` для candidate-only, неизменность явных профилей.
@@ -56,19 +58,20 @@ description: Допуск нового эффекта или изменения 
 # 1. Корпус и smoke-кейс
 uv run python -m video_uniq_engine.calibration verify \
   --manifest calibration/corpus/manifest.json \
-  --corpus-dir "<corpus-root>"
+  --corpus-dir "${VIDEO_UNIQ_ENGINE_CORPUS_DIR}"
 
 # 2. Соло-свип и комбинации; output-dir должен быть новым или пустым
 uv run python -m video_uniq_engine.calibration sweep \
   --manifest calibration/corpus/manifest.json \
-  --corpus-dir "<corpus-root>" \
-  --cases calibration/cases/<case>.json \
+  --corpus-dir "${VIDEO_UNIQ_ENGINE_CORPUS_DIR}" \
+  --cases calibration/cases/smoke.json \
   --output-dir "<new-output-dir>"
 
 # 3. Профили, генератор и контракт рендера
 uv run pytest tests/unit/render -q --no-cov
 uv run pytest tests/unit/cli -q --no-cov
 uv run pytest tests/integration/render/test_production_contract.py -q --no-cov
+uv run pytest -m live tests/integration/calibration -q --no-cov
 
 # 4. Гейт репозитория и CI
 uv run ruff check .

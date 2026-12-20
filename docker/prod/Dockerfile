@@ -49,6 +49,7 @@ RUN python3 -m pip install --no-cache-dir "uv==${UV_VERSION}"
 WORKDIR /build
 COPY pyproject.toml uv.lock README.md ./
 COPY src ./src
+COPY calibration/reports ./calibration/reports
 
 RUN uv sync --frozen --no-dev --no-editable
 

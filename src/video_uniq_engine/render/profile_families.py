@@ -40,6 +40,7 @@ _RESERVED_PREFIXES = ("legacy/", "uniq/")
 _EVIDENCE_ROOTS = ("calibration", "reports")
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
+_PACKAGE_ROOT = Path(__file__).resolve().parents[1]
 
 
 def validate_external_profile_id(profile_id: str) -> None:
@@ -70,8 +71,16 @@ def validate_profile_family(
     # must resolve to a real committed calibration report.
     effects = _canonical_effects(family)
     if family.status == "approved" or family.evidence:
-        _validate_evidence(family, REPO_ROOT if repo_root is None else repo_root)
+        _validate_evidence(family, _default_repo_root() if repo_root is None else repo_root)
     return effects
+
+
+def _default_repo_root() -> Path:
+    """Resolve evidence from a checkout or package data in an installed wheel."""
+    for root in (REPO_ROOT, _PACKAGE_ROOT):
+        if (root / "calibration" / "reports").is_dir():
+            return root
+    return REPO_ROOT
 
 
 def validate_families(

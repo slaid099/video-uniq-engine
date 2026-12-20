@@ -327,15 +327,17 @@ def one_block_source(tmp_path_factory: pytest.TempPathFactory, ffmpeg_path: str)
 
 @pytest.fixture(scope="session")
 def odd_source(tmp_path_factory: pytest.TempPathFactory, ffmpeg_path: str) -> Path:
-    """A source with an odd frame width."""
+    """A deterministic moving source with an odd frame width and no dark edges."""
     directory = tmp_path_factory.mktemp("odd")
     return _generate(
         ffmpeg_path,
-        directory / "odd.mkv",
-        video_source="testsrc=size=321x240:rate=30:duration=1",
+        directory / "odd.mp4",
+        video_source=(
+            "gradients=size=321x240:rate=30:duration=1:speed=0.05:c0=blue:c1=yellow:seed=1"
+        ),
         audio_sources=("sine=frequency=440:sample_rate=48000:duration=1",),
         pixel_format="yuv444p",
-        video_codec="ffv1",
+        video_codec="libx264",
     )
 
 

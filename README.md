@@ -197,7 +197,8 @@ a machine-readable reason, and frame-mismatched microgeometry profiles report
 
 The production image is published to `ghcr.io/slaid099/video-uniq-engine`.
 The `Release` workflow (`.github/workflows/release.yml`) runs on pushes to
-`main` and on `workflow_dispatch` with an explicit `tag` input. It verifies that
+`main` and on `workflow_dispatch` with an explicit `tag` input (only from
+`main`; other refs skip the job). It verifies that
 the tag matches `video_uniq_engine.__version__`, creates the git tag if it is
 absent, and builds, smoke-tests and publishes the image with both
 `sha-<commit>` and the semver tag (`v0.1.0` for this release). Because a tag

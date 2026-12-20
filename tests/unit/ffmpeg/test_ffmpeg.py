@@ -73,6 +73,36 @@ def test_parse_probe_reads_video_and_audio_counts() -> None:
     assert info.timeline_duration == 12.4
 
 
+def test_parse_probe_reads_stream_bitrates_and_container_size() -> None:
+    """Probed stream bit rates and container size expose measured output traffic."""
+    payload = _probe_payload(
+        streams=[
+            {
+                "codec_type": "video",
+                "width": 640,
+                "height": 360,
+                "avg_frame_rate": "30/1",
+                "r_frame_rate": "30/1",
+                "duration": "12.4",
+                "bit_rate": "1500000",
+            },
+            {
+                "codec_type": "audio",
+                "duration": "12.3",
+                "bit_rate": "128000",
+            },
+        ],
+        duration="12.5",
+    )
+    payload["format"]["size"] = "2345678"
+
+    info = ffmpeg.parse_probe(Path("video.mp4"), payload)
+
+    assert info.video_bit_rate_bps == 1500000
+    assert info.audio_bit_rate_bps == 128000
+    assert info.size_bytes == 2345678
+
+
 def test_parse_probe_reads_pixel_format_range_and_colorspace() -> None:
     """Color QC needs the stream's pixel format, range and matrix."""
     payload = _probe_payload(

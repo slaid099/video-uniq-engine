@@ -4,9 +4,8 @@ A family describes calibrated effect ranges and an evidence-backed budget.
 Production generation hashes an external ``profile_id`` with SHA-256 to pick
 one approved family, then samples a deterministic sub-range for every
 ``*_min``/``*_max`` pair inside the family bounds. The render seed (derived or
-explicit) keeps choosing concrete points inside those ranges through the
-existing effect RNGs, so the profile and its ``recipe_version`` depend only on
-``profile_id`` and the approved family set.
+explicit) keeps choosing concrete points inside those ranges, so a profile and
+its ``recipe_version`` depend only on the profile id and the family set.
 """
 
 from __future__ import annotations
@@ -19,6 +18,7 @@ from pathlib import Path, PurePosixPath
 from typing import TYPE_CHECKING, Any
 
 from video_uniq_engine.exceptions import EngineError
+from video_uniq_engine.render.profile_family_data import FAMILIES
 from video_uniq_engine.schemas.job.models import ProfileEffect
 from video_uniq_engine.schemas.profile.models import ProfileFamily
 
@@ -41,8 +41,6 @@ _EVIDENCE_ROOTS = ("calibration", "reports")
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
 
-FAMILIES: tuple[ProfileFamily, ...] = ()
-
 
 def validate_external_profile_id(profile_id: str) -> None:
     """Reject an external id outside the documented safe identifier contract."""
@@ -62,9 +60,16 @@ def validate_profile_family(
     *,
     repo_root: Path | None = None,
 ) -> tuple[ProfileEffect, ...]:
-    """Validate one family's recipe and, when approved, its evidence file."""
+    """Validate one family's recipe and its declared calibration evidence file.
+
+    Approved families always require evidence; a non-empty candidate evidence
+    path is checked too. An evidence-less synthetic candidate remains usable
+    only through the stand API so generator unit tests can exercise sampling.
+    """
+    # Candidate evidence is optional for synthetic stand tests, but once set it
+    # must resolve to a real committed calibration report.
     effects = _canonical_effects(family)
-    if family.status == "approved":
+    if family.status == "approved" or family.evidence:
         _validate_evidence(family, REPO_ROOT if repo_root is None else repo_root)
     return effects
 
@@ -132,7 +137,7 @@ def _canonical_effects(family: ProfileFamily) -> tuple[ProfileEffect, ...]:
 def _validate_evidence(family: ProfileFamily, repo_root: Path) -> None:
     value = family.evidence
     if not value or value != value.strip() or "\\" in value:
-        raise _gate_error(family, "approved family requires a relative evidence path")
+        raise _gate_error(family, "family requires a relative evidence path")
     parsed = PurePosixPath(value)
     if (
         parsed.is_absolute()

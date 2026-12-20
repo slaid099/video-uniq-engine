@@ -15,7 +15,16 @@ from video_uniq_engine.schemas.media.models import MediaInfo
 from video_uniq_engine.schemas.qc.metrics import AudioMetrics, FaceMetrics
 
 
-def _info(path: Path, *, width: int = 320, height: int = 240, audio: bool = True) -> MediaInfo:
+def _info(
+    path: Path,
+    *,
+    width: int = 320,
+    height: int = 240,
+    audio: bool = True,
+    video_bit_rate_bps: int = 4_000_000,
+    audio_bit_rate_bps: int | None = 128_000,
+    size_bytes: int = 12_345,
+) -> MediaInfo:
     """Build a minimal probed media summary."""
     return MediaInfo(
         path=path,
@@ -33,6 +42,9 @@ def _info(path: Path, *, width: int = 320, height: int = 240, audio: bool = True
         audio_sample_rate=48000 if audio else None,
         audio_channels=2 if audio else None,
         audio_channel_layout="stereo" if audio else None,
+        size_bytes=size_bytes,
+        video_bit_rate_bps=video_bit_rate_bps,
+        audio_bit_rate_bps=audio_bit_rate_bps if audio else None,
     )
 
 
@@ -74,6 +86,9 @@ def test_measure_artifacts_collects_scores_and_audio(monkeypatch: pytest.MonkeyP
 
     assert result["source_duration_s"] == 3.0
     assert result["output_duration_s"] == 3.0
+    assert result["output_video_bitrate_kbps"] == 4000.0
+    assert result["output_audio_bitrate_kbps"] == 128.0
+    assert result["output_size_bytes"] == 12_345
     assert result["ssim"] == {"status": "ok", "value": 0.95}
     assert result["psnr"] == {"status": "ok", "value": None, "infinite": True}
     assert result["vmaf"] == {"status": "ok", "value": 88.5}
@@ -165,3 +180,33 @@ def test_measure_artifacts_handles_audio_errors_and_empty_audio(
     )
     empty = measure_artifacts(Path("source.mp4"), Path("output.mp4"))
     assert empty["audio"] == {"status": "skip", "reason": "audio_metrics_unavailable"}
+
+
+def test_measure_artifacts_prefers_actual_file_size_and_handles_missing_bitrates(
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+) -> None:
+    """File size comes from stat when the output exists; absent bitrates stay None."""
+    output = tmp_path / "output.mp4"
+    output.write_bytes(b"123456789")
+    output_info = _info(
+        output,
+        video_bit_rate_bps=0,
+        audio_bit_rate_bps=None,
+        size_bytes=99,
+    )
+    monkeypatch.setattr(
+        measure_module,
+        "probe_media",
+        lambda path: _info(path) if path != output else output_info,
+    )
+    monkeypatch.setattr(measure_module, "measure_faces", lambda source, output: _face_skip())
+    monkeypatch.setattr(metrics, "measure_ssim", lambda s, o, scale=None: 0.9)
+    monkeypatch.setattr(metrics, "measure_psnr", lambda s, o, scale=None: 40.0)
+    monkeypatch.setattr(metrics, "vmaf_available", lambda: False)
+
+    result = measure_artifacts(Path("source.mp4"), output)
+
+    assert result["output_size_bytes"] == 9
+    assert result["output_video_bitrate_kbps"] is None
+    assert result["output_audio_bitrate_kbps"] is None

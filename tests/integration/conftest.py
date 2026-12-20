@@ -274,7 +274,9 @@ def small_source(tmp_path_factory: pytest.TempPathFactory, ffmpeg_path: str) -> 
     return _generate(
         ffmpeg_path,
         directory / "small.mp4",
-        video_source="gradients=size=16x16:rate=30:duration=3:speed=0.05",
+        video_source=(
+            "gradients=size=16x16:rate=30:duration=3:speed=0.05:c0=blue:c1=yellow:seed=1"
+        ),
         audio_sources=("sine=frequency=440:sample_rate=48000:duration=3",),
     )
 

@@ -125,6 +125,11 @@ def test_real_ffmpeg_sweep_writes_reports_sheets_and_failure_evidence(
     assert (output / item["output"]).is_file()
     assert (output / item["result"]).is_file()
     metrics = item["metrics"]
+    assert metrics["output_video_bitrate_kbps"] is not None
+    assert metrics["output_video_bitrate_kbps"] > 0
+    assert metrics["output_audio_bitrate_kbps"] is not None
+    assert metrics["output_audio_bitrate_kbps"] > 0
+    assert metrics["output_size_bytes"] == (output / item["output"]).stat().st_size
     assert metrics["ssim"]["status"] == "ok"
     assert metrics["ssim"]["value"] is not None
     assert metrics["psnr"]["status"] == "ok"
@@ -144,6 +149,9 @@ def test_real_ffmpeg_sweep_writes_reports_sheets_and_failure_evidence(
     assert voice["failures"] == 1
     assert voice["metrics"]["ssim"]["count"] == 1
     assert voice["metrics"]["ssim"]["min"] == metrics["ssim"]["value"]
+    assert voice["metrics"]["output_video_bitrate_kbps"]["count"] == 1
+    assert voice["metrics"]["output_audio_bitrate_kbps"]["count"] == 1
+    assert voice["metrics"]["output_size_bytes"]["min"] == metrics["output_size_bytes"]
     assert voice["metrics"]["audio_integrated_lufs"]["count"] == 1
     if metrics["faces"]["status"] == "skip":
         assert metrics["faces"]["reason"] == "no_faces"

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 from collections.abc import Sequence
 from pathlib import Path
 
@@ -72,6 +73,11 @@ def _input_args(
         if asset.loop == "stream":
             args.extend(["-stream_loop", "-1"])
         args.extend(["-i", str(asset.path)])
+    # FFmpeg's averaged noise ("allf=a") has a slice-threading data race between
+    # luma and chroma planes that makes repeated seeded renders differ. One
+    # complex-filter thread keeps every seeded graph byte-for-byte repeatable.
+    if re.search(r"allf=[^,:\[]*a", filter_complex):
+        args.extend(["-filter_complex_threads", "1"])
     args.extend(["-filter_complex", filter_complex, "-map", "[vout]"])
     if has_audio:
         args.extend(["-map", "[aout]"])

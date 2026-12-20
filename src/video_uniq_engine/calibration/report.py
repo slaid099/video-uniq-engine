@@ -12,6 +12,9 @@ __all__ = ["build_report", "render_markdown", "write_report"]
 
 _CATEGORIES = ("voice", "music")
 _METRIC_PATHS: tuple[tuple[str, tuple[str, ...]], ...] = (
+    ("output_video_bitrate_kbps", ("output_video_bitrate_kbps",)),
+    ("output_audio_bitrate_kbps", ("output_audio_bitrate_kbps",)),
+    ("output_size_bytes", ("output_size_bytes",)),
     ("ssim", ("ssim", "value")),
     ("psnr", ("psnr", "value")),
     ("vmaf", ("vmaf", "value")),

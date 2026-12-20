@@ -68,6 +68,24 @@ def test_default_output_args_match_the_previous_contract(tmp_path: Path) -> None
     assert args[11:] == [*_DEFAULT_TAIL, str(temporary)]
 
 
+def test_averaged_noise_forces_single_filter_thread(tmp_path: Path) -> None:
+    """Averaged noise graphs request one filter thread for repeatable output."""
+    graph = "[0:v:0]noise=alls=13:allf=a:all_seed=7,format=yuv420p[vout];[0:a:0]anull[aout]"
+    args = render_ffmpeg_args(tmp_path / "input.mp4", tmp_path / "temp.mp4", graph, True)
+
+    index = args.index("-filter_complex_threads")
+    assert args[index + 1] == "1"
+    assert index < args.index("-filter_complex")
+
+
+def test_temporal_noise_keeps_default_filter_threads(tmp_path: Path) -> None:
+    """Non-averaged noise graphs do not pay the single-thread penalty."""
+    graph = "[0:v:0]noise=alls=13:allf=t+u:all_seed=7,format=yuv420p[vout];[0:a:0]anull[aout]"
+    args = render_ffmpeg_args(tmp_path / "input.mp4", tmp_path / "temp.mp4", graph, True)
+
+    assert "-filter_complex_threads" not in args
+
+
 def test_default_encoding_settings_reproduce_the_default_args(tmp_path: Path) -> None:
     """The internal default settings object emits the same fixed contract."""
     implicit = render_ffmpeg_args(

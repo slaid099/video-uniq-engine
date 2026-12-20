@@ -51,6 +51,9 @@ class MediaInfo:
     audio_sample_rate: int | None = None
     audio_channels: int | None = None
     audio_channel_layout: str | None = None
+    size_bytes: int | None = None
+    video_bit_rate_bps: int | None = None
+    audio_bit_rate_bps: int | None = None
 
     @property
     def has_audio(self) -> bool:

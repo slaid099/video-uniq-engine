@@ -1,0 +1,165 @@
+"""Unit tests for the calibrated candidate families and the ten profiles."""
+
+from __future__ import annotations
+
+import hashlib
+import json
+import re
+from pathlib import Path
+from typing import Any
+
+import pytest
+
+from video_uniq_engine.exceptions import EngineError
+from video_uniq_engine.render import profile_families
+from video_uniq_engine.render.profiles import (
+    build_profile,
+    canonical_recipe,
+    generate_profile,
+    recipe_version,
+    resolve_profile,
+)
+from video_uniq_engine.schemas.job.models import ProfileEffect
+from video_uniq_engine.schemas.profile.models import ProfileFamily
+
+ROOT = Path(__file__).resolve().parents[3]
+SUMMARY_PATH = ROOT / "calibration" / "reports" / "v0.1.0" / "summary.json"
+_PROFILE_ID = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._/-]{0,127}$")
+_MODULE_FAMILIES = {
+    "color": "family/color",
+    "grain": "family/grain",
+    "microgeometry": "family/microgeometry",
+    "audio": "family/audio",
+    "encoding": "family/encoding",
+}
+_MODULE_EFFECTS = {
+    "color": {"brightness", "saturation", "hue_shift"},
+    "grain": {"noise_grain"},
+    "microgeometry": {"crop_zoom"},
+    "audio": {
+        "audio_pitch",
+        "audio_volume",
+        "audio_bass",
+        "audio_treble",
+        "audio_stereo_widen",
+        "loudnorm",
+        "audio_spectral_poison",
+    },
+    "encoding": {"encoding"},
+}
+
+
+def _summary() -> dict[str, Any]:
+    return json.loads(SUMMARY_PATH.read_text(encoding="utf-8"))
+
+
+def test_calibrated_families_are_candidate_with_existing_evidence() -> None:
+    """Every production FAMILIES entry stays candidate and names real evidence."""
+    families = profile_families.FAMILIES
+    assert families, "calibrated candidate families must be registered"
+    profile_families.validate_families(families, repo_root=ROOT)
+    family_ids = [family.id for family in families]
+    assert len(family_ids) == len(set(family_ids))
+    for family in families:
+        assert family.status == "candidate"
+        assert family.budget >= 0.0
+        assert family.evidence
+        evidence = ROOT / family.evidence
+        assert evidence.is_file()
+        assert family.evidence.startswith("calibration/reports/v0.1.0/")
+        built = build_profile(family.id, family.effects)
+        assert build_profile(family.id, built.effects) == built
+        assert profile_families.validate_profile_family(family, repo_root=ROOT) == built.effects
+    module_ids = set(_MODULE_FAMILIES.values())
+    assert module_ids <= set(family_ids)
+    combined = [family for family in families if family.id not in module_ids]
+    assert len(combined) >= 2
+    assert all(family.budget > 0.0 for family in combined)
+    for module, family_id in _MODULE_FAMILIES.items():
+        family = next(item for item in families if item.id == family_id)
+        names = {effect.name for effect in family.effects}
+        assert names & _MODULE_EFFECTS[module], (module, names)
+    assert any(effect.name == "noise_grain" for family in families for effect in family.effects)
+    assert any(effect.name == "encoding" for family in families for effect in family.effects)
+    assert any(effect.name == "audio_pitch" for family in families for effect in family.effects)
+
+
+def test_all_five_modules_and_combined_families_match_summary() -> None:
+    """The committed summary describes every registered candidate family."""
+    summary = _summary()
+    summary_families = {entry["id"]: entry for entry in summary["families"]}
+    assert set(summary_families) == {family.id for family in profile_families.FAMILIES}
+    assert set(summary["modules"]) == set(_MODULE_FAMILIES)
+    for family in profile_families.FAMILIES:
+        entry = summary_families[family.id]
+        assert entry["status"] == "candidate"
+        assert entry["evidence"] == family.evidence
+        assert entry["budget"] == family.budget
+        assert entry["effects"] == [effect.model_dump(mode="json") for effect in family.effects]
+
+
+def test_summary_profiles_generate_deterministically_inside_family_bounds() -> None:
+    """The ten summary ids generate unique, bounded, deterministic profiles."""
+    summary = _summary()
+    entries = {entry["profile_id"]: entry for entry in summary["profiles"]}
+    assert len(entries) == 10
+    families = {family.id: family for family in profile_families.FAMILIES}
+    recipes: set[str] = set()
+    covered: set[str] = set()
+    for profile_id, entry in entries.items():
+        assert _PROFILE_ID.fullmatch(profile_id)
+        assert not profile_id.startswith(("uniq/", "legacy/"))
+        profile = generate_profile(profile_id, allow_candidates=True)
+        assert profile.id == profile_id
+        assert build_profile(profile.id, profile.effects) == profile
+        assert profile.recipe_version == recipe_version(profile.effects)
+        assert generate_profile(profile_id, allow_candidates=True) == profile
+        family = families[entry["family_id"]]
+        covered.add(family.id)
+        assert profile.recipe_version == entry["recipe_version"]
+        _assert_profile_inside_family(profile.effects, family)
+        recipes.add(canonical_recipe(profile.effects))
+        with pytest.raises(EngineError) as production:
+            resolve_profile(profile_id)
+        assert production.value.code == "profile_not_calibrated"
+        with pytest.raises(EngineError) as direct:
+            generate_profile(profile_id)
+        assert direct.value.code == "profile_not_calibrated"
+    assert len(recipes) == 10
+    assert covered == set(families)
+    digest = hashlib.sha256(next(iter(entries)).encode("utf-8")).digest()
+    assert len(digest) == 32
+
+
+def test_candidate_with_non_empty_missing_evidence_is_rejected() -> None:
+    """A candidate that declares evidence is checked just like an approved one."""
+    candidate = ProfileFamily(
+        id="family/broken-evidence",
+        effects=(ProfileEffect(name="crop_zoom", params={"crop_zoom_min": 2, "crop_zoom_max": 4}),),
+        status="candidate",
+        evidence="calibration/reports/v0.1.0/missing.json",
+        budget=0.1,
+    )
+    with pytest.raises(EngineError) as missing:
+        profile_families.validate_profile_family(candidate, repo_root=ROOT)
+    assert missing.value.code == "invalid_job"
+
+
+def _assert_profile_inside_family(
+    effects: tuple[ProfileEffect, ...],
+    family: ProfileFamily,
+) -> None:
+    bounds = {effect.name: effect.params for effect in family.effects}
+    assert {effect.name for effect in effects} == set(bounds)
+    for effect in effects:
+        family_params = bounds[effect.name]
+        for key, value in family_params.items():
+            if key.endswith("_min"):
+                high_key = f"{key[:-4]}_max"
+                if high_key not in family_params:
+                    continue
+                low = effect.params[key]
+                high = effect.params[high_key]
+                assert family_params[key] <= low <= high <= family_params[high_key]
+            elif not key.endswith("_max") and not isinstance(value, dict | list):
+                assert effect.params[key] == value

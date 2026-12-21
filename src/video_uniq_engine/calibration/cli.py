@@ -9,6 +9,7 @@ from collections.abc import Sequence
 from pathlib import Path
 from typing import Any
 
+from video_uniq_engine.calibration.baseline import DEFAULT_APPROVALS_PATH, run_baseline
 from video_uniq_engine.calibration.cases import load_cases
 from video_uniq_engine.calibration.corpus import load_manifest, verify_corpus
 from video_uniq_engine.calibration.sweep import run_sweep
@@ -58,6 +59,60 @@ def _build_parser() -> argparse.ArgumentParser:
         choices=("voice", "music"),
         help="optional corpus category filter",
     )
+    baseline = subparsers.add_parser(
+        "baseline",
+        help="evaluate approved profiles against a Content ID judge",
+    )
+    baseline.add_argument("--manifest", type=Path, required=True, help="manifest JSON path")
+    baseline.add_argument(
+        "--corpus-dir",
+        type=Path,
+        required=True,
+        help="corpus root directory holding the relative manifest paths",
+    )
+    baseline.add_argument(
+        "--output-dir",
+        type=Path,
+        required=True,
+        help="new or empty output directory for baseline reports",
+    )
+    baseline.add_argument(
+        "--approvals",
+        type=Path,
+        default=DEFAULT_APPROVALS_PATH,
+        help="approvals JSON path with approved_profile_ids",
+    )
+    baseline.add_argument(
+        "--profiles",
+        help="comma-separated profile ids overriding approved_profile_ids",
+    )
+    baseline.add_argument(
+        "--copies",
+        type=int,
+        default=3,
+        help="number of copies per profile/video (copy_index 0..N-1)",
+    )
+    baseline.add_argument(
+        "--renders-dir",
+        type=Path,
+        help="existing sweep output directory to judge without rendering",
+    )
+    baseline.add_argument(
+        "--judge-cmd",
+        default="content-id",
+        help="command used to launch the Content ID judge (shlex-split, no shell)",
+    )
+    baseline.add_argument(
+        "--timeout",
+        type=float,
+        default=120.0,
+        help="per-judge-call timeout in seconds",
+    )
+    baseline.add_argument(
+        "--category",
+        choices=("voice", "music"),
+        help="optional corpus category filter",
+    )
     return parser
 
 
@@ -68,6 +123,8 @@ def main(argv: Sequence[str] | None = None) -> int:
         return _run_verify(args)
     if args.command == "sweep":
         return _run_sweep(args)
+    if args.command == "baseline":
+        return _run_baseline(args)
     return 0
 
 
@@ -104,6 +161,40 @@ def _run_sweep(args: argparse.Namespace) -> int:
         "output_dir": str(output_root),
         "report_json": str(output_root / "report.json"),
         "report_md": str(output_root / "report.md"),
+        "totals": report["totals"],
+    }
+    _write_json(summary)
+    return 0
+
+
+def _run_baseline(args: argparse.Namespace) -> int:
+    """Run the Content ID baseline and print a JSON summary once reports exist."""
+    try:
+        manifest = load_manifest(args.manifest)
+        profiles = None
+        if args.profiles is not None:
+            profiles = args.profiles.split(",")
+        report = run_baseline(
+            manifest,
+            args.corpus_dir,
+            args.output_dir,
+            approvals_path=args.approvals,
+            profiles=profiles,
+            copies=args.copies,
+            renders_dir=args.renders_dir,
+            judge_cmd=args.judge_cmd,
+            timeout_s=args.timeout,
+            category=args.category,
+        )
+    except EngineError as exc:
+        _write_json({"ok": False, "error": {"code": exc.code, "message": exc.message}})
+        return 1
+    output_root = args.output_dir.resolve()
+    summary: dict[str, Any] = {
+        "ok": report["ok"],
+        "output_dir": str(output_root),
+        "baseline_json": str(output_root / "baseline.json"),
+        "baseline_md": str(output_root / "baseline.md"),
         "totals": report["totals"],
     }
     _write_json(summary)

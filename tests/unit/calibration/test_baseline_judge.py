@@ -27,6 +27,9 @@ if mode == 'exit2':
 if mode == 'garbage':
     print('prefix ' + json.dumps({'schema_version': 1}))
     sys.exit(0)
+if mode == 'badutf8':
+    sys.stdout.buffer.write(bytes([255, 254]))
+    sys.exit(0)
 print(os.environ['JUDGE_PAYLOAD'])
 """
 
@@ -101,6 +104,17 @@ def test_parse_verdict_rejects_malformed_and_inconsistent_documents() -> None:
         assert parsed is None and diagnostic
 
 
+def test_parse_verdict_requires_passed_reason_and_int_schema() -> None:
+    """Missing passed/reason keys and float schema versions are rejected."""
+    for field in ("passed", "reason"):
+        payload = dict(verdict(passed=True))
+        payload.pop(field)
+        parsed, diagnostic, _ = parse_verdict(json.dumps(payload))
+        assert parsed is None and diagnostic
+    float_schema = {**verdict(passed=True), "schema_version": 1.0}
+    assert parse_verdict(json.dumps(float_schema))[0] is None
+
+
 def test_run_judge_classifies_pass_unverified_and_wrong_schema(
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
@@ -138,7 +152,7 @@ def test_run_judge_errors_timeout_and_missing_executable(
     """Exit 1/2, garbage output, timeout and missing binary map to judge_error."""
     _script, cmd = _judge_cmd(tmp_path)
     original, candidate = _pair(tmp_path)
-    for mode in ("exit1", "exit2", "garbage"):
+    for mode in ("exit1", "exit2", "garbage", "badutf8"):
         monkeypatch.setenv("JUDGE_MODE", mode)
         result = run_judge(cmd, original, candidate, timeout_s=5.0)
         assert result.status == "judge_error", mode

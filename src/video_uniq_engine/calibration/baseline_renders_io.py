@@ -206,7 +206,7 @@ def collect_failures(
         errors.append(entry)
         if entry["profile_id"].startswith(SWEEP_PROFILE_PREFIX):
             profiles.add(entry["profile_id"])
-    if report.get("ok") is False and not errors:
+    if report.get("ok") is False and not raw_failures:
         errors.append(
             {
                 "stage": "sweep",

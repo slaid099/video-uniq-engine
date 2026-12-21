@@ -207,7 +207,7 @@ def _prepare_run(
     judge_argv = _validate_options(copies, timeout_s, judge_cmd)
     selected_profiles = resolve_profiles(profiles, approvals_path)
     entries = select_entries(manifest, corpus_dir, category)
-    if renders_dir is not None and renders_dir.resolve() == output_dir.resolve():
+    if renders_dir is not None and output_dir.resolve().is_relative_to(renders_dir.resolve()):
         raise EngineError("output_dir_conflict", "--renders-dir must differ from --output-dir")
     return _Prepared(
         judge_argv=judge_argv,

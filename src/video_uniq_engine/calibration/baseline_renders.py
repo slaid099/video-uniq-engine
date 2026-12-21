@@ -106,6 +106,11 @@ def _parse_items(
     for raw in report["items"]:
         if not isinstance(raw, dict):
             raise EngineError("renders_invalid", "report item must be an object")
+        video_id = raw.get("video_id")
+        if video_id not in known_videos:
+            raise EngineError("renders_invalid", f"unknown video_id in renders: {video_id!r}")
+        if video_id not in selected_video_ids:
+            continue
         normalized = normalize_item(
             raw,
             renders_root,
@@ -117,8 +122,6 @@ def _parse_items(
         if normalized is None:
             continue
         info, record = normalized
-        if info["video_id"] not in selected_video_ids:
-            continue
         info["category"] = known_videos[info["video_id"]].category
         parsed.append((info, record))
     return parsed

@@ -104,6 +104,8 @@ def test_non_empty_output_dir_and_renders_conflict(tmp_path: Path) -> None:
             judge=_passing_judge,
         ),
     )
+    renders = tmp_path / "renders"
+    renders.mkdir()
     same = tmp_path / "same"
     _expect_error(
         "output_dir_conflict",
@@ -116,6 +118,18 @@ def test_non_empty_output_dir_and_renders_conflict(tmp_path: Path) -> None:
         ),
     )
     assert not same.exists()
+    nested = renders / "out"
+    _expect_error(
+        "output_dir_conflict",
+        lambda: run_baseline(
+            corpus_manifest,
+            corpus,
+            nested,
+            approvals_path=approval_path,
+            renders_dir=renders,
+        ),
+    )
+    assert not nested.exists()
 
 
 def test_cli_reports_json_errors(tmp_path: Path, capsys: pytest.CaptureFixture[str]) -> None:

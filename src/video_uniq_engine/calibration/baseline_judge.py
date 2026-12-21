@@ -49,10 +49,7 @@ class JudgeOutcome:
 
 def parse_judge_command(cmd: str) -> list[str]:
     """Split a ``--judge-cmd`` string into argv without a shell."""
-    try:
-        argv = shlex.split(cmd)
-    except ValueError as exc:
-        raise ValueError(f"invalid judge command: {exc}") from exc
+    argv = shlex.split(cmd)
     if not argv:
         raise ValueError("judge command must not be empty")
     return argv
@@ -99,7 +96,7 @@ def _parse_failures(raw: Any) -> tuple[list[dict[str, str]] | None, str | None]:
 def _parse_header(payload: dict[str, Any]) -> tuple[dict[str, Any] | None, str | None, str | None]:
     """Validate core verdict fields other than ``failures``."""
     schema_version = payload.get("schema_version")
-    if isinstance(schema_version, bool) or schema_version != JUDGE_SCHEMA_VERSION:
+    if type(schema_version) is not int or schema_version != JUDGE_SCHEMA_VERSION:
         return (
             None,
             f"unsupported judge schema_version: {schema_version!r}",
@@ -114,10 +111,14 @@ def _parse_header(payload: dict[str, Any]) -> tuple[dict[str, Any] | None, str |
         return _malformed("available must be a boolean")
     if not isinstance(checked, bool):
         return _malformed("checked must be a boolean")
-    passed = payload.get("passed")
+    if "passed" not in payload:
+        return _malformed("passed is required")
+    passed = payload["passed"]
     if passed is not None and not isinstance(passed, bool):
         return _malformed("passed must be a boolean or null")
-    reason = payload.get("reason")
+    if "reason" not in payload:
+        return _malformed("reason is required")
+    reason = payload["reason"]
     if reason is not None and not isinstance(reason, str):
         return _malformed("reason must be a string or null")
     verdict = {
@@ -178,7 +179,7 @@ def _partial_verdict(stdout: str) -> dict[str, Any] | None:
     if not isinstance(raw, dict):
         return None
     schema = raw.get("schema_version")
-    if isinstance(schema, bool) or not isinstance(schema, int):
+    if type(schema) is not int:
         schema = None
     judge_version = raw.get("judge_version")
     if not isinstance(judge_version, str):
@@ -265,6 +266,8 @@ def run_judge(
             argv,
             capture_output=True,
             text=True,
+            encoding="utf-8",
+            errors="replace",
             timeout=timeout_s,
             check=False,
         )

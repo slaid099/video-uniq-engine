@@ -11,8 +11,9 @@ from typing import Any
 import pytest
 from tests.unit.effects.test_compositing_effects import _context, _media, _record
 
-from video_uniq_engine.effects.config import ASSET_ROOTS_ENV, load_overlay_manifest
+from video_uniq_engine.effects.config import ASSET_ROOTS_ENV
 from video_uniq_engine.effects.overlay import plan_overlay
+from video_uniq_engine.effects.overlay_manifest import load_overlay_manifest
 from video_uniq_engine.exceptions import EngineError
 from video_uniq_engine.schemas.effect.compositing_params import OverlayParams
 from video_uniq_engine.schemas.media.assets import AssetRecord, OverlayAssetPool

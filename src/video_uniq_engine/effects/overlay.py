@@ -12,19 +12,13 @@ and an explicit error above ``MAX_LOOP_REPEATS``.
 from __future__ import annotations
 
 import math
-import random
 from collections.abc import Mapping
 from random import Random
 from typing import Any, Literal
 
-from video_uniq_engine.effects.config import (
-    OVERLAY_EXTENSIONS,
-    AssetChoice,
-    AssetRecord,
-    choose_asset,
-)
+from video_uniq_engine.effects.config import AssetRecord, choose_asset
 from video_uniq_engine.effects.overlay_graph import build_overlay_graph, overlay_target_size
-from video_uniq_engine.effects.params import effect_rng
+from video_uniq_engine.effects.overlay_pool import choose_overlay, overlay_rng
 from video_uniq_engine.effects.plan import (
     EffectContext,
     EffectPlan,
@@ -56,10 +50,7 @@ _REVERSE_BYTES_PER_PIXEL = 2.5
 def plan_overlay(context: EffectContext, params: OverlayParams) -> EffectPlan:
     """Plan one external overlay with a deterministic asset and transform set."""
     pool = context.overlay_pool
-    if pool is not None:
-        rng = random.Random(f"overlay:{context.seed}:{context.profile_id or ''}")
-    else:
-        rng = effect_rng(context.seed, "overlay")
+    rng = overlay_rng(context)
     blend = _blend_mode(params, rng)
     probability = rng.uniform(params.overlay_probability_min, params.overlay_probability_max)
     roll = rng.random()
@@ -75,11 +66,7 @@ def plan_overlay(context: EffectContext, params: OverlayParams) -> EffectPlan:
     }
     if roll > probability:
         return _skipped(context, params, "probability_skip", skip_manifest)
-    if pool is not None:
-        asset = pool.assets[rng.randrange(len(pool.assets))]
-        choice = AssetChoice(asset=asset, reason=None)
-    else:
-        choice = choose_asset(params.overlay_dir, rng=rng, extensions=OVERLAY_EXTENSIONS)
+    choice = choose_overlay(context, params, rng, choose_asset)
     if choice.asset is None:
         reason = choice.reason or "asset_missing"
         if params.overlay_require_asset:

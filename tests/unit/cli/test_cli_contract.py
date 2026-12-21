@@ -72,7 +72,9 @@ def test_production_render_parses_only_contract_arguments(
         "attempt",
         "result",
         "seed",
+        "overlay_manifest",
     }
+    assert request.overlay_manifest is None
 
 
 @pytest.mark.parametrize(

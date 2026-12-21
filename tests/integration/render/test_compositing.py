@@ -996,7 +996,12 @@ def test_overlay_manifest_render_records_choice_and_replays(
         hashlib.sha256((root / "overlays" / "a.mp4").read_bytes()).hexdigest(),
         hashlib.sha256((root / "overlays" / "b.mp4").read_bytes()).hexdigest(),
     }
-    assert "prob" in " ".join(overlay["params"])
+    params = overlay["params"]
+    assert isinstance(params["roll"], (int, float))
+    assert isinstance(params["probability"], (int, float))
+    assert params["roll"] == first["effects"][0]["params"]["roll"]
+    assert params["probability"] == first["effects"][0]["params"]["probability"]
+    assert params["decision"] == "apply"
     assert first["effects"][0]["params"]["decision"] == "apply"
     assert first["effects"][0]["params"]["keyed"] is True
     assert "--overlay-manifest" in first["repeat_command"]
@@ -1064,6 +1069,46 @@ def test_overlay_manifest_sha_mismatch_publishes_nothing(
     profile = register_effect(monkeypatch, "overlay", _overlay_opaque_params())
     output = tmp_path / "bad-sha.mp4"
     result = tmp_path / "bad-sha.json"
+
+    assert (
+        render(
+            synthetic_source,
+            output,
+            result,
+            profile,
+            overlay_manifest=manifest,
+        )
+        == 1
+    )
+    payload = read_result(result)
+    assert payload["status"] == "failed"
+    assert payload["error"]["code"] == "asset_invalid"
+    assert not output.exists()
+
+
+def test_overlay_manifest_incomplete_publishes_nothing(
+    synthetic_source: Path,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    ffmpeg_path: str,
+) -> None:
+    """A manifest entry without sha256 is rejected before rendering."""
+    root = tmp_path / "assets"
+    _asset(ffmpeg_path, root / "overlays" / "a.mp4", color="black")
+    _use_assets(monkeypatch, root)
+    manifest = tmp_path / "incomplete.json"
+    manifest.write_text(
+        json.dumps(
+            {
+                "schema_version": 1,
+                "overlays": [{"id": "alpha", "path": "overlays/a.mp4"}],
+            }
+        ),
+        encoding="utf-8",
+    )
+    profile = register_effect(monkeypatch, "overlay", _overlay_opaque_params())
+    output = tmp_path / "incomplete.mp4"
+    result = tmp_path / "incomplete-result.json"
 
     assert (
         render(

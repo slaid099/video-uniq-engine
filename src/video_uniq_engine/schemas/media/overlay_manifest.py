@@ -35,6 +35,7 @@ class OverlayManifestEntry(BaseModel):
             value.startswith("/")
             or "\\" in value
             or value.endswith("/")
+            or any(ord(char) < 32 or ord(char) == 127 for char in value)
             or any(part in {"", ".", ".."} for part in value.split("/"))
         ):
             raise ValueError("path must be a canonical relative POSIX path")

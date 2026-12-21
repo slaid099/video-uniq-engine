@@ -42,6 +42,13 @@ def _manifest(tmp_path: Path, entries: list[dict[str, Any]], **extra: Any) -> Pa
     return path
 
 
+def _raw_manifest(tmp_path: Path, payload: dict[str, Any]) -> Path:
+    raw = json.dumps(payload, sort_keys=True)
+    path = tmp_path / f"raw-{_sha(raw.encode())[:8]}.json"
+    path.write_text(raw, encoding="utf-8")
+    return path
+
+
 def _patch_probe(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(
         "video_uniq_engine.effects.config.probe_media",
@@ -136,6 +143,54 @@ def test_manifest_rejects_invalid_entries_before_render(
         (
             "empty overlays",
             _manifest(tmp_path, []),
+            "asset_invalid",
+        ),
+        (
+            "missing overlays",
+            _raw_manifest(tmp_path, {"schema_version": 1}),
+            "asset_invalid",
+        ),
+        (
+            "missing schema_version",
+            _raw_manifest(
+                tmp_path,
+                {"overlays": [{"id": "a", "path": "overlays/a.mp4", "sha256": _sha(b"a")}]},
+            ),
+            "asset_invalid",
+        ),
+        (
+            "entry missing sha256",
+            _raw_manifest(
+                tmp_path,
+                {"schema_version": 1, "overlays": [{"id": "a", "path": "overlays/a.mp4"}]},
+            ),
+            "asset_invalid",
+        ),
+        (
+            "entry missing path",
+            _raw_manifest(
+                tmp_path,
+                {"schema_version": 1, "overlays": [{"id": "a", "sha256": _sha(b"a")}]},
+            ),
+            "asset_invalid",
+        ),
+        (
+            "entry missing id",
+            _raw_manifest(
+                tmp_path,
+                {
+                    "schema_version": 1,
+                    "overlays": [{"path": "overlays/a.mp4", "sha256": _sha(b"a")}],
+                },
+            ),
+            "asset_invalid",
+        ),
+        (
+            "nul path",
+            _manifest(
+                tmp_path,
+                [{"id": "a", "path": "overlays/a\x00.mp4", "sha256": _sha(b"a")}],
+            ),
             "asset_invalid",
         ),
         (
@@ -249,6 +304,22 @@ def test_manifest_rejects_symlink_escape(
     manifest = _manifest(
         tmp_path,
         [{"id": "escape", "path": "overlays/escape.mp4", "sha256": _sha(b"outside")}],
+    )
+    with pytest.raises(EngineError) as excinfo:
+        load_overlay_manifest(manifest)
+    assert excinfo.value.code == "asset_invalid"
+
+
+def test_manifest_rejects_symlink_loop(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    root, _ = _setup(tmp_path, monkeypatch, [("a", "overlays/a.mp4", b"a")])
+    loop = root / "overlays" / "loop.mp4"
+    loop.symlink_to(loop)
+    manifest = _manifest(
+        tmp_path,
+        [{"id": "loop", "path": "overlays/loop.mp4", "sha256": _sha(b"a")}],
     )
     with pytest.raises(EngineError) as excinfo:
         load_overlay_manifest(manifest)

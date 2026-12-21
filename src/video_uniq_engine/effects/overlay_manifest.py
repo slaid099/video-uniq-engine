@@ -48,6 +48,7 @@ def _validate_overlay_path(relative: str) -> PurePosixPath:
         or relative.startswith("/")
         or "\\" in relative
         or relative.endswith("/")
+        or any(ord(char) < 32 or ord(char) == 127 for char in relative)
         or any(part in {"", ".", ".."} for part in relative.split("/"))
     ):
         raise EngineError("asset_invalid", f"overlay path escapes the root: {relative}")
@@ -62,7 +63,7 @@ def _find_overlay_file(roots: tuple[Path, ...], logical: PurePosixPath, relative
         candidate = root.joinpath(*logical.parts)
         try:
             target = candidate.resolve()
-        except OSError as exc:
+        except (OSError, RuntimeError, ValueError) as exc:
             raise EngineError(
                 "asset_invalid",
                 f"overlay path cannot be resolved: {relative}",

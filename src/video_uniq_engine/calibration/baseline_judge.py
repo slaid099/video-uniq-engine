@@ -7,46 +7,15 @@ import shlex
 import subprocess
 import time
 from collections.abc import Sequence
-from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
 from video_uniq_engine.calibration.baseline_common import partial_verdict
+from video_uniq_engine.schemas.calibration.models import JudgeOutcome as JudgeOutcome
 
-JUDGE_SCHEMA_VERSION = 1
+_JUDGE_SCHEMA_VERSION = 1
 _FAILURE_SCHEMA_VERSION = "judge_schema_version"
 _FAILURE_MALFORMED = "judge_malformed_verdict"
-
-
-@dataclass(frozen=True)
-class JudgeOutcome:
-    """Result of one judge invocation, including its parsed verdict."""
-
-    status: str
-    exit_code: int | None
-    verdict: dict[str, Any] | None
-    error: str | None
-    stdout: str
-    stderr: str
-    timings_ms: float
-
-    def to_item_fields(self) -> dict[str, Any]:
-        """Return the JSON item fields for a comparison."""
-        verdict = self.verdict or {}
-        return {
-            "schema_version": verdict.get("schema_version"),
-            "judge_version": verdict.get("judge_version"),
-            "available": verdict.get("available"),
-            "checked": verdict.get("checked"),
-            "passed": verdict.get("passed"),
-            "failures": verdict.get("failures", []),
-            "reason": verdict.get("reason"),
-            "exit_code": self.exit_code,
-            "status": self.status,
-            "error": self.error,
-            "stdout": self.stdout,
-            "stderr": self.stderr,
-        }
 
 
 def parse_judge_command(cmd: str) -> list[str]:
@@ -57,7 +26,7 @@ def parse_judge_command(cmd: str) -> list[str]:
     return argv
 
 
-def build_judge_argv(
+def _build_judge_argv(
     judge_cmd: Sequence[str],
     original: Path,
     candidate: Path,
@@ -98,7 +67,7 @@ def _parse_failures(raw: Any) -> tuple[list[dict[str, str]] | None, str | None]:
 def _parse_header(payload: dict[str, Any]) -> tuple[dict[str, Any] | None, str | None, str | None]:
     """Validate core verdict fields other than ``failures``."""
     schema_version = payload.get("schema_version")
-    if type(schema_version) is not int or schema_version != JUDGE_SCHEMA_VERSION:
+    if type(schema_version) is not int or schema_version != _JUDGE_SCHEMA_VERSION:
         return (
             None,
             f"unsupported judge schema_version: {schema_version!r}",
@@ -220,7 +189,7 @@ def run_judge(
     timeout_s: float = 120.0,
 ) -> JudgeOutcome:
     """Run ``content-id judge`` for a pair and classify the verdict."""
-    argv = build_judge_argv(judge_cmd, original, candidate)
+    argv = _build_judge_argv(judge_cmd, original, candidate)
     started = time.perf_counter()
     try:
         completed = subprocess.run(  # noqa: S603 - argv list without shell

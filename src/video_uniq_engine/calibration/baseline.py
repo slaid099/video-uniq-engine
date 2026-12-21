@@ -11,20 +11,15 @@ from typing import Any
 from video_uniq_engine.calibration.baseline_common import (
     BASELINE_SCHEMA_VERSION,
     DEFAULT_APPROVALS_PATH,
-    ComparisonTarget,
     load_approvals,
     prepare_output_dir,
     resolve_profiles,
     select_entries,
 )
 from video_uniq_engine.calibration.baseline_compare import build_comparisons, compare_pair
-from video_uniq_engine.calibration.baseline_judge import (
-    JudgeOutcome,
-    parse_judge_command,
-    run_judge,
-)
-from video_uniq_engine.calibration.baseline_render import render_copies
-from video_uniq_engine.calibration.baseline_renders import RendersResult, load_renders
+from video_uniq_engine.calibration.baseline_judge import parse_judge_command, run_judge
+from video_uniq_engine.calibration.baseline_loader import load_renders
+from video_uniq_engine.calibration.baseline_renderer import render_copies
 from video_uniq_engine.calibration.baseline_report import (
     baseline_markdown,
     build_report,
@@ -32,7 +27,13 @@ from video_uniq_engine.calibration.baseline_report import (
     write_baseline,
 )
 from video_uniq_engine.exceptions import EngineError
-from video_uniq_engine.schemas.calibration.models import CorpusEntry, CorpusManifest
+from video_uniq_engine.schemas.calibration.models import (
+    ComparisonTarget,
+    CorpusEntry,
+    CorpusManifest,
+    JudgeOutcome,
+    RendersResult,
+)
 from video_uniq_engine.schemas.job.models import RenderRequest
 
 __all__ = [

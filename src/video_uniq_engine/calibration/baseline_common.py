@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import json
 from collections.abc import Mapping, Sequence
-from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
@@ -16,8 +15,6 @@ __all__ = [
     "BASELINE_SCHEMA_VERSION",
     "DEFAULT_APPROVALS_PATH",
     "SWEEP_PROFILE_PREFIX",
-    "ComparisonTarget",
-    "CopyArtifact",
     "artifact_name",
     "guard_from_result",
     "load_approvals",
@@ -31,30 +28,6 @@ __all__ = [
 BASELINE_SCHEMA_VERSION = 1
 DEFAULT_APPROVALS_PATH = Path("calibration/approvals/v0.1.0.json")
 SWEEP_PROFILE_PREFIX = "calibration/"
-
-
-@dataclass(frozen=True)
-class CopyArtifact:
-    """One rendered copy of a corpus video under a profile."""
-
-    video_id: str
-    category: str
-    profile_id: str
-    copy_index: int
-    attempt: int
-    output: str
-    result: str | None
-    guard: dict[str, Any]
-    render_timings_ms: dict[str, Any]
-
-
-@dataclass(frozen=True)
-class ComparisonTarget:
-    """Pair of copy artifacts to judge."""
-
-    kind: str
-    left: CopyArtifact
-    right: CopyArtifact
 
 
 def _partial_failures(raw: Any) -> list[dict[str, str]]:

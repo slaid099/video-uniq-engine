@@ -6,8 +6,11 @@ from collections.abc import Callable, Sequence
 from pathlib import Path
 from typing import Any
 
-from video_uniq_engine.calibration.baseline_common import ComparisonTarget, CopyArtifact
-from video_uniq_engine.calibration.baseline_judge import JudgeOutcome
+from video_uniq_engine.schemas.calibration.models import (
+    ComparisonTarget,
+    CopyArtifact,
+    JudgeOutcome,
+)
 
 __all__ = ["build_comparisons", "compare_pair"]
 

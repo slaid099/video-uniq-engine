@@ -9,13 +9,12 @@ from pathlib import Path
 from typing import Any
 
 from video_uniq_engine.calibration.baseline_common import (
-    CopyArtifact,
     artifact_name,
     guard_from_result,
     timings_from_result,
 )
 from video_uniq_engine.exceptions import EngineError
-from video_uniq_engine.schemas.calibration.models import CorpusEntry
+from video_uniq_engine.schemas.calibration.models import CopyArtifact, CorpusEntry
 from video_uniq_engine.schemas.job.models import RenderRequest
 
 __all__ = ["render_copies"]

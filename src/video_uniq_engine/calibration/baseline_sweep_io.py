@@ -3,19 +3,14 @@
 from __future__ import annotations
 
 import json
-from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
-from video_uniq_engine.calibration.baseline_common import (
-    SWEEP_PROFILE_PREFIX,
-    CopyArtifact,
-)
+from video_uniq_engine.calibration.baseline_common import SWEEP_PROFILE_PREFIX
 from video_uniq_engine.exceptions import EngineError
 from video_uniq_engine.schemas.calibration.models import CorpusEntry
 
 __all__ = [
-    "RendersResult",
     "accept_profile",
     "collect_failures",
     "failure_entry",
@@ -25,16 +20,6 @@ __all__ = [
     "read_report",
     "safe_relative_path",
 ]
-
-
-@dataclass(frozen=True)
-class RendersResult:
-    """Artifacts, errors and effective profiles loaded from a render directory."""
-
-    artifacts: list[CopyArtifact]
-    errors: list[dict[str, Any]]
-    effective_profiles: list[str]
-    sweep_mode: bool
 
 
 def read_report(renders_dir: Path) -> dict[str, Any]:

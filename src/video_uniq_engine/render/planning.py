@@ -12,8 +12,7 @@ from video_uniq_engine.effects import (
 )
 from video_uniq_engine.effects.effect_order import effect_groups
 from video_uniq_engine.exceptions import EngineError
-from video_uniq_engine.render.profiles import Profile
-from video_uniq_engine.render.stage_context import build_stage_context
+from video_uniq_engine.render.profiles import Profile, build_stage_context
 from video_uniq_engine.render.timemap import last_frame_map, time_map_digest
 from video_uniq_engine.schemas.effect.models import AudioReplacePrepass, DctPrepass, ProfilePlan
 from video_uniq_engine.schemas.job.models import ProfileEffect

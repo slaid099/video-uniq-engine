@@ -15,13 +15,14 @@ from video_uniq_engine.render.context import (
     completed_result,
     elapsed_ms,
     failed_result,
+    overlay_report,
 )
 from video_uniq_engine.render.ffmpeg_cmd import run_render_ffmpeg
-from video_uniq_engine.render.overlay_stage import overlay_report, prepare_overlay_manifest
 from video_uniq_engine.render.planning import plan_profile
 from video_uniq_engine.render.prepasses import extra_inputs, prepass_temp, run_prepasses
 from video_uniq_engine.render.profiles import (
     LEGACY_PROFILE_ID,
+    prepare_overlay_manifest,
     profile_from_job,
     profile_normalizes_geometry,
     resolve_profile,

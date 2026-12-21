@@ -28,6 +28,18 @@ class OverlayManifestEntry(BaseModel):
             raise ValueError("sha256 must be 64 lowercase hex characters")
         return value
 
+    @field_validator("path")
+    @classmethod
+    def _validate_path(cls, value: str) -> str:
+        if (
+            value.startswith("/")
+            or "\\" in value
+            or value.endswith("/")
+            or any(part in {"", ".", ".."} for part in value.split("/"))
+        ):
+            raise ValueError("path must be a canonical relative POSIX path")
+        return value
+
 
 class OverlayManifest(BaseModel):
     """Versioned external overlay manifest."""

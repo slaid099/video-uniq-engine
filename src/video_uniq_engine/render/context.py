@@ -22,6 +22,7 @@ from video_uniq_engine.schemas.result.models import (
     AppliedEffect,
     ErrorInfo,
     ErrorStep,
+    OverlayReport,
     QcReport,
     RenderResult,
     Segment,
@@ -33,6 +34,7 @@ __all__ = [
     "effect_entries",
     "elapsed_ms",
     "failed_result",
+    "overlay_report",
     "timings",
 ]
 
@@ -143,6 +145,27 @@ def _passport_fields(context: _RunContext) -> dict[str, Any]:
         "output_path": str(context.output_path) if context.output_path is not None else None,
         "repeat_command": context.repeat_command(),
     }
+
+
+def overlay_report(effects: tuple[AppliedEffect, ...]) -> OverlayReport | None:
+    """Record the manifest overlay outcome, including deterministic skips."""
+    for effect in effects:
+        if effect.name != "overlay":
+            continue
+        params = effect.params or {}
+        if params.get("manifest_sha256") is None:
+            return None
+        decision = params.get("decision", "apply" if effect.applied else "skip")
+        reason = effect.reason or params.get("reason") or params.get("skip_reason")
+        return OverlayReport(
+            manifest_sha256=str(params["manifest_sha256"]),
+            decision="apply" if decision == "apply" else "skip",
+            reason=None if decision == "apply" else str(reason or "skipped"),
+            asset_id=params.get("asset_id"),
+            asset_sha256=params.get("asset_sha256"),
+            params=params,
+        )
+    return None
 
 
 def completed_result(context: _RunContext) -> RenderResult:

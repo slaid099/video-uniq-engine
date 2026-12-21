@@ -57,13 +57,16 @@ The output and result files must not exist yet and their parent directories
 must already exist.
 
 An optional external overlay manifest supplies a deterministic overlay pool for
-profiles that contain the `overlay` effect:
+profiles that contain the `overlay` effect. The example below requires the id
+of a registered profile that actually includes `overlay`; none of the approved
+v0.1.0 profiles does, and passing a manifest with any of them fails closed with
+`invalid_job` before rendering:
 
 ```bash
 uv run video-uniq-engine render \
   --input /absolute/input.mp4 \
   --output /absolute/attempt/output.mp4 \
-  --profile calib/color-12 \
+  --profile overlay-profile-id \
   --overlay-manifest /absolute/overlays.json \
   --copy-index 3 --attempt 1 \
   --result /absolute/attempt/result.json

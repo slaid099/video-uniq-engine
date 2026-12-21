@@ -152,6 +152,40 @@ def test_manifest_rejects_invalid_entries_before_render(
             "asset_invalid",
         ),
         (
+            "double slash path",
+            _manifest(tmp_path, [{"id": "a", "path": "overlays//a.mp4", "sha256": _sha(b"a")}]),
+            "asset_invalid",
+        ),
+        (
+            "dot segment path",
+            _manifest(
+                tmp_path,
+                [{"id": "a", "path": "overlays/./a.mp4", "sha256": _sha(b"a")}],
+            ),
+            "asset_invalid",
+        ),
+        (
+            "leading dot path",
+            _manifest(tmp_path, [{"id": "a", "path": "./overlays/a.mp4", "sha256": _sha(b"a")}]),
+            "asset_invalid",
+        ),
+        (
+            "trailing slash path",
+            _manifest(tmp_path, [{"id": "a", "path": "overlays/a.mp4/", "sha256": _sha(b"a")}]),
+            "asset_invalid",
+        ),
+        (
+            "duplicate path",
+            _manifest(
+                tmp_path,
+                [
+                    {"id": "a", "path": "overlays/a.mp4", "sha256": _sha(b"a")},
+                    {"id": "b", "path": "overlays/a.mp4", "sha256": _sha(b"a")},
+                ],
+            ),
+            "asset_invalid",
+        ),
+        (
             "bad extension",
             _manifest(tmp_path, [{"id": "a", "path": "overlays/a.txt", "sha256": _sha(b"a")}]),
             "asset_invalid",
@@ -184,6 +218,23 @@ def test_manifest_rejects_invalid_entries_before_render(
             load_overlay_manifest(path)
         assert excinfo.value.code == code, label
     assert manifest.exists()
+
+
+def test_manifest_validation_error_does_not_echo_input_values(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    sentinel = "SUPER-SECRET-TOKEN-VALUE"
+    _setup(tmp_path, monkeypatch, [("a", "overlays/a.mp4", b"a")])
+    manifest = _manifest(
+        tmp_path,
+        [{"id": "a", "path": "overlays/a.mp4", "sha256": _sha(b"a"), "secret": sentinel}],
+    )
+    with pytest.raises(EngineError) as excinfo:
+        load_overlay_manifest(manifest)
+    assert excinfo.value.code == "asset_invalid"
+    assert sentinel not in str(excinfo.value)
+    assert sentinel not in excinfo.value.message
 
 
 def test_manifest_rejects_symlink_escape(

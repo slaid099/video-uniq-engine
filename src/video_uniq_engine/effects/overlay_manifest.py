@@ -15,6 +15,7 @@ from video_uniq_engine.effects.config import (
     asset_roots,
 )
 from video_uniq_engine.exceptions import EngineError
+from video_uniq_engine.schemas.common.validation import format_validation_error
 from video_uniq_engine.schemas.media.assets import OverlayAssetPool
 from video_uniq_engine.schemas.media.overlay_manifest import (
     OverlayManifest,
@@ -36,18 +37,21 @@ def _read_manifest(path: Path) -> tuple[bytes, OverlayManifest]:
     try:
         manifest = OverlayManifest.model_validate(payload)
     except ValidationError as exc:
-        raise EngineError("asset_invalid", f"overlay manifest is invalid: {exc}") from exc
+        detail = format_validation_error(exc)
+        raise EngineError("asset_invalid", f"overlay manifest is invalid: {detail}") from exc
     return raw, manifest
 
 
 def _validate_overlay_path(relative: str) -> PurePosixPath:
-    logical = PurePosixPath(relative)
     if (
-        logical.is_absolute()
-        or not logical.parts
-        or any(part in {"", ".", ".."} for part in logical.parts)
+        not relative
+        or relative.startswith("/")
+        or "\\" in relative
+        or relative.endswith("/")
+        or any(part in {"", ".", ".."} for part in relative.split("/"))
     ):
         raise EngineError("asset_invalid", f"overlay path escapes the root: {relative}")
+    logical = PurePosixPath(relative)
     if logical.suffix.lower() not in OVERLAY_EXTENSIONS:
         raise EngineError("asset_invalid", f"unsupported overlay extension: {relative}")
     return logical

@@ -64,7 +64,8 @@ def aggregate(items: Sequence[Mapping[str, Any]]) -> dict[str, Any]:
         for bucket in buckets:
             bucket["comparisons"] += 1
             bucket[status_key] += 1
-        _add_failures(item, buckets, failure_codes)
+        if status_key == "failed":
+            _add_failures(item, buckets, failure_codes)
     return {
         "by_profile": {key: by_profile[key] for key in sorted(by_profile)},
         "by_category": {key: by_category[key] for key in sorted(by_category)},

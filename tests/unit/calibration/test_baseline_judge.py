@@ -147,6 +147,25 @@ def test_run_judge_classifies_pass_unverified_and_wrong_schema(
     assert result.to_item_fields()["judge_version"] == JUDGE_VERSION
 
 
+def test_run_judge_classifies_null_passed_and_unchecked_as_unverified(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Available judge with passed=null or checked=false is unverified."""
+    _script, cmd = _judge_cmd(tmp_path)
+    original, candidate = _pair(tmp_path)
+    monkeypatch.setenv("JUDGE_MODE", "pass")
+    cases = [
+        verdict(passed=None),
+        {**verdict(passed=True), "checked": False},
+    ]
+    for payload in cases:
+        monkeypatch.setenv("JUDGE_PAYLOAD", json.dumps(payload))
+        result = run_judge(cmd, original, candidate, timeout_s=5.0)
+        assert result.status == "unverified"
+        assert result.verdict is not None
+
+
 def test_run_judge_errors_timeout_and_missing_executable(
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,

@@ -166,6 +166,28 @@ def test_judge_error_and_passed_null_are_not_passed(tmp_path: Path) -> None:
     assert report["totals"]["passed"] == 1
 
 
+def test_judge_error_partial_failures_are_not_aggregated(tmp_path: Path) -> None:
+    """Failures salvaged from a judge-error verdict do not enter failure codes."""
+    corpus_manifest = manifest(tmp_path, [("voice", "a.mp4")])
+    bad = verdict(
+        passed=True,
+        failures=[{"code": "video_fingerprint_match", "message": "contradiction"}],
+    )
+    report = run_baseline(
+        corpus_manifest,
+        tmp_path / "corpus",
+        tmp_path / "out",
+        approvals_path=approvals(tmp_path, ["calib/audio-1"]),
+        copies=1,
+        renderer=renderer,
+        judge=lambda *args, **kwargs: outcome(bad, status="judge_error"),
+    )
+    assert report["totals"]["judge_errors"] == 1
+    assert report["totals"]["failed"] == 0
+    assert report["aggregates"]["failure_codes"] == {}
+    assert report["aggregates"]["by_profile"]["calib/audio-1"]["failure_codes"] == {}
+
+
 def test_renders_dir_mode_is_read_only_and_deterministic(tmp_path: Path) -> None:
     """Renders-dir judges existing outputs without writing and stays byte-stable."""
     corpus_manifest = manifest(tmp_path, [("voice", "a.mp4")])

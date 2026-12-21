@@ -125,6 +125,40 @@ def test_failure_for_unselected_profile_is_filtered_with_profiles(tmp_path: Path
     assert result["filters"]["profiles"] == ["calib/a"]
 
 
+@pytest.mark.parametrize("profile", ["", None, "unknown/profile"])
+def test_failure_with_invalid_profile_is_rejected(tmp_path: Path, profile: Any) -> None:
+    """Empty or unknown failure profiles raise renders_invalid."""
+    corpus_manifest = manifest(tmp_path, [("voice", "a.mp4")])
+    renders = tmp_path / "renders"
+    renders.mkdir()
+    items = [render_item(renders, "voice/a", "calib/a", 0)]
+    report = {
+        "ok": False,
+        "items": items,
+        "failures": [
+            {
+                "video_id": "voice/a",
+                "profile": profile,
+                "attempt": 0,
+                "step": "render",
+                "error": {"code": "render_failed", "message": "bad profile"},
+            }
+        ],
+    }
+    (renders / "report.json").write_text(json.dumps(report), encoding="utf-8")
+    with pytest.raises(EngineError) as excinfo:
+        run_baseline(
+            corpus_manifest,
+            tmp_path / "corpus",
+            tmp_path / "out",
+            approvals_path=approvals(tmp_path, ["calib/a"]),
+            copies=1,
+            renders_dir=renders,
+            judge=_passing_judge,
+        )
+    assert excinfo.value.code == "renders_invalid"
+
+
 def test_unfiltered_unknown_video_still_raises(tmp_path: Path) -> None:
     """Unknown manifest videos still fail even before profile validation."""
     corpus_manifest = manifest(tmp_path, [("voice", "a.mp4")])

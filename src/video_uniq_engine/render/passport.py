@@ -26,11 +26,14 @@ def production_repeat_command(
     attempt: int,
     result_path: str,
     seed: int | None,
+    overlay_manifest: str | None = None,
 ) -> str:
     """Build the shell-safe production command that repeats one run."""
     args = ["video-uniq-engine", "render"]
     if seed is not None:
         args.extend(["--seed", str(seed)])
+    if overlay_manifest is not None:
+        args.extend(["--overlay-manifest", overlay_manifest])
     args.extend(
         [
             "--input",

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from pathlib import Path
 from typing import Any
 
 import pytest
@@ -11,6 +12,7 @@ from video_uniq_engine.schemas.job.models import Job, RenderRequest, SegmentSpee
 from video_uniq_engine.schemas.result.models import (
     AppliedEffect,
     ErrorInfo,
+    OverlayReport,
     QcCheck,
     RenderResult,
     Segment,
@@ -170,6 +172,7 @@ def test_request_accepts_cli_strings_and_defaults_to_v2() -> None:
         {"seed": "42"},
         {"seed": True},
         {"schema_version": 1},
+        {"overlay_manifest": "relative-manifest.json"},
         {"extra": "value"},
     ],
 )
@@ -188,6 +191,18 @@ def test_request_seed_defaults_and_accepts_full_unsigned_range() -> None:
     assert default.seed is None
     assert zero.seed == 0
     assert maximum.seed == 2**64 - 1
+    assert default.overlay_manifest is None
+
+
+def test_request_accepts_optional_overlay_manifest_absolute_path() -> None:
+    """The overlay manifest stays optional and uses the absolute path contract."""
+    default = RenderRequest.model_validate(_request_payload())
+    configured = RenderRequest.model_validate(
+        _request_payload(overlay_manifest="/tmp/overlay-manifest.json")
+    )
+
+    assert default.overlay_manifest is None
+    assert configured.overlay_manifest == Path("/tmp/overlay-manifest.json")
 
 
 def test_segment_validates_bounds_and_speed() -> None:
@@ -328,6 +343,28 @@ def test_completed_result_round_trips_to_json() -> None:
     assert dumped["effects"][0]["applied"] is True
     assert dumped["params"]["distribution"] == "uniform"
     assert dumped["segments"][0]["speed"] == 1.0
+    assert dumped["overlay"] is None
+
+
+def test_completed_result_with_overlay_report_is_strict() -> None:
+    """Overlay outcomes are typed, optional and reject unknown fields."""
+    report = OverlayReport(
+        manifest_sha256="a" * 64,
+        decision="apply",
+        asset_id="rain_01",
+        asset_sha256="b" * 64,
+        params={"roll": 0.5},
+    )
+    result = RenderResult.model_validate({**_completed_payload(), "overlay": report})
+
+    assert result.overlay == report
+    assert result.model_dump(mode="json")["overlay"]["asset_id"] == "rain_01"
+    with pytest.raises(ValidationError):
+        OverlayReport(
+            manifest_sha256="a" * 64,
+            decision="apply",
+            extra="value",  # type: ignore[call-arg]
+        )
 
 
 def test_completed_result_allows_identity_segments() -> None:

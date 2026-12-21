@@ -7,7 +7,13 @@ from pathlib import Path
 
 from video_uniq_engine.schemas.media.models import AudioInfo, MediaInfo
 
-__all__ = ["AssetChoice", "AssetRecord", "AudioAssetChoice", "AudioAssetRecord"]
+__all__ = [
+    "AssetChoice",
+    "AssetRecord",
+    "AudioAssetChoice",
+    "AudioAssetRecord",
+    "OverlayAssetPool",
+]
 
 
 @dataclass(frozen=True)
@@ -36,6 +42,14 @@ class AssetChoice:
 
     asset: AssetRecord | None
     reason: str | None
+
+
+@dataclass(frozen=True)
+class OverlayAssetPool:
+    """Validated overlay manifest pool with its file digest."""
+
+    manifest_sha256: str
+    assets: tuple[AssetRecord, ...]
 
 
 @dataclass(frozen=True)

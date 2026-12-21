@@ -25,7 +25,7 @@ from video_uniq_engine.render.validate import load_request
 __all__ = ["main"]
 
 _REQUEST_FIELDS = ("input", "output", "profile", "copy_index", "attempt")
-_JOB_OVERRIDES = (*_REQUEST_FIELDS, "seed", "dry_run")
+_JOB_OVERRIDES = (*_REQUEST_FIELDS, "seed", "dry_run", "overlay_manifest")
 
 
 def _build_parser() -> argparse.ArgumentParser:
@@ -58,6 +58,11 @@ def _build_parser() -> argparse.ArgumentParser:
     render.add_argument("--copy-index", dest="copy_index", help="non-negative copy index")
     render.add_argument("--attempt", help="non-negative attempt number")
     render.add_argument("--seed", type=int, help="explicit 64-bit unsigned seed")
+    render.add_argument(
+        "--overlay-manifest",
+        type=Path,
+        help="external overlay manifest JSON (absolute or relative path)",
+    )
     render.add_argument(
         "--dry-run",
         action="store_true",
@@ -142,6 +147,8 @@ def _run_request_mode(args: argparse.Namespace) -> int:
         "result": args.result,
         "seed": args.seed,
     }
+    if args.overlay_manifest is not None:
+        payload["overlay_manifest"] = str(args.overlay_manifest.resolve())
     try:
         request = load_request(payload)
     except EngineError as exc:

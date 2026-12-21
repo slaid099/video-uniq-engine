@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import hashlib
+import json
 import subprocess
 from pathlib import Path
 from typing import Any
@@ -907,3 +909,218 @@ def test_replay_is_deterministic(
 
     assert first["filter_complex"] == second["filter_complex"]
     assert first["effects"] == second["effects"]
+
+
+def _overlay_manifest(
+    roots: Path,
+    assets: list[tuple[str, str]],
+    *,
+    sha_override: str | None = None,
+) -> Path:
+    """Write a manifest for already generated overlay assets."""
+    entries = [
+        {
+            "id": overlay_id,
+            "path": relative,
+            "sha256": sha_override or hashlib.sha256((roots / relative).read_bytes()).hexdigest(),
+        }
+        for overlay_id, relative in assets
+    ]
+    manifest = roots.parent / "overlay-manifest.json"
+    manifest.write_text(
+        json.dumps({"schema_version": 1, "overlays": entries}),
+        encoding="utf-8",
+    )
+    return manifest
+
+
+def test_overlay_manifest_render_records_choice_and_replays(
+    green_source: Path,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    ffmpeg_path: str,
+) -> None:
+    """A manifest overlay keys black, records its digest and repeats identically."""
+    root = tmp_path / "assets"
+    for name, color in (("a", "red"), ("b", "blue")):
+        _asset(
+            ffmpeg_path,
+            root / "overlays" / f"{name}.mp4",
+            color="black",
+            duration=4.0,
+            filter_graph=f"drawbox=x=40:y=30:w=80:h=60:color={color}:t=fill",
+        )
+    _use_assets(monkeypatch, root)
+    manifest = _overlay_manifest(
+        root,
+        [("zeta", "overlays/b.mp4"), ("alpha", "overlays/a.mp4")],
+    )
+    profile = register_effect(monkeypatch, "overlay", _overlay_opaque_params())
+    first_result = tmp_path / "first.json"
+    second_result = tmp_path / "second.json"
+    first_output = tmp_path / "first.mp4"
+    second_output = tmp_path / "second.mp4"
+
+    assert (
+        render(
+            green_source,
+            first_output,
+            first_result,
+            profile,
+            seed=4242,
+            overlay_manifest=manifest,
+        )
+        == 0
+    )
+    assert (
+        render(
+            green_source,
+            second_output,
+            second_result,
+            profile,
+            seed=4242,
+            overlay_manifest=manifest,
+        )
+        == 0
+    )
+    first = read_result(first_result)
+    second = read_result(second_result)
+    digest = hashlib.sha256(manifest.read_bytes()).hexdigest()
+
+    assert_render_contract(first, green_source, first_output, ffmpeg_path)
+    overlay = first["overlay"]
+    assert overlay["manifest_sha256"] == digest
+    assert overlay["decision"] == "apply"
+    assert overlay["asset_id"] in {"alpha", "zeta"}
+    assert overlay["asset_sha256"] in {
+        hashlib.sha256((root / "overlays" / "a.mp4").read_bytes()).hexdigest(),
+        hashlib.sha256((root / "overlays" / "b.mp4").read_bytes()).hexdigest(),
+    }
+    params = overlay["params"]
+    assert isinstance(params["roll"], (int, float))
+    assert isinstance(params["probability"], (int, float))
+    assert params["roll"] == first["effects"][0]["params"]["roll"]
+    assert params["probability"] == first["effects"][0]["params"]["probability"]
+    assert params["decision"] == "apply"
+    assert first["effects"][0]["params"]["decision"] == "apply"
+    assert first["effects"][0]["params"]["keyed"] is True
+    assert "--overlay-manifest" in first["repeat_command"]
+    assert str(manifest) in first["repeat_command"]
+    checks = {check["name"] for check in first["qc"]["checks"]}
+    assert {"ssim", "psnr", "vmaf", "face_preservation"} <= checks
+    assert first["overlay"] == second["overlay"]
+    assert first["effects"] == second["effects"]
+    assert first["filter_complex"] == second["filter_complex"]
+    _assert_green(_region_rgb(first_output, ffmpeg_path, 10, 10, 20, 20))
+    _assert_red(_region_rgb(first_output, ffmpeg_path, 150, 110, 20, 20))
+
+
+def test_overlay_manifest_without_overlay_effect_fails_before_render(
+    synthetic_source: Path,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    ffmpeg_path: str,
+) -> None:
+    """A manifest for a profile without overlay is a validation failure."""
+    root = tmp_path / "assets"
+    _asset(ffmpeg_path, root / "overlays" / "a.mp4", color="black")
+    _use_assets(monkeypatch, root)
+    manifest = _overlay_manifest(root, [("alpha", "overlays/a.mp4")])
+    profile = register_effect(
+        monkeypatch,
+        "brightness",
+        {"brightness_min": 1.0, "brightness_max": 1.0},
+    )
+    output = tmp_path / "no-overlay.mp4"
+    result = tmp_path / "no-overlay.json"
+
+    assert (
+        render(
+            synthetic_source,
+            output,
+            result,
+            profile,
+            overlay_manifest=manifest,
+        )
+        == 1
+    )
+    payload = read_result(result)
+    assert payload["status"] == "failed"
+    assert payload["error"]["code"] == "invalid_job"
+    assert payload["error"]["step"] == "validate"
+    assert not output.exists()
+
+
+def test_overlay_manifest_sha_mismatch_publishes_nothing(
+    synthetic_source: Path,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    ffmpeg_path: str,
+) -> None:
+    """A changed asset is rejected before rendering and publishes no output."""
+    root = tmp_path / "assets"
+    _asset(ffmpeg_path, root / "overlays" / "a.mp4", color="black")
+    _use_assets(monkeypatch, root)
+    manifest = _overlay_manifest(
+        root,
+        [("alpha", "overlays/a.mp4")],
+        sha_override="0" * 64,
+    )
+    profile = register_effect(monkeypatch, "overlay", _overlay_opaque_params())
+    output = tmp_path / "bad-sha.mp4"
+    result = tmp_path / "bad-sha.json"
+
+    assert (
+        render(
+            synthetic_source,
+            output,
+            result,
+            profile,
+            overlay_manifest=manifest,
+        )
+        == 1
+    )
+    payload = read_result(result)
+    assert payload["status"] == "failed"
+    assert payload["error"]["code"] == "asset_invalid"
+    assert not output.exists()
+
+
+def test_overlay_manifest_incomplete_publishes_nothing(
+    synthetic_source: Path,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    ffmpeg_path: str,
+) -> None:
+    """A manifest entry without sha256 is rejected before rendering."""
+    root = tmp_path / "assets"
+    _asset(ffmpeg_path, root / "overlays" / "a.mp4", color="black")
+    _use_assets(monkeypatch, root)
+    manifest = tmp_path / "incomplete.json"
+    manifest.write_text(
+        json.dumps(
+            {
+                "schema_version": 1,
+                "overlays": [{"id": "alpha", "path": "overlays/a.mp4"}],
+            }
+        ),
+        encoding="utf-8",
+    )
+    profile = register_effect(monkeypatch, "overlay", _overlay_opaque_params())
+    output = tmp_path / "incomplete.mp4"
+    result = tmp_path / "incomplete-result.json"
+
+    assert (
+        render(
+            synthetic_source,
+            output,
+            result,
+            profile,
+            overlay_manifest=manifest,
+        )
+        == 1
+    )
+    payload = read_result(result)
+    assert payload["status"] == "failed"
+    assert payload["error"]["code"] == "asset_invalid"
+    assert not output.exists()

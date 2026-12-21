@@ -22,6 +22,7 @@ from video_uniq_engine.schemas.result.models import (
     AppliedEffect,
     ErrorInfo,
     ErrorStep,
+    OverlayReport,
     QcReport,
     RenderResult,
     Segment,
@@ -33,6 +34,7 @@ __all__ = [
     "effect_entries",
     "elapsed_ms",
     "failed_result",
+    "overlay_report",
     "timings",
 ]
 
@@ -86,6 +88,8 @@ class _RunContext:
     total_ms: int = 0
     output_published: bool = False
     applied_effects: tuple[AppliedEffect, ...] = ()
+    overlay_pool: Any | None = None
+    overlay_report: Any | None = None
 
     @property
     def input_path(self) -> Path | None:
@@ -118,6 +122,9 @@ class _RunContext:
                 attempt=request.attempt,
                 result_path=str(request.result),
                 seed=seed,
+                overlay_manifest=(
+                    str(request.overlay_manifest) if request.overlay_manifest is not None else None
+                ),
             )
         if self.job is not None and self.job_path is not None:
             return legacy_repeat_command(self.job_path, self.result_path)
@@ -138,6 +145,27 @@ def _passport_fields(context: _RunContext) -> dict[str, Any]:
         "output_path": str(context.output_path) if context.output_path is not None else None,
         "repeat_command": context.repeat_command(),
     }
+
+
+def overlay_report(effects: tuple[AppliedEffect, ...]) -> OverlayReport | None:
+    """Record the manifest overlay outcome, including deterministic skips."""
+    for effect in effects:
+        if effect.name != "overlay":
+            continue
+        params = effect.params or {}
+        if params.get("manifest_sha256") is None:
+            return None
+        decision = params.get("decision", "apply" if effect.applied else "skip")
+        reason = effect.reason or params.get("reason") or params.get("skip_reason")
+        return OverlayReport(
+            manifest_sha256=str(params["manifest_sha256"]),
+            decision="apply" if decision == "apply" else "skip",
+            reason=None if decision == "apply" else str(reason or "skipped"),
+            asset_id=params.get("asset_id"),
+            asset_sha256=params.get("asset_sha256"),
+            params=params,
+        )
+    return None
 
 
 def completed_result(context: _RunContext) -> RenderResult:
@@ -179,7 +207,7 @@ def _run_fields(
     effects: tuple[AppliedEffect, ...],
 ) -> dict[str, Any]:
     """Return every render, QC and effect field of a v2 result."""
-    return {
+    fields: dict[str, Any] = {
         "engine_version": __version__,
         "ffmpeg_version": context.ffmpeg_version,
         "profile": context.profile_id,
@@ -216,6 +244,9 @@ def _run_fields(
         "qc": context.qc,
         "timings_ms": timings(context),
     }
+    if context.overlay_report is not None:
+        fields["overlay"] = context.overlay_report
+    return fields
 
 
 def effect_entries(

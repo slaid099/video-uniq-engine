@@ -15,12 +15,14 @@ from video_uniq_engine.render.context import (
     completed_result,
     elapsed_ms,
     failed_result,
+    overlay_report,
 )
 from video_uniq_engine.render.ffmpeg_cmd import run_render_ffmpeg
 from video_uniq_engine.render.planning import plan_profile
 from video_uniq_engine.render.prepasses import extra_inputs, prepass_temp, run_prepasses
 from video_uniq_engine.render.profiles import (
     LEGACY_PROFILE_ID,
+    prepare_overlay_manifest,
     profile_from_job,
     profile_normalizes_geometry,
     resolve_profile,
@@ -128,6 +130,7 @@ def _prepare_request(
     profile = resolve_profile(request.profile)
     context.profile = profile
     context.recipe_version = profile.recipe_version
+    context.overlay_pool = prepare_overlay_manifest(profile, request.overlay_manifest)
     validate_render_paths(
         request.input,
         request.output,
@@ -171,7 +174,13 @@ def _build_plan(context: _RunContext) -> ProfilePlan:
     assert source is not None and profile is not None
     assert seed is not None and version is not None
     context.stage = "plan"
-    plan = plan_profile(source, profile, seed, version)
+    plan = plan_profile(
+        source,
+        profile,
+        seed,
+        version,
+        context.overlay_pool,
+    )
     _store_plan(context, plan)
     has_audio = source.has_audio or plan.provides_audio
     context.filter_complex = compose_filter(plan.plans, has_audio=has_audio)
@@ -228,6 +237,9 @@ def _store_plan(context: _RunContext, plan: ProfilePlan) -> None:
     context.expected_duration = plan.expected_duration
     context.qc_profile = plan.qc_profile
     context.applied_effects = plan.effects
+    report = overlay_report(plan.effects)
+    if report is not None:
+        context.overlay_report = report
     context.source_start = plan.source_start
     context.source_duration = plan.source_duration
     context.frame_map = plan.frame_map

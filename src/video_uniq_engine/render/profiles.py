@@ -5,10 +5,12 @@ from __future__ import annotations
 import hashlib
 import json
 from collections.abc import Sequence
+from pathlib import Path
 
 from pydantic import ValidationError
 
-from video_uniq_engine.effects import EFFECT_REGISTRY
+from video_uniq_engine.effects import EFFECT_REGISTRY, EffectContext
+from video_uniq_engine.effects.overlay_manifest import load_overlay_manifest
 from video_uniq_engine.exceptions import EngineError
 from video_uniq_engine.render.profile_families import (
     generate_profile,
@@ -17,7 +19,10 @@ from video_uniq_engine.render.profile_families import (
 )
 from video_uniq_engine.schemas.common.validation import format_validation_error
 from video_uniq_engine.schemas.job.models import Job, ProfileEffect
+from video_uniq_engine.schemas.media.assets import OverlayAssetPool
+from video_uniq_engine.schemas.media.models import MediaInfo
 from video_uniq_engine.schemas.profile.models import Profile
+from video_uniq_engine.schemas.qc.models import Geometry
 
 __all__ = [
     "LEGACY_PROFILE_ID",
@@ -26,8 +31,10 @@ __all__ = [
     "UNIQ_SEGMENT_SPEED_V1_ID",
     "Profile",
     "build_profile",
+    "build_stage_context",
     "canonical_recipe",
     "generate_profile",
+    "prepare_overlay_manifest",
     "profile_from_job",
     "profile_normalizes_geometry",
     "profiles_manifest",
@@ -167,4 +174,53 @@ def profile_normalizes_geometry(profile: Profile) -> bool:
     return any(
         definition is not None and definition.normalizes_geometry
         for definition in (EFFECT_REGISTRY.get(effect.name) for effect in profile.effects)
+    )
+
+
+def prepare_overlay_manifest(
+    profile: Profile,
+    manifest: Path | None,
+) -> OverlayAssetPool | None:
+    """Validate the manifest against the resolved profile before rendering."""
+    if manifest is None:
+        return None
+    if not any(effect.name == "overlay" for effect in profile.effects):
+        raise EngineError(
+            "invalid_job",
+            f"profile {profile.id} has no overlay effect for overlay manifest",
+            "validate",
+        )
+    return load_overlay_manifest(manifest)
+
+
+def build_stage_context(
+    source: MediaInfo,
+    duration: float,
+    seed: int,
+    strip_fps: bool,
+    has_audio: bool,
+    geometry: Geometry | None,
+    canonical: bool,
+    frames: int | None,
+    fps: float | None,
+    audio_duration: float | None,
+    constant_frame_rate: bool,
+    profile_id: str | None = None,
+    overlay_pool: OverlayAssetPool | None = None,
+) -> EffectContext:
+    """Build the planning context of one stage from the previous geometry."""
+    return EffectContext(
+        profile_id=profile_id,
+        overlay_pool=overlay_pool,
+        source=source,
+        input_duration=duration,
+        seed=seed,
+        strip_fps=strip_fps,
+        has_audio=has_audio,
+        geometry=geometry,
+        canonical=canonical,
+        input_frames=frames,
+        input_fps=fps,
+        input_audio_duration=audio_duration,
+        constant_frame_rate=constant_frame_rate,
     )

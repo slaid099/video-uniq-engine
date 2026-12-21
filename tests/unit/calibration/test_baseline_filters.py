@@ -90,6 +90,41 @@ def test_filtered_category_broken_item_is_skipped_before_validation(tmp_path: Pa
     assert result["items"][0]["video_id"] == "voice/a"
 
 
+def test_failure_for_unselected_profile_is_filtered_with_profiles(tmp_path: Path) -> None:
+    """Failures for profiles excluded by --profiles do not fail the baseline."""
+    corpus_manifest = manifest(tmp_path, [("voice", "a.mp4")])
+    renders = tmp_path / "renders"
+    renders.mkdir()
+    items = [render_item(renders, "voice/a", "calib/a", 0)]
+    report = {
+        "ok": False,
+        "items": items,
+        "failures": [
+            {
+                "video_id": "voice/a",
+                "profile": "calib/b",
+                "attempt": 0,
+                "step": "render",
+                "error": {"code": "render_failed", "message": "b failed"},
+            }
+        ],
+    }
+    (renders / "report.json").write_text(json.dumps(report), encoding="utf-8")
+    result = run_baseline(
+        corpus_manifest,
+        tmp_path / "corpus",
+        tmp_path / "out",
+        approvals_path=approvals(tmp_path, ["calib/a", "calib/b"]),
+        profiles=["calib/a"],
+        copies=1,
+        renders_dir=renders,
+        judge=_passing_judge,
+    )
+    assert result["ok"] is True
+    assert result["errors"] == []
+    assert result["filters"]["profiles"] == ["calib/a"]
+
+
 def test_unfiltered_unknown_video_still_raises(tmp_path: Path) -> None:
     """Unknown manifest videos still fail even before profile validation."""
     corpus_manifest = manifest(tmp_path, [("voice", "a.mp4")])

@@ -188,10 +188,27 @@ def failure_entry(failure: Any, known_videos: dict[str, CorpusEntry]) -> dict[st
     }
 
 
+def _failure_selected(
+    profile: str,
+    selected: set[str],
+    explicit_profiles: bool,
+    sweep_mode: bool,
+) -> bool:
+    """Mirror item profile filtering for sweep failure records."""
+    if explicit_profiles:
+        return profile in selected
+    if profile in selected:
+        return True
+    return sweep_mode and profile.startswith(SWEEP_PROFILE_PREFIX)
+
+
 def collect_failures(
     report: dict[str, Any],
     known_videos: dict[str, CorpusEntry],
     selected_video_ids: set[str],
+    selected_profiles: set[str],
+    explicit_profiles: bool,
+    sweep_mode: bool,
 ) -> tuple[list[dict[str, Any]], set[str]]:
     """Extract sweep failure records and their profile ids."""
     raw_failures = report.get("failures", [])
@@ -202,6 +219,13 @@ def collect_failures(
     for failure in raw_failures:
         entry = failure_entry(failure, known_videos)
         if entry["video_id"] not in selected_video_ids:
+            continue
+        if not _failure_selected(
+            entry["profile_id"],
+            selected_profiles,
+            explicit_profiles,
+            sweep_mode,
+        ):
             continue
         errors.append(entry)
         if entry["profile_id"].startswith(SWEEP_PROFILE_PREFIX):

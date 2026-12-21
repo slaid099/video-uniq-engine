@@ -127,6 +127,33 @@ def _parse_items(
     return parsed
 
 
+def _build_result(
+    artifacts: Sequence[CopyArtifact],
+    errors: Sequence[dict[str, Any]],
+    entries: Sequence[CorpusEntry],
+    effective: Sequence[str],
+    copies: int,
+    *,
+    sweep_default: bool,
+) -> RendersResult:
+    """Finalize completeness checks and assemble the loader result."""
+    if not artifacts and not errors:
+        raise EngineError("renders_invalid", "renders-dir has no render items for the selection")
+    all_errors = list(errors) + _completeness_errors(
+        artifacts,
+        entries,
+        effective,
+        copies,
+        sweep_default=sweep_default,
+    )
+    return RendersResult(
+        artifacts=list(artifacts),
+        errors=all_errors,
+        effective_profiles=list(effective),
+        sweep_mode=sweep_default,
+    )
+
+
 def load_renders(
     renders_dir: Path,
     manifest_entries: Sequence[CorpusEntry],
@@ -142,36 +169,35 @@ def load_renders(
     known_videos = {entry.id: entry for entry in manifest_entries}
     selected_video_ids = {entry.id for entry in entries}
     sweep_mode = is_sweep_report(report)
+    selected_profiles = set(profiles)
     parsed = _parse_items(
         report,
         renders_root,
         known_videos,
         selected_video_ids,
-        set(profiles),
+        selected_profiles,
         explicit_profiles,
         sweep_mode,
     )
-    errors, failure_profiles = collect_failures(report, known_videos, selected_video_ids)
+    errors, failure_profiles = collect_failures(
+        report,
+        known_videos,
+        selected_video_ids,
+        selected_profiles,
+        explicit_profiles,
+        sweep_mode,
+    )
     artifacts = _finalize_artifacts(parsed)
     sweep_default = sweep_mode and not explicit_profiles
     if sweep_default:
         effective = sorted({artifact.profile_id for artifact in artifacts} | failure_profiles)
     else:
         effective = list(profiles)
-    if not artifacts and not errors:
-        raise EngineError("renders_invalid", "renders-dir has no render items for the selection")
-    errors.extend(
-        _completeness_errors(
-            artifacts,
-            entries,
-            effective,
-            copies,
-            sweep_default=sweep_default,
-        )
-    )
-    return RendersResult(
-        artifacts=artifacts,
-        errors=errors,
-        effective_profiles=effective,
-        sweep_mode=sweep_default,
+    return _build_result(
+        artifacts,
+        errors,
+        entries,
+        effective,
+        copies,
+        sweep_default=sweep_default,
     )

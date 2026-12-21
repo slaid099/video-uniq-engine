@@ -11,6 +11,8 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
+from video_uniq_engine.calibration.baseline_common import partial_verdict
+
 JUDGE_SCHEMA_VERSION = 1
 _FAILURE_SCHEMA_VERSION = "judge_schema_version"
 _FAILURE_MALFORMED = "judge_malformed_verdict"
@@ -157,56 +159,6 @@ def parse_verdict(stdout: str) -> tuple[dict[str, Any] | None, str | None, str |
     return verdict, None, None
 
 
-def _partial_failures(raw: Any) -> list[dict[str, str]]:
-    """Salvage failure entries that still have string code and message."""
-    failures: list[dict[str, str]] = []
-    if isinstance(raw, list):
-        for entry in raw:
-            if isinstance(entry, dict):
-                code = entry.get("code")
-                message = entry.get("message")
-                if isinstance(code, str) and isinstance(message, str):
-                    failures.append({"code": code, "message": message})
-    return failures
-
-
-def _partial_verdict(stdout: str) -> dict[str, Any] | None:
-    """Salvage observed version metadata from an otherwise invalid verdict."""
-    try:
-        raw = json.loads(stdout.strip())
-    except (json.JSONDecodeError, ValueError):
-        return None
-    if not isinstance(raw, dict):
-        return None
-    schema = raw.get("schema_version")
-    if type(schema) is not int:
-        schema = None
-    judge_version = raw.get("judge_version")
-    if not isinstance(judge_version, str):
-        judge_version = None
-    available = raw.get("available")
-    if not isinstance(available, bool):
-        available = None
-    checked = raw.get("checked")
-    if not isinstance(checked, bool):
-        checked = None
-    passed = raw.get("passed")
-    if passed is not None and not isinstance(passed, bool):
-        passed = None
-    reason = raw.get("reason")
-    if reason is not None and not isinstance(reason, str):
-        reason = None
-    return {
-        "schema_version": schema,
-        "judge_version": judge_version,
-        "available": available,
-        "checked": checked,
-        "passed": passed,
-        "failures": _partial_failures(raw.get("failures")),
-        "reason": reason,
-    }
-
-
 def _classify(verdict: dict[str, Any]) -> str:
     """Derive the measurement status from a validated verdict."""
     if not verdict["available"] or not verdict["checked"] or verdict["passed"] is None:
@@ -234,7 +186,7 @@ def _outcome_from_completion(
         return JudgeOutcome(
             status="judge_error",
             exit_code=completed.returncode,
-            verdict=_partial_verdict(completed.stdout),
+            verdict=partial_verdict(completed.stdout),
             error=error,
             stdout=completed.stdout,
             stderr=completed.stderr,
@@ -249,6 +201,15 @@ def _outcome_from_completion(
         stderr=completed.stderr,
         timings_ms=timings,
     )
+
+
+def _coerce_text(value: str | bytes | None) -> str:
+    """Decode partial subprocess output captured in timeout exceptions."""
+    if isinstance(value, str):
+        return value
+    if isinstance(value, bytes):
+        return value.decode("utf-8", errors="replace")
+    return ""
 
 
 def run_judge(
@@ -273,8 +234,8 @@ def run_judge(
         )
     except subprocess.TimeoutExpired as exc:
         elapsed = (time.perf_counter() - started) * 1000.0
-        stdout = exc.stdout if isinstance(exc.stdout, str) else ""
-        stderr = exc.stderr if isinstance(exc.stderr, str) else ""
+        stdout = _coerce_text(exc.stdout)
+        stderr = _coerce_text(exc.stderr)
         return JudgeOutcome(
             status="judge_error",
             exit_code=None,

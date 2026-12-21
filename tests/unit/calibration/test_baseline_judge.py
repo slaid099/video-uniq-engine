@@ -19,6 +19,8 @@ _FAIL_SCRIPT = """# script
 import json, os, sys, time
 mode = os.environ.get('JUDGE_MODE', 'pass')
 if mode == 'sleep':
+    print('before timeout', flush=True)
+    print('timeout err', file=sys.stderr, flush=True)
     time.sleep(5)
 if mode == 'exit1':
     sys.exit(1)
@@ -158,8 +160,11 @@ def test_run_judge_errors_timeout_and_missing_executable(
         assert result.status == "judge_error", mode
         assert result.error
     monkeypatch.setenv("JUDGE_MODE", "sleep")
-    result = run_judge(cmd, original, candidate, timeout_s=0.2)
+    result = run_judge(cmd, original, candidate, timeout_s=0.5)
     assert result.status == "judge_error" and result.exit_code is None
+    fields = result.to_item_fields()
+    assert "before timeout" in fields["stdout"] and "before timeout" in result.stdout
+    assert "timeout err" in fields["stderr"] and "timeout err" in result.stderr
     result = run_judge([str(tmp_path / "missing")], original, candidate, timeout_s=1.0)
     assert result.status == "judge_error"
     assert "could not be started" in str(result.error)

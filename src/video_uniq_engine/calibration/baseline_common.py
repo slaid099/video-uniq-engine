@@ -21,6 +21,7 @@ __all__ = [
     "artifact_name",
     "guard_from_result",
     "load_approvals",
+    "partial_verdict",
     "prepare_output_dir",
     "resolve_profiles",
     "select_entries",
@@ -54,6 +55,56 @@ class ComparisonTarget:
     kind: str
     left: CopyArtifact
     right: CopyArtifact
+
+
+def _partial_failures(raw: Any) -> list[dict[str, str]]:
+    """Salvage failure entries that still have string code and message."""
+    failures: list[dict[str, str]] = []
+    if isinstance(raw, list):
+        for entry in raw:
+            if isinstance(entry, dict):
+                code = entry.get("code")
+                message = entry.get("message")
+                if isinstance(code, str) and isinstance(message, str):
+                    failures.append({"code": code, "message": message})
+    return failures
+
+
+def partial_verdict(stdout: str) -> dict[str, Any] | None:
+    """Salvage observed version metadata from an otherwise invalid verdict."""
+    try:
+        raw = json.loads(stdout.strip())
+    except (json.JSONDecodeError, ValueError):
+        return None
+    if not isinstance(raw, dict):
+        return None
+    schema = raw.get("schema_version")
+    if type(schema) is not int:
+        schema = None
+    judge_version = raw.get("judge_version")
+    if not isinstance(judge_version, str):
+        judge_version = None
+    available = raw.get("available")
+    if not isinstance(available, bool):
+        available = None
+    checked = raw.get("checked")
+    if not isinstance(checked, bool):
+        checked = None
+    passed = raw.get("passed")
+    if passed is not None and not isinstance(passed, bool):
+        passed = None
+    reason = raw.get("reason")
+    if reason is not None and not isinstance(reason, str):
+        reason = None
+    return {
+        "schema_version": schema,
+        "judge_version": judge_version,
+        "available": available,
+        "checked": checked,
+        "passed": passed,
+        "failures": _partial_failures(raw.get("failures")),
+        "reason": reason,
+    }
 
 
 def load_approvals(path: Path) -> list[str]:

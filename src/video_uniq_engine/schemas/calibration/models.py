@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from dataclasses import dataclass
 from pathlib import PurePosixPath
 from typing import Annotated, Any, Literal, Self
 
@@ -13,11 +14,80 @@ __all__ = [
     "CalibrationCase",
     "CalibrationCases",
     "CaseEffect",
+    "ComparisonTarget",
+    "CopyArtifact",
     "CorpusEntry",
     "CorpusManifest",
+    "JudgeOutcome",
+    "RendersResult",
 ]
 
 _SHA256_PATTERN = r"^[0-9a-f]{64}$"
+
+
+@dataclass(frozen=True)
+class CopyArtifact:
+    """One rendered copy of a corpus video under a profile."""
+
+    video_id: str
+    category: str
+    profile_id: str
+    copy_index: int
+    attempt: int
+    output: str
+    result: str | None
+    guard: dict[str, Any]
+    render_timings_ms: dict[str, Any]
+
+
+@dataclass(frozen=True)
+class ComparisonTarget:
+    """Pair of copy artifacts to judge."""
+
+    kind: str
+    left: CopyArtifact
+    right: CopyArtifact
+
+
+@dataclass(frozen=True)
+class JudgeOutcome:
+    """Result of one judge invocation, including its parsed verdict."""
+
+    status: str
+    exit_code: int | None
+    verdict: dict[str, Any] | None
+    error: str | None
+    stdout: str
+    stderr: str
+    timings_ms: float
+
+    def to_item_fields(self) -> dict[str, Any]:
+        """Return the JSON item fields for a comparison."""
+        verdict = self.verdict or {}
+        return {
+            "schema_version": verdict.get("schema_version"),
+            "judge_version": verdict.get("judge_version"),
+            "available": verdict.get("available"),
+            "checked": verdict.get("checked"),
+            "passed": verdict.get("passed"),
+            "failures": verdict.get("failures", []),
+            "reason": verdict.get("reason"),
+            "exit_code": self.exit_code,
+            "status": self.status,
+            "error": self.error,
+            "stdout": self.stdout,
+            "stderr": self.stderr,
+        }
+
+
+@dataclass(frozen=True)
+class RendersResult:
+    """Artifacts, errors and effective profiles loaded from a render directory."""
+
+    artifacts: list[CopyArtifact]
+    errors: list[dict[str, Any]]
+    effective_profiles: list[str]
+    sweep_mode: bool
 
 
 def _non_blank(value: str) -> str:

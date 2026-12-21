@@ -56,6 +56,32 @@ plan, filter graph and output bytes. Another attempt changes the derived seed.
 The output and result files must not exist yet and their parent directories
 must already exist.
 
+An optional external overlay manifest supplies a deterministic overlay pool for
+profiles that contain the `overlay` effect:
+
+```bash
+uv run video-uniq-engine render \
+  --input /absolute/input.mp4 \
+  --output /absolute/attempt/output.mp4 \
+  --profile calib/color-12 \
+  --overlay-manifest /absolute/overlays.json \
+  --copy-index 3 --attempt 1 \
+  --result /absolute/attempt/result.json
+```
+
+The manifest is strict JSON: `{"schema_version": 1, "overlays": [{"id",
+"path", "sha256"}]}`. It must be non-empty with unique ids and paths; each
+`path` is relative POSIX inside `VIDEO_UNIQ_ENGINE_ASSET_ROOTS`, has a
+supported overlay extension, resolves without symlink escape, is a regular
+file whose `sha256` matches its bytes, and probes as media. Invalid manifests,
+path escapes, hash mismatches or a profile without the `overlay` effect fail
+closed before rendering. Entries are sorted by `id` and the choice/roll is
+deterministic from `profile_id` and seed, independent of manifest entry order
+and asset directory contents. The manifest digest, chosen overlay `id`/sha256,
+roll and apply/skip decision are recorded in the result (`overlay`) and the
+`--overlay-manifest` path is included in `repeat_command`. Without the flag,
+existing profiles keep the `overlay_dir` behaviour.
+
 `--dry-run` validates the request, resolves the profile, probes the source,
 plans effects and prints the JSON plan to stdout without writing an output or
 result file and without touching existing files:

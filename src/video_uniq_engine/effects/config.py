@@ -20,6 +20,7 @@ from video_uniq_engine.schemas.media.assets import (
     AssetRecord,
     AudioAssetChoice,
     AudioAssetRecord,
+    OverlayAssetPool,
 )
 from video_uniq_engine.utils.ffmpeg import probe_audio, probe_media
 
@@ -44,6 +45,7 @@ VIDEO_EXTENSIONS = OVERLAY_EXTENSIONS
 AUDIO_EXTENSIONS = frozenset({".mp3", ".wav", ".m4a", ".aac", ".flac", ".ogg", ".opus"})
 _BG_PREFIX = "bg_"
 _BG_VIDEO = "bg_video.mp4"
+OVERLAY_MANIFEST_SCHEMA_VERSION = 1
 
 
 def asset_roots() -> tuple[Path, ...]:
@@ -234,3 +236,67 @@ def background_choice(rng: Random, relative_dir: str) -> AssetChoice:
         prefix=_BG_PREFIX,
         randomize=False,
     )
+
+
+def load_overlay_manifest(path: Path) -> OverlayAssetPool:
+    """Load and validate an external overlay manifest before rendering."""
+    import json
+
+    from pydantic import ValidationError
+
+    from video_uniq_engine.schemas.media.overlay_manifest import OverlayManifest
+
+    try:
+        raw = path.read_bytes()
+    except OSError as exc:
+        raise EngineError("asset_invalid", f"overlay manifest is unreadable: {exc}") from exc
+    try:
+        payload = json.loads(raw.decode("utf-8"))
+    except (UnicodeDecodeError, json.JSONDecodeError) as exc:
+        raise EngineError("asset_invalid", f"overlay manifest is not valid JSON: {exc}") from exc
+    try:
+        manifest = OverlayManifest.model_validate(payload)
+    except ValidationError as exc:
+        raise EngineError("asset_invalid", f"overlay manifest is invalid: {exc}") from exc
+    roots = asset_roots()
+    if not roots:
+        raise EngineError("asset_missing", "overlay manifest requires asset roots")
+    records: list[AssetRecord] = []
+    for entry in manifest.overlays:
+        logical = PurePosixPath(entry.path)
+        if (
+            logical.is_absolute()
+            or not logical.parts
+            or any(part in {"", ".", ".."} for part in logical.parts)
+        ):
+            raise EngineError("asset_invalid", f"overlay path escapes the root: {entry.path}")
+        if logical.suffix.lower() not in OVERLAY_EXTENSIONS:
+            raise EngineError("asset_invalid", f"unsupported overlay extension: {entry.path}")
+        resolved: Path | None = None
+        owner: Path | None = None
+        for root in roots:
+            candidate = root.joinpath(*logical.parts)
+            try:
+                target = candidate.resolve()
+            except OSError:
+                continue
+            if not target.is_relative_to(root):
+                raise EngineError(
+                    "asset_invalid",
+                    f"overlay symlink escapes the root: {entry.path}",
+                )
+            if target.exists():
+                resolved, owner = target, root
+                break
+        if resolved is None or owner is None:
+            raise EngineError("asset_missing", f"overlay asset is missing: {entry.path}")
+        if not resolved.is_file():
+            raise EngineError("asset_invalid", f"overlay asset is not a regular file: {entry.path}")
+        record = _load(resolved, entry.id)
+        if record is None:
+            raise EngineError("asset_invalid", f"overlay asset cannot be probed: {entry.path}")
+        if record.sha256 != entry.sha256:
+            raise EngineError("asset_invalid", f"overlay sha256 mismatch: {entry.path}")
+        records.append(record)
+    records.sort(key=lambda item: item.asset_id)
+    return OverlayAssetPool(manifest_sha256=hashlib.sha256(raw).hexdigest(), assets=tuple(records))

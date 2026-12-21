@@ -86,6 +86,8 @@ class _RunContext:
     total_ms: int = 0
     output_published: bool = False
     applied_effects: tuple[AppliedEffect, ...] = ()
+    overlay_pool: Any | None = None
+    overlay_report: Any | None = None
 
     @property
     def input_path(self) -> Path | None:
@@ -118,6 +120,9 @@ class _RunContext:
                 attempt=request.attempt,
                 result_path=str(request.result),
                 seed=seed,
+                overlay_manifest=(
+                    str(request.overlay_manifest) if request.overlay_manifest is not None else None
+                ),
             )
         if self.job is not None and self.job_path is not None:
             return legacy_repeat_command(self.job_path, self.result_path)
@@ -179,7 +184,7 @@ def _run_fields(
     effects: tuple[AppliedEffect, ...],
 ) -> dict[str, Any]:
     """Return every render, QC and effect field of a v2 result."""
-    return {
+    fields: dict[str, Any] = {
         "engine_version": __version__,
         "ffmpeg_version": context.ffmpeg_version,
         "profile": context.profile_id,
@@ -216,6 +221,9 @@ def _run_fields(
         "qc": context.qc,
         "timings_ms": timings(context),
     }
+    if context.overlay_report is not None:
+        fields["overlay"] = context.overlay_report
+    return fields
 
 
 def effect_entries(

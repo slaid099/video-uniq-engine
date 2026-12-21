@@ -17,6 +17,7 @@ from video_uniq_engine.render.profiles import Profile
 from video_uniq_engine.render.timemap import last_frame_map, time_map_digest
 from video_uniq_engine.schemas.effect.models import AudioReplacePrepass, DctPrepass, ProfilePlan
 from video_uniq_engine.schemas.job.models import ProfileEffect
+from video_uniq_engine.schemas.media.assets import OverlayAssetPool
 from video_uniq_engine.schemas.media.models import MediaInfo
 from video_uniq_engine.schemas.qc.models import Geometry, QcProfile
 from video_uniq_engine.schemas.result.models import AppliedEffect, Segment
@@ -54,6 +55,9 @@ def plan_profile(
     profile: Profile,
     seed: int,
     version: str,
+    *,
+    profile_id: str | None = None,
+    overlay_pool: OverlayAssetPool | None = None,
 ) -> ProfilePlan:
     """Plan every effect in profile order and merge its timing/QC contract."""
     state = _StageState(
@@ -80,6 +84,8 @@ def plan_profile(
                 state.fps,
                 state.audio_duration,
                 state.constant_frame_rate,
+                profile_id if profile_id is not None else profile.id,
+                overlay_pool,
             )
             _accept_plan(state, plan_effect_group(group, context), group, index)
     except EngineError as exc:
@@ -231,9 +237,13 @@ def _stage_context(
     fps: float | None,
     audio_duration: float | None,
     constant_frame_rate: bool,
+    profile_id: str | None = None,
+    overlay_pool: OverlayAssetPool | None = None,
 ) -> EffectContext:
     """Build the planning context of one stage from the previous geometry."""
     return EffectContext(
+        profile_id=profile_id,
+        overlay_pool=overlay_pool,
         source=source,
         input_duration=duration,
         seed=seed,

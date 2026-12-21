@@ -1,7 +1,7 @@
 """External-video overlay with black-key, transforms and bounded looping.
 
-The effect consumes one external video from a root-bounded asset pool. An
-overlay generated on a nearly black background is keyed with ``chromakey``
+The effect consumes one external video from a manifest or a root-bounded asset
+pool. An overlay generated on a nearly black background is keyed with ``chromakey``
 before any hue change; an overlay with its own alpha plane is never keyed, so
 the donor alpha survives. The overlay is shorter than the main video in the
 common case, so looping is capped: a bounded ping-pong split for up to
@@ -12,11 +12,17 @@ and an explicit error above ``MAX_LOOP_REPEATS``.
 from __future__ import annotations
 
 import math
+import random
 from collections.abc import Mapping
 from random import Random
 from typing import Any, Literal
 
-from video_uniq_engine.effects.config import OVERLAY_EXTENSIONS, AssetRecord, choose_asset
+from video_uniq_engine.effects.config import (
+    OVERLAY_EXTENSIONS,
+    AssetChoice,
+    AssetRecord,
+    choose_asset,
+)
 from video_uniq_engine.effects.overlay_graph import build_overlay_graph, overlay_target_size
 from video_uniq_engine.effects.params import effect_rng
 from video_uniq_engine.effects.plan import (
@@ -49,20 +55,31 @@ _REVERSE_BYTES_PER_PIXEL = 2.5
 
 def plan_overlay(context: EffectContext, params: OverlayParams) -> EffectPlan:
     """Plan one external overlay with a deterministic asset and transform set."""
-    rng = effect_rng(context.seed, "overlay")
+    pool = context.overlay_pool
+    if pool is not None:
+        rng = random.Random(f"overlay:{context.seed}:{context.profile_id or ''}")
+    else:
+        rng = effect_rng(context.seed, "overlay")
     blend = _blend_mode(params, rng)
     probability = rng.uniform(params.overlay_probability_min, params.overlay_probability_max)
     roll = rng.random()
+    manifest_sha256 = pool.manifest_sha256 if pool is not None else None
     skip_manifest = {
         "blend": blend,
         "probability": round(probability, 6),
         "roll": round(roll, 6),
         "asset_id": None,
         "asset_sha256": None,
+        "manifest_sha256": manifest_sha256,
+        "decision": "skip",
     }
     if roll > probability:
         return _skipped(context, params, "probability_skip", skip_manifest)
-    choice = choose_asset(params.overlay_dir, rng=rng, extensions=OVERLAY_EXTENSIONS)
+    if pool is not None:
+        asset = pool.assets[rng.randrange(len(pool.assets))]
+        choice = AssetChoice(asset=asset, reason=None)
+    else:
+        choice = choose_asset(params.overlay_dir, rng=rng, extensions=OVERLAY_EXTENSIONS)
     if choice.asset is None:
         reason = choice.reason or "asset_missing"
         if params.overlay_require_asset:
@@ -74,6 +91,8 @@ def plan_overlay(context: EffectContext, params: OverlayParams) -> EffectPlan:
     loop = _loop_plan(context, params, draw, asset, geometry)
     graph, extra = build_overlay_graph(context, params, draw, asset, geometry, loop)
     resolved = _resolved(draw, asset, geometry, loop, params)
+    resolved["manifest_sha256"] = manifest_sha256
+    resolved["decision"] = "apply"
     entry = AppliedEffect(
         name="overlay",
         params={**params.model_dump(mode="json"), **resolved},

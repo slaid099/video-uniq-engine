@@ -8,6 +8,7 @@ from collections.abc import Callable
 from pathlib import Path
 
 from video_uniq_engine.effects import compose_filter
+from video_uniq_engine.effects.config import load_overlay_manifest
 from video_uniq_engine.effects.dct_pipe import run_dct_perturb
 from video_uniq_engine.exceptions import EngineError
 from video_uniq_engine.render.context import (
@@ -36,6 +37,7 @@ from video_uniq_engine.render.validate import (
 )
 from video_uniq_engine.schemas.effect.models import ProfilePlan
 from video_uniq_engine.schemas.job.models import RenderRequest
+from video_uniq_engine.schemas.result.models import AppliedEffect, OverlayReport
 from video_uniq_engine.utils.ffmpeg import ffmpeg_version, probe_media
 
 __all__ = ["run_render", "run_render_request", "run_request_failure"]
@@ -128,6 +130,14 @@ def _prepare_request(
     profile = resolve_profile(request.profile)
     context.profile = profile
     context.recipe_version = profile.recipe_version
+    if request.overlay_manifest is not None:
+        if not any(effect.name == "overlay" for effect in profile.effects):
+            raise EngineError(
+                "invalid_job",
+                f"profile {profile.id} has no overlay effect for overlay manifest",
+                "validate",
+            )
+        context.overlay_pool = load_overlay_manifest(request.overlay_manifest)
     validate_render_paths(
         request.input,
         request.output,
@@ -171,7 +181,14 @@ def _build_plan(context: _RunContext) -> ProfilePlan:
     assert source is not None and profile is not None
     assert seed is not None and version is not None
     context.stage = "plan"
-    plan = plan_profile(source, profile, seed, version)
+    plan = plan_profile(
+        source,
+        profile,
+        seed,
+        version,
+        profile_id=context.profile_id,
+        overlay_pool=context.overlay_pool,
+    )
     _store_plan(context, plan)
     has_audio = source.has_audio or plan.provides_audio
     context.filter_complex = compose_filter(plan.plans, has_audio=has_audio)
@@ -222,12 +239,37 @@ def _render(context: _RunContext) -> None:
             prepass.unlink(missing_ok=True)
 
 
+def _store_overlay_report(
+    context: _RunContext,
+    effects: tuple[AppliedEffect, ...],
+) -> None:
+    """Record the manifest overlay outcome, including deterministic skips."""
+    for effect in effects:
+        if effect.name != "overlay":
+            continue
+        params = effect.params or {}
+        if params.get("manifest_sha256") is None:
+            return
+        decision = params.get("decision", "apply" if effect.applied else "skip")
+        reason = effect.reason or params.get("reason") or params.get("skip_reason")
+        context.overlay_report = OverlayReport(
+            manifest_sha256=str(params["manifest_sha256"]),
+            decision="apply" if decision == "apply" else "skip",
+            reason=None if decision == "apply" else str(reason or "skipped"),
+            asset_id=params.get("asset_id"),
+            asset_sha256=params.get("asset_sha256"),
+            params=params,
+        )
+        return
+
+
 def _store_plan(context: _RunContext, plan: ProfilePlan) -> None:
     """Copy the immutable plan into the mutable run manifest context."""
     context.segments = plan.segments
     context.expected_duration = plan.expected_duration
     context.qc_profile = plan.qc_profile
     context.applied_effects = plan.effects
+    _store_overlay_report(context, plan.effects)
     context.source_start = plan.source_start
     context.source_duration = plan.source_duration
     context.frame_map = plan.frame_map

@@ -94,25 +94,30 @@ def render(
     profile: Profile,
     *,
     attempt: int = 1,
+    seed: int | None = None,
+    overlay_manifest: Path | None = None,
 ) -> int:
     """Run the production CLI contract in-process."""
-    return main(
-        [
-            "render",
-            "--input",
-            str(source),
-            "--output",
-            str(output),
-            "--profile",
-            profile.id,
-            "--copy-index",
-            "3",
-            "--attempt",
-            str(attempt),
-            "--result",
-            str(result),
-        ]
-    )
+    args = [
+        "render",
+        "--input",
+        str(source),
+        "--output",
+        str(output),
+        "--profile",
+        profile.id,
+        "--copy-index",
+        "3",
+        "--attempt",
+        str(attempt),
+        "--result",
+        str(result),
+    ]
+    if seed is not None:
+        args.extend(["--seed", str(seed)])
+    if overlay_manifest is not None:
+        args.extend(["--overlay-manifest", str(overlay_manifest)])
+    return main(args)
 
 
 def read_result(path: Path) -> dict[str, Any]:

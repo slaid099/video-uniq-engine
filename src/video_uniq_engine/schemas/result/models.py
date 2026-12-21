@@ -14,6 +14,7 @@ __all__ = [
     "AppliedEffect",
     "ErrorInfo",
     "ErrorStep",
+    "OverlayReport",
     "QcCheck",
     "QcReport",
     "RenderResult",
@@ -130,6 +131,17 @@ class AppliedEffect(StrictModel):
         return self
 
 
+class OverlayReport(StrictModel):
+    """External overlay manifest digest and deterministic selection outcome."""
+
+    manifest_sha256: str
+    decision: Literal["apply", "skip"]
+    reason: str | None = None
+    asset_id: str | None = None
+    asset_sha256: str | None = None
+    params: dict[str, Any] = Field(default_factory=dict)
+
+
 class RenderResult(StrictModel):
     """Result document written after a render, always schema version 2."""
 
@@ -171,6 +183,7 @@ class RenderResult(StrictModel):
     segments: tuple[Segment, ...] | None = None
     filter_complex: str | None = None
     params: dict[str, Any] | None = None
+    overlay: OverlayReport | None = None
     effects: tuple[AppliedEffect, ...] = ()
     qc: QcReport | None = None
     timings_ms: TimingsMs

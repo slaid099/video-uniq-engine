@@ -9,6 +9,7 @@ from typing import Any, Literal
 
 from pydantic import BaseModel
 
+from video_uniq_engine.schemas.media.assets import OverlayAssetPool
 from video_uniq_engine.schemas.media.models import MediaInfo
 from video_uniq_engine.schemas.qc.models import (
     Geometry,
@@ -136,6 +137,8 @@ class EffectContext:
     input_fps: float | None = None
     input_audio_duration: float | None = None
     constant_frame_rate: bool = True
+    profile_id: str | None = None
+    overlay_pool: OverlayAssetPool | None = None
 
 
 @dataclass(frozen=True)

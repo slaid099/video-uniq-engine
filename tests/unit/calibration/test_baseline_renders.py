@@ -1,0 +1,251 @@
+"""Unit tests for baseline renders-dir loading, sweep compatibility and safety."""
+
+from __future__ import annotations
+
+import json
+from pathlib import Path
+from typing import Any
+
+import pytest
+from tests.unit.calibration.baseline_support import (
+    approvals,
+    manifest,
+    outcome,
+    render_item,
+    verdict,
+)
+
+from video_uniq_engine.calibration.baseline import run_baseline
+from video_uniq_engine.calibration.baseline_judge import JudgeOutcome
+from video_uniq_engine.calibration.cli import main as calibration_main
+from video_uniq_engine.exceptions import EngineError
+
+
+def _passing_judge(*args: Any, **kwargs: Any) -> JudgeOutcome:
+    """Return a passed verdict for any comparison."""
+    return outcome(verdict(passed=True))
+
+
+def _sweep_item(
+    renders: Path,
+    video_id: str,
+    profile: str,
+    attempt: int,
+) -> dict[str, Any]:
+    """Create one item in the real sweep report format."""
+    item = render_item(renders, video_id, profile, attempt, profile_key="profile")
+    item.pop("copy_index")
+    item["attempt"] = attempt
+    item["case_id"] = "smoke"
+    item["status"] = "ok"
+    return item
+
+
+def test_renders_dir_accepts_real_sweep_report_format(tmp_path: Path) -> None:
+    """A sweep report with calibration/<case>-<digest> profiles is accepted."""
+    corpus_manifest = manifest(tmp_path, [("voice", "a.mp4")])
+    renders = tmp_path / "sweep"
+    renders.mkdir()
+    profile = "calibration/smoke-noise-grain-abc123"
+    items = [_sweep_item(renders, "voice/a", profile, attempt) for attempt in range(2)]
+    report = {
+        "ok": True,
+        "items": items,
+        "failures": [],
+        "cases": [{"id": "smoke-noise-grain"}],
+    }
+    (renders / "report.json").write_text(json.dumps(report), encoding="utf-8")
+    result = run_baseline(
+        corpus_manifest,
+        tmp_path / "corpus",
+        tmp_path / "out",
+        approvals_path=approvals(tmp_path, ["calib/audio-1"]),
+        copies=2,
+        renders_dir=renders,
+        judge=_passing_judge,
+    )
+    assert result["ok"] is True
+    assert result["filters"]["profiles"] == [profile]
+    assert len(result["items"]) == 3
+    assert {item["profile_id"] for item in result["items"]} == {profile}
+    assert result["errors"] == []
+
+
+def test_renders_dir_partial_reports_set_ok_false(tmp_path: Path) -> None:
+    """Missing approved profiles, videos or copies make the baseline incomplete."""
+    corpus_manifest = manifest(tmp_path, [("voice", "a.mp4"), ("music", "b.mp4")])
+    renders = tmp_path / "renders"
+    renders.mkdir()
+    items = [render_item(renders, "voice/a", "calib/a", 0)]
+    (renders / "report.json").write_text(json.dumps({"items": items}), encoding="utf-8")
+    report = run_baseline(
+        corpus_manifest,
+        tmp_path / "corpus",
+        tmp_path / "out",
+        approvals_path=approvals(tmp_path, ["calib/a", "calib/b"]),
+        copies=2,
+        renders_dir=renders,
+        judge=_passing_judge,
+    )
+    assert report["ok"] is False
+    missing = [error for error in report["errors"] if error["code"] == "missing_renders"]
+    assert missing
+    assert any(error["profile_id"] == "calib/b" for error in missing)
+    assert any(error["video_id"] == "music/b" for error in missing)
+    assert any(
+        error["profile_id"] == "calib/a" and error["video_id"] == "voice/a" for error in missing
+    )
+
+
+def test_renders_dir_considers_sweep_failures(tmp_path: Path) -> None:
+    """Source sweep failures are carried into errors and make ok false."""
+    corpus_manifest = manifest(tmp_path, [("voice", "a.mp4")])
+    renders = tmp_path / "renders"
+    renders.mkdir()
+    profile = "calibration/case-digest"
+    items = [render_item(renders, "voice/a", profile, 0, profile_key="profile")]
+    report = {
+        "ok": False,
+        "items": items,
+        "failures": [
+            {
+                "video_id": "voice/a",
+                "profile": profile,
+                "attempt": 1,
+                "step": "render",
+                "error": {"code": "render_failed", "message": "boom"},
+            }
+        ],
+    }
+    (renders / "report.json").write_text(json.dumps(report), encoding="utf-8")
+    result = run_baseline(
+        corpus_manifest,
+        tmp_path / "corpus",
+        tmp_path / "out",
+        approvals_path=approvals(tmp_path, ["calib/audio-1"]),
+        copies=1,
+        renders_dir=renders,
+        judge=_passing_judge,
+    )
+    assert result["ok"] is False
+    assert any(error["code"] == "render_failed" for error in result["errors"])
+    assert result["totals"]["render_errors"] == len(result["errors"])
+
+
+@pytest.mark.parametrize("field", ["output", "result"])
+@pytest.mark.parametrize("path_value", ["/etc/passwd", "../outside.json"])
+def test_renders_dir_rejects_absolute_and_parent_paths(
+    tmp_path: Path,
+    field: str,
+    path_value: str,
+) -> None:
+    """Absolute and parent-escaping output/result paths are rejected."""
+    corpus_manifest = manifest(tmp_path, [("voice", "a.mp4")])
+    renders = tmp_path / "renders"
+    renders.mkdir()
+    item = render_item(renders, "voice/a", "calib/a", 0)
+    item[field] = path_value
+    (renders / "report.json").write_text(json.dumps({"items": [item]}), encoding="utf-8")
+    with pytest.raises(EngineError) as excinfo:
+        run_baseline(
+            corpus_manifest,
+            tmp_path / "corpus",
+            tmp_path / "out",
+            approvals_path=approvals(tmp_path, ["calib/a"]),
+            copies=1,
+            renders_dir=renders,
+            judge=_passing_judge,
+        )
+    assert excinfo.value.code == "renders_invalid"
+
+
+@pytest.mark.parametrize("field", ["output", "result"])
+def test_renders_dir_rejects_symlink_escape(tmp_path: Path, field: str) -> None:
+    """Symlinks resolving outside renders-dir are rejected for both paths."""
+    corpus_manifest = manifest(tmp_path, [("voice", "a.mp4")])
+    renders = tmp_path / "renders"
+    renders.mkdir()
+    item = render_item(renders, "voice/a", "calib/a", 0)
+    outside = tmp_path / "outside.bin"
+    outside.write_bytes(b"secret")
+    link_dir = renders / ("outputs" if field == "output" else "results")
+    link = link_dir / "escape.bin"
+    link.symlink_to(outside)
+    item[field] = str(link.relative_to(renders))
+    (renders / "report.json").write_text(json.dumps({"items": [item]}), encoding="utf-8")
+    with pytest.raises(EngineError) as excinfo:
+        run_baseline(
+            corpus_manifest,
+            tmp_path / "corpus",
+            tmp_path / "out",
+            approvals_path=approvals(tmp_path, ["calib/a"]),
+            copies=1,
+            renders_dir=renders,
+            judge=_passing_judge,
+        )
+    assert excinfo.value.code == "renders_invalid"
+
+
+def test_renders_dir_rejects_non_utf8_report_with_json_cli_error(
+    tmp_path: Path,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    """Non-UTF-8 report.json becomes renders_invalid and a JSON CLI error."""
+    corpus_manifest = manifest(tmp_path, [("voice", "a.mp4")])
+    manifest_path = tmp_path / "manifest.json"
+    manifest_path.write_text(corpus_manifest.model_dump_json(), encoding="utf-8")
+    renders = tmp_path / "renders"
+    renders.mkdir()
+    (renders / "report.json").write_bytes(b"\xff\xfe\x00")
+    code = calibration_main(
+        [
+            "baseline",
+            "--manifest",
+            str(manifest_path),
+            "--corpus-dir",
+            str(tmp_path / "corpus"),
+            "--output-dir",
+            str(tmp_path / "out"),
+            "--approvals",
+            str(approvals(tmp_path, ["calib/a"])),
+            "--renders-dir",
+            str(renders),
+        ]
+    )
+    summary = json.loads(capsys.readouterr().out)
+    assert code == 1
+    assert summary["ok"] is False
+    assert summary["error"]["code"] == "renders_invalid"
+
+
+def test_renders_dir_missing_and_invalid_reports_fail_before_judging(tmp_path: Path) -> None:
+    """Missing report, missing files and malformed JSON fail before judging."""
+    corpus_manifest = manifest(tmp_path, [("voice", "a.mp4")])
+    approval_path = approvals(tmp_path, ["calib/a"])
+    renders = tmp_path / "renders"
+    renders.mkdir()
+
+    def run(renders_dir: Path, out_name: str) -> None:
+        run_baseline(
+            corpus_manifest,
+            tmp_path / "corpus",
+            tmp_path / out_name,
+            approvals_path=approval_path,
+            copies=1,
+            renders_dir=renders_dir,
+            judge=_passing_judge,
+        )
+
+    with pytest.raises(EngineError) as excinfo:
+        run(renders, "o1")
+    assert excinfo.value.code == "renders_invalid"
+    item = render_item(renders, "voice/a", "calib/a", 0)
+    item["output"] = "outputs/missing.mp4"
+    (renders / "report.json").write_text(json.dumps({"items": [item]}), encoding="utf-8")
+    with pytest.raises(EngineError) as excinfo:
+        run(renders, "o2")
+    assert excinfo.value.code == "renders_invalid"
+    (renders / "report.json").write_text("{not json", encoding="utf-8")
+    with pytest.raises(EngineError) as excinfo:
+        run(renders, "o3")
+    assert excinfo.value.code == "renders_invalid"

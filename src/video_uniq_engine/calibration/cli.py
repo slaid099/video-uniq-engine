@@ -18,35 +18,33 @@ from video_uniq_engine.exceptions import EngineError
 __all__ = ["main"]
 
 
-def _build_parser() -> argparse.ArgumentParser:
-    """Build the argparse parser for ``python -m video_uniq_engine.calibration``."""
-    parser = argparse.ArgumentParser(
-        prog="python -m video_uniq_engine.calibration",
-        description="Verify the real-video calibration corpus and run sweeps.",
+def _add_manifest_args(parser: argparse.ArgumentParser) -> None:
+    """Add shared manifest and corpus directory arguments."""
+    parser.add_argument("--manifest", type=Path, required=True, help="manifest JSON path")
+    parser.add_argument(
+        "--corpus-dir",
+        type=Path,
+        required=True,
+        help="corpus root directory holding the relative manifest paths",
     )
-    subparsers = parser.add_subparsers(dest="command", required=True)
+
+
+def _add_verify_parser(subparsers: argparse._SubParsersAction[argparse.ArgumentParser]) -> None:
+    """Register the ``verify`` subcommand."""
     verify = subparsers.add_parser(
         "verify",
         help="verify corpus files against the manifest bytes and SHA-256 digests",
     )
-    verify.add_argument("--manifest", type=Path, required=True, help="manifest JSON path")
-    verify.add_argument(
-        "--corpus-dir",
-        type=Path,
-        required=True,
-        help="corpus root directory holding the relative manifest paths",
-    )
+    _add_manifest_args(verify)
+
+
+def _add_sweep_parser(subparsers: argparse._SubParsersAction[argparse.ArgumentParser]) -> None:
+    """Register the ``sweep`` subcommand."""
     sweep = subparsers.add_parser(
         "sweep",
         help="render calibration cases across the corpus and write reports",
     )
-    sweep.add_argument("--manifest", type=Path, required=True, help="manifest JSON path")
-    sweep.add_argument(
-        "--corpus-dir",
-        type=Path,
-        required=True,
-        help="corpus root directory holding the relative manifest paths",
-    )
+    _add_manifest_args(sweep)
     sweep.add_argument("--cases", type=Path, required=True, help="cases JSON path")
     sweep.add_argument(
         "--output-dir",
@@ -59,60 +57,80 @@ def _build_parser() -> argparse.ArgumentParser:
         choices=("voice", "music"),
         help="optional corpus category filter",
     )
-    baseline = subparsers.add_parser(
-        "baseline",
-        help="evaluate approved profiles against a Content ID judge",
-    )
-    baseline.add_argument("--manifest", type=Path, required=True, help="manifest JSON path")
-    baseline.add_argument(
-        "--corpus-dir",
-        type=Path,
-        required=True,
-        help="corpus root directory holding the relative manifest paths",
-    )
-    baseline.add_argument(
+
+
+def _add_baseline_inputs(parser: argparse.ArgumentParser) -> None:
+    """Add baseline input, output and filter arguments."""
+    _add_manifest_args(parser)
+    parser.add_argument(
         "--output-dir",
         type=Path,
         required=True,
         help="new or empty output directory for baseline reports",
     )
-    baseline.add_argument(
+    parser.add_argument(
         "--approvals",
         type=Path,
         default=DEFAULT_APPROVALS_PATH,
         help="approvals JSON path with approved_profile_ids",
     )
-    baseline.add_argument(
+    parser.add_argument(
         "--profiles",
         help="comma-separated profile ids overriding approved_profile_ids",
     )
-    baseline.add_argument(
+    parser.add_argument(
         "--copies",
         type=int,
         default=3,
         help="number of copies per profile/video (copy_index 0..N-1)",
     )
-    baseline.add_argument(
+    parser.add_argument(
+        "--category",
+        choices=("voice", "music"),
+        help="optional corpus category filter",
+    )
+
+
+def _add_baseline_judge(parser: argparse.ArgumentParser) -> None:
+    """Add baseline renders-dir and judge arguments."""
+    parser.add_argument(
         "--renders-dir",
         type=Path,
         help="existing sweep output directory to judge without rendering",
     )
-    baseline.add_argument(
+    parser.add_argument(
         "--judge-cmd",
         default="content-id",
         help="command used to launch the Content ID judge (shlex-split, no shell)",
     )
-    baseline.add_argument(
+    parser.add_argument(
         "--timeout",
         type=float,
         default=120.0,
         help="per-judge-call timeout in seconds",
     )
-    baseline.add_argument(
-        "--category",
-        choices=("voice", "music"),
-        help="optional corpus category filter",
+
+
+def _add_baseline_parser(subparsers: argparse._SubParsersAction[argparse.ArgumentParser]) -> None:
+    """Register the ``baseline`` subcommand."""
+    baseline = subparsers.add_parser(
+        "baseline",
+        help="evaluate approved profiles against a Content ID judge",
     )
+    _add_baseline_inputs(baseline)
+    _add_baseline_judge(baseline)
+
+
+def _build_parser() -> argparse.ArgumentParser:
+    """Build the argparse parser for ``python -m video_uniq_engine.calibration``."""
+    parser = argparse.ArgumentParser(
+        prog="python -m video_uniq_engine.calibration",
+        description="Verify the real-video calibration corpus and run sweeps.",
+    )
+    subparsers = parser.add_subparsers(dest="command", required=True)
+    _add_verify_parser(subparsers)
+    _add_sweep_parser(subparsers)
+    _add_baseline_parser(subparsers)
     return parser
 
 

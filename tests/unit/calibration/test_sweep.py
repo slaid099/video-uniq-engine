@@ -156,6 +156,7 @@ def _run(
     output: Path | None = None,
     category: str | None = None,
     split: str | None = None,
+    overlay_manifest: Path | None = None,
     renderer: Any = _good_renderer,
     measurer: Any = _good_measure,
     sheet_builder: Any = _good_sheet,
@@ -171,6 +172,7 @@ def _run(
         target,
         category=category,
         split=split,
+        overlay_manifest=overlay_manifest,
         renderer=renderer,
         measurer=measurer,
         sheet_builder=sheet_builder,
@@ -341,6 +343,78 @@ def test_sweep_cli_passes_split_filter(
     assert code == 1
     assert payload["error"]["code"] == "stop"
     assert captured["split"] == "heldout"
+
+
+def test_sweep_passes_absolute_overlay_manifest_to_render_request(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """The sweep resolves the overlay manifest and puts it on every RenderRequest."""
+    monkeypatch.chdir(tmp_path)
+    manifest = _manifest(tmp_path, [("voice", "video.mp4")])
+    (tmp_path / "overlay.json").write_text(
+        '{"schema_version": 1, "overlays": []}',
+        encoding="utf-8",
+    )
+    seen: list[Path | None] = []
+
+    def recording_renderer(request: RenderRequest) -> int:
+        seen.append(request.overlay_manifest)
+        return _good_renderer(request)
+
+    report = _run(
+        tmp_path,
+        manifest,
+        [_case()],
+        overlay_manifest=Path("overlay.json"),
+        renderer=recording_renderer,
+    )
+    assert report["ok"] is True
+    assert seen == [(tmp_path / "overlay.json").resolve()]
+
+
+def test_sweep_cli_passes_overlay_manifest(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    """The CLI forwards --overlay-manifest to run_sweep."""
+    manifest_path = tmp_path / "manifest.json"
+    manifest_path.write_text(
+        _manifest(tmp_path, [("voice", "video.mp4")]).model_dump_json(),
+        encoding="utf-8",
+    )
+    cases_path = tmp_path / "cases.json"
+    cases_path.write_text(
+        json.dumps({"cases": [_case().model_dump(mode="json")]}),
+        encoding="utf-8",
+    )
+    overlay_path = tmp_path / "overlay.json"
+    captured: dict[str, Any] = {}
+
+    def fake_run(*args: Any, **kwargs: Any) -> dict[str, Any]:
+        captured.update(kwargs)
+        raise EngineError("stop", "stop")
+
+    monkeypatch.setattr("video_uniq_engine.calibration.cli.run_sweep", fake_run)
+    code = calibration_main(
+        [
+            "sweep",
+            "--manifest",
+            str(manifest_path),
+            "--corpus-dir",
+            str(tmp_path / "corpus"),
+            "--cases",
+            str(cases_path),
+            "--output-dir",
+            str(tmp_path / "cli-out"),
+            "--overlay-manifest",
+            str(overlay_path),
+        ]
+    )
+    assert code == 1
+    assert captured["overlay_manifest"] == overlay_path
+    capsys.readouterr()
 
 
 def test_sweep_records_failure_evidence_and_continues(tmp_path: Path) -> None:

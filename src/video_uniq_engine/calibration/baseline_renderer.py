@@ -108,6 +108,7 @@ def _render_one(
     original: Path,
     output_root: Path,
     renderer: Callable[[RenderRequest], Any],
+    overlay_manifest: Path | None = None,
 ) -> tuple[CopyArtifact | None, dict[str, Any] | None]:
     """Render one copy and return its artifact or error record."""
     stem = artifact_name(entry.id, profile_id, copy_index, 0)
@@ -122,6 +123,7 @@ def _render_one(
         result=result_path,
         copy_index=copy_index,
         attempt=0,
+        overlay_manifest=overlay_manifest,
     )
     record, elapsed, failure = _execute_render(request, output_path, result_path, renderer)
     if failure is not None:
@@ -149,6 +151,7 @@ def render_copies(
     copies: int,
     output_root: Path,
     renderer: Callable[[RenderRequest], Any],
+    overlay_manifest: Path | None = None,
 ) -> tuple[list[CopyArtifact], list[dict[str, Any]]]:
     """Render every selected video/profile/copy combination."""
     artifacts: list[CopyArtifact] = []
@@ -164,6 +167,7 @@ def render_copies(
                     original,
                     output_root,
                     renderer,
+                    overlay_manifest=overlay_manifest,
                 )
                 if artifact is not None:
                     artifacts.append(artifact)

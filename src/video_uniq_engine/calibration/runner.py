@@ -50,6 +50,7 @@ def run_combination(
     corpus_dir: Path,
     output_root: Path,
     *,
+    overlay_manifest: Path | None = None,
     renderer: _Renderer,
     measurer: _Measurer,
     sheet_builder: _SheetBuilder,
@@ -60,14 +61,7 @@ def run_combination(
     engine or unexpected exception is recorded as a failure with rerun
     evidence instead of aborting the sweep.
     """
-    context = _prepare_combination(
-        case,
-        entry,
-        attempt,
-        profile,
-        corpus_dir,
-        output_root,
-    )
+    context = _prepare_combination(case, entry, attempt, profile, corpus_dir, output_root)
     request = RenderRequest(
         schema_version=2,
         input=context.input_path,
@@ -76,6 +70,7 @@ def run_combination(
         copy_index=0,
         attempt=attempt,
         result=context.result_path,
+        overlay_manifest=(overlay_manifest.resolve() if overlay_manifest is not None else None),
     )
     payload, failure = _render_step(renderer, request, context)
     if failure is not None:

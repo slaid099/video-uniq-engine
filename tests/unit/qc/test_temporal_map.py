@@ -295,3 +295,139 @@ def test_rounded_freeze_spanning_a_distinct_frame_still_fails() -> None:
     )
 
     assert check.status == "fail"
+
+
+def test_speed_timeline_maps_freeze_times_before_judging() -> None:
+    """A 2x speed plan maps a frozen output run to distinct source frames."""
+    timeline = FrameTimeline(source_fps=30.0, output_fps=60.0)
+    video = _video(freeze=((20 / 60, 22 / 60),))
+
+    check = metric_checks.freeze_check(
+        video,
+        _source_stats(),
+        _profile(timeline, expected_fps=60.0),
+        source_fps=30.0,
+    )
+
+    assert check.status == "fail"
+    assert check.metrics["unexplained_freeze_intervals"] == 1
+
+
+def test_speed_plus_repeat_explains_a_repeated_freeze() -> None:
+    """A speed map chained with a repeat map still names the repeated source frame."""
+    timeline = FrameTimeline(
+        source_fps=30.0,
+        output_fps=60.0,
+        block=4,
+        frame_map=(0, 0, 1, 2),
+    )
+    video = _video(freeze=((0.0, 2 / 60),))
+
+    check = metric_checks.freeze_check(
+        video,
+        _source_stats(),
+        _profile(timeline, expected_fps=60.0),
+        source_fps=30.0,
+    )
+
+    assert check.status == "pass"
+    assert check.metrics["unexplained_freeze_intervals"] == 0
+
+
+def test_speed_plus_repeat_ignores_repeated_pairs_in_flicker() -> None:
+    """Repeat zeros disappear before the flicker guards under a speed map."""
+    timeline = FrameTimeline(
+        source_fps=30.0,
+        output_fps=60.0,
+        block=4,
+        frame_map=(0, 0, 1, 2),
+    )
+    video = _video(ydif=(20.0, 0.0, 20.0, 20.0, 20.0, 0.0, 20.0, 20.0, 20.0, 0.0, 20.0, 20.0))
+
+    check = metric_checks.flicker_check(
+        video,
+        _source_stats(),
+        _profile(timeline, expected_fps=60.0),
+        source_fps=30.0,
+    )
+
+    assert check.status == "pass"
+    assert check.metrics["repeated_frames_ignored"] == 3
+
+
+def test_speed_timeline_keeps_a_real_flicker() -> None:
+    """A real brightness alternation still fails after a speed retime."""
+    timeline = FrameTimeline(source_fps=30.0, output_fps=60.0)
+    video = _video(ydif=(20.0, 1.0, 20.0, 1.0, 20.0, 1.0, 20.0, 1.0))
+
+    check = metric_checks.flicker_check(
+        video,
+        _source_stats(),
+        _profile(timeline, expected_fps=60.0),
+        source_fps=30.0,
+    )
+
+    assert check.status == "fail"
+    assert check.metrics["repeated_frames_ignored"] == 0
+
+
+def test_speed_timeline_keeps_a_clean_render_passing() -> None:
+    """A clean retimed render raises neither a freeze nor a flicker defect."""
+    timeline = FrameTimeline(source_fps=30.0, output_fps=60.0)
+    video = _video(ydif=(1.0,) * 8)
+
+    freeze = metric_checks.freeze_check(
+        video,
+        _source_stats(),
+        _profile(timeline, expected_fps=60.0),
+        source_fps=30.0,
+    )
+    flicker = metric_checks.flicker_check(
+        video,
+        _source_stats(),
+        _profile(timeline, expected_fps=60.0),
+        source_fps=30.0,
+    )
+
+    assert freeze.status == "pass"
+    assert flicker.status == "pass"
+
+
+def test_segment_speed_only_keeps_a_real_freeze() -> None:
+    """A widened segment plan keeps a real frozen run as a defect."""
+    segments = (
+        Segment(start=0.0, end=1.0, speed=0.90),
+        Segment(start=1.0, end=2.0, speed=1.10),
+    )
+    video = _video(freeze=((4 / 27, 7 / 27),))
+
+    check = metric_checks.freeze_check(
+        video,
+        _source_stats(),
+        _profile(expected_fps=30.0),
+        segments,
+        source_fps=30.0,
+    )
+
+    assert check.status == "fail"
+    assert check.metrics["unexplained_freeze_intervals"] == 1
+
+
+def test_segment_speed_only_keeps_a_real_flicker() -> None:
+    """A widened segment plan does not hide a real brightness alternation."""
+    segments = (
+        Segment(start=0.0, end=1.0, speed=0.90),
+        Segment(start=1.0, end=2.0, speed=1.10),
+    )
+    video = _video(ydif=(20.0, 1.0, 20.0, 1.0, 20.0, 1.0, 20.0, 1.0))
+
+    check = metric_checks.flicker_check(
+        video,
+        _source_stats(),
+        _profile(expected_fps=30.0),
+        segments,
+        source_fps=30.0,
+    )
+
+    assert check.status == "fail"
+    assert check.metrics["repeated_frames_ignored"] == 0

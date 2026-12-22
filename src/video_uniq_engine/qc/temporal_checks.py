@@ -7,7 +7,7 @@ from bisect import bisect_left
 from collections.abc import Sequence
 
 from video_uniq_engine.qc import metrics
-from video_uniq_engine.qc.timeline_frames import output_frame_order
+from video_uniq_engine.qc.timeline_frames import output_frame_order, output_rate
 from video_uniq_engine.schemas.qc.models import QcExpectations, QcProfile
 from video_uniq_engine.schemas.result.models import QcCheck, Segment
 
@@ -193,11 +193,8 @@ def _without_repeated_frames(
 
 def _output_fps(profile: QcProfile) -> float:
     """Return the final output frame rate of a timeline profile."""
-    if profile.expected_fps is not None:
-        return profile.expected_fps
-    if profile.frame_timelines:
-        return profile.frame_timelines[-1].output_fps
-    return 0.0
+    rate = output_rate(profile)
+    return 0.0 if rate is None else rate
 
 
 def _flicker_values(

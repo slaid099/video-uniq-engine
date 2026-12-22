@@ -91,6 +91,7 @@ def _run_qc(
     *,
     output: MediaInfo | None = None,
     qc_profile: QcProfile | None = None,
+    expected_duration: float | None = None,
     actual_frame_count: int | None = None,
     source_frames: NDArray[np.uint8] | None = None,
     output_frames: NDArray[np.uint8] | None = None,
@@ -112,7 +113,7 @@ def _run_qc(
         source=source_info,
         output=output_info,
         segments=segments if segments is not None else [Segment(start=0.0, end=2.0, speed=1.0)],
-        expected_duration=output_info.duration,
+        expected_duration=output_info.duration if expected_duration is None else expected_duration,
         input_sha256="a" * 64,
         output_sha256="b" * 64,
         qc_profile=qc_profile,
@@ -355,6 +356,263 @@ def test_qc_accepts_a_vfr_peak_above_the_planned_average(
     assert _status(report, "frame_rate") == "pass"
 
 
+def test_qc_uses_the_time_map_rate_when_no_rate_is_declared(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """The last frame map names the planned rate when expected_fps is absent."""
+    timeline = FrameTimeline(source_fps=30.0, output_fps=60.0)
+    report = _run_qc(
+        monkeypatch,
+        output=_info(
+            path="/tmp/output.mp4",
+            duration=1.0,
+            fps=60.0,
+            nominal_fps=60.0,
+            video_duration=1.0,
+            audio_duration=1.0,
+        ),
+        qc_profile=QcProfile(frame_timelines=(timeline,)),
+        expected_duration=1.0,
+    )
+
+    assert report.passed is True
+    assert _status(report, "frame_rate") == "pass"
+
+
+def test_qc_rejects_a_resampled_rate_from_the_time_map(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """A frame map still rejects a real resample when expected_fps is absent."""
+    timeline = FrameTimeline(source_fps=30.0, output_fps=60.0)
+    report = _run_qc(
+        monkeypatch,
+        output=_info(
+            path="/tmp/output.mp4",
+            duration=1.0,
+            fps=30.0,
+            nominal_fps=30.0,
+            video_duration=1.0,
+            audio_duration=1.0,
+        ),
+        qc_profile=QcProfile(frame_timelines=(timeline,)),
+        expected_duration=1.0,
+    )
+
+    assert report.passed is False
+    assert _status(report, "frame_rate") == "fail"
+
+
+def test_qc_speed_plan_checks_rate_duration_and_count(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """A 2x speed plan checks the doubled rate, shortened duration and count."""
+    report = _run_qc(
+        monkeypatch,
+        output=_info(
+            path="/tmp/output.mp4",
+            duration=1.0,
+            fps=60.0,
+            nominal_fps=60.0,
+            video_duration=1.0,
+            audio_duration=1.0,
+        ),
+        qc_profile=QcProfile(
+            expected_fps=60.0,
+            expected_duration=1.0,
+            expected_frame_count=60,
+        ),
+        expected_duration=1.0,
+        actual_frame_count=60,
+    )
+
+    assert report.passed is True
+    assert _status(report, "frame_rate") == "pass"
+    assert _status(report, "duration") == "pass"
+    assert _status(report, "frame_count") == "pass"
+
+
+def test_qc_speed_plan_rejects_a_real_timing_defect(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """A speed plan still fails a dropped rate, stale duration and lost frames."""
+    report = _run_qc(
+        monkeypatch,
+        output=_info(
+            path="/tmp/output.mp4",
+            duration=1.3,
+            fps=30.0,
+            nominal_fps=30.0,
+            video_duration=1.3,
+            audio_duration=1.3,
+        ),
+        qc_profile=QcProfile(
+            expected_fps=60.0,
+            expected_duration=1.0,
+            expected_frame_count=60,
+        ),
+        expected_duration=1.0,
+        actual_frame_count=45,
+    )
+
+    assert report.passed is False
+    assert _status(report, "frame_rate") == "fail"
+    assert _status(report, "duration") == "fail"
+    assert _status(report, "frame_count") == "fail"
+
+
+def test_qc_frame_repeat_plan_checks_rate_duration_and_count(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """A repeat plan keeps the rate and shortens duration and frame count."""
+    report = _run_qc(
+        monkeypatch,
+        output=_info(
+            path="/tmp/output.mp4",
+            duration=1.9,
+            fps=30.0,
+            nominal_fps=30.0,
+            video_duration=1.9,
+            audio_duration=1.9,
+        ),
+        qc_profile=QcProfile(
+            expected_fps=30.0,
+            expected_duration=1.9,
+            expected_frame_count=57,
+        ),
+        expected_duration=1.9,
+        actual_frame_count=57,
+    )
+
+    assert report.passed is True
+    assert _status(report, "frame_rate") == "pass"
+    assert _status(report, "duration") == "pass"
+    assert _status(report, "frame_count") == "pass"
+
+
+def test_qc_frame_repeat_plan_rejects_a_real_timing_defect(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """A repeat plan still fails a resampled rate, stale duration and lost frames."""
+    report = _run_qc(
+        monkeypatch,
+        output=_info(
+            path="/tmp/output.mp4",
+            duration=2.2,
+            fps=25.0,
+            nominal_fps=25.0,
+            video_duration=2.2,
+            audio_duration=2.2,
+        ),
+        qc_profile=QcProfile(
+            expected_fps=30.0,
+            expected_duration=1.9,
+            expected_frame_count=57,
+        ),
+        expected_duration=1.9,
+        actual_frame_count=50,
+    )
+
+    assert report.passed is False
+    assert _status(report, "frame_rate") == "fail"
+    assert _status(report, "duration") == "fail"
+    assert _status(report, "frame_count") == "fail"
+
+
+def test_qc_segment_speed_plan_accepts_one_frame_margin(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """The widened 0.90-1.10 plan tolerates its declared one-frame boundary loss."""
+    report = _run_qc(
+        monkeypatch,
+        output=_info(
+            path="/tmp/output.mp4",
+            duration=2.0,
+            fps=30.0,
+            nominal_fps=33.0,
+            video_duration=2.0,
+            audio_duration=2.0,
+        ),
+        qc_profile=QcProfile(
+            temporal_mapping="segment_map",
+            expected_fps=30.0,
+            expected_duration=2.0,
+            expected_frame_count=60,
+            frame_count_tolerance=1,
+        ),
+        expected_duration=2.0,
+        actual_frame_count=59,
+        segments=[
+            Segment(start=0.0, end=1.0, speed=0.90),
+            Segment(start=1.0, end=2.0, speed=1.10),
+        ],
+    )
+
+    assert report.passed is True
+    assert _status(report, "frame_rate") == "pass"
+    assert _status(report, "duration") == "pass"
+    assert _status(report, "frame_count") == "pass"
+
+
+def test_qc_segment_speed_plan_rejects_a_real_timing_defect(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """The widened plan still fails a resampled rate, stale duration and lost frames."""
+    report = _run_qc(
+        monkeypatch,
+        output=_info(
+            path="/tmp/output.mp4",
+            duration=2.4,
+            fps=25.0,
+            nominal_fps=25.0,
+            video_duration=2.4,
+            audio_duration=2.4,
+        ),
+        qc_profile=QcProfile(
+            temporal_mapping="segment_map",
+            expected_fps=30.0,
+            expected_duration=2.0,
+            expected_frame_count=60,
+            frame_count_tolerance=1,
+        ),
+        expected_duration=2.0,
+        actual_frame_count=57,
+        segments=[
+            Segment(start=0.0, end=1.0, speed=0.90),
+            Segment(start=1.0, end=2.0, speed=1.10),
+        ],
+    )
+
+    assert report.passed is False
+    assert _status(report, "frame_rate") == "fail"
+    assert _status(report, "duration") == "fail"
+    assert _status(report, "frame_count") == "fail"
+
+
+def test_qc_segment_speed_without_a_declared_rate_uses_speed_bounds(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Without a declared rate, the 0.90-1.10 segment bounds still accept the render."""
+    report = _run_qc(
+        monkeypatch,
+        output=_info(
+            path="/tmp/output.mp4",
+            duration=2.0,
+            fps=30.0,
+            nominal_fps=33.0,
+            video_duration=2.0,
+            audio_duration=2.0,
+        ),
+        qc_profile=QcProfile(temporal_mapping="segment_map"),
+        expected_duration=2.0,
+        segments=[
+            Segment(start=0.0, end=1.0, speed=0.90),
+            Segment(start=1.0, end=2.0, speed=1.10),
+        ],
+    )
+
+    assert _status(report, "frame_rate") == "pass"
+
+
 def test_qc_timeline_comparison_uses_the_frame_map(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
@@ -369,7 +627,7 @@ def test_qc_timeline_comparison_uses_the_frame_map(
         monkeypatch,
         source_frames=_ordinary(4),
         output_frames=_ordinary(4),
-        qc_profile=QcProfile(frame_timelines=(timeline,)),
+        qc_profile=QcProfile(expected_fps=30.0, frame_timelines=(timeline,)),
         segments=[],
     )
 

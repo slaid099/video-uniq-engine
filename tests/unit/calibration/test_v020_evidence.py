@@ -124,6 +124,7 @@ def test_runs_successes_and_failures_are_consistent() -> None:
         assert entry["runs"] == entry["successes"] + entry["failures"]
         assert entry["family_id"].startswith("family/")
         assert entry["case_id"]
+        assert entry["metrics"] == case_entries[entry["case_id"]]["metrics"]
     for entry in evidence["rejected_effects"]:
         assert entry["effect"]
         assert entry["reason"]

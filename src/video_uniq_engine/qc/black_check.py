@@ -4,17 +4,17 @@ from __future__ import annotations
 
 from collections.abc import Sequence
 
-from video_uniq_engine.qc import frames, metrics
+from video_uniq_engine.qc import metrics
+from video_uniq_engine.qc.black_timeline import declared_window_covers, source_covers
 from video_uniq_engine.qc.edge_scan import edge_defects
 from video_uniq_engine.schemas.media.models import MediaInfo
 from video_uniq_engine.schemas.qc.metrics import EdgeDefects
-from video_uniq_engine.schemas.qc.models import QcExpectations, QcProfile, SolidWindow
+from video_uniq_engine.schemas.qc.models import QcExpectations, QcProfile
 from video_uniq_engine.schemas.result.models import QcCheck, Segment
 
 __all__ = ["black_check"]
 
 _MIN_EDGE_FRAME = 16
-_TOLERANCE = 0.05
 _MetricValue = float | int | str | bool | None
 
 
@@ -91,125 +91,9 @@ def _unexpected_black(
         interval
         for interval in video.black
         if not expect.black_frames
-        and not _declared_window_covers(interval, profile, segments)
-        and not _source_covers(interval, source_video.black, source, output, profile, segments)
+        and not declared_window_covers(interval, profile, segments)
+        and not source_covers(interval, source_video.black, source, output, profile, segments)
     ]
-
-
-def _declared_window_covers(
-    interval: tuple[float, float],
-    profile: QcProfile,
-    segments: Sequence[Segment],
-) -> bool:
-    """Return whether an output interval maps into a declared prepass window."""
-    spans = [(window.start, window.end) for window in profile.intentional_solid_windows]
-    if not spans:
-        return False
-    mapped = tuple(
-        frames.map_output_time_to_prepass(
-            time,
-            segments,
-            frame_timelines=profile.frame_timelines,
-        )
-        for time in interval
-    )
-    ordered = (min(mapped[0], mapped[1]), max(mapped[0], mapped[1]))
-    return _interval_covered(ordered, spans)
-
-
-def _source_covers(
-    interval: tuple[float, float],
-    source_intervals: Sequence[tuple[float, float]],
-    source: MediaInfo,
-    output: MediaInfo,
-    profile: QcProfile,
-    segments: Sequence[Segment],
-) -> bool:
-    """Return whether a source black interval or an unmapped gap explains it.
-
-    An unmapped or ambiguous interval has no source frame to compare against,
-    so it is not a new black defect. A mapped interval is explained only when
-    it lies inside a measured source black interval.
-    """
-    mapped = _map_interval_to_source(interval, source, output, profile, segments)
-    return mapped is None or _interval_covered(mapped, source_intervals)
-
-
-def _map_interval_to_source(
-    interval: tuple[float, float],
-    source: MediaInfo,
-    output: MediaInfo,
-    profile: QcProfile,
-    segments: Sequence[Segment],
-) -> tuple[float, float] | None:
-    """Map one output interval back through the declared timeline.
-
-    ``None`` means the profile changes the timeline without enough information
-    to invert the mapping, so the interval cannot claim source inheritance.
-    """
-    if profile.temporal_mapping == "segment_map" or profile.frame_timelines:
-        if not segments and not profile.frame_timelines:
-            return None
-        try:
-            start, end = (
-                frames.map_output_time_to_source(
-                    time,
-                    segments,
-                    frame_timelines=profile.frame_timelines,
-                    source_start=profile.source_start,
-                    intentional_windows=profile.intentional_solid_windows,
-                )
-                for time in interval
-            )
-        except ValueError:
-            return None
-        return (start, end) if start <= end else (end, start)
-    if profile.source_start > 0:
-        return interval[0] + profile.source_start, interval[1] + profile.source_start
-    if _timeline_changed(source, output, profile):
-        shifted = _skip_inserted_windows(interval, profile.intentional_solid_windows)
-        if shifted is None:
-            return None
-        interval = shifted
-    return interval[0] + profile.source_start, interval[1] + profile.source_start
-
-
-def _timeline_changed(source: MediaInfo, output: MediaInfo, profile: QcProfile) -> bool:
-    """Return whether the planned output leaves the source timeline.
-
-    A duration declared by the plan wins over the measured output, because the
-    encoder may round a frame. The one-frame tolerance keeps ordinary encoding
-    drift from disabling identity inheritance.
-    """
-    duration = profile.expected_duration
-    if duration is None:
-        duration = output.timeline_duration
-    tolerance = max(1.0 / max(source.fps, 1.0), 0.01)
-    return abs(duration - source.timeline_duration) > tolerance
-
-
-def _skip_inserted_windows(
-    interval: tuple[float, float],
-    windows: Sequence[SolidWindow],
-) -> tuple[float, float] | None:
-    """Remove declared inserted time from one output interval.
-
-    A black-flash pre-pass inserts solid clips without advancing source time.
-    Subtracting the declared windows maps the remaining output interval back
-    to the timeline the inserts interrupted.
-    """
-    if not windows:
-        return None
-    start = interval[0] - _window_overlap(0.0, interval[0], windows)
-    end = interval[1] - _window_overlap(0.0, interval[1], windows)
-    if end - start <= 1e-9:
-        return None
-    return start, end
-
-
-def _window_overlap(low: float, high: float, windows: Sequence[SolidWindow]) -> float:
-    """Return how much of ``[low, high]`` lies inside declared windows."""
-    return sum(max(0.0, min(high, window.end) - max(low, window.start)) for window in windows)
 
 
 def _edges_ok(
@@ -282,12 +166,3 @@ def _bars_allowed(letterbox: bool, pillarbox: bool, expect: QcExpectations) -> b
     if pillarbox and not letterbox:
         return expect.bars == "pillarbox"
     return False
-
-
-def _interval_covered(interval: tuple[float, float], spans: Sequence[tuple[float, float]]) -> bool:
-    """Return whether a black interval is fully inside a declared span."""
-    start, end = interval
-    return any(
-        span_start - _TOLERANCE <= start and end <= span_end + _TOLERANCE
-        for span_start, span_end in spans
-    )

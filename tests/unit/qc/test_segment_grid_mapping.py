@@ -106,6 +106,25 @@ def test_segment_grid_timeline_requires_and_rejects_grid_fps() -> None:
         FrameTimeline(source_fps=30.0, output_fps=30.0, input_grid="segment")
     with pytest.raises(ValueError):
         FrameTimeline(source_fps=30.0, output_fps=30.0, grid_fps=30.0)
+    with pytest.raises(ValueError):
+        FrameTimeline(source_fps=30.0, output_fps=30.0, grid_time_base=1 / 15360)
+
+
+def test_segment_grid_quantized_pts_snap_by_input_time_base() -> None:
+    """A PTS truncated by the input time base stays on its frame boundary."""
+    segments = (Segment(start=0.0, end=1.0, speed=1.0), Segment(start=1.0, end=2.0, speed=1.0))
+    timeline = FrameTimeline(
+        source_fps=30.0,
+        output_fps=30.0,
+        input_grid="segment",
+        grid_fps=30.0,
+        grid_time_base=1 / 15360,
+    )
+    quantized = 1.0 + (1.0 - 0.003) / 30.0
+
+    mapped = frames.map_output_time_to_source(quantized, segments, frame_timelines=(timeline,))
+
+    assert mapped == pytest.approx(31 / 30.0, abs=1e-6)
 
 
 def test_mixed_segment_speed_maps_frame_repeat_on_exact_pts() -> None:

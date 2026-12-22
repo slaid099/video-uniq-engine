@@ -11,6 +11,8 @@ from video_uniq_engine.schemas.result.models import Segment
 __all__ = ["map_segment_time"]
 
 _FRAME_SNAP = 1e-3
+# Even a coarse input time base may not shift a frame boundary past this.
+_MAX_FRAME_SNAP = 0.25
 
 
 def _layout(
@@ -32,23 +34,37 @@ def _layout(
     return rows, total
 
 
+def _snap_tolerance(time_base: float | None, grid_fps: float, row_index: int) -> float:
+    """Return the PTS quantization snap tolerance in frames for one row.
+
+    Each segment concat truncates timestamps to the input stream time base,
+    so the error at row ``n`` can accumulate to roughly ``n + 1`` ticks.
+    """
+    if time_base is None or time_base <= 0:
+        return _FRAME_SNAP
+    ticks = time_base * grid_fps * (row_index + 1)
+    return max(_FRAME_SNAP, min(_MAX_FRAME_SNAP, ticks))
+
+
 def _grid_index(
     rows: Sequence[tuple[float, int, int, float]],
     grid_fps: float,
     time: float,
     total: int,
+    time_base: float | None,
 ) -> int:
     """Return the source frame index at or before one segment-grid time."""
     if total <= 0 or not rows:
         return 0
-    for offset, base, count, speed in rows:
+    for row_index, (offset, base, count, speed) in enumerate(rows):
+        snap = _snap_tolerance(time_base, grid_fps, row_index)
         local = (time - offset) * grid_fps * speed
-        if local > count + _FRAME_SNAP:
+        if local > count + snap:
             continue
-        if local < -_FRAME_SNAP:
+        if local < -snap:
             return base
         nearest = round(local)
-        frame = int(nearest) if abs(local - nearest) <= _FRAME_SNAP else math.floor(local)
+        frame = int(nearest) if abs(local - nearest) <= snap else math.floor(local)
         frame = min(max(frame, 0), count)
         if frame == count and base + count >= total:
             frame = count - 1
@@ -95,7 +111,13 @@ def map_segment_time(
     if total <= 0:
         return timeline.map_time(time)
     scale = scale_before * (timeline.output_fps / timeline.source_fps)
-    grid_index = _grid_index(rows, timeline.grid_fps, time * scale, total)
+    grid_index = _grid_index(
+        rows,
+        timeline.grid_fps,
+        time * scale,
+        total,
+        timeline.grid_time_base,
+    )
     drop = 1 if timeline.drop_first else 0
     slot = max(0, grid_index - shift_before - drop)
     if timeline.block and timeline.frame_map:

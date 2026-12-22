@@ -48,6 +48,7 @@ class MediaInfo:
     field_order: str | None = None
     rotation: int = 0
     frame_count: int | None = None
+    video_time_base: float | None = None
     audio_sample_rate: int | None = None
     audio_channels: int | None = None
     audio_channel_layout: str | None = None

@@ -224,6 +224,7 @@ def _frame_timeline(state: TimelineState) -> FrameTimeline | None:
         frame_map=repeat_mapping(state.draws.repetitions) if state.repeat.applied else (),
         input_grid="segment" if grid_fps is not None else "uniform",
         grid_fps=grid_fps,
+        grid_time_base=state.context.source.video_time_base if grid_fps is not None else None,
     )
 
 

@@ -58,6 +58,7 @@ def _map_frame(
             segments,
             frame_timelines=profile.frame_timelines,
             source_start=profile.source_start,
+            source_fps=source_fps,
             intentional_windows=profile.intentional_solid_windows,
         )
     except ValueError:
@@ -127,6 +128,7 @@ def freeze_is_planned(
             segments,
             frame_timelines=profile.frame_timelines,
             source_start=profile.source_start,
+            source_fps=source_fps,
             intentional_windows=profile.intentional_solid_windows,
         )
         mapped_end = frames.map_output_time_to_source(
@@ -134,6 +136,7 @@ def freeze_is_planned(
             segments,
             frame_timelines=profile.frame_timelines,
             source_start=profile.source_start,
+            source_fps=source_fps,
             intentional_windows=profile.intentional_solid_windows,
         )
     except ValueError:

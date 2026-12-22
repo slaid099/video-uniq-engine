@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import math
 from collections.abc import Sequence
 from pathlib import Path
 
@@ -150,6 +151,7 @@ def map_output_time_to_source(
     *,
     frame_timelines: Sequence[FrameTimeline] = (),
     source_start: float = 0.0,
+    source_fps: float | None = None,
     intentional_windows: Sequence[SolidWindow] = (),
 ) -> float:
     """Map a timestamp in the rendered timeline back to the source timeline.
@@ -161,6 +163,9 @@ def map_output_time_to_source(
             in reverse, because each map turns its output time into the time
             its own stage received.
         source_start: Input-seek offset of a ``time_trim`` interval.
+        source_fps: Source frame rate used to align a fractional input seek
+            with the first source frame FFmpeg actually selects. Without it
+            the raw offset is kept.
         intentional_windows: Inserted prepass-output windows that do not
             advance the source timeline, such as micro-cut black flashes.
 
@@ -179,7 +184,22 @@ def map_output_time_to_source(
         frame_timelines=frame_timelines,
     )
     time = _subtract_windows(time, intentional_windows)
-    return source_start + time
+    return _seek_offset(source_start, source_fps) + time
+
+
+def _seek_offset(source_start: float, source_fps: float | None) -> float:
+    """Return the source timestamp FFmpeg's input seek selects first.
+
+    An input ``-ss`` picks the first source frame at or after the requested
+    timestamp. A fractional offset such as ``0.15`` at 30 fps therefore starts
+    at frame five, not at an unaligned ``0.15`` source time. The normalized
+    output timeline starts at zero (or one frame later when audio anchors the
+    container), so the offset must be that frame boundary.
+    """
+    if source_start <= 0 or source_fps is None or source_fps <= 0:
+        return source_start
+    frame = math.ceil(source_start * source_fps - 1e-6)
+    return max(0, frame) / source_fps
 
 
 def _subtract_windows(time: float, windows: Sequence[SolidWindow]) -> float:

@@ -25,6 +25,7 @@ def _probe_payload(
             "height": 360,
             "avg_frame_rate": "30000/1001",
             "r_frame_rate": "30/1",
+            "time_base": "1/15360",
             "duration": "12.4",
         },
         {
@@ -66,6 +67,7 @@ def test_parse_probe_reads_video_and_audio_counts() -> None:
     assert info.height == 360
     assert info.fps == pytest.approx(30000 / 1001)
     assert info.nominal_fps == 30.0
+    assert info.video_time_base == pytest.approx(1 / 15360)
     assert info.has_audio is True
     assert info.video_streams == 1
     assert info.audio_streams == 1

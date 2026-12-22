@@ -66,6 +66,7 @@ def parse_probe(path: Path, payload: Mapping[str, Any]) -> MediaInfo:
         field_order=_field_order(first_video.get("field_order")),
         rotation=_rotation(first_video),
         frame_count=_positive_int(first_video.get("nb_frames")),
+        video_time_base=_parse_rate(first_video.get("time_base")),
         audio_sample_rate=sample_rate,
         audio_channels=channels,
         audio_channel_layout=layout,

@@ -47,6 +47,7 @@ def uniform_frame_check(
         ignore_gray=ignore_gray,
         frame_timelines=frame_timelines,
         source_start=source_start,
+        source_fps=source.nominal_fps,
         windows=windows,
     )
     runs = frames.find_suspicious_runs(
@@ -114,6 +115,7 @@ def _new_defect_flags(
     ignore_gray: bool = False,
     frame_timelines: Sequence[FrameTimeline] = (),
     source_start: float = 0.0,
+    source_fps: float | None = None,
     windows: Sequence[SolidWindow] = (),
 ) -> tuple[list[bool], int]:
     """Compare each sampled output frame with its mapped source frame.
@@ -135,6 +137,7 @@ def _new_defect_flags(
             segments,
             frame_timelines=frame_timelines,
             source_start=source_start,
+            source_fps=source_fps,
             intentional_windows=windows,
         )
         source_index = int(source_time * frames.SAMPLE_FPS + 1e-9)

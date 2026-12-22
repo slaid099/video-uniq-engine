@@ -58,7 +58,9 @@ class FrameTimeline(StrictModel):
     drops the first input frame, so its first output frame is source frame one.
     ``output_fps`` differs from ``source_fps`` only when speed scaled timestamps.
     ``input_grid`` records whether the stage input follows a uniform rate or the
-    frame-aligned segment timeline described by ``grid_fps``.
+    frame-aligned segment timeline described by ``grid_fps``. The optional
+    ``grid_time_base`` is the input video time base used to size the PTS
+    quantization snap tolerance of that segment grid.
     """
 
     source_fps: float = Field(gt=0.0)
@@ -68,6 +70,7 @@ class FrameTimeline(StrictModel):
     frame_map: tuple[int, ...] = ()
     input_grid: Literal["uniform", "segment"] = "uniform"
     grid_fps: float | None = Field(default=None, gt=0.0)
+    grid_time_base: float | None = Field(default=None, gt=0.0)
 
     @model_validator(mode="after")
     def _validate_mapping(self) -> Self:
@@ -82,6 +85,8 @@ class FrameTimeline(StrictModel):
             raise ValueError("segment grid requires grid_fps")
         if self.input_grid == "uniform" and self.grid_fps is not None:
             raise ValueError("uniform grid must not declare grid_fps")
+        if self.input_grid == "uniform" and self.grid_time_base is not None:
+            raise ValueError("uniform grid must not declare grid_time_base")
         return self
 
     def map_time(self, time: float) -> float:

@@ -135,6 +135,27 @@ def test_jump_cut_black_interval_maps_through_the_segment_plan(
     assert check.metrics["unexpected_black_intervals"] == 0
 
 
+def test_black_interval_spanning_jump_cut_inherits_both_source_scenes(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """A cut that joins two source black scenes keeps both halves inherited."""
+    monkeypatch.setattr(frames, "sample_frames", lambda path: _ordinary_frames())
+    check = metric_checks.black_check(
+        _info(path="/tmp/source.mp4", duration=6.0),
+        _info(duration=5.8),
+        _video(black=((0.8, 1.2),)),
+        _video(black=((0.8, 1.0), (1.2, 1.4))),
+        _profile(
+            temporal_mapping="segment_map",
+            expected_duration=5.8,
+        ),
+        (Segment(start=0.0, end=1.0, speed=1.0), Segment(start=1.2, end=6.0, speed=1.0)),
+    )
+
+    assert check.status == "pass"
+    assert check.metrics["unexpected_black_intervals"] == 0
+
+
 def test_black_flash_black_interval_skips_the_inserted_window(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:

@@ -7,6 +7,7 @@ from bisect import bisect_right
 from collections.abc import Sequence
 
 from video_uniq_engine.qc.timeline_frames import frame_schedule, source_rate
+from video_uniq_engine.qc.timeline_windows import in_inserted_window, skip_inserted_time
 from video_uniq_engine.schemas.qc.models import FrameTimeline, SolidWindow
 from video_uniq_engine.schemas.result.models import Segment
 
@@ -53,7 +54,8 @@ def map_output_time_to_source(
     )
     if prepass is None:
         prepass = _through_segments(_reverse_timelines(time, frame_timelines), segments)
-    return source_start + _skip_inserted_time(prepass, inserted_windows)
+    rate = source_rate(source_fps, frame_timelines)
+    return source_start + skip_inserted_time(prepass, inserted_windows, rate)
 
 
 def map_output_sample_to_source(
@@ -80,9 +82,10 @@ def map_output_sample_to_source(
     )
     if prepass is None and not limit_to_plan:
         prepass = _through_segments(_reverse_timelines(time, frame_timelines), segments)
-    if prepass is None or _in_window(prepass, inserted_windows):
+    rate = source_rate(source_fps, frame_timelines)
+    if prepass is None or in_inserted_window(prepass, inserted_windows, rate):
         return None
-    return source_start + _skip_inserted_time(prepass, inserted_windows)
+    return source_start + skip_inserted_time(prepass, inserted_windows, rate)
 
 
 def map_output_interval_to_source(
@@ -147,12 +150,13 @@ def _map_interval_edges(
     output_fps: float,
 ) -> tuple[float, float] | None:
     """Map both interval edges and drop a span without source frames."""
+    rate = source_rate(source_fps, frame_timelines)
     edges: list[float] = []
     for time in (start, end):
         prepass = _prepass_time(time, segments, frame_timelines, source_fps, output_fps)
         if prepass is None:
             return None
-        edges.append(source_start + _skip_inserted_time(prepass, inserted_windows))
+        edges.append(source_start + skip_inserted_time(prepass, inserted_windows, rate))
     low, high = sorted(edges)
     if high - low <= _TIME_EPSILON:
         return None
@@ -189,9 +193,9 @@ def _map_output_frames(
         if time >= end - _TIME_EPSILON:
             break
         prepass = ids[index] / rate
-        if _in_window(prepass, inserted_windows):
+        if in_inserted_window(prepass, inserted_windows, rate):
             continue
-        mapped.append(source_start + _skip_inserted_time(prepass, inserted_windows))
+        mapped.append(source_start + skip_inserted_time(prepass, inserted_windows, rate))
     return mapped, 1.0 / rate
 
 
@@ -260,13 +264,6 @@ def _reverse_timelines(time: float, timelines: Sequence[FrameTimeline]) -> float
     return time
 
 
-def _in_window(time: float, windows: Sequence[SolidWindow]) -> bool:
-    """Return whether a pre-pass timestamp belongs to an inserted clip."""
-    return any(
-        window.start - _TIME_EPSILON <= time < window.end - _TIME_EPSILON for window in windows
-    )
-
-
 def segment_output_duration(segments: Sequence[Segment]) -> float:
     """Return the rendered duration of a segment plan."""
     return sum((segment.end - segment.start) / segment.speed for segment in segments)
@@ -287,8 +284,3 @@ def _map_through_segments(time: float, segments: Sequence[Segment]) -> float:
             return min(max(source_time, segment.start), segment.end)
         offset += rendered_length
     return segments[-1].end
-
-
-def _skip_inserted_time(time: float, windows: Sequence[SolidWindow]) -> float:
-    """Subtract the declared inserted clip time that precedes ``time``."""
-    return time - sum(max(0.0, min(time, window.end) - window.start) for window in windows)

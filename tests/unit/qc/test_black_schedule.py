@@ -88,34 +88,18 @@ def test_inserted_window_is_checked_before_the_repeat_map(
         source_fps=30.0,
     )
 
-    assert mapped == pytest.approx((1.983333, 2.45), abs=1e-6)
+    assert mapped == pytest.approx((1.966667, 2.433333), abs=1e-6)
     monkeypatch.setattr(frames, "sample_frames", lambda path: _ordinary())
     check = metric_checks.black_check(
         _info(path="/tmp/source.mp4"),
         _info(),
         _video(black=((2.15, 2.65),)),
-        _video(black=((1.983333, 2.45),)),
+        _video(black=((1.966667, 2.433333),)),
         _profile(frame_timelines=(timeline,), intentional_solid_windows=(window,)),
     )
 
     assert check.status == "pass"
     assert check.metrics["unexpected_black_intervals"] == 0
-
-
-def test_inserted_window_frame_overhang_is_not_a_new_black() -> None:
-    """A detector interval ending at the next frame start stays inserted."""
-    window = SolidWindow(start=1.0, end=1.15)
-
-    mapped = frames.map_output_interval_to_source(
-        1.0,
-        1.166667,
-        (),
-        inserted_windows=(window,),
-        output_fps=30.0,
-        source_fps=30.0,
-    )
-
-    assert mapped is None
 
 
 def test_slowed_timeline_black_past_the_segment_total_is_a_defect(

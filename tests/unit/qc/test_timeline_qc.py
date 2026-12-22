@@ -11,7 +11,7 @@ from numpy.typing import NDArray
 
 from video_uniq_engine.qc import checks, frames, metrics, timeline, uniform
 from video_uniq_engine.schemas.media.models import MediaInfo
-from video_uniq_engine.schemas.qc.models import FrameTimeline, QcProfile
+from video_uniq_engine.schemas.qc.models import FrameTimeline, QcProfile, SolidWindow
 from video_uniq_engine.schemas.result.models import QcReport, Segment
 from video_uniq_engine.utils import ffmpeg
 
@@ -413,6 +413,57 @@ def test_qc_compares_frames_without_any_timeline_map(
 
     assert check.status == "fail"
     assert timestamps == (0.25,)
+
+
+def test_qc_maps_inserted_black_flash_before_comparing_frames(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """A source solid scene shifted by inserts is not a new uniform defect."""
+    source_sample = _ordinary(8)
+    source_sample[3:5] = 0
+    output_sample = _ordinary(9)
+    output_sample[1] = 0
+    output_sample[3] = 0
+    output_sample[5:7] = 0
+
+    def sample(path: Path) -> NDArray[np.uint8]:
+        return source_sample if path == Path("/tmp/source.mp4") else output_sample
+
+    monkeypatch.setattr(frames, "sample_frames", sample)
+    check, timestamps = uniform.uniform_frame_check(
+        _info(path="/tmp/source.mp4"),
+        _info(path="/tmp/output.mp4", duration=5.0, video_duration=5.0, audio_duration=5.0),
+        [],
+        (SolidWindow(start=0.5, end=1.0), SolidWindow(start=1.5, end=2.0)),
+    )
+
+    assert check.status == "pass"
+    assert timestamps == ()
+
+
+def test_qc_still_flags_a_new_defect_after_an_inserted_window(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Removing inserted time must not hide a genuinely new solid scene."""
+    source_sample = _ordinary(8)
+    output_sample = _ordinary(9)
+    output_sample[1] = 0
+    output_sample[3] = 0
+    output_sample[5:7] = 0
+
+    def sample(path: Path) -> NDArray[np.uint8]:
+        return source_sample if path == Path("/tmp/source.mp4") else output_sample
+
+    monkeypatch.setattr(frames, "sample_frames", sample)
+    check, timestamps = uniform.uniform_frame_check(
+        _info(path="/tmp/source.mp4"),
+        _info(path="/tmp/output.mp4", duration=5.0, video_duration=5.0, audio_duration=5.0),
+        [],
+        (SolidWindow(start=0.5, end=1.0), SolidWindow(start=1.5, end=2.0)),
+    )
+
+    assert check.status == "fail"
+    assert timestamps == (2.75,)
 
 
 def test_count_video_frames_uses_a_decode_accurate_count(

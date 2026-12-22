@@ -155,6 +155,19 @@ def test_map_output_time_falls_back_to_identity_without_segments() -> None:
     assert frames.map_output_time_to_source(1.0, []) == pytest.approx(1.0)
 
 
+def test_map_output_time_subtracts_declared_inserted_windows() -> None:
+    """An inserted clip does not advance the source timeline."""
+    windows = [SolidWindow(start=1.0, end=1.5)]
+
+    assert frames.map_output_time_to_source(0.5, [], inserted_windows=windows) == pytest.approx(0.5)
+    assert frames.map_output_time_to_source(1.25, [], inserted_windows=windows) == pytest.approx(
+        1.0
+    )
+    assert frames.map_output_time_to_source(2.25, [], inserted_windows=windows) == pytest.approx(
+        1.75
+    )
+
+
 def test_sample_frames_shapes_raw_rgb_output(monkeypatch: pytest.MonkeyPatch) -> None:
     """Raw RGB24 bytes are reshaped into 64x64 frames."""
     payload = bytes([255, 0, 0]) * (frames.SAMPLE_SIZE * frames.SAMPLE_SIZE) * 2

@@ -44,6 +44,7 @@ def uniform_frame_check(
         output_categories,
         source_categories,
         segments,
+        windows,
         ignore_gray=ignore_gray,
         frame_timelines=frame_timelines,
         source_start=source_start,
@@ -89,6 +90,7 @@ def _new_defect_flags(
     output_categories: Sequence[frozenset[str]],
     source_categories: Sequence[frozenset[str]],
     segments: Sequence[Segment],
+    windows: Sequence[SolidWindow] = (),
     *,
     ignore_gray: bool = False,
     frame_timelines: Sequence[FrameTimeline] = (),
@@ -101,9 +103,11 @@ def _new_defect_flags(
     declared color transform, not a new solid-color defect; every other
     category still compares against the source. An explicit frame timeline is
     used instead of the segment map, so shuffled or dropped frames compare
-    against the source frame they actually came from. Sampling keeps the frame
-    nearest the middle of each 0.5 s interval, so both the output timestamp and
-    the chosen source index use that same center.
+    against the source frame they actually came from. Declared inserted
+    windows, such as black flashes, are subtracted from the output timestamp
+    before it is mapped to the source. Sampling keeps the frame nearest the
+    middle of each 0.5 s interval, so both the output timestamp and the chosen
+    source index use that same center.
     """
     new_flags: list[bool] = []
     ignored = frozenset({"gray"}) if ignore_gray else frozenset()
@@ -113,6 +117,7 @@ def _new_defect_flags(
             frames.sample_timestamp(index),
             segments,
             frame_timelines=frame_timelines,
+            inserted_windows=windows,
             source_start=source_start,
         )
         source_index = min(

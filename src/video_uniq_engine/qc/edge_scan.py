@@ -47,12 +47,36 @@ def edge_defects(
         return None
     if sampled.shape[0] == 0:
         return None
+    dark = _dark_mask(sampled)
+    letterbox, pillarbox, corners, black = _scan_dark_frames(
+        dark,
+        windows,
+        segments,
+        frame_timelines,
+    )
+    if expect is not None and expect.black_frames:
+        black = 0
+    return EdgeDefects(letterbox, pillarbox, corners, black)
+
+
+def _dark_mask(sampled: NDArray[np.uint8]) -> NDArray[np.bool_]:
+    """Return the dark-pixel mask of sampled RGB frames."""
     luma = (
         0.299 * sampled[..., 0].astype(np.float32)
         + 0.587 * sampled[..., 1].astype(np.float32)
         + 0.114 * sampled[..., 2].astype(np.float32)
     )
-    dark = luma <= _DARK_LUMA
+    dark: NDArray[np.bool_] = np.asarray(luma <= _DARK_LUMA, dtype=np.bool_)
+    return dark
+
+
+def _scan_dark_frames(
+    dark: NDArray[np.bool_],
+    windows: Sequence[SolidWindow],
+    segments: Sequence[Segment],
+    frame_timelines: Sequence[FrameTimeline],
+) -> tuple[int, int, int, int]:
+    """Count letterbox, pillarbox, corner and full-black dark frames."""
     letterbox = pillarbox = corners = black = 0
     for index in range(dark.shape[0]):
         timestamp = frames.map_output_time_to_prepass(
@@ -81,9 +105,7 @@ def edge_defects(
             pillarbox += 1
         if _empty_corners(frame) and not has_letter and not has_pillar:
             corners += 1
-    if expect is not None and expect.black_frames:
-        black = 0
-    return EdgeDefects(letterbox, pillarbox, corners, black)
+    return letterbox, pillarbox, corners, black
 
 
 def _band_fraction(dark: NDArray[np.bool_], *, axis: int, from_start: bool) -> float:

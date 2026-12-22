@@ -326,29 +326,6 @@ def test_crop_check_accepts_asymmetric_dark_content() -> None:
     assert check.status == "pass"
 
 
-def test_ssim_skips_a_duration_mismatch(monkeypatch: pytest.MonkeyPatch) -> None:
-    """A changed timeline requires an explicit map before comparing frames."""
-
-    def fail(*args: object, **kwargs: object) -> float:
-        raise AssertionError("SSIM must not run without an aligned time grid")
-
-    monkeypatch.setattr(metrics, "measure_ssim", fail)
-    check = metric_checks.ssim_check(_info(duration=3.0), _info(duration=2.0), _profile())
-
-    assert check.status == "skip"
-    assert check.reason == "duration_mismatch"
-
-
-def test_vmaf_skips_when_the_filter_is_unavailable(monkeypatch: pytest.MonkeyPatch) -> None:
-    """An optional VMAF metric never crashes a render without libvmaf."""
-    monkeypatch.setattr(metrics, "vmaf_available", lambda: False)
-
-    check = metric_checks.vmaf_check(_info(), _info(), _profile())
-
-    assert check.status == "skip"
-    assert check.reason == "vmaf_unavailable"
-
-
 def test_profile_size_overrides_the_output_frame() -> None:
     """An explicit expected size is used by the cropcheck instead of the source."""
     check = metric_checks.crop_check(

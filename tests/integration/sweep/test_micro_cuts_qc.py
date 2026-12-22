@@ -106,45 +106,35 @@ def _checks(payload: dict[str, Any]) -> dict[str, dict[str, Any]]:
     return {check["name"]: check for check in payload["qc"]["checks"]}
 
 
-def test_short_jump_cut_skips_comparisons_and_inherits_black(
+def test_short_jump_cut_keeps_integrity_checks_and_inherits_black(
     black_scene_source: Path,
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """A 0.15 s jump cut must not compare shifted frames or invent black."""
+    """A 0.15 s jump cut keeps integrity checks and invents no black."""
     payload = _render(black_scene_source, tmp_path, monkeypatch, "jump_cut", "jump")
     checks = _checks(payload)
 
     assert payload["status"] == "completed"
+    assert payload["qc"]["passed"] is True
     assert payload["expected_duration"] < 6.0
-    for name in ("ssim", "psnr"):
-        assert checks[name]["status"] == "skip"
-        assert checks[name]["reason"] == "time_map_required"
-    assert checks["vmaf"]["status"] == "skip"
-    assert checks["vmaf"]["reason"] in {"time_map_required", "vmaf_unavailable"}
-    black = checks["black_frames"]
-    assert black["status"] == "pass"
-    assert black["metrics"]["black_intervals"] >= 1
-    assert black["metrics"]["unexpected_black_intervals"] == 0
+    assert checks["black_frames"]["status"] == "pass"
+    assert checks["black_frames"]["metrics"]["black_intervals"] >= 1
+    assert checks["black_frames"]["metrics"]["unexpected_black_intervals"] == 0
 
 
-def test_short_black_flash_skips_comparisons_and_inherits_black(
+def test_short_black_flash_keeps_integrity_checks_and_inherits_black(
     black_scene_source: Path,
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """A 0.15 s black insert must not compare shifted frames or invent black."""
+    """A 0.15 s black insert keeps integrity checks and invents no black."""
     payload = _render(black_scene_source, tmp_path, monkeypatch, "black_flash", "flash")
     checks = _checks(payload)
 
     assert payload["status"] == "completed"
+    assert payload["qc"]["passed"] is True
     assert payload["expected_duration"] > 6.0
-    for name in ("ssim", "psnr"):
-        assert checks[name]["status"] == "skip"
-        assert checks[name]["reason"] == "time_map_required"
-    assert checks["vmaf"]["status"] == "skip"
-    assert checks["vmaf"]["reason"] in {"time_map_required", "vmaf_unavailable"}
-    black = checks["black_frames"]
-    assert black["status"] == "pass"
-    assert black["metrics"]["black_intervals"] >= 1
-    assert black["metrics"]["unexpected_black_intervals"] == 0
+    assert checks["black_frames"]["status"] == "pass"
+    assert checks["black_frames"]["metrics"]["black_intervals"] >= 1
+    assert checks["black_frames"]["metrics"]["unexpected_black_intervals"] == 0

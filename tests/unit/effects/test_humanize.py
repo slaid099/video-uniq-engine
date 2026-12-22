@@ -179,7 +179,7 @@ def test_micro_cuts_jump_cut_declares_the_cut_timeline() -> None:
     assert plan.qc_profile.expected_duration == pytest.approx(plan.expected_duration)
 
 
-def test_micro_cuts_black_flash_declares_an_unmapped_duration_change() -> None:
+def test_micro_cuts_black_flash_declares_intentional_solid_windows() -> None:
     """Inserted black has no source segment map, only declared solid windows."""
     plan = plan_micro_cuts(
         _context(duration=6.0),
@@ -188,7 +188,7 @@ def test_micro_cuts_black_flash_declares_an_unmapped_duration_change() -> None:
 
     assert plan.segments is None
     assert plan.qc_profile.expected_duration == pytest.approx(plan.expected_duration)
-    assert plan.qc_profile.frame_comparison == "warn"
+    assert plan.qc_profile.intentional_solid_windows
 
 
 def test_micro_cuts_black_flash_lengthens_the_timeline() -> None:

@@ -73,7 +73,7 @@ def test_short_trim_keeps_qc_on_the_shifted_timeline(
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """A 0.15 s trim skips comparisons and still inherits the black scene."""
+    """A 0.15 s trim keeps integrity checks and inherits the black scene."""
     monkeypatch.setitem(
         EFFECT_REGISTRY,
         "time_trim",
@@ -97,11 +97,7 @@ def test_short_trim_keeps_qc_on_the_shifted_timeline(
     checks = {check["name"]: check for check in payload["qc"]["checks"]}
 
     assert payload["effects"][0]["applied"] is True
-    for name in ("ssim", "psnr"):
-        assert checks[name]["status"] == "skip"
-        assert checks[name]["reason"] == "time_map_required"
-    assert checks["vmaf"]["status"] == "skip"
-    assert checks["vmaf"]["reason"] in {"time_map_required", "vmaf_unavailable"}
+    assert payload["qc"]["passed"] is True
     black = checks["black_frames"]
     assert black["status"] == "pass"
     assert black["metrics"]["unexpected_black_intervals"] == 0

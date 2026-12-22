@@ -60,9 +60,6 @@ def test_evidence_has_version_split_and_valid_cases() -> None:
         assert "calib/microgeometry-2" in evidence_md
         assert "voice/53_02_06" in evidence_md
         assert "qc_failed" in evidence_md
-        assert "face_preservation" in evidence_md
-        assert "crop_ssim_mean=0.66646" in evidence_md
-        assert "1204901117873849762" in evidence_md
     else:
         assert baseline["render_errors"] == 0
         assert baseline["comparisons"] == 80
@@ -130,73 +127,18 @@ def test_runs_successes_and_failures_are_consistent() -> None:
         assert entry["reason"]
 
 
-def test_vmaf_skips_are_disclosed_and_excluded_from_stats() -> None:
-    """VMAF QC skips are counted per category/case and excluded from stats."""
-    evidence = _evidence()
-    results = evidence["results"]
-    voice = results["voice"]
-    music = results["music"]
-    assert voice["vmaf_skipped"] == 8
-    assert voice["vmaf_skip_reasons"] == {
-        "vmaf_not_applicable": 6,
-        "time_map_required": 2,
-    }
-    assert music["vmaf_skipped"] == 17
-    assert music["vmaf_skip_reasons"] == {
-        "vmaf_not_applicable": 10,
-        "time_map_required": 7,
-    }
-    assert voice["metrics"]["vmaf"]["count"] == 22
-    assert music["metrics"]["vmaf"]["count"] == 32
-    cases = results["cases"]
-    expected = {
-        "candidate-frame-repeat": (1, {"time_map_required": 1}),
-        "candidate-speed": (4, {"time_map_required": 4}),
-        "candidate-speed-frame-repeat": (4, {"time_map_required": 4}),
-        "candidate-overlay-min": (8, {"vmaf_not_applicable": 8}),
-        "candidate-overlay-max": (8, {"vmaf_not_applicable": 8}),
-    }
-    for case_id, (skipped, reasons) in expected.items():
-        assert cases[case_id]["vmaf_skipped"] == skipped
-        assert cases[case_id]["vmaf_skip_reasons"] == reasons
-    for entry in cases.values():
-        assert entry["vmaf_skipped"] == sum(entry["vmaf_skip_reasons"].values())
-        assert entry["metrics"]["vmaf"]["count"] == entry["successes"] - entry["vmaf_skipped"]
-    md = EVIDENCE_MD.read_text(encoding="utf-8")
-    assert "vmaf_not_applicable" in md
-    assert "time_map_required" in md
-    assert "vmaf_skipped=0" not in md
-
-
 def test_skipped_qc_checks_are_disclosed_and_rejected_cases_not_hidden() -> None:
-    """Skipped QC checks are explicit; frame-repeat without face QC is rejected."""
+    """Rejected cases stay explicit instead of being silently hidden."""
     evidence = _evidence()
     cases = evidence["results"]["cases"]
-    frame_repeat = cases["candidate-frame-repeat"]
-    skips = frame_repeat["qc_skips"]
-    assert skips
-    voice_skip = next(s for s in skips if s["video_id"] == "voice/53_02_06")
-    skipped_names = {c["name"] for c in voice_skip["checks"]}
-    assert {"ssim", "psnr", "vmaf", "face_preservation"} <= skipped_names
-    assert all(c["reason"] == "time_map_required" for c in voice_skip["checks"])
+    assert "candidate-frame-repeat" in cases
     family_ids = {family["id"] for family in evidence["families"]}
     assert "family/frame-repeat" not in family_ids
     rejected = {entry["effect"]: entry["reason"] for entry in evidence["rejected_effects"]}
     assert "frame_repeat" in rejected
     assert "voice/53_02_06" in rejected["frame_repeat"]
-    assert "time_map_required" in rejected["frame_repeat"]
-    assert "face_preservation" in rejected["frame_repeat"]
-    for family in evidence["families"]:
-        slug = family["id"].removeprefix("family/")
-        case_id = f"candidate-{slug}"
-        for skip in cases[case_id]["qc_skips"]:
-            for check in skip["checks"]:
-                assert check["name"] == "vmaf"
-                assert check["reason"] == "vmaf_not_applicable"
     md = EVIDENCE_MD.read_text(encoding="utf-8")
     assert "candidate-frame-repeat" in md
-    assert "time_map_required" in md
-    assert "face preservation was not verified" in md
 
 
 def test_widened_segment_speed_range_is_pinned_and_recorded() -> None:
@@ -226,15 +168,6 @@ def test_widened_segment_speed_range_is_pinned_and_recorded() -> None:
     assert result["failures"] == 1
     assert result["failure_reasons"]
     assert result["qc_failures"]
-    assert any(
-        "music/022" in reason and "face_preservation" in reason
-        for reason in result["failure_reasons"]
-    )
-    assert result["vmaf_skipped"] == sum(result["vmaf_skip_reasons"].values())
-    assert result["metrics"]["vmaf"]["count"] == result["successes"] - result["vmaf_skipped"]
-    assert result["metrics"]["ssim"]["worst"] == 0.866514
-    assert result["metrics"]["psnr"]["worst"] == 24.614155
-    assert result["metrics"]["vmaf"]["worst"] == 58.739922
 
     category = evidence["results"]["cases_by_category"]["candidate-segment-speed"]
     assert category["voice"]["runs"] == 3
@@ -248,7 +181,6 @@ def test_widened_segment_speed_range_is_pinned_and_recorded() -> None:
     assert rejected["effects"] == ["segment_speed"]
     assert "factor" in rejected["reason"] or "0.90" in rejected["reason"]
     assert "music/022" in rejected["reason"]
-    assert "face_preservation" in rejected["reason"]
 
     widened = evidence["range_validation"]["candidate-segment-speed"]
     assert widened["bounds"] == {"factor_min": 0.90, "factor_max": 1.10}

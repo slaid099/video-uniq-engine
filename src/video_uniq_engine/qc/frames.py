@@ -103,6 +103,7 @@ def map_output_time_to_source(
     segments: Sequence[Segment],
     *,
     frame_timelines: Sequence[FrameTimeline] = (),
+    inserted_windows: Sequence[SolidWindow] = (),
     source_start: float = 0.0,
 ) -> float:
     """Map a timestamp in the rendered timeline back to the source timeline.
@@ -113,21 +114,34 @@ def map_output_time_to_source(
         frame_timelines: Exact frame maps in profile order. They are applied
             in reverse, because each map turns its output time into the time
             its own stage received.
+        inserted_windows: Output-time stretches of clips inserted without
+            consuming source time, such as black flashes. They are subtracted
+            after the segment and frame maps, because the pre-pass runs before
+            every frame or segment stage.
         source_start: Input-seek offset of a ``time_trim`` interval.
 
     Returns:
         The corresponding source timestamp, clamped inside the last segment.
-
-    Raises:
-        ValueError: When the segment list is empty and no frame map is given.
+        Without any segment or frame map the output timeline is treated as the
+        source timeline, so an integrity check keeps running instead of
+        dropping the comparison when a plan carries no explicit time map.
     """
     for timeline in reversed(frame_timelines):
         time = timeline.map_time(time)
     if segments:
         time = _map_through_segments(time, segments)
-    elif not frame_timelines:
-        raise ValueError("segments must not be empty")
+    if inserted_windows:
+        time = _skip_inserted_time(time, inserted_windows)
     return source_start + time
+
+
+def _skip_inserted_time(time: float, windows: Sequence[SolidWindow]) -> float:
+    """Subtract the declared inserted clip time that precedes ``time``.
+
+    A timestamp inside an inserted window maps to the source time where the
+    insertion began, so the window itself holds no source content.
+    """
+    return time - sum(max(0.0, min(time, window.end) - window.start) for window in windows)
 
 
 def _map_through_segments(time: float, segments: Sequence[Segment]) -> float:

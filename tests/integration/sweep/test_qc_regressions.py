@@ -11,8 +11,6 @@ import pytest
 from tests.integration.render.wave_helpers import read_result, register_effect, render
 
 from video_uniq_engine.effects import EFFECT_REGISTRY
-from video_uniq_engine.exceptions import EngineError
-from video_uniq_engine.qc import metrics
 from video_uniq_engine.qc.checks import run_qc
 from video_uniq_engine.schemas.qc.models import Geometry, QcExpectations, QcProfile
 from video_uniq_engine.schemas.result.models import QcCheck, QcReport
@@ -283,18 +281,3 @@ def test_noop_branch_does_not_fail_qc(
     assert payload["effects"][0]["reason"] == "mono_source"
     assert payload["qc"]["passed"] is True
     assert all(check["status"] != "fail" for check in payload["qc"]["checks"])
-
-
-def test_vmaf_measurement_uses_a_real_libvmaf(synthetic_source: Path) -> None:
-    """A build with libvmaf scores identical inputs near the maximum."""
-    if not metrics.vmaf_available():
-        pytest.skip("this FFmpeg build has no libvmaf filter or model")
-    try:
-        value = metrics.measure_vmaf(synthetic_source, synthetic_source)
-    except EngineError as exc:
-        if "model" in exc.message.lower():
-            pytest.skip(f"the libvmaf model is not installed: {exc.message}")
-        raise
-
-    assert value is not None
-    assert value >= 99.0

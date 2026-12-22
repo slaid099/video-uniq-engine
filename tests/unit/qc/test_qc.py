@@ -12,7 +12,6 @@ from numpy.typing import NDArray
 from video_uniq_engine.exceptions import EngineError
 from video_uniq_engine.qc import checks, frames, metrics
 from video_uniq_engine.schemas.media.models import MediaInfo
-from video_uniq_engine.schemas.qc.metrics import FaceMetrics
 from video_uniq_engine.schemas.qc.models import (
     Geometry,
     OutputColor,
@@ -151,10 +150,22 @@ def test_map_output_time_to_source_uses_segment_speeds() -> None:
     assert frames.map_output_time_to_source(10.0, segments) == pytest.approx(4.0)
 
 
-def test_map_output_time_requires_segments() -> None:
-    """An empty segment map cannot be mapped."""
-    with pytest.raises(ValueError):
-        frames.map_output_time_to_source(1.0, [])
+def test_map_output_time_falls_back_to_identity_without_segments() -> None:
+    """An empty segment map keeps the output timeline as the source timeline."""
+    assert frames.map_output_time_to_source(1.0, []) == pytest.approx(1.0)
+
+
+def test_map_output_time_subtracts_declared_inserted_windows() -> None:
+    """An inserted clip does not advance the source timeline."""
+    windows = [SolidWindow(start=1.0, end=1.5)]
+
+    assert frames.map_output_time_to_source(0.5, [], inserted_windows=windows) == pytest.approx(0.5)
+    assert frames.map_output_time_to_source(1.25, [], inserted_windows=windows) == pytest.approx(
+        1.0
+    )
+    assert frames.map_output_time_to_source(2.25, [], inserted_windows=windows) == pytest.approx(
+        1.75
+    )
 
 
 def test_sample_frames_shapes_raw_rgb_output(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -211,38 +222,17 @@ def test_decode_check_fails_on_broken_stream(monkeypatch: pytest.MonkeyPatch) ->
 
 
 def _install_metric_mocks(monkeypatch: pytest.MonkeyPatch) -> None:
-    """Make every always-on objective guard return deterministic pass values."""
+    """Make every always-on integrity guard return deterministic pass values."""
     video = metrics.VideoMetrics(
         black=(),
         freeze=(),
         crop=(320, 240, 0, 0),
         stats=metrics.SignalStats(yavg=(100.0,) * 4, ydif=(1.0,) * 4),
     )
-    faces = FaceMetrics(
-        status="ok",
-        reason=None,
-        no_faces=False,
-        error=None,
-        frames_compared=3,
-        source_faces=3,
-        output_faces=3,
-        source_mean_confidence=1.0,
-        output_mean_confidence=1.0,
-        matched_regions=3,
-        crop_ssim_mean=0.95,
-        crop_ssim_min=0.9,
-        crop_psnr_mean=30.0,
-        crop_psnr_min=28.0,
-    )
     monkeypatch.setattr(metrics, "measure_video", lambda path: video)
     monkeypatch.setattr(
         metrics, "measure_audio", lambda path: metrics.AudioMetrics(-20.0, -1.0, -15.0)
     )
-    monkeypatch.setattr(metrics, "measure_ssim", lambda *args, **kwargs: 0.985)
-    monkeypatch.setattr(metrics, "measure_psnr", lambda *args, **kwargs: 40.0)
-    monkeypatch.setattr(metrics, "measure_vmaf", lambda *args, **kwargs: 99.0)
-    monkeypatch.setattr(metrics, "vmaf_available", lambda: True)
-    monkeypatch.setattr(metrics, "measure_faces", lambda *args, **kwargs: faces)
 
 
 def _run_clean_qc(
@@ -283,16 +273,14 @@ def _run_clean_qc(
 
 
 def test_clean_render_passes_qc(monkeypatch: pytest.MonkeyPatch) -> None:
-    """A matching render passes every check, including the always-on guard."""
+    """A matching render passes every check, including the integrity guard."""
     report = _run_clean_qc(monkeypatch)
 
     assert report.passed is True
     assert all(check.status == "pass" for check in report.checks)
-    assert {"audio_level", "face_preservation", "psnr", "ssim", "vmaf"} <= {
+    assert {"audio_level", "black_frames", "crop", "flicker", "freeze"} <= {
         check.name for check in report.checks
     }
-    face = next(check for check in report.checks if check.name == "face_preservation")
-    assert face.metrics["matched_regions"] == 3
     assert report.suspicious_timestamps == ()
 
 
@@ -523,7 +511,7 @@ def test_qc_fails_on_new_solid_color_run(monkeypatch: pytest.MonkeyPatch) -> Non
 
     assert report.passed is False
     assert _status(report, "uniform_frames") == "fail"
-    assert report.suspicious_timestamps == (0.5,)
+    assert report.suspicious_timestamps == (0.75,)
 
 
 def test_intentional_black_windows_do_not_fail_uniform_frames(
@@ -561,7 +549,7 @@ def test_intentional_window_does_not_hide_a_distant_solid_run(
 
     assert report.passed is False
     assert _status(report, "uniform_frames") == "fail"
-    assert report.suspicious_timestamps == (1.5,)
+    assert report.suspicious_timestamps == (1.75,)
 
 
 def test_source_solid_scene_is_not_a_false_positive(
@@ -618,18 +606,18 @@ def test_empty_sampling_is_a_warning(monkeypatch: pytest.MonkeyPatch) -> None:
     assert _status(report, "uniform_frames") == "warn"
 
 
-def test_unmatched_source_frames_are_a_warning(
+def test_short_source_is_clamped_for_the_solid_color_comparison(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """Frames without a reliable source position downgrade to a warning."""
+    """A source shorter than the sample keeps comparing its last known frame."""
     report = _run_clean_qc(
         monkeypatch,
         source_frames=_ordinary(1),
         output_frames=_frames((0, 255, 0), 4),
     )
 
-    assert report.passed is True
-    assert _status(report, "uniform_frames") == "warn"
+    assert report.passed is False
+    assert _status(report, "uniform_frames") == "fail"
 
 
 def test_missing_stream_durations_are_a_warning(

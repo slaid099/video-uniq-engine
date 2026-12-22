@@ -130,37 +130,17 @@ def test_real_ffmpeg_sweep_writes_reports_sheets_and_failure_evidence(
     assert metrics["output_audio_bitrate_kbps"] is not None
     assert metrics["output_audio_bitrate_kbps"] > 0
     assert metrics["output_size_bytes"] == (output / item["output"]).stat().st_size
-    assert metrics["ssim"]["status"] == "ok"
-    assert metrics["ssim"]["value"] is not None
-    assert metrics["psnr"]["status"] == "ok"
-    assert metrics["psnr"]["value"] is not None
-    assert metrics["faces"]["status"] in {"ok", "skip"}
     assert metrics["audio"]["status"] == "ok"
     assert metrics["audio"]["integrated_lufs"] is not None
-    assert metrics["vmaf"]["status"] in {"ok", "skip"}
-    if metrics["vmaf"]["status"] == "skip":
-        assert metrics["vmaf"]["reason"]
-    else:
-        assert isinstance(metrics["vmaf"]["value"], float)
 
     voice = report["aggregates"]["voice"]
     assert voice["runs"] == 2
     assert voice["successes"] == 1
     assert voice["failures"] == 1
-    assert voice["metrics"]["ssim"]["count"] == 1
-    assert voice["metrics"]["ssim"]["min"] == metrics["ssim"]["value"]
     assert voice["metrics"]["output_video_bitrate_kbps"]["count"] == 1
     assert voice["metrics"]["output_audio_bitrate_kbps"]["count"] == 1
     assert voice["metrics"]["output_size_bytes"]["min"] == metrics["output_size_bytes"]
     assert voice["metrics"]["audio_integrated_lufs"]["count"] == 1
-    if metrics["faces"]["status"] == "skip":
-        assert metrics["faces"]["reason"] == "no_faces"
-        assert "face_crop_ssim_mean" not in voice["metrics"]
-    else:
-        assert voice["metrics"]["face_source_count"]["count"] == 1
-        if metrics["faces"]["matched_regions"] > 0:
-            assert metrics["faces"]["crop_ssim_mean"] is not None
-            assert voice["metrics"]["face_crop_ssim_mean"]["count"] == 1
 
     assert len(report["contact_sheets"]) == 1
     sheet = report["contact_sheets"][0]

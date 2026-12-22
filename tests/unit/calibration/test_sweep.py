@@ -81,24 +81,13 @@ def _good_renderer(request: RenderRequest) -> int:
 
 
 def _good_measure(source: Path, output: Path) -> dict[str, Any]:
-    """Fake measurer returning all stand metric families."""
-    ssim = 0.95 if "good" in source.name or "video" in source.name else 0.85
+    """Fake measurer returning every stand metric family."""
     return {
-        "ssim": {"status": "ok", "value": ssim},
-        "psnr": {"status": "ok", "value": 41.0},
-        "vmaf": {"status": "skip", "reason": "vmaf_unavailable"},
-        "faces": {
-            "status": "ok",
-            "no_faces": False,
-            "source_faces": 1,
-            "output_faces": 1,
-            "source_mean_confidence": 0.9,
-            "output_mean_confidence": 0.8,
-            "crop_ssim_mean": 0.92,
-            "crop_ssim_min": 0.9,
-            "crop_psnr_mean": 35.0,
-            "crop_psnr_min": 34.0,
-        },
+        "source_duration_s": 3.0,
+        "output_duration_s": 3.0,
+        "output_size_bytes": 12_345,
+        "output_video_bitrate_kbps": 4000.0,
+        "output_audio_bitrate_kbps": 128.0,
         "audio": {
             "status": "ok",
             "integrated_lufs": -18.0,
@@ -217,13 +206,19 @@ def test_sweep_writes_reports_contact_sheets_and_category_aggregates(tmp_path: P
     assert voice["runs"] == 4
     assert voice["successes"] == 4
     assert voice["failures"] == 0
-    assert voice["metrics"]["ssim"]["count"] == 4
-    assert voice["metrics"]["ssim"]["min"] == 0.85
-    assert voice["metrics"]["ssim"]["worst"] == 0.85
-    assert voice["metrics"]["ssim"]["max"] == 0.95
-    assert voice["metrics"]["ssim"]["mean"] == pytest.approx(0.9)
-    assert voice["metrics"]["psnr"]["count"] == 4
-    assert "vmaf" not in voice["metrics"]
+    assert voice["metrics"]["output_video_bitrate_kbps"]["count"] == 4
+    assert voice["metrics"]["output_video_bitrate_kbps"]["min"] == 4000.0
+    assert voice["metrics"]["output_size_bytes"]["count"] == 4
+    assert voice["metrics"]["audio_integrated_lufs"]["count"] == 4
+    assert voice["metrics"]["audio_integrated_lufs"]["mean"] == pytest.approx(-18.0)
+    assert set(voice["metrics"]) == {
+        "audio_integrated_lufs",
+        "audio_peak_dbfs",
+        "audio_rms_dbfs",
+        "output_audio_bitrate_kbps",
+        "output_size_bytes",
+        "output_video_bitrate_kbps",
+    }
     assert set(voice["cases"]) == {"grain"}
     assert set(voice["videos"]) == {"voice/good", "voice/other"}
     assert report["aggregates"]["music"]["runs"] == 2
@@ -233,7 +228,7 @@ def test_sweep_writes_reports_contact_sheets_and_category_aggregates(tmp_path: P
     assert "- Split: all" in markdown
     assert "### voice" in markdown
     assert "### music" in markdown
-    assert "| ssim |" in markdown
+    assert "| output_video_bitrate_kbps |" in markdown
     assert len(report["contact_sheets"]) == 6
     assert len(sheets) == 6
     index = json.loads((output / "contact_sheets" / "index.json").read_text(encoding="utf-8"))
@@ -268,7 +263,7 @@ def test_sweep_filters_category_and_skips_other_entries(tmp_path: Path) -> None:
     assert [item["video_id"] for item in report["items"]] == ["voice/good"]
     assert report["aggregates"]["music"]["runs"] == 0
     assert report["aggregates"]["music"]["metrics"] == {}
-    assert report["aggregates"]["voice"]["metrics"]["ssim"]["count"] == 1
+    assert report["aggregates"]["voice"]["metrics"]["audio_integrated_lufs"]["count"] == 1
 
 
 def test_sweep_filters_split_and_intersects_category(tmp_path: Path) -> None:

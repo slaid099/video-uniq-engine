@@ -69,6 +69,7 @@ def _load_artifacts(
     renders_dir: Path | None,
     explicit_profiles: bool,
     renderer: Callable[[RenderRequest], Any] | None,
+    overlay_manifest: Path | None = None,
 ) -> RendersResult:
     """Produce artifacts from render mode or load them from renders-dir."""
     if renders_dir is not None:
@@ -94,6 +95,7 @@ def _load_artifacts(
         copies,
         output_root,
         effective_renderer,
+        overlay_manifest=overlay_manifest,
     )
     return RendersResult(
         artifacts=artifacts,
@@ -146,6 +148,7 @@ class _Prepared:
     timeout_s: float
     category: str | None
     split: str | None
+    overlay_manifest: Path | None = None
 
 
 def _finish_run(
@@ -206,6 +209,7 @@ def _prepare_run(
     timeout_s: float,
     category: str | None,
     split: str | None = None,
+    overlay_manifest: Path | None = None,
 ) -> _Prepared:
     """Validate options, inputs and output directory before rendering."""
     judge_argv = _validate_options(copies, timeout_s, judge_cmd)
@@ -225,6 +229,7 @@ def _prepare_run(
         timeout_s=timeout_s,
         category=category,
         split=split,
+        overlay_manifest=(overlay_manifest.resolve() if overlay_manifest is not None else None),
     )
 
 
@@ -246,6 +251,7 @@ def _load_and_judge(
         renders_dir=prepared.renders_dir,
         explicit_profiles=prepared.explicit_profiles,
         renderer=renderer,
+        overlay_manifest=prepared.overlay_manifest,
     )
     targets = build_comparisons(loaded.artifacts)
     items = _judge_targets(
@@ -272,6 +278,7 @@ def run_baseline(
     timeout_s: float = 120.0,
     category: str | None = None,
     split: str | None = None,
+    overlay_manifest: Path | None = None,
     renderer: Callable[[RenderRequest], Any] | None = None,
     judge: Callable[..., JudgeOutcome] = run_judge,
 ) -> dict[str, Any]:
@@ -288,6 +295,7 @@ def run_baseline(
         timeout_s=timeout_s,
         category=category,
         split=split,
+        overlay_manifest=overlay_manifest,
     )
     loaded, items = _load_and_judge(manifest, corpus_dir, prepared, renderer, judge)
     return _finish_run(prepared, loaded, items)

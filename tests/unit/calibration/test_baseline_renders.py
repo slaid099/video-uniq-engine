@@ -12,6 +12,7 @@ from tests.unit.calibration.baseline_support import (
     manifest,
     outcome,
     render_item,
+    renderer,
     verdict,
 )
 
@@ -249,3 +250,100 @@ def test_renders_dir_missing_and_invalid_reports_fail_before_judging(tmp_path: P
     with pytest.raises(EngineError) as excinfo:
         run(renders, "o3")
     assert excinfo.value.code == "renders_invalid"
+
+
+def test_render_mode_passes_absolute_overlay_manifest_to_every_copy(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Baseline render mode resolves and forwards the manifest to each copy."""
+    monkeypatch.chdir(tmp_path)
+    corpus = tmp_path / "corpus"
+    video = corpus / "videos" / "voice" / "a.mp4"
+    video.parent.mkdir(parents=True)
+    video.write_bytes(b"fake")
+    corpus_manifest = manifest(tmp_path, [("voice", "a.mp4")])
+    (tmp_path / "overlay.json").write_text(
+        '{"schema_version": 1, "overlays": []}',
+        encoding="utf-8",
+    )
+    seen: list[Path | None] = []
+
+    def recording_renderer(request: Any) -> Any:
+        seen.append(request.overlay_manifest)
+        return renderer(request)
+
+    result = run_baseline(
+        corpus_manifest,
+        corpus,
+        tmp_path / "out",
+        approvals_path=approvals(tmp_path, ["calib/a"]),
+        copies=2,
+        overlay_manifest=Path("overlay.json"),
+        renderer=recording_renderer,
+        judge=_passing_judge,
+    )
+    assert result["ok"] is True
+    assert seen == [(tmp_path / "overlay.json").resolve()] * 2
+
+
+def test_renders_dir_ignores_overlay_manifest(
+    tmp_path: Path,
+) -> None:
+    """Renders-dir mode reads existing renders and does not invoke a renderer."""
+    corpus_manifest = manifest(tmp_path, [("voice", "a.mp4")])
+    renders = tmp_path / "renders"
+    renders.mkdir()
+    item = render_item(renders, "voice/a", "calib/a", 0)
+    (renders / "report.json").write_text(json.dumps({"items": [item]}), encoding="utf-8")
+    overlay = tmp_path / "overlay.json"
+    overlay.write_text('{"schema_version": 1, "overlays": []}', encoding="utf-8")
+    result = run_baseline(
+        corpus_manifest,
+        tmp_path / "corpus",
+        tmp_path / "out",
+        approvals_path=approvals(tmp_path, ["calib/a"]),
+        copies=1,
+        renders_dir=renders,
+        overlay_manifest=overlay,
+        judge=_passing_judge,
+    )
+    assert result["ok"] is True
+
+
+def test_baseline_cli_passes_overlay_manifest(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    """The baseline CLI forwards --overlay-manifest to run_baseline."""
+    manifest_path = tmp_path / "manifest.json"
+    manifest_path.write_text(
+        manifest(tmp_path, [("voice", "a.mp4")]).model_dump_json(),
+        encoding="utf-8",
+    )
+    overlay = tmp_path / "overlay.json"
+    captured: dict[str, Any] = {}
+
+    def fake_run(*args: Any, **kwargs: Any) -> dict[str, Any]:
+        captured.update(kwargs)
+        raise EngineError("stop", "stop")
+
+    monkeypatch.setattr("video_uniq_engine.calibration.cli.run_baseline", fake_run)
+    code = calibration_main(
+        [
+            "baseline",
+            "--manifest",
+            str(manifest_path),
+            "--corpus-dir",
+            str(tmp_path / "corpus"),
+            "--output-dir",
+            str(tmp_path / "out"),
+            "--overlay-manifest",
+            str(overlay),
+        ]
+    )
+    payload = json.loads(capsys.readouterr().out)
+    assert code == 1
+    assert payload["error"]["code"] == "stop"
+    assert captured["overlay_manifest"] == overlay

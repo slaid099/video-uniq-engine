@@ -63,6 +63,12 @@ def _add_sweep_parser(subparsers: argparse._SubParsersAction[argparse.ArgumentPa
         default=None,
         help="optional corpus split filter",
     )
+    sweep.add_argument(
+        "--overlay-manifest",
+        type=Path,
+        default=None,
+        help="external overlay manifest JSON path",
+    )
 
 
 def _add_baseline_inputs(parser: argparse.ArgumentParser) -> None:
@@ -100,6 +106,12 @@ def _add_baseline_inputs(parser: argparse.ArgumentParser) -> None:
         choices=("tune", "heldout"),
         default=None,
         help="optional corpus split filter",
+    )
+    parser.add_argument(
+        "--overlay-manifest",
+        type=Path,
+        default=None,
+        help="external overlay manifest JSON path",
     )
 
 
@@ -182,6 +194,7 @@ def _run_sweep(args: argparse.Namespace) -> int:
             args.output_dir,
             category=args.category,
             split=args.split,
+            overlay_manifest=args.overlay_manifest,
         )
     except EngineError as exc:
         _write_json({"ok": False, "error": {"code": exc.code, "message": exc.message}})
@@ -217,6 +230,7 @@ def _run_baseline(args: argparse.Namespace) -> int:
             timeout_s=args.timeout,
             category=args.category,
             split=args.split,
+            overlay_manifest=args.overlay_manifest,
         )
     except EngineError as exc:
         _write_json({"ok": False, "error": {"code": exc.code, "message": exc.message}})

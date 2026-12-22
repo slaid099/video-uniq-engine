@@ -146,10 +146,16 @@ def select_entries(
     manifest: CorpusManifest,
     corpus_dir: Path,
     category: str | None,
+    split: str | None = None,
 ) -> list[CorpusEntry]:
-    """Filter and order manifest entries by optional category."""
+    """Filter and order manifest entries by optional category and split."""
     entries = sorted(
-        (entry for entry in manifest.entries if category is None or entry.category == category),
+        (
+            entry
+            for entry in manifest.entries
+            if (category is None or entry.category == category)
+            and (split is None or entry.split == split)
+        ),
         key=lambda entry: (0 if entry.category == "voice" else 1, entry.path),
     )
     if not entries:

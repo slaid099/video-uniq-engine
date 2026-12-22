@@ -34,6 +34,7 @@ def _assert_baseline_header(
     assert report["judge_version"] == JUDGE_VERSION
     assert report["judge"]["judge_versions"] == [JUDGE_VERSION]
     assert report["filters"]["category"] == "voice"
+    assert report["filters"]["split"] == "tune"
     assert report["filters"]["profiles"] == ["calib/audio-1"]
 
 
@@ -94,6 +95,8 @@ def test_baseline_cli_with_fake_judge_writes_report_and_keeps_renders_unchanged(
             judge_cmd,
             "--category",
             "voice",
+            "--split",
+            "tune",
             "--timeout",
             "10",
         ]
@@ -106,3 +109,4 @@ def test_baseline_cli_with_fake_judge_writes_report_and_keeps_renders_unchanged(
     _assert_baseline_items(report)
     md = (output / "baseline.md").read_text(encoding="utf-8")
     assert md.startswith("# Content ID baseline")
+    assert "- Split: tune" in md

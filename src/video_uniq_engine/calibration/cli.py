@@ -57,6 +57,12 @@ def _add_sweep_parser(subparsers: argparse._SubParsersAction[argparse.ArgumentPa
         choices=("voice", "music"),
         help="optional corpus category filter",
     )
+    sweep.add_argument(
+        "--split",
+        choices=("tune", "heldout"),
+        default=None,
+        help="optional corpus split filter",
+    )
 
 
 def _add_baseline_inputs(parser: argparse.ArgumentParser) -> None:
@@ -88,6 +94,12 @@ def _add_baseline_inputs(parser: argparse.ArgumentParser) -> None:
         "--category",
         choices=("voice", "music"),
         help="optional corpus category filter",
+    )
+    parser.add_argument(
+        "--split",
+        choices=("tune", "heldout"),
+        default=None,
+        help="optional corpus split filter",
     )
 
 
@@ -169,6 +181,7 @@ def _run_sweep(args: argparse.Namespace) -> int:
             cases,
             args.output_dir,
             category=args.category,
+            split=args.split,
         )
     except EngineError as exc:
         _write_json({"ok": False, "error": {"code": exc.code, "message": exc.message}})
@@ -203,6 +216,7 @@ def _run_baseline(args: argparse.Namespace) -> int:
             judge_cmd=args.judge_cmd,
             timeout_s=args.timeout,
             category=args.category,
+            split=args.split,
         )
     except EngineError as exc:
         _write_json({"ok": False, "error": {"code": exc.code, "message": exc.message}})

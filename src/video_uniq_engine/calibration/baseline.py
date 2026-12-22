@@ -145,6 +145,7 @@ class _Prepared:
     judge_cmd: str
     timeout_s: float
     category: str | None
+    split: str | None
 
 
 def _finish_run(
@@ -172,6 +173,7 @@ def _finish_run(
         ),
         "copies": prepared.copies,
         "category": prepared.category,
+        "split": prepared.split,
         "renders_dir": (
             str(prepared.renders_dir.resolve()) if prepared.renders_dir is not None else None
         ),
@@ -203,11 +205,12 @@ def _prepare_run(
     judge_cmd: str,
     timeout_s: float,
     category: str | None,
+    split: str | None = None,
 ) -> _Prepared:
     """Validate options, inputs and output directory before rendering."""
     judge_argv = _validate_options(copies, timeout_s, judge_cmd)
     selected_profiles = resolve_profiles(profiles, approvals_path)
-    entries = select_entries(manifest, corpus_dir, category)
+    entries = select_entries(manifest, corpus_dir, category, split=split)
     if renders_dir is not None and output_dir.resolve().is_relative_to(renders_dir.resolve()):
         raise EngineError("output_dir_conflict", "--renders-dir must differ from --output-dir")
     return _Prepared(
@@ -221,6 +224,7 @@ def _prepare_run(
         judge_cmd=judge_cmd,
         timeout_s=timeout_s,
         category=category,
+        split=split,
     )
 
 
@@ -267,6 +271,7 @@ def run_baseline(
     judge_cmd: str = "content-id",
     timeout_s: float = 120.0,
     category: str | None = None,
+    split: str | None = None,
     renderer: Callable[[RenderRequest], Any] | None = None,
     judge: Callable[..., JudgeOutcome] = run_judge,
 ) -> dict[str, Any]:
@@ -282,6 +287,7 @@ def run_baseline(
         judge_cmd=judge_cmd,
         timeout_s=timeout_s,
         category=category,
+        split=split,
     )
     loaded, items = _load_and_judge(manifest, corpus_dir, prepared, renderer, judge)
     return _finish_run(prepared, loaded, items)

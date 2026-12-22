@@ -11,7 +11,7 @@ ROOT = Path(__file__).resolve().parents[3]
 REPORT_DIR = ROOT / "calibration" / "reports" / "v0.1.0"
 SUMMARY_JSON = REPORT_DIR / "summary.json"
 SUMMARY_MD = REPORT_DIR / "summary.md"
-MANIFEST = ROOT / "calibration" / "corpus" / "manifest.json"
+MANIFEST = ROOT / "calibration" / "corpus" / "manifest-v0.1.0.json"
 _MODULES = {"color", "grain", "microgeometry", "audio", "encoding"}
 _REQUIRED_FAMILY_KEYS = {"id", "status", "budget", "evidence", "effects"}
 _REQUIRED_PROFILE_KEYS = {
@@ -117,6 +117,18 @@ def test_summary_families_profiles_corpus_and_results_are_consistent() -> None:
     assert {"camera_jitter", "rotation_wobble"} <= rejected_effects
     assert summary["external"]["runs"].endswith("runs/v0.1.0")
     assert summary["external"]["approval"].endswith("approval/v0.1.0")
+
+
+def test_v010_manifest_snapshot_stays_compatible_with_summary() -> None:
+    """The v0.1.0 manifest snapshot lists the 12 old entries and defaults to tune."""
+    from video_uniq_engine.calibration.corpus import load_manifest
+
+    manifest = load_manifest(MANIFEST)
+    assert manifest.schema_version == 1
+    assert len(manifest.entries) == 12
+    assert {entry.category for entry in manifest.entries} == {"voice", "music"}
+    assert {entry.split for entry in manifest.entries} == {"tune"}
+    assert "split" not in MANIFEST.read_text(encoding="utf-8")
 
 
 def test_summary_markdown_is_readable_and_contains_no_absolute_home_paths() -> None:

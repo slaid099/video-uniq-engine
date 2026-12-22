@@ -107,7 +107,7 @@ def test_frame_repeat_maps_black_span_by_output_frames(
         output_fps=30.0,
     )
 
-    assert mapped == pytest.approx((0.0, 3 / 30))
+    assert mapped == pytest.approx((0.0, 4 / 30))
     monkeypatch.setattr(frames, "sample_frames", lambda path: _sampled(0))
     check = metric_checks.black_check(
         _info(path="/tmp/source.mp4"),
@@ -140,7 +140,7 @@ def test_collapsed_repeat_interval_keeps_a_mapped_frame(
         output_fps=10.0,
     )
 
-    assert mapped == pytest.approx((0.0, 0.0))
+    assert mapped == pytest.approx((0.0, 0.1))
     monkeypatch.setattr(frames, "sample_frames", lambda path: _ordinary())
     check = metric_checks.black_check(
         _info(path="/tmp/source.mp4"),

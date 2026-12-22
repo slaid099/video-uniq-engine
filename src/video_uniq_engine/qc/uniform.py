@@ -121,7 +121,6 @@ def _new_defect_flags(
             source_start=source_start,
             source_fps=source_fps,
             output_fps=output_fps,
-            limit_to_plan=False,
         )
         if source_time is None:
             new_flags.append(False)

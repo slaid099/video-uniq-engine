@@ -104,12 +104,13 @@ def map_output_interval_to_source(
     frames are skipped.
 
     Returns:
-        The mapped ``(start, end)`` source span, or ``None`` when the interval
-        has no source frame.
+        The mapped ``(start, end)`` source span, where ``end`` is the end of
+        the last mapped source frame, or ``None`` when the interval has no
+        source frame.
     """
     window_schedule = bool(inserted_windows) and output_fps > 0 and source_fps is not None
     if frame_timelines or (segments and output_fps > 0) or window_schedule:
-        mapped = _map_output_frames(
+        mapped, frame_duration = _map_output_frames(
             start,
             end,
             segments,
@@ -119,7 +120,9 @@ def map_output_interval_to_source(
             source_fps=source_fps,
             output_fps=output_fps,
         )
-        return None if not mapped else (min(mapped), max(mapped))
+        if not mapped:
+            return None
+        return min(mapped), max(mapped) + frame_duration
     return _map_interval_edges(
         start,
         end,
@@ -166,19 +169,19 @@ def _map_output_frames(
     source_start: float,
     source_fps: float | None,
     output_fps: float,
-) -> list[float]:
-    """Return the source timestamps of output frames starting inside an interval."""
+) -> tuple[list[float], float]:
+    """Return mapped frame starts and the duration of one source frame."""
     rate = source_rate(source_fps, frame_timelines)
     final_rate = _final_rate(frame_timelines, output_fps)
     if rate <= 0 or final_rate <= 0:
-        return []
+        return [], 0.0
     minimum = math.ceil((end + _TIME_EPSILON) * final_rate) + 2
     schedule = frame_schedule(frame_timelines, segments, source_fps, minimum)
     if schedule is None or not schedule[0]:
-        return []
+        return [], 0.0
     times, ids = schedule
     if start > times[-1] + 1.5 / final_rate:
-        return []
+        return [], 0.0
     mapped: list[float] = []
     for index, time in enumerate(times):
         if time < start - _TIME_EPSILON:
@@ -189,7 +192,7 @@ def _map_output_frames(
         if _in_window(prepass, inserted_windows):
             continue
         mapped.append(source_start + _skip_inserted_time(prepass, inserted_windows))
-    return mapped
+    return mapped, 1.0 / rate
 
 
 def _planned_prepass(

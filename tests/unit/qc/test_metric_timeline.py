@@ -137,12 +137,12 @@ def test_black_flash_black_interval_skips_the_inserted_window(
     monkeypatch.setattr(frames, "sample_frames", lambda path: _ordinary_frames())
     check = metric_checks.black_check(
         _info(path="/tmp/source.mp4", duration=6.0),
-        _info(duration=6.15),
-        _video(black=((2.15, 2.65),)),
+        _info(duration=6.166667),
+        _video(black=((2.166667, 2.666667),)),
         _video(black=((2.0, 2.5),)),
         _profile(
-            expected_duration=6.15,
-            intentional_solid_windows=(SolidWindow(start=1.0, end=1.15),),
+            expected_duration=6.166667,
+            intentional_solid_windows=(SolidWindow(start=1.0, end=1.166667),),
         ),
     )
 

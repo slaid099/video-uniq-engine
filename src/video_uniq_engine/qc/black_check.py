@@ -14,7 +14,7 @@ from video_uniq_engine.schemas.result.models import QcCheck, Segment
 __all__ = ["black_check"]
 
 _MIN_EDGE_FRAME = 16
-_TOLERANCE = 0.05
+_BOUNDARY_EPSILON = 1e-6
 _MetricValue = float | int | str | bool | None
 
 
@@ -107,7 +107,8 @@ def _source_covers(
     mapped = _map_interval_to_source(interval, source, output, profile, segments)
     if mapped is None:
         return True
-    return _interval_covered(mapped, source_intervals)
+    frame_duration = 1.0 / source.fps if source.fps > 0 else 0.0
+    return _interval_covered(mapped, source_intervals, frame_duration)
 
 
 def _map_interval_to_source(
@@ -278,10 +279,21 @@ def _bars_allowed(letterbox: bool, pillarbox: bool, expect: QcExpectations) -> b
     return False
 
 
-def _interval_covered(interval: tuple[float, float], spans: Sequence[tuple[float, float]]) -> bool:
-    """Return whether a black interval is fully inside a declared span."""
+def _interval_covered(
+    interval: tuple[float, float],
+    spans: Sequence[tuple[float, float]],
+    frame_duration: float,
+) -> bool:
+    """Return whether every mapped frame start lies inside a declared span.
+
+    Spans are half-open, so a frame starting at ``span_end`` is outside. The
+    mapped end covers its last frame; segment and trim boundaries quantize to
+    source frames, so the first frame may start one frame early, not the end.
+    """
     start, end = interval
+    last_start = end - frame_duration
+    slack = frame_duration + _BOUNDARY_EPSILON
     return any(
-        span_start - _TOLERANCE <= start and end <= span_end + _TOLERANCE
+        span_start - slack <= start and end > span_start and last_start < span_end
         for span_start, span_end in spans
     )

@@ -88,13 +88,13 @@ def test_inserted_window_is_checked_before_the_repeat_map(
         source_fps=30.0,
     )
 
-    assert mapped == pytest.approx((1.983333, 2.416667), abs=1e-6)
+    assert mapped == pytest.approx((1.983333, 2.45), abs=1e-6)
     monkeypatch.setattr(frames, "sample_frames", lambda path: _ordinary())
     check = metric_checks.black_check(
         _info(path="/tmp/source.mp4"),
         _info(),
         _video(black=((2.15, 2.65),)),
-        _video(black=((1.983333, 2.416667),)),
+        _video(black=((1.983333, 2.45),)),
         _profile(frame_timelines=(timeline,), intentional_solid_windows=(window,)),
     )
 
@@ -134,7 +134,7 @@ def test_slowed_timeline_black_past_the_segment_total_is_a_defect(
         source_fps=30.0,
     )
 
-    assert mapped == pytest.approx((0.6, 2 / 3))
+    assert mapped == pytest.approx((0.6, 0.7))
     monkeypatch.setattr(frames, "sample_frames", lambda path: _ordinary())
     check = metric_checks.black_check(
         _info(path="/tmp/source.mp4"),
@@ -142,6 +142,39 @@ def test_slowed_timeline_black_past_the_segment_total_is_a_defect(
         _video(black=((1.2, 1.4),)),
         _video(),
         _profile(temporal_mapping="segment_map", frame_timelines=(timeline,)),
+        segments,
+    )
+
+    assert check.status == "fail"
+    assert check.metrics["unexpected_black_intervals"] == 1
+
+
+@pytest.mark.parametrize("fps", [10.0, 30.0])
+def test_black_on_a_non_black_source_frame_is_a_defect(
+    monkeypatch: pytest.MonkeyPatch,
+    fps: float,
+) -> None:
+    """The mapped span includes the whole last black source frame."""
+    segments = (Segment(start=0.0, end=2.0, speed=1.0),)
+    source_end = 0.2
+    output_end = source_end + 1 / fps
+
+    mapped = frames.map_output_interval_to_source(
+        0.0,
+        output_end,
+        segments,
+        output_fps=fps,
+        source_fps=fps,
+    )
+
+    assert mapped == pytest.approx((0.0, output_end))
+    monkeypatch.setattr(frames, "sample_frames", lambda path: _ordinary())
+    check = metric_checks.black_check(
+        _info(path="/tmp/source.mp4", fps=fps),
+        _info(fps=fps),
+        _video(black=((0.0, output_end),)),
+        _video(black=((0.0, source_end),)),
+        _profile(temporal_mapping="segment_map"),
         segments,
     )
 
@@ -245,7 +278,7 @@ def test_mixed_segment_speeds_use_the_exact_source_frame_schedule(
         source_fps=30.0,
     )
 
-    assert mapped == pytest.approx((28 / 30, 29 / 30))
+    assert mapped == pytest.approx((28 / 30, 1.0))
     monkeypatch.setattr(frames, "sample_frames", lambda path: _ordinary())
     check = metric_checks.black_check(
         _info(path="/tmp/source.mp4"),

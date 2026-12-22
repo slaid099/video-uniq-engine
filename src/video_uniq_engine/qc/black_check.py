@@ -8,7 +8,7 @@ from video_uniq_engine.qc import frames, metrics
 from video_uniq_engine.qc.edge_scan import edge_defects
 from video_uniq_engine.schemas.media.models import MediaInfo
 from video_uniq_engine.schemas.qc.metrics import EdgeDefects
-from video_uniq_engine.schemas.qc.models import QcExpectations, QcProfile, SolidWindow
+from video_uniq_engine.schemas.qc.models import QcExpectations, QcProfile
 from video_uniq_engine.schemas.result.models import QcCheck, Segment
 
 __all__ = ["black_check"]
@@ -99,9 +99,17 @@ def _source_covers(
     profile: QcProfile,
     segments: Sequence[Segment],
 ) -> bool:
-    """Return whether a source black interval explains an output interval."""
+    """Return whether a source black interval or an unmapped gap explains output.
+
+    Only a black interval that maps onto a mapped source frame can be a new
+    defect. An interval that maps to no source frame is a gap: it lies inside
+    inserted content, past the segment plan or on a changed timeline without a
+    map. Such a gap is treated as explained, not as a new black defect.
+    """
     mapped = _map_interval_to_source(interval, source, output, profile, segments)
-    return mapped is not None and _interval_covered(mapped, source_intervals)
+    if mapped is None:
+        return True
+    return _interval_covered(mapped, source_intervals)
 
 
 def _map_interval_to_source(
@@ -113,33 +121,34 @@ def _map_interval_to_source(
 ) -> tuple[float, float] | None:
     """Map one output interval back through the declared timeline.
 
-    ``None`` means the profile changes the timeline without enough information
-    to invert the mapping, so the interval cannot claim source inheritance.
+    ``None`` means the interval has no source frame: inserted content or a
+    segment-plan gap absorbed it, or the profile changed the timeline without
+    a map. Gaps must not become black defects, while a mapped interval outside
+    every source black interval still does.
     """
-    if profile.temporal_mapping == "segment_map" or profile.frame_timelines:
+    planned = profile.temporal_mapping == "segment_map" or bool(profile.frame_timelines)
+    if planned:
         if not segments and not profile.frame_timelines:
             return None
-        try:
-            start, end = (
-                frames.map_output_time_to_source(
-                    time,
-                    segments,
-                    frame_timelines=profile.frame_timelines,
-                    source_start=profile.source_start,
-                )
-                for time in interval
-            )
-        except ValueError:
-            return None
-        return (start, end) if start <= end else (end, start)
-    if profile.source_start > 0:
-        return interval[0] + profile.source_start, interval[1] + profile.source_start
+        return frames.map_output_interval_to_source(
+            interval[0],
+            interval[1],
+            segments,
+            frame_timelines=profile.frame_timelines,
+            inserted_windows=profile.intentional_solid_windows,
+            source_start=profile.source_start,
+        )
+    if profile.source_start > 0 or profile.intentional_solid_windows:
+        return frames.map_output_interval_to_source(
+            interval[0],
+            interval[1],
+            (),
+            inserted_windows=profile.intentional_solid_windows,
+            source_start=profile.source_start,
+        )
     if _timeline_changed(source, output, profile):
-        shifted = _skip_inserted_windows(interval, profile.intentional_solid_windows)
-        if shifted is None:
-            return None
-        interval = shifted
-    return interval[0] + profile.source_start, interval[1] + profile.source_start
+        return None
+    return interval
 
 
 def _timeline_changed(source: MediaInfo, output: MediaInfo, profile: QcProfile) -> bool:
@@ -154,30 +163,6 @@ def _timeline_changed(source: MediaInfo, output: MediaInfo, profile: QcProfile) 
         duration = output.timeline_duration
     tolerance = max(1.0 / max(source.fps, 1.0), 0.01)
     return abs(duration - source.timeline_duration) > tolerance
-
-
-def _skip_inserted_windows(
-    interval: tuple[float, float],
-    windows: Sequence[SolidWindow],
-) -> tuple[float, float] | None:
-    """Remove declared inserted time from one output interval.
-
-    A black-flash pre-pass inserts solid clips without advancing source time.
-    Subtracting the declared windows maps the remaining output interval back
-    to the timeline the inserts interrupted.
-    """
-    if not windows:
-        return None
-    start = interval[0] - _window_overlap(0.0, interval[0], windows)
-    end = interval[1] - _window_overlap(0.0, interval[1], windows)
-    if end - start <= 1e-9:
-        return None
-    return start, end
-
-
-def _window_overlap(low: float, high: float, windows: Sequence[SolidWindow]) -> float:
-    """Return how much of ``[low, high]`` lies inside declared windows."""
-    return sum(max(0.0, min(high, window.end) - max(low, window.start)) for window in windows)
 
 
 def _edges_ok(

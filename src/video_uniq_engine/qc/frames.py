@@ -18,6 +18,7 @@ __all__ = [
     "SAMPLE_SIZE",
     "classify_frames",
     "find_suspicious_runs",
+    "map_output_interval_to_source",
     "map_output_time_to_source",
     "mask_intentional_windows",
     "sample_frames",
@@ -27,6 +28,7 @@ __all__ = [
 SAMPLE_FPS = 2.0
 SAMPLE_SIZE = 64
 _FRAME_BYTES = SAMPLE_SIZE * SAMPLE_SIZE * 3
+_TIME_EPSILON = 1e-9
 _DEFECT_THRESHOLDS: dict[str, float] = {
     "green": 0.95,
     "magenta": 0.95,
@@ -133,6 +135,52 @@ def map_output_time_to_source(
     if inserted_windows:
         time = _skip_inserted_time(time, inserted_windows)
     return source_start + time
+
+
+def map_output_interval_to_source(
+    start: float,
+    end: float,
+    segments: Sequence[Segment],
+    *,
+    frame_timelines: Sequence[FrameTimeline] = (),
+    inserted_windows: Sequence[SolidWindow] = (),
+    source_start: float = 0.0,
+) -> tuple[float, float] | None:
+    """Map one output interval back to its source span.
+
+    Both edges use the same centered timeline chain as
+    :func:`map_output_time_to_source`: reversed frame maps, then the segment
+    plan, then inserted solid windows and the input-seek offset. An interval
+    that collapses to one source timestamp lies inside inserted content or
+    past the mapped plan, so it holds no source frame and ``None`` tells the
+    caller to treat it as an unmapped gap rather than a defect.
+
+    Args:
+        start: Interval start in the rendered output, in seconds.
+        end: Interval end in the rendered output, in seconds.
+        segments: Segments in playback order with their speeds.
+        frame_timelines: Exact frame maps in profile order.
+        inserted_windows: Declared output-time stretches without source time.
+        source_start: Input-seek offset of a ``time_trim`` interval.
+
+    Returns:
+        The mapped ``(start, end)`` source span, or ``None`` when the interval
+        has no source frame.
+    """
+    mapped = (
+        map_output_time_to_source(
+            edge,
+            segments,
+            frame_timelines=frame_timelines,
+            inserted_windows=inserted_windows,
+            source_start=source_start,
+        )
+        for edge in (start, end)
+    )
+    low, high = sorted(mapped)
+    if high - low <= _TIME_EPSILON:
+        return None
+    return low, high
 
 
 def _skip_inserted_time(time: float, windows: Sequence[SolidWindow]) -> float:

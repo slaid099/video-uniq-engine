@@ -10,7 +10,12 @@ from numpy.typing import NDArray
 
 from video_uniq_engine.qc import frames, metric_checks, metrics
 from video_uniq_engine.schemas.media.models import MediaInfo
-from video_uniq_engine.schemas.qc.models import QcExpectations, QcProfile, SolidWindow
+from video_uniq_engine.schemas.qc.models import (
+    FrameTimeline,
+    QcExpectations,
+    QcProfile,
+    SolidWindow,
+)
 from video_uniq_engine.schemas.result.models import Segment
 
 
@@ -34,12 +39,13 @@ def _info(*, path: str = "/tmp/output.mp4", duration: float = 2.0) -> MediaInfo:
 def _video(
     *,
     black: tuple[tuple[float, float], ...] = (),
+    freeze: tuple[tuple[float, float | None], ...] = (),
     ydif: tuple[float, ...] = (1.0, 1.0, 1.0),
 ) -> metrics.VideoMetrics:
     """Build measured video metrics without running FFmpeg."""
     return metrics.VideoMetrics(
         black=black,
-        freeze=(),
+        freeze=freeze,
         crop=(320, 240, 0, 0),
         stats=metrics.SignalStats(yavg=(100.0,) * len(ydif), ydif=ydif),
     )
@@ -144,10 +150,10 @@ def test_black_flash_black_interval_skips_the_inserted_window(
     assert check.metrics["unexpected_black_intervals"] == 0
 
 
-def test_unmapped_duration_change_does_not_claim_identity_black(
+def test_unmapped_duration_change_is_a_gap_not_a_new_black(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """A changed timeline without a map cannot inherit black by time alone."""
+    """A changed timeline without a map has no mapped source frame to blame."""
     monkeypatch.setattr(frames, "sample_frames", lambda path: _ordinary_frames())
     check = metric_checks.black_check(
         _info(path="/tmp/source.mp4", duration=6.0),
@@ -157,5 +163,138 @@ def test_unmapped_duration_change_does_not_claim_identity_black(
         _profile(expected_duration=5.8),
     )
 
+    assert check.status == "pass"
+    assert check.metrics["unexpected_black_intervals"] == 0
+
+
+def test_segment_plan_gap_is_not_a_new_black_defect(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """A black interval past the mapped segments has no source frame."""
+    monkeypatch.setattr(frames, "sample_frames", lambda path: _ordinary_frames())
+    check = metric_checks.black_check(
+        _info(path="/tmp/source.mp4"),
+        _info(duration=2.0),
+        _video(black=((1.2, 1.4),)),
+        _video(),
+        _profile(temporal_mapping="segment_map"),
+        (Segment(start=0.0, end=1.0, speed=1.0),),
+    )
+
+    assert check.status == "pass"
+    assert check.metrics["unexpected_black_intervals"] == 0
+
+
+def test_black_on_a_mapped_source_frame_is_a_new_defect(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """A mapped black interval outside every source black interval still fails."""
+    monkeypatch.setattr(frames, "sample_frames", lambda path: _ordinary_frames())
+    check = metric_checks.black_check(
+        _info(path="/tmp/source.mp4"),
+        _info(),
+        _video(black=((0.5, 0.7),)),
+        _video(),
+        _profile(temporal_mapping="segment_map"),
+        (Segment(start=0.0, end=2.0, speed=1.0),),
+    )
+
     assert check.status == "fail"
     assert check.metrics["unexpected_black_intervals"] == 1
+
+
+def test_black_maps_through_timelines_segments_and_trim(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """A frame map, segment plan and input seek chain into one source span."""
+    monkeypatch.setattr(frames, "sample_frames", lambda path: _ordinary_frames())
+    timeline = FrameTimeline(source_fps=frames.SAMPLE_FPS, output_fps=frames.SAMPLE_FPS)
+    check = metric_checks.black_check(
+        _info(path="/tmp/source.mp4"),
+        _info(duration=2.0),
+        _video(black=((0.5, 1.0),)),
+        _video(black=((1.0, 1.5),)),
+        _profile(
+            temporal_mapping="segment_map",
+            frame_timelines=(timeline,),
+            source_start=0.5,
+        ),
+        (Segment(start=0.0, end=2.0, speed=1.0),),
+    )
+
+    assert check.status == "pass"
+
+
+def test_frame_repeat_freeze_is_explained_by_the_frame_map() -> None:
+    """A freeze made only of declared repeated frames is not a stuck render."""
+    timeline = FrameTimeline(
+        source_fps=30.0,
+        output_fps=30.0,
+        block=4,
+        frame_map=(0, 0, 1, 2),
+    )
+    video = _video(freeze=((1 / 30, 2 / 30),))
+    source_stats = metrics.SignalStats(yavg=(10.0,), ydif=(5.0,))
+
+    check = metric_checks.freeze_check(
+        video,
+        source_stats,
+        _profile(frame_timelines=(timeline,), expected_fps=30.0),
+    )
+
+    assert check.metrics["unexplained_freeze_intervals"] == 0
+
+
+def test_real_freeze_is_still_flagged_with_a_frame_timeline() -> None:
+    """A freeze spanning distinct mapped source frames remains a defect."""
+    timeline = FrameTimeline(source_fps=30.0, output_fps=30.0)
+    video = _video(freeze=((0.0, 0.3),))
+    source_stats = metrics.SignalStats(yavg=(10.0,), ydif=(5.0,))
+
+    check = metric_checks.freeze_check(
+        video,
+        source_stats,
+        _profile(frame_timelines=(timeline,), expected_fps=30.0),
+    )
+
+    assert check.status == "fail"
+
+
+def test_flicker_ignores_frame_repeat_differences() -> None:
+    """Zero differences from repeated frames do not create alternation."""
+    timeline = FrameTimeline(
+        source_fps=frames.SAMPLE_FPS,
+        output_fps=frames.SAMPLE_FPS,
+        block=2,
+        frame_map=(0, 0),
+    )
+    video = _video(ydif=(20.0, 0.0, 20.0, 0.0, 20.0, 0.0))
+    source_stats = metrics.SignalStats(yavg=(10.0,), ydif=(20.0, 20.0, 20.0))
+
+    check = metric_checks.flicker_check(
+        video,
+        source_stats,
+        _profile(frame_timelines=(timeline,), expected_fps=frames.SAMPLE_FPS),
+    )
+
+    assert check.metrics["repeated_frames_ignored"] == 3
+
+
+def test_real_flicker_is_still_flagged_with_repeated_frames() -> None:
+    """Brightness alternation on non-repeated frames still fails."""
+    timeline = FrameTimeline(
+        source_fps=frames.SAMPLE_FPS,
+        output_fps=frames.SAMPLE_FPS,
+        block=2,
+        frame_map=(0, 0),
+    )
+    video = _video(ydif=(0.0, 0.0, 20.0, 0.0, 0.0, 0.0))
+    source_stats = metrics.SignalStats(yavg=(10.0,), ydif=(1.0, 1.0, 1.0))
+
+    check = metric_checks.flicker_check(
+        video,
+        source_stats,
+        _profile(frame_timelines=(timeline,), expected_fps=frames.SAMPLE_FPS),
+    )
+
+    assert check.status == "fail"

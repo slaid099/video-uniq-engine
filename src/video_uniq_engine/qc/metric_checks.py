@@ -53,7 +53,7 @@ def _video_checks(
     source_stats = source_video.stats
     return [
         black_check(source, output, video, source_video, qc_profile, segments),
-        freeze_check(video, source_stats, qc_profile),
-        flicker_check(video, source_stats, qc_profile),
+        freeze_check(video, source_stats, qc_profile, segments),
+        flicker_check(video, source_stats, qc_profile, segments),
         crop_check(output, video, qc_profile),
     ]

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import math
 from collections.abc import Sequence
 
 import numpy as np
@@ -16,6 +17,7 @@ from video_uniq_engine.schemas.result.models import QcCheck, Segment
 __all__ = ["uniform_frame_check"]
 
 _MIN_UNIFORM_FRAME_SIZE = 8
+_BOUNDARY_EPSILON = 1e-6
 
 
 def uniform_frame_check(
@@ -106,12 +108,11 @@ def _new_defect_flags(
     against the source frame they actually came from. Declared inserted
     windows, such as black flashes, are subtracted from the output timestamp
     before it is mapped to the source. Sampling keeps the frame nearest the
-    middle of each 0.5 s interval, so both the output timestamp and the chosen
-    source index use that same center.
+    middle of each 0.5 s interval, so the output timestamp is centered and the
+    mapped source timestamp selects the sampling interval that contains it.
     """
     new_flags: list[bool] = []
     ignored = frozenset({"gray"}) if ignore_gray else frozenset()
-    last_source = len(source_categories) - 1
     for index, categories in enumerate(output_categories):
         source_time = frames.map_output_time_to_source(
             frames.sample_timestamp(index),
@@ -120,12 +121,23 @@ def _new_defect_flags(
             inserted_windows=windows,
             source_start=source_start,
         )
-        source_index = min(
-            last_source,
-            max(0, int(round(source_time * frames.SAMPLE_FPS - 0.5))),
-        )
+        source_index = _source_index(source_time, len(source_categories))
         new_flags.append(bool((categories - source_categories[source_index]) - ignored))
     return new_flags
+
+
+def _source_index(source_time: float, count: int) -> int:
+    """Return the sampled source frame whose interval contains ``source_time``.
+
+    A mapped source timestamp usually points at the first frame of a source
+    frame, while sampled source frames stand for the middle of their own 0.5 s
+    interval. The containing interval therefore starts at
+    ``floor(source_time * SAMPLE_FPS)``; choosing the nearest center instead
+    would put a frame that starts exactly on a boundary one interval early.
+    The small epsilon absorbs float rounding at that boundary.
+    """
+    index = math.floor(source_time * frames.SAMPLE_FPS + _BOUNDARY_EPSILON)
+    return min(count - 1, max(0, index))
 
 
 def _uniform_result(

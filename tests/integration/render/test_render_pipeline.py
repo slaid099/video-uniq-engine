@@ -134,8 +134,12 @@ def test_failing_guard_check_reports_qc_and_leaves_no_output(
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """A low SSIM fails QC with a failed result and no published output."""
-    monkeypatch.setattr(metrics, "measure_ssim", lambda *args, **kwargs: 0.25)
+    """A clipping audio track fails QC with a failed result and no published output."""
+    monkeypatch.setattr(
+        metrics,
+        "measure_audio",
+        lambda *args, **kwargs: metrics.AudioMetrics(-18.0, 0.5, -18.0),
+    )
     output = tmp_path / "failed-output.mp4"
     result_path = tmp_path / "failed-result.json"
     job = _write_job(tmp_path / "failed-job.json", synthetic_source, output)
@@ -147,10 +151,10 @@ def test_failing_guard_check_reports_qc_and_leaves_no_output(
     assert payload["status"] == "failed"
     assert payload["error"]["code"] == "qc_failed"
     assert payload["error"]["step"] == "qc"
-    assert "ssim" in payload["error"]["message"]
+    assert "audio_level" in payload["error"]["message"]
     assert payload["qc"]["passed"] is False
-    assert checks["ssim"]["status"] == "fail"
-    assert checks["ssim"]["metrics"]["ssim"] == pytest.approx(0.25)
+    assert checks["audio_level"]["status"] == "fail"
+    assert checks["audio_level"]["metrics"]["peak_dbfs"] == pytest.approx(0.5)
     assert not output.exists()
     assert list(tmp_path.glob(".*.tmp.mp4")) == []
 

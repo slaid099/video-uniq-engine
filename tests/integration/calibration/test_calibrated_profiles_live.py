@@ -94,17 +94,19 @@ def test_calibrated_profile_resolves_and_renders_on_live_corpus(
         assert payload["profile"] == profile_id
         assert payload["engine_version"] == "0.1.0"
         assert payload["recipe_version"] == profile.recipe_version
-        assert checks["ssim"]["status"] == "pass"
-        assert checks["psnr"]["status"] == "pass"
         assert checks["audio_level"]["status"] == "pass"
-        assert checks["face_preservation"]["status"] == "pass"
-        assert checks["vmaf"]["status"] in {"pass", "skip"}
-        if checks["vmaf"]["status"] == "skip":
-            assert checks["vmaf"]["reason"] in {
-                "vmaf_unavailable",
-                "vmaf_model_unavailable",
-                "vmaf_not_applicable",
-            }
+        for name in (
+            "black_frames",
+            "crop",
+            "duration",
+            "flicker",
+            "frame_rate",
+            "frame_size",
+            "freeze",
+            "uniform_frames",
+            "video_decode",
+        ):
+            assert checks[name]["status"] != "fail", (name, checks[name])
 
 
 def test_calibrated_profile_repeat_is_deterministic_on_live_corpus(

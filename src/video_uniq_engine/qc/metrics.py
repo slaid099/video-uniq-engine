@@ -1,23 +1,17 @@
-"""Deterministic FFmpeg metric parsing and measurement for objective QC.
+"""Deterministic FFmpeg metric parsing and measurement for integrity QC.
 
 Every measurement is a separate, argument-list-only FFmpeg pass. The parsers
 are pure functions over process output, so their formats are unit-tested
-without a real encoder. Thresholds live in :class:`QcProfile`; this module
-only reports measured numbers.
+without a real encoder. This module only reports measured integrity numbers.
 """
 
 from __future__ import annotations
 
-import functools
-import math
 import re
 from pathlib import Path
 
-from video_uniq_engine.exceptions import EngineError
-from video_uniq_engine.qc.faces import measure_faces
 from video_uniq_engine.schemas.qc.metrics import (
     AudioMetrics,
-    FaceMetrics,
     SignalStats,
     VideoMetrics,
     percentile,
@@ -29,26 +23,17 @@ __all__ = [
     "CROPDETECT",
     "FREEZEDETECT",
     "AudioMetrics",
-    "FaceMetrics",
     "SignalStats",
     "VideoMetrics",
     "measure_audio",
-    "measure_faces",
-    "measure_psnr",
-    "measure_ssim",
     "measure_video",
-    "measure_vmaf",
     "parse_astats",
     "parse_blackdetect",
     "parse_cropdetect",
     "parse_ebur128",
     "parse_freezedetect",
-    "parse_psnr",
     "parse_signalstats",
-    "parse_ssim",
-    "parse_vmaf",
     "percentile",
-    "vmaf_available",
 ]
 
 BLACKDETECT = "blackdetect=d=0.1:pix_th=0.10"
@@ -65,9 +50,6 @@ _FREEZE_DURATION = re.compile(r"freeze_duration:\s*(-?[0-9.]+)")
 _CROP = re.compile(r"crop=(-?\d+):(-?\d+):(-?\d+):(-?\d+)")
 _YAVG = re.compile(r"lavfi\.signalstats\.YAVG=(-?[0-9.]+)")
 _YDIF = re.compile(r"lavfi\.signalstats\.YDIF=(-?[0-9.]+)")
-_SSIM = re.compile(r"All:([0-9.]+)")
-_PSNR = re.compile(r"average:([0-9.]+|inf)")
-_VMAF = re.compile(r"VMAF score:\s*([0-9.]+)")
 _LUFS = re.compile(r"I:\s*(-?[0-9.]+)\s*LUFS")
 _PEAK = re.compile(r"Peak:\s*(-?[0-9.]+)\s*dBFS")
 _ASTATS_PEAK = re.compile(r"Peak level dB:\s*(-?[0-9.]+)")
@@ -143,26 +125,6 @@ def parse_signalstats(stdout: str) -> SignalStats:
     )
 
 
-def parse_ssim(stderr: str) -> float | None:
-    """Return the overall SSIM value, or ``None`` when it is absent."""
-    match = _SSIM.search(stderr)
-    return float(match.group(1)) if match else None
-
-
-def parse_psnr(stderr: str) -> float | None:
-    """Return the average PSNR in dB, mapping ``inf`` to a large number."""
-    match = _PSNR.search(stderr)
-    if not match:
-        return None
-    return math.inf if match.group(1) == "inf" else float(match.group(1))
-
-
-def parse_vmaf(stderr: str) -> float | None:
-    """Return the VMAF score, or ``None`` when the filter printed none."""
-    match = _VMAF.search(stderr)
-    return float(match.group(1)) if match else None
-
-
 def parse_ebur128(stderr: str) -> tuple[float | None, float | None]:
     """Return the last integrated loudness and true peak of ``ebur128``."""
     return _last_float(_LUFS, stderr), _last_float(_PEAK, stderr)
@@ -193,93 +155,6 @@ def measure_video(path: Path) -> VideoMetrics:
         crop=parse_cropdetect(stderr),
         stats=parse_signalstats(stdout),
     )
-
-
-def measure_ssim(
-    source: Path,
-    output: Path,
-    *,
-    scale: tuple[int, int] | None = None,
-    frame_aligned: bool = False,
-) -> float | None:
-    """Measure overall SSIM after aligning both inputs to one optional scale."""
-    return parse_ssim(_comparison_log(source, output, "ssim", scale, frame_aligned=frame_aligned))
-
-
-def measure_psnr(
-    source: Path,
-    output: Path,
-    *,
-    scale: tuple[int, int] | None = None,
-    frame_aligned: bool = False,
-) -> float | None:
-    """Measure average PSNR after aligning both inputs to one optional scale."""
-    return parse_psnr(_comparison_log(source, output, "psnr", scale, frame_aligned=frame_aligned))
-
-
-def measure_vmaf(
-    source: Path,
-    output: Path,
-    *,
-    scale: tuple[int, int] | None = None,
-    frame_aligned: bool = False,
-) -> float | None:
-    """Measure VMAF when the filter and its model are available."""
-    log = _comparison_log(
-        source, output, "libvmaf", scale, distorted_first=True, frame_aligned=frame_aligned
-    )
-    return parse_vmaf(log)
-
-
-def _comparison_log(
-    source: Path,
-    output: Path,
-    filter_name: str,
-    scale: tuple[int, int] | None,
-    *,
-    distorted_first: bool = False,
-    frame_aligned: bool = False,
-) -> str:
-    """Run a two-input comparison filter and return its stderr log.
-
-    ``libvmaf`` expects the distorted stream as its main input and the source
-    as the reference, while SSIM and PSNR are symmetric. The option flips the
-    labels so every filter receives its inputs in the documented order.
-    ``frame_aligned`` replaces timestamps with a uniform frame grid so a
-    frame-preserving retime compares equal frame indices.
-    """
-    suffix = f",scale={scale[0]}:{scale[1]}" if scale is not None else ""
-    timing = "settb=1/1000,setpts=N" if frame_aligned else "setpts=PTS-STARTPTS"
-    if distorted_first:
-        graph = f"[0:v]{timing}{suffix}[ref];[1:v]{timing}{suffix}[dist];[dist][ref]{filter_name}"
-    else:
-        graph = f"[0:v]{timing}{suffix}[ref];[1:v]{timing}{suffix}[dist];[ref][dist]{filter_name}"
-    completed = ffmpeg.run_ffmpeg(
-        ["-v", "info", "-i", str(source), "-i", str(output), "-lavfi", graph, "-f", "null", "-"]
-    )
-    return completed.stderr.decode("utf-8", errors="replace")
-
-
-@functools.lru_cache(maxsize=1)
-def vmaf_available() -> bool:
-    """Preflight the ``libvmaf`` filter and a loadable model without crashing CI."""
-    try:
-        filters = ffmpeg.run_ffmpeg(["-v", "error", "-filters"])
-        if not _lists_filter(filters.stdout.decode("utf-8", errors="replace"), "libvmaf"):
-            return False
-        help_text = ffmpeg.run_ffmpeg(["-v", "error", "-h", "filter=libvmaf"])
-    except EngineError:
-        return False
-    return "model" in help_text.stdout.decode("utf-8", errors="replace")
-
-
-def _lists_filter(listing: str, name: str) -> bool:
-    """Return whether a filter listing names exactly ``name``, not a substring."""
-    for line in listing.splitlines():
-        fields = line.split()
-        if len(fields) >= 3 and fields[1] == name:
-            return True
-    return False
 
 
 def measure_audio(path: Path) -> AudioMetrics:

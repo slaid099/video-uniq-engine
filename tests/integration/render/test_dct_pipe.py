@@ -3,11 +3,11 @@
 from __future__ import annotations
 
 import hashlib
-import re
 import subprocess
 from pathlib import Path
 
 import pytest
+from tests.integration.render.wave_assertions import pixel_delta
 
 from video_uniq_engine.effects.dct_pipe import run_dct_perturb
 from video_uniq_engine.exceptions import EngineError, is_retryable
@@ -63,32 +63,6 @@ def _frame_count(ffmpeg: str, path: Path) -> int:
     return int(completed.stdout.strip())
 
 
-def _ssim(source: Path, output: Path, ffmpeg: str) -> float:
-    """Return FFmpeg's overall SSIM between source and DCT output."""
-    completed = subprocess.run(
-        [
-            ffmpeg,
-            "-hide_banner",
-            "-i",
-            str(source),
-            "-i",
-            str(output),
-            "-lavfi",
-            "ssim",
-            "-f",
-            "null",
-            "-",
-        ],
-        check=True,
-        capture_output=True,
-        text=True,
-    )
-    match = re.search(r"All:([0-9.]+)", completed.stderr)
-    if match is None:
-        raise AssertionError("SSIM output is missing the All value")
-    return float(match.group(1))
-
-
 def test_dct_pipe_writes_a_perturbed_canonical_file(
     synthetic_source: Path,
     tmp_path: Path,
@@ -108,7 +82,7 @@ def test_dct_pipe_writes_a_perturbed_canonical_file(
     assert (rendered.color_range, rendered.colorspace) == ("tv", "bt709")
     assert rendered.video_duration == pytest.approx(source_info.video_duration, abs=0.15)
     assert _frame_count(ffmpeg_path, output) == _frame_count(ffmpeg_path, synthetic_source)
-    assert _ssim(synthetic_source, output, ffmpeg_path) < 0.999
+    assert pixel_delta(synthetic_source, output, ffmpeg_path) > 0.05
 
 
 def test_dct_pipe_keeps_video_when_audio_is_shorter(

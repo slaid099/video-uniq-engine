@@ -106,44 +106,40 @@ def _checks(payload: dict[str, Any]) -> dict[str, dict[str, Any]]:
     return {check["name"]: check for check in payload["qc"]["checks"]}
 
 
-def test_short_jump_cut_skips_comparisons_and_inherits_black(
+def test_short_jump_cut_keeps_integrity_and_inherits_black(
     black_scene_source: Path,
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """A 0.15 s jump cut must not compare shifted frames or invent black."""
+    """A 0.15 s jump cut maps source frames and inherits the black scene."""
     payload = _render(black_scene_source, tmp_path, monkeypatch, "jump_cut", "jump")
     checks = _checks(payload)
 
     assert payload["status"] == "completed"
     assert payload["expected_duration"] < 6.0
-    for name in ("ssim", "psnr"):
-        assert checks[name]["status"] == "skip"
-        assert checks[name]["reason"] == "time_map_required"
-    assert checks["vmaf"]["status"] == "skip"
-    assert checks["vmaf"]["reason"] in {"time_map_required", "vmaf_unavailable"}
+    assert payload["qc"]["passed"] is True
+    assert checks["uniform_frames"]["status"] != "fail"
+    assert checks["frame_rate"]["status"] == "pass"
     black = checks["black_frames"]
     assert black["status"] == "pass"
     assert black["metrics"]["black_intervals"] >= 1
     assert black["metrics"]["unexpected_black_intervals"] == 0
 
 
-def test_short_black_flash_skips_comparisons_and_inherits_black(
+def test_short_black_flash_keeps_integrity_and_inherits_black(
     black_scene_source: Path,
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """A 0.15 s black insert must not compare shifted frames or invent black."""
+    """A 0.15 s black insert maps declared windows and inherits inherited black."""
     payload = _render(black_scene_source, tmp_path, monkeypatch, "black_flash", "flash")
     checks = _checks(payload)
 
     assert payload["status"] == "completed"
     assert payload["expected_duration"] > 6.0
-    for name in ("ssim", "psnr"):
-        assert checks[name]["status"] == "skip"
-        assert checks[name]["reason"] == "time_map_required"
-    assert checks["vmaf"]["status"] == "skip"
-    assert checks["vmaf"]["reason"] in {"time_map_required", "vmaf_unavailable"}
+    assert payload["qc"]["passed"] is True
+    assert checks["uniform_frames"]["status"] != "fail"
+    assert checks["frame_rate"]["status"] == "pass"
     black = checks["black_frames"]
     assert black["status"] == "pass"
     assert black["metrics"]["black_intervals"] >= 1

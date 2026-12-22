@@ -99,9 +99,14 @@ def _source_covers(
     profile: QcProfile,
     segments: Sequence[Segment],
 ) -> bool:
-    """Return whether a source black interval explains an output interval."""
+    """Return whether a source black interval or an unmapped gap explains it.
+
+    An unmapped or ambiguous interval has no source frame to compare against,
+    so it is not a new black defect. A mapped interval is explained only when
+    it lies inside a measured source black interval.
+    """
     mapped = _map_interval_to_source(interval, source, output, profile, segments)
-    return mapped is not None and _interval_covered(mapped, source_intervals)
+    return mapped is None or _interval_covered(mapped, source_intervals)
 
 
 def _map_interval_to_source(
@@ -126,6 +131,7 @@ def _map_interval_to_source(
                     segments,
                     frame_timelines=profile.frame_timelines,
                     source_start=profile.source_start,
+                    intentional_windows=profile.intentional_solid_windows,
                 )
                 for time in interval
             )

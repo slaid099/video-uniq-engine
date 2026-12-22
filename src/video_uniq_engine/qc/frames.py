@@ -104,6 +104,7 @@ def map_output_time_to_source(
     *,
     frame_timelines: Sequence[FrameTimeline] = (),
     source_start: float = 0.0,
+    intentional_windows: Sequence[SolidWindow] = (),
 ) -> float:
     """Map a timestamp in the rendered timeline back to the source timeline.
 
@@ -114,6 +115,8 @@ def map_output_time_to_source(
             in reverse, because each map turns its output time into the time
             its own stage received.
         source_start: Input-seek offset of a ``time_trim`` interval.
+        intentional_windows: Inserted output-time windows that do not advance
+            the source timeline, such as micro-cut black flashes.
 
     Returns:
         The corresponding source timestamp, clamped inside the last segment.
@@ -127,7 +130,14 @@ def map_output_time_to_source(
         time = _map_through_segments(time, segments)
     elif not frame_timelines:
         raise ValueError("segments must not be empty")
+    time = _subtract_windows(time, intentional_windows)
     return source_start + time
+
+
+def _subtract_windows(time: float, windows: Sequence[SolidWindow]) -> float:
+    """Remove declared inserted time before the mapped timestamp."""
+    inserted = sum(max(0.0, min(time, window.end) - window.start) for window in windows)
+    return max(0.0, time - inserted)
 
 
 def _map_through_segments(time: float, segments: Sequence[Segment]) -> float:

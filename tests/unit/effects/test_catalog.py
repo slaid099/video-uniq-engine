@@ -2,12 +2,10 @@
 
 from __future__ import annotations
 
-from dataclasses import replace
 from pathlib import Path
 from typing import Literal
 
 import pytest
-from pydantic import ValidationError
 from tests.fixtures.profiles import TEST_EFFECT_NAME
 
 from video_uniq_engine.effects import (
@@ -20,14 +18,7 @@ from video_uniq_engine.effects import (
 from video_uniq_engine.exceptions import EngineError
 from video_uniq_engine.schemas.job.models import ProfileEffect
 from video_uniq_engine.schemas.media.models import MediaInfo
-from video_uniq_engine.schemas.qc.models import (
-    FLOOR_PSNR_MIN,
-    FLOOR_SSIM_MIN,
-    FLOOR_VMAF_MIN,
-    Geometry,
-    QcExpectations,
-    QcProfile,
-)
+from video_uniq_engine.schemas.qc.models import Geometry, QcExpectations, QcProfile
 from video_uniq_engine.schemas.result.models import Segment
 
 
@@ -229,123 +220,26 @@ def test_merge_qc_profiles_drops_audio_when_an_effect_requires_it() -> None:
     assert merged.audio == "drop"
 
 
-def test_plan_effect_propagates_explicit_qc_thresholds(test_effect: object) -> None:
-    """An effect definition may relax thresholds to the floors and scope VMAF."""
+def test_plan_effect_merges_integrity_expectations(test_effect: object) -> None:
+    """An effect plan carries only integrity expectations and geometry."""
     del test_effect
     plan = plan_effect(ProfileEffect(name=TEST_EFFECT_NAME, params={}), _context())
 
     merged = merge_qc_profiles([_empty_plan(), plan])
 
-    assert (plan.qc_profile.ssim_min, plan.qc_profile.psnr_min) == (0.25, 5.0)
-    assert plan.qc_profile.vmaf_min == 1.0
-    assert plan.qc_profile.vmaf_applicable is False
-    assert (merged.ssim_min, merged.psnr_min, merged.vmaf_min) == (0.25, 5.0, 1.0)
-    assert merged.vmaf_applicable is False
+    assert merged.expected_geometry == plan.qc_profile.expected_geometry
+    assert merged.audio == "preserve"
+    assert merged.expect == plan.qc_profile.expect
 
 
-def test_merge_qc_profiles_keeps_an_explicit_threshold_over_default() -> None:
-    """A default threshold from a later stage does not erase an explicit one."""
-    explicit = EffectPlan(
-        segments=None,
-        filter_complex=None,
-        expected_duration=2.0,
-        geometry=None,
-        qc_profile=QcProfile(
-            temporal_mapping="identity",
-            ssim_min=0.5,
-            psnr_min=12.0,
-            vmaf_min=10.0,
-            face_ssim_min=0.72,
-            face_psnr_min=19.0,
-            face_match_ratio_min=0.65,
-            face_confidence_ratio_min=0.55,
-            face_sample_fps=2.0,
-            face_max_width=256,
-        ),
-    )
-
-    merged = merge_qc_profiles([explicit, _empty_plan()])
-
-    assert (merged.ssim_min, merged.psnr_min, merged.vmaf_min) == (0.5, 12.0, 10.0)
-    assert merged.face_ssim_min == 0.72
-    assert merged.face_psnr_min == 19.0
-    assert merged.face_match_ratio_min == 0.65
-    assert merged.face_confidence_ratio_min == 0.55
-    assert merged.face_sample_fps == 2.0
-    assert merged.face_max_width == 256
-
-
-def test_merge_qc_profiles_keeps_the_safest_explicit_guard_threshold() -> None:
-    """Chained visual transforms compose their calibration without dropping guards."""
-    crop = plan_effect(ProfileEffect(name="crop", params={}), _context())
-    jitter = plan_effect(ProfileEffect(name="camera_jitter", params={}), _context())
-
-    merged = merge_qc_profiles([crop, jitter])
-
-    assert merged.ssim_min == pytest.approx(0.43 * 0.60)
-    assert merged.psnr_min == pytest.approx(6.826377)
-    assert merged.vmaf_min == 1.0
-    assert merged.vmaf_applicable is False
-
-
-def test_micro_cuts_uses_calibrated_geometry_thresholds() -> None:
-    """The geometry-normalizing cut pre-pass carries its own calibrated floors."""
+def test_merge_qc_profiles_preserves_timeline_and_solid_windows() -> None:
+    """Integrity-only merging keeps frame timelines and intentional windows."""
     plan = plan_effect(ProfileEffect(name="micro_cuts", params={}), _context())
     merged = merge_qc_profiles([plan])
 
-    assert (plan.qc_profile.ssim_min, plan.qc_profile.psnr_min) == (0.81, 21.7)
-    assert plan.qc_profile.vmaf_min == 56.4
-    assert plan.qc_profile.vmaf_applicable is True
-    assert (merged.ssim_min, merged.psnr_min, merged.vmaf_min) == (0.81, 21.7, 56.4)
-
-
-def test_visual_effects_have_calibrated_per_effect_thresholds() -> None:
-    """Each visual transform keeps its own safe thresholds above the schema floors."""
-    from video_uniq_engine.effects import EFFECT_REGISTRY
-
-    calibrated: dict[str, tuple[float, float, float, bool]] = {}
-    for name, definition in EFFECT_REGISTRY.items():
-        overrides = definition.qc_thresholds
-        if overrides is None:
-            continue
-        assert overrides.ssim_min is not None and overrides.psnr_min is not None
-        assert overrides.vmaf_min is not None
-        assert overrides.ssim_min >= FLOOR_SSIM_MIN
-        assert overrides.psnr_min >= FLOOR_PSNR_MIN
-        assert overrides.vmaf_min >= FLOOR_VMAF_MIN
-        calibrated[name] = (
-            overrides.ssim_min,
-            overrides.psnr_min,
-            overrides.vmaf_min,
-            definition.vmaf_applicable,
-        )
-
-    assert calibrated["encoding"] == (0.71, 21.5, 27.7, True)
-    assert calibrated["crop"] == (0.43, 7.6, 1.0, False)
-    assert calibrated["micro_cuts"] == (0.81, 21.7, 56.4, True)
-    assert len(set(calibrated.values())) > 20
-
-
-def test_crop_meta_declares_vmaf_inapplicable_in_merged_profile() -> None:
-    """A scoped VMAF inapplicability survives merging with a later stage."""
-    plan = plan_effect(ProfileEffect(name="crop", params={}), _context())
-    merged = merge_qc_profiles([plan, _empty_plan()])
-
-    assert plan.qc_profile.vmaf_applicable is False
-    assert merged.vmaf_applicable is False
-    assert (merged.ssim_min, merged.psnr_min, merged.vmaf_min) == (0.43, 7.6, 1.0)
-
-
-def test_merge_rejects_an_unvalidated_threshold_copy() -> None:
-    """A threshold lowered through an unchecked model copy is rejected."""
-    plan = plan_effect(ProfileEffect(name="crop", params={}), _context())
-    broken = replace(
-        plan,
-        qc_profile=plan.qc_profile.model_copy(update={"ssim_min": 0.01}),
-    )
-
-    with pytest.raises(ValidationError):
-        merge_qc_profiles([broken])
+    assert merged.expected_geometry == plan.qc_profile.expected_geometry
+    assert merged.intentional_solid_windows == plan.qc_profile.intentional_solid_windows
+    assert merged.expected_duration == plan.qc_profile.expected_duration
 
 
 def test_spectral_poison_does_not_declare_global_silence() -> None:

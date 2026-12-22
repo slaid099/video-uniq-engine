@@ -16,10 +16,10 @@ Current release: `0.1.0` (first public git tag `v0.1.0`).
 
 - Python 3.12+
 - [uv](https://docs.astral.sh/uv/)
-- FFmpeg with `ffprobe` on `PATH` (`libx264`, AAC and `libvmaf` are required)
+- FFmpeg with `ffprobe` on `PATH` (`libx264` and AAC are required)
 
 Runtime Python dependencies are `pydantic>=2` for schemas, `numpy>=2` and
-`opencv-python-headless>=4.10,<5` for deterministic QC frame and face analysis.
+`opencv-python-headless>=4.10,<5` for deterministic QC frame analysis.
 Dev tools (`pytest`, `pytest-cov`, `ruff`, `mypy`) live in the dev dependency
 group.
 
@@ -212,17 +212,20 @@ tests use the same corpus variable and skip when it is absent:
 uv run pytest -m live tests/integration/calibration -q --no-cov
 ```
 
-## Runtime quality guard
+## Runtime integrity guard
 
-Every render runs a fail-closed QC pass from `src/video_uniq_engine/qc/`
-before publishing. Besides stream, geometry, timing, decode, color and
-uniform-frame checks, the objective runtime guard measures SSIM, PSNR, VMAF,
-audio level and `face_preservation` (face crop PSNR and matched face regions),
-plus black, freeze, flicker and crop checks. Effects declare their expectations
-and thresholds through the profile `qc_profile`; a completed result requires a
-passing QC report. An unavailable VMAF check is never silent: it is `skip` with
-a machine-readable reason, and frame-mismatched microgeometry profiles report
-`vmaf_not_applicable` while SSIM, PSNR and face guards still run.
+Every render runs a fail-closed integrity-only QC pass from
+`src/video_uniq_engine/qc/` before publishing. Base checks cover streams,
+geometry, timing, frame rate, frame count, decode, color contract, hashes and
+crop; source-aware checks cover unexpected black frames, freeze, flicker,
+audio level and uniform-color frames. Integrity checks are time-map aware:
+trim offsets, segment maps, frame timelines, frame repeats and declared
+inserted solid windows are mapped back to source time, so planned retiming does
+not create false failures and unmapped gaps are not classified as new black
+defects. Similarity and visual-quality scoring are intentionally outside QC;
+uniqueness belongs to the local content-id judge and visual quality is left to
+user review. Effects declare their integrity expectations through the profile
+`qc_profile`; a completed result requires a passing QC report.
 
 ## Docker image and GHCR
 
@@ -313,7 +316,7 @@ images. The audit limits are 300 lines per file, 50 per function and
 releases. It includes the production v2 CLI contract with seed derivation,
 `--dry-run`, passport/repeat command and stable error steps, the calibrated
 effect set with the encoding effect, deterministic profile generation with the
-admission gate, the runtime quality guard with face preservation, the
+admission gate, the runtime integrity guard, the
 calibration stand with the 12-video corpus report, the approved eight profile
 families and ten calibration profiles, the Docker image with pinned FFmpeg and
 the GHCR publishing/release workflow.

@@ -90,7 +90,7 @@ def _renderer(request: RenderRequest) -> int:
         json.dumps(
             {
                 "status": "completed",
-                "qc": {"passed": False, "checks": [{"name": "ssim", "status": "fail"}]},
+                "qc": {"passed": False, "checks": [{"name": "black_frames", "status": "fail"}]},
                 "timings_ms": {"probe": 1, "render": 7, "qc": 2, "total": 10},
             }
         ),

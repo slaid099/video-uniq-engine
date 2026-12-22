@@ -1,4 +1,4 @@
-"""Integration test: calibrated visual thresholds still reject corrupted output."""
+"""Integration test: integrity QC rejects a corrupted black output."""
 
 from __future__ import annotations
 
@@ -20,7 +20,7 @@ def test_corrupted_visual_effect_render_fails_qc_and_publishes_nothing(
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """Calibrated per-effect floors catch a corrupted picture instead of passing it."""
+    """Integrity guards catch a corrupted picture instead of passing it."""
     definition = EFFECT_REGISTRY["brightness"]
     original = definition.planner
 
@@ -29,7 +29,8 @@ def test_corrupted_visual_effect_render_fails_qc_and_publishes_nothing(
         return replace(
             plan,
             filter_complex=(
-                "[vin]scale=4:3,scale=320:240:flags=neighbor,noise=alls=100:allf=t+u[vout]"
+                "[vin]scale=4:3,scale=320:240:flags=neighbor,"
+                "drawbox=x=0:y=0:w=iw:h=ih:color=black:t=fill[vout]"
             ),
         )
 
@@ -55,9 +56,7 @@ def test_corrupted_visual_effect_render_fails_qc_and_publishes_nothing(
     assert payload["error"]["code"] == "qc_failed"
     assert payload["error"]["step"] == "qc"
     assert payload["qc"]["passed"] is False
-    assert checks["ssim"]["status"] == "fail"
-    assert checks["psnr"]["status"] == "fail"
-    assert checks["ssim"]["metrics"]["ssim_min"] == 0.65
-    assert checks["psnr"]["metrics"]["psnr_min"] == pytest.approx(13.9)
+    assert checks["black_frames"]["status"] == "fail"
+    assert checks["uniform_frames"]["status"] != "pass"
     assert not output.exists()
     assert list(tmp_path.glob(".*.tmp.mp4")) == []

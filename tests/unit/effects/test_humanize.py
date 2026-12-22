@@ -188,7 +188,7 @@ def test_micro_cuts_black_flash_declares_an_unmapped_duration_change() -> None:
 
     assert plan.segments is None
     assert plan.qc_profile.expected_duration == pytest.approx(plan.expected_duration)
-    assert plan.qc_profile.frame_comparison == "warn"
+    assert plan.qc_profile.intentional_solid_windows
 
 
 def test_micro_cuts_black_flash_lengthens_the_timeline() -> None:

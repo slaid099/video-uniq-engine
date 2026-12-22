@@ -106,7 +106,6 @@ def plan_segment_speed(context: EffectContext, params: SegmentSpeedParams) -> Ef
         geometry=geometry,
         qc_profile=QcProfile(
             temporal_mapping="segment_map",
-            time_alignment="frame_index",
             expected_geometry=geometry,
             audio="preserve",
             expected_frame_count=frames,

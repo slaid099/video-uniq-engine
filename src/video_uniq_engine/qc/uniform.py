@@ -27,10 +27,9 @@ def uniform_frame_check(
     ignore_gray: bool = False,
     frame_timelines: Sequence[FrameTimeline] = (),
     source_start: float = 0.0,
-    frame_comparison: str = "exact",
 ) -> tuple[QcCheck, tuple[float, ...]]:
     """Detect new runs of solid-color frames that the source did not have."""
-    blocked = _precheck(output, segments, frame_timelines, frame_comparison)
+    blocked = _precheck(output, segments, frame_timelines)
     if blocked is not None:
         return blocked
     sampled = _sample_pair(source, output)
@@ -48,11 +47,12 @@ def uniform_frame_check(
         ignore_gray=ignore_gray,
         frame_timelines=frame_timelines,
         source_start=source_start,
+        windows=windows,
     )
     runs = frames.find_suspicious_runs(
         frames.mask_intentional_windows(new_flags, windows, output.fps)
     )
-    timestamps = tuple(round(index / frames.SAMPLE_FPS, 3) for index in runs)
+    timestamps = tuple(round(frames.sample_timestamp(index), 3) for index in runs)
     return _uniform_result(
         timestamps=timestamps,
         unknown=unknown,
@@ -64,16 +64,13 @@ def _precheck(
     output: MediaInfo,
     segments: Sequence[Segment],
     frame_timelines: Sequence[FrameTimeline],
-    frame_comparison: str,
 ) -> tuple[QcCheck, tuple[float, ...]] | None:
     """Return a warning when the timeline or frame size cannot be compared."""
-    if frame_comparison == "warn":
-        return _uniform_warn(
-            "frame comparison disabled: incompatible timeline maps",
-            "time_map_required",
-        )
     if not segments and not frame_timelines:
-        return _uniform_warn("no timeline mapping for frame comparison", "time_map_required")
+        return _uniform_warn(
+            "no timeline mapping for source frame comparison",
+            "source_frame_unmapped",
+        )
     if min(output.width, output.height) < _MIN_UNIFORM_FRAME_SIZE:
         return _uniform_warn(
             f"{output.width}x{output.height} output is too small for a solid-color comparison",
@@ -110,6 +107,7 @@ def _new_defect_flags(
     ignore_gray: bool = False,
     frame_timelines: Sequence[FrameTimeline] = (),
     source_start: float = 0.0,
+    windows: Sequence[SolidWindow] = (),
 ) -> tuple[list[bool], int]:
     """Compare each sampled output frame with its mapped source frame.
 
@@ -118,19 +116,21 @@ def _new_defect_flags(
     declared color transform, not a new solid-color defect; every other
     category still compares against the source. An explicit frame timeline is
     used instead of the segment map, so shuffled or dropped frames compare
-    against the source frame they actually came from.
+    against the source frame they actually came from. Both sides use centered
+    sampling timestamps and the containing source sample interval.
     """
     new_flags: list[bool] = []
     unknown = 0
     ignored = frozenset({"gray"}) if ignore_gray else frozenset()
     for index, categories in enumerate(output_categories):
         source_time = frames.map_output_time_to_source(
-            index / frames.SAMPLE_FPS,
+            frames.sample_timestamp(index),
             segments,
             frame_timelines=frame_timelines,
             source_start=source_start,
+            intentional_windows=windows,
         )
-        source_index = int(round(source_time * frames.SAMPLE_FPS))
+        source_index = int(source_time * frames.SAMPLE_FPS + 1e-9)
         if source_index < 0 or source_index >= len(source_categories):
             unknown += 1
             new_flags.append(False)
@@ -160,7 +160,7 @@ def _uniform_result(
             QcCheck(
                 name="uniform_frames",
                 status="warn",
-                reason="time_map_required",
+                reason="source_frame_unmapped",
                 details=f"{unknown} sampled frames had no reliable source match",
             ),
             (),

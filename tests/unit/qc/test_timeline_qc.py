@@ -11,7 +11,6 @@ from numpy.typing import NDArray
 
 from video_uniq_engine.qc import checks, frames, metrics, timeline, uniform
 from video_uniq_engine.schemas.media.models import MediaInfo
-from video_uniq_engine.schemas.qc.metrics import FaceMetrics
 from video_uniq_engine.schemas.qc.models import FrameTimeline, QcProfile
 from video_uniq_engine.schemas.result.models import QcReport, Segment
 from video_uniq_engine.utils import ffmpeg
@@ -74,38 +73,17 @@ def _status(report: QcReport, name: str) -> str:
 
 
 def _install_metric_mocks(monkeypatch: pytest.MonkeyPatch) -> None:
-    """Make every always-on objective guard return deterministic pass values."""
+    """Make every always-on integrity guard return deterministic pass values."""
     video = metrics.VideoMetrics(
         black=(),
         freeze=(),
         crop=(320, 240, 0, 0),
         stats=metrics.SignalStats(yavg=(100.0,) * 4, ydif=(1.0,) * 4),
     )
-    faces = FaceMetrics(
-        status="ok",
-        reason=None,
-        no_faces=False,
-        error=None,
-        frames_compared=3,
-        source_faces=3,
-        output_faces=3,
-        source_mean_confidence=1.0,
-        output_mean_confidence=1.0,
-        matched_regions=3,
-        crop_ssim_mean=0.95,
-        crop_ssim_min=0.9,
-        crop_psnr_mean=30.0,
-        crop_psnr_min=28.0,
-    )
     monkeypatch.setattr(metrics, "measure_video", lambda path: video)
     monkeypatch.setattr(
         metrics, "measure_audio", lambda path: metrics.AudioMetrics(-20.0, -1.0, -15.0)
     )
-    monkeypatch.setattr(metrics, "measure_ssim", lambda *args, **kwargs: 0.985)
-    monkeypatch.setattr(metrics, "measure_psnr", lambda *args, **kwargs: 40.0)
-    monkeypatch.setattr(metrics, "measure_vmaf", lambda *args, **kwargs: 99.0)
-    monkeypatch.setattr(metrics, "vmaf_available", lambda: True)
-    monkeypatch.setattr(metrics, "measure_faces", lambda *args, **kwargs: faces)
 
 
 def _run_qc(
@@ -398,23 +376,29 @@ def test_qc_timeline_comparison_uses_the_frame_map(
     assert _status(report, "uniform_frames") == "pass"
 
 
-def test_qc_warns_instead_of_comparing_incompatible_maps(
+def test_qc_maps_mixed_frame_and_segment_maps_together(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """A segment map plus a frame map disables the random frame comparison."""
-    timeline = FrameTimeline(source_fps=30.0, output_fps=60.0)
+    """A segment map plus a frame map chains both maps in reverse order."""
+    timeline = FrameTimeline(
+        source_fps=frames.SAMPLE_FPS,
+        output_fps=frames.SAMPLE_FPS,
+        block=4,
+        frame_map=(0, 0, 1, 2),
+    )
     report = _run_qc(
         monkeypatch,
-        output_frames=_green(4),
+        source_frames=_ordinary(4),
+        output_frames=_ordinary(4),
         qc_profile=QcProfile(
             temporal_mapping="segment_map",
             frame_timelines=(timeline,),
-            frame_comparison="warn",
         ),
+        segments=[Segment(start=0.0, end=2.0, speed=1.0)],
     )
 
     assert report.passed is True
-    assert _status(report, "uniform_frames") == "warn"
+    assert _status(report, "uniform_frames") == "pass"
 
 
 def test_qc_warns_when_no_timeline_map_is_available() -> None:

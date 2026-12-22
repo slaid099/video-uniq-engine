@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import re
 import statistics
 import subprocess
 from pathlib import Path
@@ -24,71 +23,71 @@ pytestmark = pytest.mark.integration
 # Each case pairs deliberately strong parameters with a neutral (or skipped)
 # variant of the same effect. The rendered output must differ numerically from
 # both the source and the neutral variant, which proves the effect is wired
-# into the production graph. The last tuple is (minimum summed Y/U/V delta,
-# maximum SSIM) measured on FFmpeg 7 and 8; bounds are used instead of exact
-# encoder fingerprints because libx264 and source generation differ between
-# builds. Exact filter strings, drawn values and RNG order are pinned by the
-# unit tests, where no encoder is involved.
-COLOR_CASES: list[tuple[str, dict[str, Any], dict[str, Any], tuple[float, float]]] = [
+# into the production graph. The last tuple is the minimum summed Y/U/V delta
+# measured on FFmpeg 7 and 8; bounds are used instead of exact encoder
+# fingerprints because libx264 and source generation differ between builds.
+# Exact filter strings, drawn values and RNG order are pinned by the unit
+# tests, where no encoder is involved.
+COLOR_CASES: list[tuple[str, dict[str, Any], dict[str, Any], float]] = [
     (
         "brightness",
         {"brightness_min": 1.15, "brightness_max": 1.15},
         {"brightness_min": 1.0, "brightness_max": 1.0},
-        (5.0, 0.99),
+        5.0,
     ),
     (
         "contrast",
         {"contrast_min": 1.25, "contrast_max": 1.25},
         {"contrast_min": 1.0, "contrast_max": 1.0},
-        (1.0, 0.99),
+        1.0,
     ),
     (
         "saturation",
         {"saturation_min": 1.5, "saturation_max": 1.5},
         {"saturation_min": 1.0, "saturation_max": 1.0},
-        (0.2, 0.99),
+        0.2,
     ),
     (
         "gamma",
         {"gamma_min": 1.3, "gamma_max": 1.3},
         {"gamma_min": 1.0, "gamma_max": 1.0},
-        (5.0, 0.99),
+        5.0,
     ),
     (
         "gamma_rgb",
         {"gamma_rgb_min": 1.1, "gamma_rgb_max": 1.1},
         {"gamma_rgb_min": 1.0, "gamma_rgb_max": 1.0},
-        (2.0, 0.999),
+        2.0,
     ),
     (
         "hue_shift",
         {"hue_shift_min": 30.0, "hue_shift_max": 30.0},
         {"hue_shift_min": 0.0, "hue_shift_max": 0.0},
-        (0.3, 0.99),
+        0.3,
     ),
     (
         "hue_saturation",
         {"hue_saturation_min": 1.5, "hue_saturation_max": 1.5},
         {"hue_saturation_min": 1.0, "hue_saturation_max": 1.0},
-        (0.2, 0.99),
+        0.2,
     ),
     (
         "curves",
         {"curves_probability_min": 1.0, "curves_probability_max": 1.0},
         {"curves_probability_min": 0.0, "curves_probability_max": 0.0},
-        (0.3, 0.999),
+        0.3,
     ),
     (
         "colorbalance_shadows",
         {"colorbalance_shadows_min": 0.2, "colorbalance_shadows_max": 0.2},
         {"colorbalance_shadows_min": 0.0, "colorbalance_shadows_max": 0.0},
-        (0.3, 0.999),
+        0.3,
     ),
     (
         "colorbalance_midtones",
         {"colorbalance_midtones_min": -0.2, "colorbalance_midtones_max": -0.2},
         {"colorbalance_midtones_min": 0.0, "colorbalance_midtones_max": 0.0},
-        (0.3, 0.999),
+        0.3,
     ),
     (
         "lut3d",
@@ -100,7 +99,7 @@ COLOR_CASES: list[tuple[str, dict[str, Any], dict[str, Any], tuple[float, float]
             "lut3d_opacity_max": 1.0,
         },
         {"lut3d_channel_skip_min": 1.0, "lut3d_channel_skip_max": 1.0},
-        (0.3, 0.999),
+        0.3,
     ),
 ]
 
@@ -135,38 +134,12 @@ def _signalstats(path: Path, ffmpeg: str) -> tuple[float, float, float]:
     return tuple(statistics.fmean(values[key]) for key in ("YAVG", "UAVG", "VAVG"))  # type: ignore[return-value]
 
 
-def _ssim(source: Path, output: Path, ffmpeg: str) -> float:
-    """Return FFmpeg's overall SSIM between source and output."""
-    completed = subprocess.run(
-        [
-            ffmpeg,
-            "-hide_banner",
-            "-i",
-            str(source),
-            "-i",
-            str(output),
-            "-lavfi",
-            "ssim",
-            "-f",
-            "null",
-            "-",
-        ],
-        check=True,
-        capture_output=True,
-        text=True,
-    )
-    match = re.search(r"All:([0-9.]+)", completed.stderr)
-    if match is None:
-        raise AssertionError("SSIM output is missing the All value")
-    return float(match.group(1))
-
-
 @pytest.mark.parametrize(("name", "params", "neutral", "bounds"), COLOR_CASES)
 def test_each_color_effect_renders_an_active_measurable_change(
     name: str,
     params: dict[str, Any],
     neutral: dict[str, Any],
-    bounds: tuple[float, float],
+    bounds: float,
     synthetic_source: Path,
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
@@ -212,13 +185,11 @@ def test_each_color_effect_renders_an_active_measurable_change(
     source_stats = _signalstats(synthetic_source, ffmpeg_path)
     active_stats = _signalstats(output, ffmpeg_path)
     neutral_stats = _signalstats(neutral_output, ffmpeg_path)
-    min_delta, max_ssim = bounds
+    min_delta = bounds
     source_delta = sum(abs(a - b) for a, b in zip(active_stats, source_stats, strict=True))
     neutral_delta = sum(abs(a - b) for a, b in zip(active_stats, neutral_stats, strict=True))
     assert source_delta > min_delta
     assert neutral_delta > 0.05
-    assert _ssim(synthetic_source, output, ffmpeg_path) < max_ssim
-    assert _ssim(neutral_output, output, ffmpeg_path) < 0.999
     assert payload["output_sha256"] != payload["source_sha256"]
     assert payload["output_sha256"] != neutral_payload["output_sha256"]
 

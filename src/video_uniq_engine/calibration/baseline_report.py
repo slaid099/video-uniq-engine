@@ -182,6 +182,7 @@ def _summary_lines(report: Mapping[str, Any]) -> list[str]:
         f"- OK: {str(report['ok']).lower()}",
         f"- Judge versions: {', '.join(judge['judge_versions']) or 'none'}",
         f"- Category filter: {report['filters']['category'] or 'all'}",
+        f"- Split: {report['filters'].get('split') or 'all'}",
         f"- Copies: {report['filters']['copies']}",
         f"- Profiles: {', '.join(report['filters']['profiles'])}",
         f"- Comparisons: {totals_block['comparisons']}",

@@ -59,6 +59,24 @@ def _write_corpus(tmp_path: Path) -> tuple[Path, Path, dict[str, Any]]:
     return manifest_path, corpus, manifest
 
 
+def test_manifest_split_defaults_to_tune_and_rejects_invalid(tmp_path: Path) -> None:
+    """Missing split defaults to tune; explicit values validate; junk is rejected."""
+    manifest_path, corpus, manifest = _write_corpus(tmp_path)
+    loaded = load_manifest(manifest_path)
+    assert [entry.split for entry in loaded.entries] == ["tune", "tune"]
+
+    manifest["entries"][0]["split"] = "heldout"
+    manifest_path.write_text(json.dumps(manifest), encoding="utf-8")
+    assert load_manifest(manifest_path).entries[0].split == "heldout"
+
+    manifest["entries"][0]["split"] = "test"
+    manifest_path.write_text(json.dumps(manifest), encoding="utf-8")
+    with pytest.raises(EngineError) as invalid:
+        load_manifest(manifest_path)
+    assert invalid.value.code == "invalid_manifest"
+    assert verify_corpus(loaded, corpus)["ok"] is True
+
+
 def test_load_manifest_and_verify_valid_corpus(tmp_path: Path) -> None:
     """A matching manifest verifies all files and reports category counts."""
     manifest_path, corpus, _ = _write_corpus(tmp_path)

@@ -103,6 +103,7 @@ class CorpusEntry(StrictModel):
     id: str = Field(min_length=1)
     path: str = Field(min_length=1)
     category: Literal["voice", "music"]
+    split: Literal["tune", "heldout"] = "tune"
     has_text: bool
     duration_s: float = Field(gt=0.0)
     width: int = Field(gt=0)

@@ -44,6 +44,7 @@ def run_sweep(
     output_dir: Path,
     *,
     category: str | None = None,
+    split: str | None = None,
     renderer: _Renderer = run_render_request,
     measurer: _Measurer = measure_artifacts,
     sheet_builder: _SheetBuilder = create_contact_sheet,
@@ -73,7 +74,7 @@ def run_sweep(
         EngineError: Preflight, validation, output-directory, or write failure.
     """
     preflight()
-    entries = _select_entries(manifest, category)
+    entries = _select_entries(manifest, category, split=split)
     ordered_cases = sorted(cases, key=lambda item: item.id)
     profiles = {case.id: build_case_profile(case) for case in ordered_cases}
     output_root = _prepare_output_dir(output_dir)
@@ -98,6 +99,7 @@ def run_sweep(
         failures=failures,
         sheets=sheets,
         category=category,
+        split=split,
     )
     write_report(output_root, report)
     return report
@@ -106,15 +108,15 @@ def run_sweep(
 def _select_entries(
     manifest: CorpusManifest,
     category: str | None,
+    split: str | None = None,
 ) -> list[CorpusEntry]:
     """Select manifest entries in deterministic category/path order."""
     entries = sorted(
         manifest.entries,
         key=lambda entry: (0 if entry.category == "voice" else 1, entry.path),
     )
-    if category is None:
-        return entries
-    return [entry for entry in entries if entry.category == category]
+    entries = [entry for entry in entries if category is None or entry.category == category]
+    return [entry for entry in entries if split is None or entry.split == split]
 
 
 def _prepare_output_dir(path: Path) -> Path:

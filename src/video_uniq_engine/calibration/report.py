@@ -56,6 +56,7 @@ def build_report(
     failures: Sequence[dict[str, Any]],
     sheets: Sequence[dict[str, Any]],
     category: str | None,
+    split: str | None = None,
 ) -> dict[str, Any]:
     """Assemble the sorted, JSON-serializable sweep report."""
     ordered_items = _ordered(items)
@@ -72,7 +73,7 @@ def build_report(
     return {
         "schema_version": 1,
         "ok": not ordered_failures,
-        "filters": {"category": category},
+        "filters": {"category": category, "split": split},
         "corpus": {
             "manifest_entries": manifest_entry_count,
             "selected_entries": selected_entry_count,
@@ -175,6 +176,7 @@ def render_markdown(report: Mapping[str, Any]) -> str:
         "",
         f"- OK: {str(report['ok']).lower()}",
         f"- Category filter: {report['filters']['category'] or 'all'}",
+        f"- Split: {report['filters']['split'] or 'all'}",
         f"- Manifest entries: {report['corpus']['manifest_entries']}",
         f"- Selected corpus entries: {report['corpus']['selected_entries']}",
         f"- Runs: {report['totals']['runs']}",

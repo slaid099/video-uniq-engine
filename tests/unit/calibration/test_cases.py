@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+from collections import Counter
 from pathlib import Path
 
 import pytest
@@ -140,3 +141,7 @@ def test_checked_in_manifest_matches_contract_counts() -> None:
     assert manifest.schema_version == 1
     assert len(manifest.entries) == 12
     assert categories == {"voice": 5, "music": 7}
+    splits = Counter(entry.split for entry in manifest.entries)
+    assert splits == {"tune": 8, "heldout": 4}
+    heldout = {entry.id for entry in manifest.entries if entry.split == "heldout"}
+    assert heldout == {"voice/53_02_07", "voice/53_02_08", "music/012", "music/013"}

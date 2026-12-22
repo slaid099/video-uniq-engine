@@ -159,6 +159,36 @@ def test_failure_with_invalid_profile_is_rejected(tmp_path: Path, profile: Any) 
     assert excinfo.value.code == "renders_invalid"
 
 
+def test_filtered_split_selects_only_matching_entries(tmp_path: Path) -> None:
+    """The split filter selects heldout entries and intersects with category."""
+    corpus_manifest = manifest(tmp_path, [("voice", "a.mp4"), ("music", "b.mp4")])
+    data = corpus_manifest.model_dump(mode="json")
+    data["entries"][1]["split"] = "heldout"
+    corpus_manifest = type(corpus_manifest).model_validate(data)
+    renders = tmp_path / "renders"
+    renders.mkdir()
+    items = [
+        render_item(renders, "voice/a", "calib/a", 0),
+        render_item(renders, "music/b", "calib/a", 0),
+    ]
+    (renders / "report.json").write_text(json.dumps({"items": items}), encoding="utf-8")
+    result = run_baseline(
+        corpus_manifest,
+        tmp_path / "corpus",
+        tmp_path / "out",
+        approvals_path=approvals(tmp_path, ["calib/a"]),
+        copies=1,
+        category="music",
+        split="heldout",
+        renders_dir=renders,
+        judge=_passing_judge,
+    )
+    assert result["ok"] is True
+    assert result["filters"]["split"] == "heldout"
+    assert result["filters"]["category"] == "music"
+    assert [item["video_id"] for item in result["items"]] == ["music/b"]
+
+
 def test_unfiltered_unknown_video_still_raises(tmp_path: Path) -> None:
     """Unknown manifest videos still fail even before profile validation."""
     corpus_manifest = manifest(tmp_path, [("voice", "a.mp4")])

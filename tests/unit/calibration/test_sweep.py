@@ -155,6 +155,7 @@ def _run(
     *,
     output: Path | None = None,
     category: str | None = None,
+    split: str | None = None,
     renderer: Any = _good_renderer,
     measurer: Any = _good_measure,
     sheet_builder: Any = _good_sheet,
@@ -169,6 +170,7 @@ def _run(
         cases,
         target,
         category=category,
+        split=split,
         renderer=renderer,
         measurer=measurer,
         sheet_builder=sheet_builder,
@@ -202,7 +204,7 @@ def test_sweep_writes_reports_contact_sheets_and_category_aggregates(tmp_path: P
     output = tmp_path / "output"
 
     assert report["ok"] is True
-    assert report["filters"] == {"category": None}
+    assert report["filters"] == {"category": None, "split": None}
     assert report["corpus"] == {
         "manifest_entries": 3,
         "selected_entries": 3,
@@ -226,6 +228,7 @@ def test_sweep_writes_reports_contact_sheets_and_category_aggregates(tmp_path: P
     assert json.loads((output / "report.json").read_text(encoding="utf-8")) == report
     markdown = (output / "report.md").read_text(encoding="utf-8")
     assert "# Calibration sweep report" in markdown
+    assert "- Split: all" in markdown
     assert "### voice" in markdown
     assert "### music" in markdown
     assert "| ssim |" in markdown
@@ -258,12 +261,86 @@ def test_sweep_filters_category_and_skips_other_entries(tmp_path: Path) -> None:
     )
 
     assert seen == ["good.mp4"]
-    assert report["filters"] == {"category": "voice"}
+    assert report["filters"] == {"category": "voice", "split": None}
     assert report["corpus"]["selected_entries"] == 1
     assert [item["video_id"] for item in report["items"]] == ["voice/good"]
     assert report["aggregates"]["music"]["runs"] == 0
     assert report["aggregates"]["music"]["metrics"] == {}
     assert report["aggregates"]["voice"]["metrics"]["ssim"]["count"] == 1
+
+
+def test_sweep_filters_split_and_intersects_category(tmp_path: Path) -> None:
+    """The split filter selects matching entries and intersects with category."""
+    manifest = _manifest(
+        tmp_path,
+        [("voice", "tune.mp4"), ("voice", "held.mp4"), ("music", "held-track.mp4")],
+    )
+    data = manifest.model_dump(mode="json")
+    data["entries"][1]["split"] = "heldout"
+    data["entries"][2]["split"] = "heldout"
+    manifest = CorpusManifest.model_validate(data)
+    seen: list[str] = []
+
+    def recording_renderer(request: RenderRequest) -> int:
+        seen.append(request.input.name)
+        return _good_renderer(request)
+
+    report = _run(
+        tmp_path,
+        manifest,
+        [_case()],
+        category="voice",
+        split="heldout",
+        renderer=recording_renderer,
+    )
+
+    assert seen == ["held.mp4"]
+    assert report["filters"] == {"category": "voice", "split": "heldout"}
+    assert report["corpus"]["selected_entries"] == 1
+    assert [item["video_id"] for item in report["items"]] == ["voice/held"]
+
+
+def test_sweep_cli_passes_split_filter(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    """The CLI forwards --split to run_sweep."""
+    manifest = _manifest(tmp_path, [("voice", "video.mp4")])
+    manifest_path = tmp_path / "manifest.json"
+    manifest_path.write_text(manifest.model_dump_json(), encoding="utf-8")
+    cases_path = tmp_path / "cases.json"
+    cases_path.write_text(
+        json.dumps({"cases": [_case().model_dump(mode="json")]}),
+        encoding="utf-8",
+    )
+    captured: dict[str, Any] = {}
+
+    def fake_run(*args: Any, **kwargs: Any) -> dict[str, Any]:
+        captured.update(kwargs)
+        raise EngineError("stop", "stop")
+
+    monkeypatch.setattr("video_uniq_engine.calibration.cli.run_sweep", fake_run)
+    code = calibration_main(
+        [
+            "sweep",
+            "--manifest",
+            str(manifest_path),
+            "--corpus-dir",
+            str(tmp_path / "corpus"),
+            "--cases",
+            str(cases_path),
+            "--output-dir",
+            str(tmp_path / "cli-out"),
+            "--split",
+            "heldout",
+        ]
+    )
+
+    payload = json.loads(capsys.readouterr().out)
+    assert code == 1
+    assert payload["error"]["code"] == "stop"
+    assert captured["split"] == "heldout"
 
 
 def test_sweep_records_failure_evidence_and_continues(tmp_path: Path) -> None:

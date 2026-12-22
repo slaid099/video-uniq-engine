@@ -12,6 +12,7 @@ from pydantic import ValidationError
 from video_uniq_engine.effects import EFFECT_REGISTRY, EffectContext
 from video_uniq_engine.effects.overlay_manifest import load_overlay_manifest
 from video_uniq_engine.exceptions import EngineError
+from video_uniq_engine.render.channel_profiles import assemble_channel_profile
 from video_uniq_engine.render.profile_families import (
     generate_profile,
     is_reserved_profile_id,
@@ -147,8 +148,10 @@ def resolve_profile(profile_id: str) -> Profile:
     """Resolve an explicit profile or generate one for a valid external id.
 
     Explicit production profiles and registered profiles take priority. The
-    reserved ``legacy/`` and ``uniq/`` namespaces require explicit registration;
-    other valid external ids come from the approved profile families.
+    ``channel/`` namespace assembles a deterministic channel profile from fixed
+    slots. The reserved ``legacy/`` and ``uniq/`` namespaces require explicit
+    registration; other valid external ids come from the approved profile
+    families.
     """
     profile = PROFILE_REGISTRY.get(profile_id)
     if profile is not None:
@@ -157,6 +160,8 @@ def resolve_profile(profile_id: str) -> Profile:
         if production.id == profile_id:
             return production
     validate_external_profile_id(profile_id)
+    if profile_id.startswith("channel/"):
+        return assemble_channel_profile(profile_id[len("channel/") :])
     if is_reserved_profile_id(profile_id):
         raise EngineError("unknown_profile", f"unknown profile: {profile_id}", "validate")
     return generate_profile(profile_id)

@@ -1,0 +1,514 @@
+"""Unit tests for deterministic channel profiles assembled from fixed slots."""
+
+from __future__ import annotations
+
+import hashlib
+import json
+import shlex
+from collections.abc import Callable
+from pathlib import Path
+
+import pytest
+from tests.fixtures.profiles import build_family, segment_family_effects
+from tests.unit.render.request_helpers import (
+    completed_process,
+    install_success_mocks,
+    read_result,
+    request,
+)
+
+from video_uniq_engine.calibration.baseline_judge import _build_judge_argv
+from video_uniq_engine.exceptions import EngineError
+from video_uniq_engine.render import channel_profiles, dry_run, ffmpeg_cmd, service
+from video_uniq_engine.render.channel_profiles import (
+    CHANNEL_SLOTS,
+    SLOT_OPTIONS,
+    assemble_channel_profile,
+)
+from video_uniq_engine.render.planning import plan_profile
+from video_uniq_engine.render.profile_family_data import FAMILIES
+from video_uniq_engine.render.profiles import (
+    PROFILE_REGISTRY,
+    Profile,
+    build_profile,
+    recipe_version,
+    resolve_profile,
+)
+from video_uniq_engine.render.seed import derive_seed
+from video_uniq_engine.schemas.job.models import ProfileEffect
+from video_uniq_engine.schemas.media.models import MediaInfo
+
+_EXPECTED_SLOTS = (
+    "color",
+    "grain",
+    "microgeometry",
+    "overlay",
+    "audio",
+    "segment_speed",
+    "speed",
+    "frame_repeat",
+    "encoding",
+)
+_EXPECTED_OPTIONS = {
+    "color": ("family/color",),
+    "grain": ("family/grain",),
+    "microgeometry": ("family/microgeometry",),
+    "overlay": (),
+    "audio": ("family/audio",),
+    "segment_speed": (),
+    "speed": (),
+    "frame_repeat": (),
+    "encoding": ("family/encoding",),
+}
+_COMBINED_FAMILIES = {
+    "family/color-grain",
+    "family/microgeometry-encoding",
+    "family/color-grain-audio",
+}
+
+
+def _slots(**overrides: tuple[str, ...]) -> dict[str, tuple[str, ...]]:
+    """Build a complete slot table with optional slot overrides."""
+    table = dict.fromkeys(CHANNEL_SLOTS, ())
+    table.update(overrides)
+    return table
+
+
+def _index(channel_id: str, slot: str, count: int) -> int:
+    """Compute the documented slot index independently of production code."""
+    digest = hashlib.sha256(f"{channel_id}:{slot}".encode()).digest()
+    return int.from_bytes(digest[:8], "big") % count
+
+
+def _family_effects(family_id: str) -> tuple[ProfileEffect, ...]:
+    """Return canonical effects of one production family."""
+    family = next(item for item in FAMILIES if item.id == family_id)
+    return build_profile(family.id, family.effects).effects
+
+
+def _media() -> MediaInfo:
+    """Build a small source description for planning."""
+    return MediaInfo(
+        path=Path("/tmp/input.mp4"),
+        duration=2.0,
+        width=320,
+        height=240,
+        fps=30.0,
+        nominal_fps=30.0,
+        video_duration=2.0,
+        audio_duration=2.0,
+        video_streams=1,
+        audio_streams=1,
+        other_streams=0,
+        pix_fmt="yuv420p",
+        color_range="tv",
+        colorspace="bt709",
+    )
+
+
+def _find_channel_id(predicate: Callable[[str], bool]) -> str:
+    """Find the first small channel id satisfying a deterministic predicate."""
+    for index in range(500):
+        channel_id = f"find-{index}"
+        if predicate(channel_id):
+            return channel_id
+    raise AssertionError("no matching deterministic channel id")
+
+
+def test_channel_slots_and_options_are_fixed_approved_data() -> None:
+    """Slots and initial options are fixed, approved and exclude combinations."""
+    assert CHANNEL_SLOTS == _EXPECTED_SLOTS
+    assert SLOT_OPTIONS == _EXPECTED_OPTIONS
+    assert set(SLOT_OPTIONS) == set(CHANNEL_SLOTS)
+
+    approved = {family.id for family in FAMILIES if family.status == "approved"}
+    options = {option for values in SLOT_OPTIONS.values() for option in values}
+    assert options <= approved
+    assert options.isdisjoint(_COMBINED_FAMILIES)
+
+
+def test_assemble_channel_profile_is_deterministic_and_matches_pure_hash() -> None:
+    """The same channel id always assembles the same profile and recipe version."""
+    profile = assemble_channel_profile("ch-2")
+    expected_effects: list[ProfileEffect] = []
+    for slot in CHANNEL_SLOTS:
+        slot_options = SLOT_OPTIONS[slot]
+        index = _index("ch-2", slot, len(slot_options) + 1)
+        if index > 0:
+            expected_effects.extend(_family_effects(slot_options[index - 1]))
+    expected = build_profile("channel/ch-2", tuple(expected_effects))
+
+    assert profile == assemble_channel_profile("ch-2")
+    assert profile == resolve_profile("channel/ch-2")
+    assert profile.id == "channel/ch-2"
+    assert profile.effects == expected.effects
+    assert profile.recipe_version == recipe_version(profile.effects)
+    assert [effect.name for effect in profile.effects] == [
+        "hue_shift",
+        "noise_grain",
+        "crop_zoom",
+        "encoding",
+    ]
+
+
+def test_registry_profile_still_takes_priority_over_channel_assembly(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """An explicitly registered id keeps priority over channel assembly."""
+    explicit = build_profile(
+        "channel/registered",
+        (ProfileEffect(name="segment_speed", params={}),),
+    )
+    monkeypatch.setitem(PROFILE_REGISTRY, explicit.id, explicit)
+
+    assert resolve_profile(explicit.id) == explicit
+
+
+def test_each_slot_chooses_at_most_one_option_or_nothing(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Selection follows the pure hash with one option or nothing per slot."""
+    monkeypatch.setattr(
+        channel_profiles,
+        "SLOT_OPTIONS",
+        _slots(
+            color=("family/color", "family/microgeometry"),
+            grain=("family/grain",),
+        ),
+    )
+    color_options = channel_profiles.SLOT_OPTIONS["color"]
+    grain_options = channel_profiles.SLOT_OPTIONS["grain"]
+    seen_color_nothing = False
+    seen_grain_nothing = False
+    seen_both_selected = False
+
+    for index in range(80):
+        channel_id = f"slot-{index}"
+        color_index = _index(channel_id, "color", len(color_options) + 1)
+        grain_index = _index(channel_id, "grain", len(grain_options) + 1)
+        expected: list[ProfileEffect] = []
+        if color_index > 0:
+            expected.extend(_family_effects(color_options[color_index - 1]))
+        if grain_index > 0:
+            expected.extend(_family_effects(grain_options[grain_index - 1]))
+        if not expected:
+            expected.extend(_family_effects(color_options[0]))
+            assert grain_index == 0
+        else:
+            seen_color_nothing = seen_color_nothing or color_index == 0
+            seen_grain_nothing = seen_grain_nothing or grain_index == 0
+            seen_both_selected = seen_both_selected or (color_index > 0 and grain_index > 0)
+
+        profile = assemble_channel_profile(channel_id)
+
+        assert profile.effects == tuple(expected)
+        assert profile == build_profile(f"channel/{channel_id}", tuple(expected))
+
+    assert seen_color_nothing
+    assert seen_grain_nothing
+    assert seen_both_selected
+
+
+def test_fallback_uses_first_option_of_first_non_empty_slot(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """An all-nothing draw falls back to the first approved option deterministically."""
+    monkeypatch.setattr(
+        channel_profiles,
+        "SLOT_OPTIONS",
+        _slots(color=(), grain=("family/grain",)),
+    )
+    grain_id = _find_channel_id(lambda channel_id: _index(channel_id, "grain", 2) == 0)
+
+    grain_profile = assemble_channel_profile(grain_id)
+
+    assert grain_profile.effects == _family_effects("family/grain")
+    assert grain_profile == assemble_channel_profile(grain_id)
+
+    monkeypatch.setattr(
+        channel_profiles,
+        "SLOT_OPTIONS",
+        _slots(color=("family/color",), grain=("family/grain",)),
+    )
+    both_id = _find_channel_id(
+        lambda channel_id: (
+            _index(channel_id, "color", 2) == 0 and _index(channel_id, "grain", 2) == 0
+        )
+    )
+
+    both_profile = assemble_channel_profile(both_id)
+
+    assert both_profile.effects == _family_effects("family/color")
+    assert both_profile == assemble_channel_profile(both_id)
+
+
+@pytest.mark.parametrize(
+    "channel_id",
+    ["", "bad/id", "bad id", "плохой", "..", "a..b", "x" * 128],
+)
+def test_invalid_channel_ids_are_rejected(channel_id: str) -> None:
+    """Empty, slashed, non-ASCII, parent and overlength ids are invalid_job."""
+    with pytest.raises(EngineError) as excinfo:
+        assemble_channel_profile(channel_id)
+
+    assert excinfo.value.code == "invalid_job"
+    assert excinfo.value.message
+
+
+def test_resolve_invalid_channel_id_never_falls_back_to_generation(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Invalid channel ids fail validation and never reach generate_profile."""
+    monkeypatch.setattr(
+        "video_uniq_engine.render.profiles.generate_profile",
+        lambda *_args, **_kwargs: pytest.fail("generate_profile must not run"),
+    )
+
+    for profile_id in ("channel/", "channel/bad id", "channel/a/b", "channel/.."):
+        with pytest.raises(EngineError) as excinfo:
+            resolve_profile(profile_id)
+        assert excinfo.value.code == "invalid_job"
+
+    assert resolve_profile("channel/ch-2").id == "channel/ch-2"
+
+
+def test_bad_slot_options_fail_as_invalid_job(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Missing, candidate or malformed slot configuration is never skipped."""
+    monkeypatch.setitem(channel_profiles.SLOT_OPTIONS, "color", ("family/missing",))
+    with pytest.raises(EngineError) as missing:
+        assemble_channel_profile("ch-2")
+    assert missing.value.code == "invalid_job"
+    assert "family/missing" in missing.value.message
+
+    candidate = build_family("family/candidate", status="candidate", evidence="")
+    monkeypatch.setattr(channel_profiles, "FAMILIES", (*FAMILIES, candidate))
+    monkeypatch.setitem(channel_profiles.SLOT_OPTIONS, "color", ("family/candidate",))
+    with pytest.raises(EngineError) as unapproved:
+        assemble_channel_profile("ch-2")
+    assert unapproved.value.code == "invalid_job"
+    assert "family/candidate" in unapproved.value.message
+
+    monkeypatch.setitem(channel_profiles.SLOT_OPTIONS, "color", ("family/color",))
+    monkeypatch.setattr(channel_profiles, "SLOT_OPTIONS", {"color": ("family/color",)})
+    with pytest.raises(EngineError) as incomplete:
+        assemble_channel_profile("ch-2")
+    assert incomplete.value.code == "invalid_job"
+
+
+def test_empty_slots_are_nothing_until_an_option_is_added(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Empty slots contribute nothing; adding an approved option changes deterministically."""
+    baseline = assemble_channel_profile("ch-2")
+    assert {effect.name for effect in baseline.effects}.isdisjoint(
+        {"overlay", "segment_speed", "speed", "frame_repeat"}
+    )
+
+    segment = build_family("family/segment", effects=segment_family_effects())
+    monkeypatch.setattr(channel_profiles, "FAMILIES", (*FAMILIES, segment))
+    monkeypatch.setitem(
+        channel_profiles.SLOT_OPTIONS,
+        "segment_speed",
+        ("family/segment",),
+    )
+    selected_id = _find_channel_id(lambda channel_id: _index(channel_id, "segment_speed", 2) == 1)
+
+    changed = assemble_channel_profile(selected_id)
+
+    assert changed == assemble_channel_profile(selected_id)
+    assert "segment_speed" in [effect.name for effect in changed.effects]
+
+
+@pytest.mark.parametrize(
+    "names",
+    [
+        ("segment_speed", "speed", "frame_repeat"),
+        ("segment_speed", "frame_repeat"),
+    ],
+)
+def test_temporal_profile_combinations_plan_with_segment_speed_first(
+    names: tuple[str, ...],
+) -> None:
+    """Temporal slot combinations plan in order with segment_speed first."""
+    effects = tuple(ProfileEffect(name=name, params={}) for name in names)
+    profile = build_profile("channel/temporal", effects)
+
+    for seed in (42, 43):
+        plan = plan_profile(_media(), profile, seed, "7.0.2")
+
+        assert [entry.name for entry in plan.effects] == list(names)
+        assert len(plan.plans) == 2
+
+
+def test_channel_profile_request_seed_result_and_audio_video_metadata(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Channel requests derive per-copy seeds and keep the profile id out of FFmpeg."""
+    source = tmp_path / "input.mp4"
+    source.write_bytes(b"source bytes")
+    source_sha256 = hashlib.sha256(b"source bytes").hexdigest()
+    install_success_mocks(monkeypatch, source)
+    captured: list[list[str]] = []
+
+    def capture_ffmpeg(
+        args: list[str],
+        *,
+        timeout: float | None = None,
+    ) -> object:
+        del timeout
+        captured.append(list(args))
+        Path(args[-1]).write_bytes(b"rendered bytes")
+        return completed_process()
+
+    monkeypatch.setattr(ffmpeg_cmd, "run_ffmpeg", capture_ffmpeg)
+    profile = assemble_channel_profile("ch-2")
+    payloads: dict[tuple[int, str], dict[str, object]] = {}
+    for copy_index, stem in ((0, "copy0-a"), (0, "copy0-b"), (1, "copy1"), (2, "copy2")):
+        render_request = request(
+            tmp_path,
+            source,
+            "channel/ch-2",
+            copy_index=copy_index,
+            attempt=0,
+            stem=stem,
+        )
+        assert service.run_render_request(render_request) == 0
+        payload = read_result(render_request.result)
+        payloads[(copy_index, stem)] = payload
+
+        assert payload["status"] == "completed"
+        assert payload["profile"] == "channel/ch-2"
+        assert payload["recipe_version"] == profile.recipe_version
+        assert payload["copy_index"] == copy_index
+        assert payload["attempt"] == 0
+        assert payload["seed"] == derive_seed(
+            source_sha256,
+            profile.id,
+            profile.recipe_version,
+            copy_index,
+            0,
+        )
+        repeat = shlex.split(str(payload["repeat_command"]))
+        assert repeat[repeat.index("--profile") + 1] == "channel/ch-2"
+        assert repeat[repeat.index("--copy-index") + 1] == str(copy_index)
+
+    assert payloads[(0, "copy0-a")]["seed"] == payloads[(0, "copy0-b")]["seed"]
+    assert payloads[(0, "copy0-a")]["filter_complex"] == payloads[(0, "copy0-b")]["filter_complex"]
+    seeds = [
+        payloads[(0, "copy0-a")]["seed"],
+        payloads[(1, "copy1")]["seed"],
+        payloads[(2, "copy2")]["seed"],
+    ]
+    assert len(set(seeds)) == 3
+
+    assert captured
+    for args in captured:
+        assert "channel/ch-2" not in " ".join(args)
+        assert args[args.index("-map_metadata") + 1] == "0"
+        assert args[args.index("-metadata:s:v:0") + 1] == "rotate=0"
+        assert [arg for arg in args if arg.startswith("-metadata")] == ["-metadata:s:v:0"]
+
+
+def test_per_copy_seed_changes_with_channel_source_and_copy_index() -> None:
+    """The channel seed tuple stays stable per copy and differs across channels/sources."""
+    left = assemble_channel_profile("ch-2")
+    right = assemble_channel_profile("ch-3")
+    source_a = "a" * 64
+    source_b = "b" * 64
+    base = derive_seed(source_a, left.id, left.recipe_version, 0, 0)
+
+    assert derive_seed(source_a, left.id, left.recipe_version, 0, 0) == base
+    seeds = [
+        derive_seed(source_a, left.id, left.recipe_version, copy_index, 0)
+        for copy_index in range(3)
+    ]
+    assert len(set(seeds)) == 3
+
+    assert derive_seed(source_b, left.id, left.recipe_version, 0, 0) != base
+    assert derive_seed(source_a, right.id, right.recipe_version, 0, 0) != base
+
+
+def test_channel_profile_dry_run_prints_internal_id_and_repeat(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    """Dry-run emits the internal channel profile id and a replay command."""
+    source = tmp_path / "input.mp4"
+    source.write_bytes(b"source bytes")
+    install_success_mocks(monkeypatch, source)
+    render_request = request(
+        tmp_path,
+        source,
+        "channel/ch-2",
+        copy_index=2,
+        attempt=0,
+    )
+
+    assert dry_run.run_dry_run(render_request) == 0
+    payload = json.loads(capsys.readouterr().out)
+    profile = resolve_profile("channel/ch-2")
+
+    assert payload["profile"] == "channel/ch-2"
+    assert payload["recipe_version"] == profile.recipe_version
+    assert payload["seed"] == derive_seed(
+        hashlib.sha256(b"source bytes").hexdigest(),
+        profile.id,
+        profile.recipe_version,
+        2,
+        0,
+    )
+    assert payload["repeat_command"] == shlex.join(
+        [
+            "video-uniq-engine",
+            "render",
+            "--seed",
+            str(payload["seed"]),
+            "--input",
+            str(source),
+            "--output",
+            str(render_request.output),
+            "--profile",
+            "channel/ch-2",
+            "--copy-index",
+            "2",
+            "--attempt",
+            "0",
+            "--result",
+            str(render_request.result),
+        ]
+    )
+
+
+def test_judge_argv_receives_only_original_and_candidate_paths(tmp_path: Path) -> None:
+    """The baseline judge command contains only the two media paths."""
+    original = tmp_path / "original.mp4"
+    candidate = tmp_path / "candidate.mp4"
+
+    argv = _build_judge_argv(["content-id"], original, candidate)
+
+    assert argv == [
+        "content-id",
+        "judge",
+        "--original",
+        str(original.resolve()),
+        "--candidate",
+        str(candidate.resolve()),
+        "--json",
+    ]
+    assert "channel/ch-2" not in argv
+
+
+def test_channel_profile_is_deterministic_across_independent_rebuilds() -> None:
+    """Rebuilding from the fixed table reproduces identical effects and ranges."""
+    first = assemble_channel_profile("stable-channel")
+    second = Profile(
+        id=first.id,
+        recipe_version=recipe_version(first.effects),
+        effects=build_profile(first.id, first.effects).effects,
+    )
+
+    assert first == second

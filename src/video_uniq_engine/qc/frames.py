@@ -171,7 +171,7 @@ def map_output_time_to_source(
         ValueError: When no segment map, frame map, window or other time map
             is available.
     """
-    if not segments and not frame_timelines and not intentional_windows:
+    if not segments and not frame_timelines and not intentional_windows and source_start <= 0:
         raise ValueError("segments must not be empty")
     time = map_output_time_to_prepass(
         time,

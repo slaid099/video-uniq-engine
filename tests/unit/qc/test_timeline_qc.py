@@ -177,7 +177,7 @@ def test_chained_timelines_are_applied_in_reverse_profile_order() -> None:
 
 def test_trim_offset_is_added_after_the_frame_and_segment_maps() -> None:
     """The input seek offset stays the last step of the chain."""
-    timeline = FrameTimeline(source_fps=10.0, output_fps=10.0, drop_first=True)
+    timeline = FrameTimeline(source_fps=20.0, output_fps=20.0, drop_first=True)
     segments = [Segment(start=0.0, end=2.0, speed=2.0)]
 
     mapped = frames.map_output_time_to_source(
@@ -185,9 +185,10 @@ def test_trim_offset_is_added_after_the_frame_and_segment_maps() -> None:
         segments,
         frame_timelines=(timeline,),
         source_start=0.25,
+        source_fps=10.0,
     )
 
-    assert mapped == pytest.approx(0.25 + 1.2)
+    assert mapped == pytest.approx(0.25 + 1.1)
 
 
 def test_qc_passes_a_matching_decoded_frame_count(
@@ -582,7 +583,7 @@ def test_mixed_map_applies_timelines_then_segments_then_trim() -> None:
         source_start=0.5,
     )
 
-    assert mapped == pytest.approx(1.5)
+    assert mapped == pytest.approx(2.5)
 
 
 def test_interval_mapping_uses_both_centered_edges() -> None:

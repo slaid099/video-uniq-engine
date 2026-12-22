@@ -44,10 +44,9 @@ def black_check(
             details="a frame below 16 px cannot be edge-scanned reliably",
             metrics=values,
         )
-    windows = profile.intentional_solid_windows
     mapped = _mapped_samples(source, output, profile, segments)
-    edges = edge_defects(output, windows, expect, mapped)
-    source_edges = edge_defects(source, (), None)
+    edges = edge_defects(output, expect, mapped)
+    source_edges = edge_defects(source, None)
     if edges is None:
         return QcCheck(
             name="black_frames",
@@ -77,17 +76,15 @@ def _unexpected_black(
     """Return black intervals that neither the source nor the plan declares.
 
     Source intervals are recorded in source time. Each output interval is
-    mapped back through ``source_start``, the segment plan and any declared
+    mapped back through the frame timelines, the segment plan and any declared
     inserted solid windows before the comparison, so a trimmed, retimed or
     black-flash-extended inherited scene stays explained.
     """
     expect = profile.expect or QcExpectations()
-    spans = [(window.start, window.end) for window in profile.intentional_solid_windows]
     return [
         interval
         for interval in video.black
         if not expect.black_frames
-        and not _interval_covered(interval, spans)
         and not _source_covers(interval, source_video.black, source, output, profile, segments)
     ]
 
@@ -139,6 +136,7 @@ def _map_interval_to_source(
             inserted_windows=profile.intentional_solid_windows,
             source_start=profile.source_start,
             output_fps=output.fps,
+            source_fps=source.fps,
         )
     if profile.source_start > 0 or profile.intentional_solid_windows:
         return frames.map_output_interval_to_source(
@@ -147,6 +145,8 @@ def _map_interval_to_source(
             (),
             inserted_windows=profile.intentional_solid_windows,
             source_start=profile.source_start,
+            output_fps=output.fps,
+            source_fps=source.fps,
         )
     if _timeline_changed(source, output, profile):
         return None
@@ -167,30 +167,21 @@ def _mapped_samples(
     new black defect.
     """
     planned = profile.temporal_mapping == "segment_map" or bool(profile.frame_timelines)
-    if planned:
-        if not segments and not profile.frame_timelines:
-            return _never
-        total = frames.segment_output_duration(segments) if segments else None
-        tolerance = 0.5 / max(output.fps, 1.0)
-        windows = profile.intentional_solid_windows
-
-        def mapped(time: float) -> bool:
-            if any(window.start <= time <= window.end for window in windows):
-                return False
-            if total is None:
-                return True
-            stage_time = frames.map_output_time_to_source(
+    if planned and not segments and not profile.frame_timelines:
+        return _never
+    if planned or profile.source_start > 0 or profile.intentional_solid_windows:
+        return lambda time: (
+            frames.map_output_sample_to_source(
                 time,
-                (),
+                segments,
                 frame_timelines=profile.frame_timelines,
-                inserted_windows=windows,
+                inserted_windows=profile.intentional_solid_windows,
+                source_start=profile.source_start,
+                source_fps=source.fps,
+                output_fps=output.fps,
             )
-            return stage_time <= total + tolerance
-
-        return mapped
-    if profile.source_start > 0 or profile.intentional_solid_windows:
-        windows = profile.intentional_solid_windows
-        return lambda time: not any(window.start <= time <= window.end for window in windows)
+            is not None
+        )
     if _timeline_changed(source, output, profile):
         return _never
     return None

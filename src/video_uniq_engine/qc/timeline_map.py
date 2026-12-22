@@ -3,19 +3,21 @@
 from __future__ import annotations
 
 import math
+from bisect import bisect_right
 from collections.abc import Sequence
 
-from video_uniq_engine.schemas.qc.models import FrameTimeline, QcProfile, SolidWindow
+from video_uniq_engine.qc.timeline_frames import frame_schedule, source_rate
+from video_uniq_engine.schemas.qc.models import FrameTimeline, SolidWindow
 from video_uniq_engine.schemas.result.models import Segment
 
 __all__ = [
     "map_output_interval_to_source",
+    "map_output_sample_to_source",
     "map_output_time_to_source",
-    "output_frame_order",
     "segment_output_duration",
 ]
 
-_TIME_EPSILON = 1e-9
+_TIME_EPSILON = 1e-6
 
 
 def map_output_time_to_source(
@@ -25,34 +27,62 @@ def map_output_time_to_source(
     frame_timelines: Sequence[FrameTimeline] = (),
     inserted_windows: Sequence[SolidWindow] = (),
     source_start: float = 0.0,
+    source_fps: float | None = None,
+    output_fps: float = 0.0,
 ) -> float:
     """Map a timestamp in the rendered timeline back to the source timeline.
 
     Args:
         time: Timestamp in the rendered output, in seconds.
         segments: Segments in playback order with their speeds.
-        frame_timelines: Exact frame maps in profile order. They are applied
-            in reverse, because each map turns its output time into the time
-            its own stage received.
-        inserted_windows: Output-time stretches of clips inserted without
-            consuming source time, such as black flashes. They are subtracted
-            after the segment and frame maps, because the pre-pass runs before
-            every frame or segment stage.
+        frame_timelines: Exact frame maps in profile order.
+        inserted_windows: Pre-pass output stretches without source time.
         source_start: Input-seek offset of a ``time_trim`` interval.
+        source_fps: Original source rate used to enumerate segment frames.
+        output_fps: Measured final rate used to bound the output schedule.
 
     Returns:
         The corresponding source timestamp, clamped inside the last segment.
-        Without any segment or frame map the output timeline is treated as the
-        source timeline, so an integrity check keeps running instead of
-        dropping the comparison when a plan carries no explicit time map.
     """
-    for timeline in reversed(frame_timelines):
-        time = timeline.map_time(time)
-    if segments:
-        time = _map_through_segments(time, segments)
-    if inserted_windows:
-        time = _skip_inserted_time(time, inserted_windows)
-    return source_start + time
+    prepass = _prepass_time(
+        time,
+        segments,
+        frame_timelines,
+        source_fps,
+        output_fps,
+    )
+    if prepass is None:
+        prepass = _through_segments(_reverse_timelines(time, frame_timelines), segments)
+    return source_start + _skip_inserted_time(prepass, inserted_windows)
+
+
+def map_output_sample_to_source(
+    time: float,
+    segments: Sequence[Segment],
+    *,
+    frame_timelines: Sequence[FrameTimeline] = (),
+    inserted_windows: Sequence[SolidWindow] = (),
+    source_start: float = 0.0,
+    source_fps: float | None = None,
+    output_fps: float = 0.0,
+    limit_to_plan: bool = True,
+) -> float | None:
+    """Map one sampled output timestamp, or return ``None`` for a gap.
+
+    ``None`` means inserted content or time past the mapped plan, so the
+    sample cannot become a new integrity defect on its own. A comparison that
+    intentionally keeps looking past the plan passes ``limit_to_plan=False``.
+    """
+    prepass = (
+        _planned_prepass(time, segments, frame_timelines, source_fps, output_fps)
+        if limit_to_plan
+        else _prepass_time(time, segments, frame_timelines, source_fps, output_fps)
+    )
+    if prepass is None and not limit_to_plan:
+        prepass = _through_segments(_reverse_timelines(time, frame_timelines), segments)
+    if prepass is None or _in_window(prepass, inserted_windows):
+        return None
+    return source_start + _skip_inserted_time(prepass, inserted_windows)
 
 
 def map_output_interval_to_source(
@@ -64,28 +94,21 @@ def map_output_interval_to_source(
     inserted_windows: Sequence[SolidWindow] = (),
     source_start: float = 0.0,
     output_fps: float = 0.0,
+    source_fps: float | None = None,
 ) -> tuple[float, float] | None:
     """Map one output interval back to its source span.
 
-    With an exact frame map the interval is sampled by output frames, so a
-    repeated source frame does not overstate the span. Repeated frames that
-    land on one source frame still return it; inserted or past-plan frames are
-    skipped as gaps.
-
-    Args:
-        start: Interval start in the rendered output, in seconds.
-        end: Interval end in the rendered output, in seconds.
-        segments: Segments in playback order with their speeds.
-        frame_timelines: Exact frame maps in profile order.
-        inserted_windows: Declared output-time stretches without source time.
-        source_start: Input-seek offset of a ``time_trim`` interval.
-        output_fps: Measured output frame rate used to enumerate frame centers.
+    With an exact frame map, a retimed segment plan, or a declared inserted
+    window at a known rate, the interval is sampled by output frames. Repeated
+    frames therefore keep the source frames they really show, while inserted
+    frames are skipped.
 
     Returns:
         The mapped ``(start, end)`` source span, or ``None`` when the interval
         has no source frame.
     """
-    if frame_timelines and output_fps > 0:
+    window_schedule = bool(inserted_windows) and output_fps > 0 and source_fps is not None
+    if frame_timelines or (segments and output_fps > 0) or window_schedule:
         mapped = _map_output_frames(
             start,
             end,
@@ -93,6 +116,7 @@ def map_output_interval_to_source(
             frame_timelines=frame_timelines,
             inserted_windows=inserted_windows,
             source_start=source_start,
+            source_fps=source_fps,
             output_fps=output_fps,
         )
         return None if not mapped else (min(mapped), max(mapped))
@@ -103,6 +127,8 @@ def map_output_interval_to_source(
         frame_timelines=frame_timelines,
         inserted_windows=inserted_windows,
         source_start=source_start,
+        source_fps=source_fps,
+        output_fps=output_fps,
     )
 
 
@@ -114,19 +140,17 @@ def _map_interval_edges(
     frame_timelines: Sequence[FrameTimeline],
     inserted_windows: Sequence[SolidWindow],
     source_start: float,
+    source_fps: float | None,
+    output_fps: float,
 ) -> tuple[float, float] | None:
     """Map both interval edges and drop a span without source frames."""
-    mapped = (
-        map_output_time_to_source(
-            edge,
-            segments,
-            frame_timelines=frame_timelines,
-            inserted_windows=inserted_windows,
-            source_start=source_start,
-        )
-        for edge in (start, end)
-    )
-    low, high = sorted(mapped)
+    edges: list[float] = []
+    for time in (start, end):
+        prepass = _prepass_time(time, segments, frame_timelines, source_fps, output_fps)
+        if prepass is None:
+            return None
+        edges.append(source_start + _skip_inserted_time(prepass, inserted_windows))
+    low, high = sorted(edges)
     if high - low <= _TIME_EPSILON:
         return None
     return low, high
@@ -140,29 +164,104 @@ def _map_output_frames(
     frame_timelines: Sequence[FrameTimeline],
     inserted_windows: Sequence[SolidWindow],
     source_start: float,
+    source_fps: float | None,
     output_fps: float,
 ) -> list[float]:
-    """Return the source timestamps of output frames overlapping an interval."""
-    first = max(0, math.ceil(start * output_fps - _TIME_EPSILON))
-    last = math.ceil(end * output_fps - _TIME_EPSILON) - 1
-    total = segment_output_duration(segments)
-    tolerance = 0.5 / max(output_fps, 1.0)
+    """Return the source timestamps of output frames starting inside an interval."""
+    rate = source_rate(source_fps, frame_timelines)
+    final_rate = _final_rate(frame_timelines, output_fps)
+    if rate <= 0 or final_rate <= 0:
+        return []
+    minimum = math.ceil((end + _TIME_EPSILON) * final_rate) + 2
+    schedule = frame_schedule(frame_timelines, segments, source_fps, minimum)
+    if schedule is None or not schedule[0]:
+        return []
+    times, ids = schedule
+    if start > times[-1] + 1.5 / final_rate:
+        return []
     mapped: list[float] = []
-    for index in range(first, last + 1):
-        time = (index + 0.5) / output_fps
-        if any(window.start <= time <= window.end for window in inserted_windows):
+    for index, time in enumerate(times):
+        if time < start - _TIME_EPSILON:
             continue
-        if segments and time > total + tolerance:
+        if time >= end - _TIME_EPSILON:
+            break
+        prepass = ids[index] / rate
+        if _in_window(prepass, inserted_windows):
             continue
-        mapped.append(
-            map_output_time_to_source(
-                time,
-                segments,
-                frame_timelines=frame_timelines,
-                source_start=source_start,
-            )
-        )
+        mapped.append(source_start + _skip_inserted_time(prepass, inserted_windows))
     return mapped
+
+
+def _planned_prepass(
+    time: float,
+    segments: Sequence[Segment],
+    frame_timelines: Sequence[FrameTimeline],
+    source_fps: float | None,
+    output_fps: float,
+) -> float | None:
+    """Return a mapped pre-pass timestamp, or ``None`` outside the plan."""
+    if segments and not frame_timelines:
+        total = segment_output_duration(segments)
+        if time > total + 1.5 / max(output_fps, 1.0):
+            return None
+    return _prepass_time(time, segments, frame_timelines, source_fps, output_fps)
+
+
+def _prepass_time(
+    time: float,
+    segments: Sequence[Segment],
+    frame_timelines: Sequence[FrameTimeline],
+    source_fps: float | None,
+    output_fps: float,
+) -> float | None:
+    """Map one output timestamp to the coordinate entering the pre-pass output."""
+    if segments and frame_timelines:
+        return _schedule_prepass(time, segments, frame_timelines, source_fps, output_fps)
+    return _through_segments(_reverse_timelines(time, frame_timelines), segments)
+
+
+def _schedule_prepass(
+    time: float,
+    segments: Sequence[Segment],
+    frame_timelines: Sequence[FrameTimeline],
+    source_fps: float | None,
+    output_fps: float,
+) -> float | None:
+    """Find the shown source frame from the exact output frame schedule."""
+    rate = source_rate(source_fps, frame_timelines)
+    final_rate = _final_rate(frame_timelines, output_fps)
+    if rate <= 0 or final_rate <= 0:
+        return None
+    minimum = math.ceil((time + _TIME_EPSILON) * final_rate) + 2
+    schedule = frame_schedule(frame_timelines, segments, source_fps, minimum)
+    if schedule is None or not schedule[0]:
+        return None
+    times, ids = schedule
+    if time > times[-1] + 1.5 / final_rate:
+        return None
+    index = max(0, bisect_right(times, time + _TIME_EPSILON) - 1)
+    return ids[min(index, len(ids) - 1)] / rate
+
+
+def _final_rate(timelines: Sequence[FrameTimeline], output_fps: float) -> float:
+    """Return the measured final rate, falling back to the last timeline."""
+    if output_fps > 0:
+        return output_fps
+    return timelines[-1].output_fps if timelines else 0.0
+
+
+def _reverse_timelines(time: float, timelines: Sequence[FrameTimeline]) -> float:
+    """Apply every declared frame map in reverse profile order."""
+    for timeline in reversed(timelines):
+        time = timeline.map_time(time)
+    return time
+
+
+def _in_window(time: float, windows: Sequence[SolidWindow]) -> bool:
+    """Return whether a pre-pass timestamp belongs to an inserted clip."""
+    return any(
+        window.start - _TIME_EPSILON <= time < window.end - _TIME_EPSILON for window in windows
+    )
 
 
 def segment_output_duration(segments: Sequence[Segment]) -> float:
@@ -170,81 +269,9 @@ def segment_output_duration(segments: Sequence[Segment]) -> float:
     return sum((segment.end - segment.start) / segment.speed for segment in segments)
 
 
-def output_frame_order(
-    profile: QcProfile,
-    segments: Sequence[Segment],
-    source_fps: float | None,
-    minimum: int,
-) -> tuple[list[float], list[int]] | None:
-    """Return exact output frame times and the source frame each one shows.
-
-    Frames are counted per segment at the original source rate, so a mixed
-    ``segment_speed`` plan keeps frame ordinals even when its average rate is
-    not the rate of either segment. Each declared frame map is then applied in
-    profile order; without one the checks keep their source-relative behavior.
-    """
-    if not profile.frame_timelines or minimum <= 0:
-        return None
-    rate = _source_rate(profile, source_fps)
-    if rate <= 0:
-        return None
-    block = max((timeline.block for timeline in profile.frame_timelines), default=0)
-    times, ids = _initial_frames(segments, rate, minimum + block + 2)
-    for timeline in profile.frame_timelines:
-        times, ids = _apply_timeline(times, ids, timeline)
-    return times, ids
-
-
-def _initial_frames(
-    segments: Sequence[Segment],
-    rate: float,
-    count: int,
-) -> tuple[list[float], list[int]]:
-    """Build output frame times and ordinals before any frame timeline."""
-    if not segments:
-        return [index / rate for index in range(count)], list(range(count))
-    times: list[float] = []
-    ids: list[int] = []
-    offset = 0.0
-    for segment in segments:
-        start = round(segment.start * rate)
-        frames = max(0, round(segment.end * rate) - start)
-        step = rate * segment.speed
-        times.extend(offset + index / step for index in range(frames))
-        ids.extend(range(start, start + frames))
-        offset += frames / step
-    return times, ids
-
-
-def _apply_timeline(
-    times: list[float],
-    ids: list[int],
-    timeline: FrameTimeline,
-) -> tuple[list[float], list[int]]:
-    """Apply one declared frame map in graph order: speed, drop, repeat."""
-    if timeline.source_fps > 0:
-        scale = timeline.source_fps / timeline.output_fps
-        times = [time * scale for time in times]
-    if timeline.drop_first:
-        times, ids = times[1:], ids[1:]
-    block = timeline.block
-    if block:
-        count = len(ids) // block * block
-        times = times[:count]
-        ids = [
-            ids[(index // block) * block + timeline.frame_map[index % block]]
-            for index in range(count)
-        ]
-    return times, ids
-
-
-def _source_rate(profile: QcProfile, source_fps: float | None) -> float:
-    """Return the probed original source rate, falling back to the timeline."""
-    if source_fps is not None and source_fps > 0:
-        return source_fps
-    if profile.frame_timelines:
-        return profile.frame_timelines[0].source_fps
-    return 0.0
+def _through_segments(time: float, segments: Sequence[Segment]) -> float:
+    """Map one rendered timestamp back through the segment plan, if any."""
+    return _map_through_segments(time, segments) if segments else time
 
 
 def _map_through_segments(time: float, segments: Sequence[Segment]) -> float:
@@ -260,9 +287,5 @@ def _map_through_segments(time: float, segments: Sequence[Segment]) -> float:
 
 
 def _skip_inserted_time(time: float, windows: Sequence[SolidWindow]) -> float:
-    """Subtract the declared inserted clip time that precedes ``time``.
-
-    A timestamp inside an inserted window maps to the source time where the
-    insertion began, so the window itself holds no source content.
-    """
+    """Subtract the declared inserted clip time that precedes ``time``."""
     return time - sum(max(0.0, min(time, window.end) - window.start) for window in windows)

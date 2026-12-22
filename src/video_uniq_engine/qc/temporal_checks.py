@@ -7,7 +7,7 @@ from bisect import bisect_left
 from collections.abc import Sequence
 
 from video_uniq_engine.qc import metrics
-from video_uniq_engine.qc.timeline_map import output_frame_order
+from video_uniq_engine.qc.timeline_frames import output_frame_order
 from video_uniq_engine.schemas.qc.models import QcExpectations, QcProfile
 from video_uniq_engine.schemas.result.models import QcCheck, Segment
 

@@ -212,13 +212,12 @@ def _prepare_run(
     overlay_manifest: Path | None = None,
 ) -> _Prepared:
     """Validate options, inputs and output directory before rendering."""
-    judge_argv = _validate_options(copies, timeout_s, judge_cmd)
     selected_profiles = resolve_profiles(profiles, approvals_path)
     entries = select_entries(manifest, corpus_dir, category, split=split)
     if renders_dir is not None and output_dir.resolve().is_relative_to(renders_dir.resolve()):
         raise EngineError("output_dir_conflict", "--renders-dir must differ from --output-dir")
     return _Prepared(
-        judge_argv=judge_argv,
+        judge_argv=_validate_options(copies, timeout_s, judge_cmd),
         explicit_profiles=profiles is not None,
         selected_profiles=selected_profiles,
         entries=entries,

@@ -61,14 +61,7 @@ def run_combination(
     engine or unexpected exception is recorded as a failure with rerun
     evidence instead of aborting the sweep.
     """
-    context = _prepare_combination(
-        case,
-        entry,
-        attempt,
-        profile,
-        corpus_dir,
-        output_root,
-    )
+    context = _prepare_combination(case, entry, attempt, profile, corpus_dir, output_root)
     request = RenderRequest(
         schema_version=2,
         input=context.input_path,

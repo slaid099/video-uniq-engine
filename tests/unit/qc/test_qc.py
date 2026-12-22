@@ -539,7 +539,7 @@ def test_intentional_window_does_not_hide_a_distant_solid_run(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """A declared flash only explains frames inside its sampled interval."""
-    output_frames = np.concatenate([_ordinary(3), _frames((0, 0, 0), 2)])
+    output_frames = np.concatenate([_ordinary(2), _frames((0, 0, 0), 2), _ordinary(1)])
     report = _run_clean_qc(
         monkeypatch,
         source_frames=_ordinary(5),
@@ -549,7 +549,7 @@ def test_intentional_window_does_not_hide_a_distant_solid_run(
 
     assert report.passed is False
     assert _status(report, "uniform_frames") == "fail"
-    assert report.suspicious_timestamps == (1.75,)
+    assert report.suspicious_timestamps == (1.25,)
 
 
 def test_source_solid_scene_is_not_a_false_positive(

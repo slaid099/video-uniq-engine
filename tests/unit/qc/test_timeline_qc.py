@@ -177,7 +177,7 @@ def test_chained_timelines_are_applied_in_reverse_profile_order() -> None:
 
 def test_trim_offset_is_added_after_the_frame_and_segment_maps() -> None:
     """The input seek offset stays the last step of the chain."""
-    timeline = FrameTimeline(source_fps=10.0, output_fps=10.0, drop_first=True)
+    timeline = FrameTimeline(source_fps=20.0, output_fps=20.0, drop_first=True)
     segments = [Segment(start=0.0, end=2.0, speed=2.0)]
 
     mapped = frames.map_output_time_to_source(
@@ -185,9 +185,10 @@ def test_trim_offset_is_added_after_the_frame_and_segment_maps() -> None:
         segments,
         frame_timelines=(timeline,),
         source_start=0.25,
+        source_fps=10.0,
     )
 
-    assert mapped == pytest.approx(0.25 + 1.2)
+    assert mapped == pytest.approx(0.25 + 1.1)
 
 
 def test_qc_passes_a_matching_decoded_frame_count(
@@ -496,3 +497,188 @@ def test_count_video_frames_rejects_a_missing_count(
 
     with pytest.raises(Exception, match="no usable frame count"):
         ffmpeg.count_video_frames(Path("/tmp/output.mp4"))
+
+
+def test_sample_timestamp_returns_the_interval_center() -> None:
+    """A sampled frame stands for the middle of its 0.5 s interval."""
+    assert frames.sample_timestamp(0) == pytest.approx(0.25)
+    assert frames.sample_timestamp(1) == pytest.approx(0.75)
+    assert frames.sample_timestamp(3) == pytest.approx(1.75)
+
+
+def test_uniform_boundary_maps_to_the_source_interval_that_started() -> None:
+    """A speed map landing exactly on a sample boundary uses the later frame.
+
+    The old nearest-center rounding picked the earlier interval at an exact
+    boundary; a scene that starts there was then compared with the frame
+    before the cut and failed QC.
+    """
+    timeline = FrameTimeline(
+        source_fps=frames.SAMPLE_FPS,
+        output_fps=frames.SAMPLE_FPS * 2.0,
+    )
+    source_categories = [
+        frozenset({"black"}),
+        frozenset(),
+        frozenset(),
+        frozenset(),
+    ]
+    output_categories = [frozenset()] * 4
+
+    flags = uniform._new_defect_flags(
+        output_categories,
+        source_categories,
+        [],
+        frame_timelines=(timeline,),
+    )
+
+    assert flags == [False] * 4
+
+
+def test_uniform_centered_timestamps_follow_a_repeat_map() -> None:
+    """Centered samples compare against the frame each repeat really shows."""
+    timeline = FrameTimeline(
+        source_fps=frames.SAMPLE_FPS,
+        output_fps=frames.SAMPLE_FPS,
+        block=4,
+        frame_map=(0, 0, 1, 2),
+    )
+    source_categories = [
+        frozenset({"black"}),
+        frozenset(),
+        frozenset({"black"}),
+        frozenset(),
+    ]
+    output_categories = [
+        frozenset({"black"}),
+        frozenset({"black"}),
+        frozenset(),
+        frozenset({"black"}),
+    ]
+
+    flags = uniform._new_defect_flags(
+        output_categories,
+        source_categories,
+        [],
+        frame_timelines=(timeline,),
+    )
+
+    assert flags == [False] * 4
+
+
+def test_mixed_map_applies_timelines_then_segments_then_trim() -> None:
+    """A mixed map inverts frame maps first, then segments, then the seek."""
+    timeline = FrameTimeline(
+        source_fps=frames.SAMPLE_FPS,
+        output_fps=frames.SAMPLE_FPS,
+        block=2,
+        frame_map=(0, 0),
+    )
+    segments = [Segment(start=1.0, end=3.0, speed=2.0)]
+
+    mapped = frames.map_output_time_to_source(
+        0.5,
+        segments,
+        frame_timelines=(timeline,),
+        source_start=0.5,
+    )
+
+    assert mapped == pytest.approx(2.5)
+
+
+def test_interval_mapping_uses_both_centered_edges() -> None:
+    """Both edges of a defect interval map through the same chain."""
+    segments = [Segment(start=0.0, end=2.0, speed=1.0)]
+
+    mapped = frames.map_output_interval_to_source(
+        0.25,
+        0.75,
+        segments,
+        source_start=0.5,
+    )
+
+    assert mapped == pytest.approx((0.75, 1.25))
+
+
+def test_uniform_segment_boundary_uses_the_started_source_interval() -> None:
+    """A segment speed landing on a sample boundary uses the later frame."""
+    segments = [Segment(start=0.0, end=2.0, speed=2.0)]
+    source_categories = [
+        frozenset({"black"}),
+        frozenset(),
+        frozenset(),
+        frozenset(),
+    ]
+    output_categories = [frozenset()] * 4
+
+    flags = uniform._new_defect_flags(
+        output_categories,
+        source_categories,
+        segments,
+    )
+
+    assert flags == [False] * 4
+
+
+def test_inserted_interval_has_no_mapped_source_frame() -> None:
+    """An interval that collapses inside an insert is an unmapped gap."""
+    windows = (SolidWindow(start=1.0, end=1.5),)
+
+    mapped = frames.map_output_interval_to_source(
+        1.1,
+        1.4,
+        [],
+        inserted_windows=windows,
+    )
+
+    assert mapped is None
+
+
+def test_qc_retimed_segment_render_passes_with_centered_samples(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Widened 0.90-1.10 speeds keep an otherwise clean render passing."""
+    report = _run_qc(
+        monkeypatch,
+        qc_profile=QcProfile(
+            temporal_mapping="segment_map",
+            expected_duration=2.0,
+            expected_fps=30.0,
+        ),
+        segments=[
+            Segment(start=0.0, end=1.0, speed=0.90),
+            Segment(start=1.0, end=2.0, speed=1.10),
+        ],
+        source_frames=_ordinary(4),
+        output_frames=_ordinary(4),
+    )
+
+    assert report.passed is True
+    assert _status(report, "frame_rate") == "pass"
+    assert _status(report, "black_frames") == "pass"
+    assert _status(report, "freeze") == "pass"
+    assert _status(report, "flicker") == "pass"
+    assert _status(report, "uniform_frames") == "pass"
+
+
+def test_qc_retimed_segment_render_still_flags_a_new_solid_scene(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Centered segment mapping must not hide a real solid-color defect."""
+    report = _run_qc(
+        monkeypatch,
+        qc_profile=QcProfile(
+            temporal_mapping="segment_map",
+            expected_duration=2.0,
+            expected_fps=30.0,
+        ),
+        segments=[
+            Segment(start=0.0, end=1.0, speed=0.90),
+            Segment(start=1.0, end=2.0, speed=1.10),
+        ],
+        source_frames=_ordinary(4),
+        output_frames=_green(4),
+    )
+
+    assert report.passed is False
+    assert _status(report, "uniform_frames") == "fail"

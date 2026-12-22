@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from collections.abc import Sequence
+from collections.abc import Callable
 
 import numpy as np
 from numpy.typing import NDArray
@@ -11,7 +11,7 @@ from video_uniq_engine.exceptions import EngineError
 from video_uniq_engine.qc import frames
 from video_uniq_engine.schemas.media.models import MediaInfo
 from video_uniq_engine.schemas.qc.metrics import EdgeDefects
-from video_uniq_engine.schemas.qc.models import QcExpectations, SolidWindow
+from video_uniq_engine.schemas.qc.models import QcExpectations
 
 __all__ = ["edge_defects"]
 
@@ -21,15 +21,19 @@ _CORNER_COVERAGE = 0.45
 _EDGE_BLOCK = 8
 _MIN_EDGE_FRAME = 16
 _BARS_MIN_FRACTION = 0.03
-_TOLERANCE = 0.05
 
 
 def edge_defects(
     output: MediaInfo,
-    windows: Sequence[SolidWindow],
     expect: QcExpectations | None,
+    mapped: Callable[[float], bool] | None = None,
 ) -> EdgeDefects | None:
-    """Count letterbox, pillarbox, empty-corner and full-black sampled frames."""
+    """Count letterbox, pillarbox, empty-corner and full-black sampled frames.
+
+    ``mapped`` tells whether a sampled timestamp still holds a source frame.
+    A sample in an unmapped gap is skipped: inserted content or time past the
+    mapped plan cannot be a new solid-edge defect on its own.
+    """
     if min(output.width, output.height) < _MIN_EDGE_FRAME:
         return None
     try:
@@ -44,9 +48,20 @@ def edge_defects(
         + 0.114 * sampled[..., 2].astype(np.float32)
     )
     dark = luma <= _DARK_LUMA
+    letterbox, pillarbox, corners, black = _defect_counts(dark, mapped)
+    if expect is not None and expect.black_frames:
+        black = 0
+    return EdgeDefects(letterbox, pillarbox, corners, black)
+
+
+def _defect_counts(
+    dark: NDArray[np.bool_],
+    mapped: Callable[[float], bool] | None,
+) -> tuple[int, int, int, int]:
+    """Count letterbox, pillarbox, corner and full-black sampled frames."""
     letterbox = pillarbox = corners = black = 0
     for index in range(dark.shape[0]):
-        if _in_window(frames.sample_timestamp(index), windows):
+        if mapped is not None and not mapped(frames.sample_timestamp(index)):
             continue
         frame = dark[index]
         if float(frame.mean()) >= 0.98:
@@ -67,9 +82,7 @@ def edge_defects(
             pillarbox += 1
         if _empty_corners(frame) and not has_letter and not has_pillar:
             corners += 1
-    if expect is not None and expect.black_frames:
-        black = 0
-    return EdgeDefects(letterbox, pillarbox, corners, black)
+    return letterbox, pillarbox, corners, black
 
 
 def _band_fraction(dark: NDArray[np.bool_], *, axis: int, from_start: bool) -> float:
@@ -106,10 +119,3 @@ def _empty_corners(dark: NDArray[np.bool_]) -> bool:
         dark[middle_y - block // 2 : middle_y + block // 2 + 1, -block:],
     )
     return all(float(item.mean()) < 0.5 for item in mid_blocks)
-
-
-def _in_window(timestamp: float, windows: Sequence[SolidWindow]) -> bool:
-    """Return whether a sampled timestamp falls inside a declared window."""
-    return any(
-        window.start - _TOLERANCE <= timestamp <= window.end + _TOLERANCE for window in windows
-    )

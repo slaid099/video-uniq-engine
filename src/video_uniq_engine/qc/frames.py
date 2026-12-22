@@ -9,8 +9,12 @@ import numpy as np
 from numpy.typing import NDArray
 
 from video_uniq_engine.exceptions import EngineError
-from video_uniq_engine.schemas.qc.models import FrameTimeline, SolidWindow
-from video_uniq_engine.schemas.result.models import Segment
+from video_uniq_engine.qc.timeline_map import (
+    map_output_interval_to_source,
+    map_output_sample_to_source,
+    map_output_time_to_source,
+    segment_output_duration,
+)
 from video_uniq_engine.utils import ffmpeg
 
 __all__ = [
@@ -18,10 +22,12 @@ __all__ = [
     "SAMPLE_SIZE",
     "classify_frames",
     "find_suspicious_runs",
+    "map_output_interval_to_source",
+    "map_output_sample_to_source",
     "map_output_time_to_source",
-    "mask_intentional_windows",
     "sample_frames",
     "sample_timestamp",
+    "segment_output_duration",
 ]
 
 SAMPLE_FPS = 2.0
@@ -96,91 +102,6 @@ def find_suspicious_runs(flags: Sequence[bool]) -> list[int]:
     if start is not None and len(flags) - start >= 2:
         runs.append(start)
     return runs
-
-
-def map_output_time_to_source(
-    time: float,
-    segments: Sequence[Segment],
-    *,
-    frame_timelines: Sequence[FrameTimeline] = (),
-    inserted_windows: Sequence[SolidWindow] = (),
-    source_start: float = 0.0,
-) -> float:
-    """Map a timestamp in the rendered timeline back to the source timeline.
-
-    Args:
-        time: Timestamp in the rendered output, in seconds.
-        segments: Segments in playback order with their speeds.
-        frame_timelines: Exact frame maps in profile order. They are applied
-            in reverse, because each map turns its output time into the time
-            its own stage received.
-        inserted_windows: Output-time stretches of clips inserted without
-            consuming source time, such as black flashes. They are subtracted
-            after the segment and frame maps, because the pre-pass runs before
-            every frame or segment stage.
-        source_start: Input-seek offset of a ``time_trim`` interval.
-
-    Returns:
-        The corresponding source timestamp, clamped inside the last segment.
-        Without any segment or frame map the output timeline is treated as the
-        source timeline, so an integrity check keeps running instead of
-        dropping the comparison when a plan carries no explicit time map.
-    """
-    for timeline in reversed(frame_timelines):
-        time = timeline.map_time(time)
-    if segments:
-        time = _map_through_segments(time, segments)
-    if inserted_windows:
-        time = _skip_inserted_time(time, inserted_windows)
-    return source_start + time
-
-
-def _skip_inserted_time(time: float, windows: Sequence[SolidWindow]) -> float:
-    """Subtract the declared inserted clip time that precedes ``time``.
-
-    A timestamp inside an inserted window maps to the source time where the
-    insertion began, so the window itself holds no source content.
-    """
-    return time - sum(max(0.0, min(time, window.end) - window.start) for window in windows)
-
-
-def _map_through_segments(time: float, segments: Sequence[Segment]) -> float:
-    """Map one rendered segment-stage timestamp back to its input timeline."""
-    offset = 0.0
-    for index, segment in enumerate(segments):
-        rendered_length = (segment.end - segment.start) / segment.speed
-        if time < offset + rendered_length or index == len(segments) - 1:
-            source_time = segment.start + max(0.0, time - offset) * segment.speed
-            return min(max(source_time, segment.start), segment.end)
-        offset += rendered_length
-    return segments[-1].end
-
-
-def mask_intentional_windows(
-    flags: Sequence[bool],
-    windows: Sequence[SolidWindow],
-    output_fps: float,
-) -> list[bool]:
-    """Clear solid-frame flags covered by declared intentional windows.
-
-    The frame-rate filter samples the frame nearest the middle of each 0.5 s
-    interval, so the flag index alone is a quarter second earlier than the
-    content it represents. A window explains a sampled frame when that middle
-    timestamp falls inside it, allowing for frame rounding on both edges.
-    """
-    masked = list(flags)
-    if not windows:
-        return masked
-    tolerance = 1.5 / max(output_fps, 1.0)
-    for index, flag in enumerate(masked):
-        if not flag:
-            continue
-        timestamp = sample_timestamp(index)
-        if any(
-            window.start - tolerance <= timestamp <= window.end + tolerance for window in windows
-        ):
-            masked[index] = False
-    return masked
 
 
 def sample_frames(path: Path) -> NDArray[np.uint8]:

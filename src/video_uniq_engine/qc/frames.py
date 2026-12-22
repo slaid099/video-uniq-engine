@@ -18,6 +18,7 @@ __all__ = [
     "SAMPLE_SIZE",
     "classify_frames",
     "find_suspicious_runs",
+    "map_output_time_to_prepass",
     "map_output_time_to_source",
     "mask_intentional_windows",
     "sample_frames",
@@ -98,6 +99,26 @@ def find_suspicious_runs(flags: Sequence[bool]) -> list[int]:
     return runs
 
 
+def map_output_time_to_prepass(
+    time: float,
+    segments: Sequence[Segment] = (),
+    *,
+    frame_timelines: Sequence[FrameTimeline] = (),
+) -> float:
+    """Map output time back to the prepass-output timeline.
+
+    Inserted ``intentional_solid_windows`` live in the pre-pass output
+    timeline. Downstream frame timelines and segment maps must be inverted
+    before an output timestamp or interval can be compared with those
+    windows.
+    """
+    for timeline in reversed(frame_timelines):
+        time = timeline.map_time(time)
+    if segments:
+        time = _map_through_segments(time, segments)
+    return time
+
+
 def map_output_time_to_source(
     time: float,
     segments: Sequence[Segment],
@@ -115,21 +136,23 @@ def map_output_time_to_source(
             in reverse, because each map turns its output time into the time
             its own stage received.
         source_start: Input-seek offset of a ``time_trim`` interval.
-        intentional_windows: Inserted output-time windows that do not advance
-            the source timeline, such as micro-cut black flashes.
+        intentional_windows: Inserted prepass-output windows that do not
+            advance the source timeline, such as micro-cut black flashes.
 
     Returns:
         The corresponding source timestamp, clamped inside the last segment.
 
     Raises:
-        ValueError: When the segment list is empty and no frame map is given.
+        ValueError: When no segment map, frame map, window or other time map
+            is available.
     """
-    for timeline in reversed(frame_timelines):
-        time = timeline.map_time(time)
-    if segments:
-        time = _map_through_segments(time, segments)
-    elif not frame_timelines:
+    if not segments and not frame_timelines and not intentional_windows:
         raise ValueError("segments must not be empty")
+    time = map_output_time_to_prepass(
+        time,
+        segments,
+        frame_timelines=frame_timelines,
+    )
     time = _subtract_windows(time, intentional_windows)
     return source_start + time
 
@@ -156,13 +179,18 @@ def mask_intentional_windows(
     flags: Sequence[bool],
     windows: Sequence[SolidWindow],
     output_fps: float,
+    *,
+    segments: Sequence[Segment] = (),
+    frame_timelines: Sequence[FrameTimeline] = (),
 ) -> list[bool]:
     """Clear solid-frame flags covered by declared intentional windows.
 
     The frame-rate filter samples the frame nearest the middle of each 0.5 s
     interval, so the flag index alone is a quarter second earlier than the
-    content it represents. A window explains a sampled frame when that middle
-    timestamp falls inside it, allowing for frame rounding on both edges.
+    content it represents. Each output sample timestamp is mapped back to the
+    pre-pass timeline where the windows were declared. A window explains a
+    sampled frame when that middle timestamp falls inside it, allowing for
+    frame rounding on both edges.
     """
     masked = list(flags)
     if not windows:
@@ -171,7 +199,11 @@ def mask_intentional_windows(
     for index, flag in enumerate(masked):
         if not flag:
             continue
-        timestamp = sample_timestamp(index)
+        timestamp = map_output_time_to_prepass(
+            sample_timestamp(index),
+            segments,
+            frame_timelines=frame_timelines,
+        )
         if any(
             window.start - tolerance <= timestamp <= window.end + tolerance for window in windows
         ):

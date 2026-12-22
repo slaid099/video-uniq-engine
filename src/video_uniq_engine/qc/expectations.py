@@ -31,7 +31,10 @@ def mapping_segments(
 ) -> list[Segment]:
     """Return the segment map used for frame sampling and frame-rate QC."""
     if qc_profile is not None and qc_profile.temporal_mapping == "identity":
-        return [Segment(start=0.0, end=source.timeline_duration, speed=1.0)]
+        if qc_profile.frame_timelines:
+            return []
+        end = qc_profile.expected_duration or source.timeline_duration
+        return [Segment(start=0.0, end=end, speed=1.0)]
     return list(segments or ())
 
 

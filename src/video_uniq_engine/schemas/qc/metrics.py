@@ -25,10 +25,15 @@ def percentile(values: tuple[float, ...], rank: float) -> float:
 
 @dataclass(frozen=True)
 class SignalStats:
-    """Per-frame luma statistics collected by ``signalstats``."""
+    """Per-frame luma statistics collected by ``signalstats``.
+
+    ``pts`` holds decoded output timestamps when FFmpeg reported them for every
+    frame, so VFR timelines map each frame by its real presentation time.
+    """
 
     yavg: tuple[float, ...]
     ydif: tuple[float, ...]
+    pts: tuple[float, ...] = ()
 
     @property
     def p95_ydif(self) -> float:

@@ -70,7 +70,26 @@ def test_parse_signalstats_collects_frame_series() -> None:
 
     assert stats.yavg == (10.5, 12.0)
     assert stats.ydif == (0.0, 2.5)
+    assert stats.pts == ()
     assert stats.p95_ydif == 2.5
+
+
+def test_parse_signalstats_collects_output_pts_times() -> None:
+    """FFmpeg metadata frame headers provide the real VFR presentation times."""
+    stdout = (
+        "frame:0 pts:0 pts_time:0\n"
+        "lavfi.signalstats.YAVG=10.5\n"
+        "lavfi.signalstats.YDIF=0.0\n"
+        "frame:1 pts:3 pts_time:0.075\n"
+        "lavfi.signalstats.YAVG=12.0\n"
+        "lavfi.signalstats.YDIF=2.5\n"
+    )
+
+    stats = metrics.parse_signalstats(stdout)
+
+    assert stats.yavg == (10.5, 12.0)
+    assert stats.ydif == (0.0, 2.5)
+    assert stats.pts == (0.0, 0.075)
 
 
 def test_parse_audio_metrics_uses_last_summary_values() -> None:

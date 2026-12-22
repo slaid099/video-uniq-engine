@@ -29,7 +29,7 @@ def uniform_frame_check(
     source_start: float = 0.0,
 ) -> tuple[QcCheck, tuple[float, ...]]:
     """Detect new runs of solid-color frames that the source did not have."""
-    blocked = _precheck(output, segments, frame_timelines)
+    blocked = _precheck(output, segments, frame_timelines, windows)
     if blocked is not None:
         return blocked
     sampled = _sample_pair(source, output)
@@ -50,7 +50,13 @@ def uniform_frame_check(
         windows=windows,
     )
     runs = frames.find_suspicious_runs(
-        frames.mask_intentional_windows(new_flags, windows, output.fps)
+        frames.mask_intentional_windows(
+            new_flags,
+            windows,
+            output.fps,
+            segments=segments,
+            frame_timelines=frame_timelines,
+        )
     )
     timestamps = tuple(round(frames.sample_timestamp(index), 3) for index in runs)
     return _uniform_result(
@@ -64,9 +70,10 @@ def _precheck(
     output: MediaInfo,
     segments: Sequence[Segment],
     frame_timelines: Sequence[FrameTimeline],
+    windows: Sequence[SolidWindow],
 ) -> tuple[QcCheck, tuple[float, ...]] | None:
     """Return a warning when the timeline or frame size cannot be compared."""
-    if not segments and not frame_timelines:
+    if not segments and not frame_timelines and not windows:
         return _uniform_warn(
             "no timeline mapping for source frame comparison",
             "source_frame_unmapped",

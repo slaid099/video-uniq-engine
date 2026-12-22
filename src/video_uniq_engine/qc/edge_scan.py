@@ -11,7 +11,8 @@ from video_uniq_engine.exceptions import EngineError
 from video_uniq_engine.qc import frames
 from video_uniq_engine.schemas.media.models import MediaInfo
 from video_uniq_engine.schemas.qc.metrics import EdgeDefects
-from video_uniq_engine.schemas.qc.models import QcExpectations, SolidWindow
+from video_uniq_engine.schemas.qc.models import FrameTimeline, QcExpectations, SolidWindow
+from video_uniq_engine.schemas.result.models import Segment
 
 __all__ = ["edge_defects"]
 
@@ -28,8 +29,16 @@ def edge_defects(
     output: MediaInfo,
     windows: Sequence[SolidWindow],
     expect: QcExpectations | None,
+    *,
+    segments: Sequence[Segment] = (),
+    frame_timelines: Sequence[FrameTimeline] = (),
 ) -> EdgeDefects | None:
-    """Count letterbox, pillarbox, empty-corner and full-black sampled frames."""
+    """Count letterbox, pillarbox, empty-corner and full-black sampled frames.
+
+    Declared solid windows live in the pre-pass timeline, so each output
+    sample timestamp is mapped back through downstream timelines and segments
+    before the window mask is applied.
+    """
     if min(output.width, output.height) < _MIN_EDGE_FRAME:
         return None
     try:
@@ -46,7 +55,12 @@ def edge_defects(
     dark = luma <= _DARK_LUMA
     letterbox = pillarbox = corners = black = 0
     for index in range(dark.shape[0]):
-        if _in_window(frames.sample_timestamp(index), windows):
+        timestamp = frames.map_output_time_to_prepass(
+            frames.sample_timestamp(index),
+            segments,
+            frame_timelines=frame_timelines,
+        )
+        if _in_window(timestamp, windows):
             continue
         frame = dark[index]
         if float(frame.mean()) >= 0.98:

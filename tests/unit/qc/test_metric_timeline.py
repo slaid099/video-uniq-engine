@@ -8,7 +8,7 @@ import numpy as np
 import pytest
 from numpy.typing import NDArray
 
-from video_uniq_engine.qc import frames, metric_checks, metrics
+from video_uniq_engine.qc import frames, metric_checks, metrics, uniform
 from video_uniq_engine.schemas.media.models import MediaInfo
 from video_uniq_engine.schemas.qc.models import (
     FrameTimeline,
@@ -41,13 +41,18 @@ def _video(
     black: tuple[tuple[float, float], ...] = (),
     freeze: tuple[tuple[float, float | None], ...] = (),
     ydif: tuple[float, ...] = (1.0, 1.0, 1.0),
+    pts: tuple[float, ...] = (),
 ) -> metrics.VideoMetrics:
     """Build measured video metrics without running FFmpeg."""
     return metrics.VideoMetrics(
         black=black,
         freeze=freeze,
         crop=(320, 240, 0, 0),
-        stats=metrics.SignalStats(yavg=(100.0,) * len(ydif), ydif=ydif),
+        stats=metrics.SignalStats(
+            yavg=(100.0,) * len(ydif),
+            ydif=ydif,
+            pts=pts,
+        ),
     )
 
 
@@ -273,3 +278,202 @@ def test_flicker_accounts_for_speed_retiming() -> None:
     )
 
     assert check.status == "pass"
+
+
+def test_flicker_fails_on_mixed_speed_vfr_output() -> None:
+    """Actual PTS map mixed-speed frames; average fps would mirror flicker."""
+    segments = (
+        Segment(start=0.0, end=2.0, speed=2.0),
+        Segment(start=2.0, end=4.0, speed=0.5),
+    )
+    profile = _profile(temporal_mapping="segment_map", expected_fps=0.8)
+    video = _video(
+        ydif=(0.0, 20.0, 0.0, 20.0),
+        pts=(0.0, 0.5, 1.0, 3.0),
+    )
+    source_stats = metrics.SignalStats(
+        yavg=(100.0,) * 4,
+        ydif=(0.0, 1.0, 1.0, 20.0),
+    )
+
+    check = metric_checks.flicker_check(
+        video,
+        source_stats,
+        profile,
+        segments=segments,
+        source_fps=1.0,
+        output_fps=0.8,
+    )
+
+    assert check.status == "fail"
+
+
+def test_freeze_fails_over_moving_source_with_mixed_speed_segments() -> None:
+    """A freeze in a VFR segment maps to several moving source frames."""
+    segments = (
+        Segment(start=0.0, end=1.0, speed=2.0),
+        Segment(start=1.0, end=2.0, speed=0.5),
+    )
+    profile = _profile(temporal_mapping="segment_map", expected_fps=10.0)
+    video = _video(freeze=((0.5, 1.0),), ydif=(5.0,) * 10)
+    source_stats = metrics.SignalStats(yavg=(10.0,) * 20, ydif=(5.0,) * 20)
+
+    check = metric_checks.freeze_check(
+        video,
+        source_stats,
+        profile,
+        segments=segments,
+        source_fps=10.0,
+        output_fps=10.0,
+    )
+
+    assert check.status == "fail"
+
+
+def test_freeze_inside_a_slow_segment_frame_is_planned() -> None:
+    """A short output freeze on a slowed span maps to one source frame step."""
+    segments = (Segment(start=0.0, end=2.0, speed=0.5),)
+    profile = _profile(temporal_mapping="segment_map", expected_fps=1.0)
+    video = _video(freeze=((0.0, 1.0),), ydif=(5.0,) * 4)
+    source_stats = metrics.SignalStats(yavg=(10.0,) * 4, ydif=(5.0,) * 4)
+
+    check = metric_checks.freeze_check(
+        video,
+        source_stats,
+        profile,
+        segments=segments,
+        source_fps=2.0,
+        output_fps=1.0,
+    )
+
+    assert check.status == "pass"
+
+
+def test_freeze_maps_through_segment_speed_and_frame_timeline() -> None:
+    """Combined maps invert downstream repeats before applying segment speeds."""
+    repeat = FrameTimeline(
+        source_fps=30.0,
+        output_fps=30.0,
+        block=30,
+        frame_map=(0,) * 30,
+    )
+    segments = (
+        Segment(start=0.0, end=1.0, speed=1.0),
+        Segment(start=1.0, end=2.0, speed=2.0),
+    )
+    profile = _profile(
+        temporal_mapping="segment_map",
+        frame_timelines=(repeat,),
+        expected_fps=30.0,
+    )
+    source_stats = metrics.SignalStats(yavg=(10.0,) * 60, ydif=(5.0,) * 60)
+
+    planned = metric_checks.freeze_check(
+        _video(freeze=((0.0, 0.5),), ydif=(5.0,) * 15),
+        source_stats,
+        profile,
+        segments=segments,
+        source_fps=30.0,
+        output_fps=30.0,
+    )
+    unplanned = metric_checks.freeze_check(
+        _video(freeze=((0.5, 1.1),), ydif=(5.0,) * 33),
+        source_stats,
+        profile,
+        segments=segments,
+        source_fps=30.0,
+        output_fps=30.0,
+    )
+
+    assert planned.status == "pass"
+    assert unplanned.status == "fail"
+
+
+def test_black_flash_window_maps_through_speed_stage(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """A declared prepass flash shifted by speed stays ignored, real black fails."""
+    monkeypatch.setattr(frames, "sample_frames", lambda path: _ordinary_frames())
+    speed = FrameTimeline(source_fps=30.0, output_fps=60.0)
+    profile = _profile(
+        frame_timelines=(speed,),
+        expected_duration=3.075,
+        intentional_solid_windows=(SolidWindow(start=1.0, end=1.15),),
+    )
+    source = _info(path="/tmp/source.mp4", duration=6.0)
+    output = _info(duration=3.075)
+
+    declared = metric_checks.black_check(
+        source,
+        output,
+        _video(black=((0.5, 0.575),)),
+        _video(black=()),
+        profile,
+    )
+    outside = metric_checks.black_check(
+        source,
+        output,
+        _video(black=((1.5, 1.7),)),
+        _video(black=()),
+        profile,
+    )
+
+    assert declared.status == "pass"
+    assert declared.metrics["unexpected_black_intervals"] == 0
+    assert outside.status == "fail"
+    assert outside.metrics["unexpected_black_intervals"] == 1
+
+
+def test_black_flash_window_masks_sampled_black_after_speed_retiming(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """The edge scan compares output sample times with prepass-time windows."""
+    speed = FrameTimeline(source_fps=30.0, output_fps=60.0)
+    ordinary = _ordinary_frames(3)
+    with_flash = ordinary.copy()
+    with_flash[1] = 0
+
+    def sample(path: Path) -> NDArray[np.uint8]:
+        return with_flash if path == Path("/tmp/output.mp4") else ordinary
+
+    monkeypatch.setattr(frames, "sample_frames", sample)
+    check = metric_checks.black_check(
+        _info(path="/tmp/source.mp4", duration=6.0),
+        _info(duration=3.075),
+        _video(),
+        _video(),
+        _profile(
+            frame_timelines=(speed,),
+            expected_duration=3.075,
+            intentional_solid_windows=(SolidWindow(start=1.4, end=1.6),),
+        ),
+    )
+
+    assert check.status == "pass"
+    assert check.metrics["black_frame_frames"] == 0
+
+
+def test_black_flash_window_masks_solid_run_after_speed_retiming(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Uniform-frame masking maps sampled output times back to the pre-pass."""
+    speed = FrameTimeline(source_fps=30.0, output_fps=60.0)
+    source_frames = _ordinary_frames(12)
+    with_flash = _ordinary_frames(4)
+    with_flash[1] = 0
+    with_flash[2] = 0
+
+    def sample(path: Path) -> NDArray[np.uint8]:
+        return with_flash if path == Path("/tmp/output.mp4") else source_frames
+
+    monkeypatch.setattr(frames, "sample_frames", sample)
+    check, timestamps = uniform.uniform_frame_check(
+        _info(path="/tmp/source.mp4", duration=6.0),
+        _info(duration=3.075),
+        [],
+        (SolidWindow(start=1.4, end=2.6),),
+        frame_timelines=(speed,),
+    )
+
+    assert check.status == "pass"
+    assert timestamps == ()

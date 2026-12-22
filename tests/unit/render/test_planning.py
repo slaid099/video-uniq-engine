@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from dataclasses import replace
 from pathlib import Path
 from typing import Literal
 
@@ -10,6 +11,7 @@ import pytest
 from video_uniq_engine.effects import EffectContext, EffectPlan, plan_effect_group
 from video_uniq_engine.effects.effect_order import effect_groups
 from video_uniq_engine.exceptions import EngineError
+from video_uniq_engine.qc import frames
 from video_uniq_engine.render.planning import (
     _merge_timeline,
     _validate_duration,
@@ -82,6 +84,36 @@ def test_plan_profile_rejects_duplicate_effect_names() -> None:
         plan_profile(_media(), profile, 42, "7.0.2")
 
     assert excinfo.value.code == "invalid_job"
+
+
+def test_black_flash_windows_stay_in_prepass_time_with_later_speed() -> None:
+    """A later speed stage maps output time back to the prepass before windows."""
+    source = replace(_media(), duration=6.0, video_duration=6.0, audio_duration=6.0)
+    profile = build_profile(
+        "test/black-flash-speed",
+        (
+            ProfileEffect(name="micro_cuts", params={"micro_cuts_mode": "black_flash"}),
+            ProfileEffect(name="speed", params={"speed_min": 2.0, "speed_max": 2.0}),
+        ),
+    )
+
+    plan = plan_profile(source, profile, 42, "8.0.0")
+    qc_profile = plan.qc_profile
+    window = qc_profile.intentional_solid_windows[0]
+    mapped = tuple(
+        frames.map_output_time_to_prepass(
+            time,
+            plan.segments or (),
+            frame_timelines=qc_profile.frame_timelines,
+        )
+        for time in (window.start / 2.0, window.end / 2.0)
+    )
+
+    assert plan.segments is None
+    assert qc_profile.temporal_mapping == "identity"
+    assert qc_profile.frame_timelines
+    assert mapped[0] == pytest.approx(window.start, abs=1 / 60)
+    assert mapped[1] == pytest.approx(window.end, abs=1 / 30)
 
 
 def test_merge_timeline_rejects_multiple_temporal_effects() -> None:

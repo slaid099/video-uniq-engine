@@ -45,7 +45,13 @@ def black_check(
             metrics=values,
         )
     windows = profile.intentional_solid_windows
-    edges = edge_defects(output, windows, expect)
+    edges = edge_defects(
+        output,
+        windows,
+        expect,
+        segments=segments,
+        frame_timelines=profile.frame_timelines,
+    )
     source_edges = edge_defects(source, (), None)
     if edges is None:
         return QcCheck(
@@ -81,14 +87,34 @@ def _unexpected_black(
     black-flash-extended inherited scene stays explained.
     """
     expect = profile.expect or QcExpectations()
-    spans = [(window.start, window.end) for window in profile.intentional_solid_windows]
     return [
         interval
         for interval in video.black
         if not expect.black_frames
-        and not _interval_covered(interval, spans)
+        and not _declared_window_covers(interval, profile, segments)
         and not _source_covers(interval, source_video.black, source, output, profile, segments)
     ]
+
+
+def _declared_window_covers(
+    interval: tuple[float, float],
+    profile: QcProfile,
+    segments: Sequence[Segment],
+) -> bool:
+    """Return whether an output interval maps into a declared prepass window."""
+    spans = [(window.start, window.end) for window in profile.intentional_solid_windows]
+    if not spans:
+        return False
+    mapped = tuple(
+        frames.map_output_time_to_prepass(
+            time,
+            segments,
+            frame_timelines=profile.frame_timelines,
+        )
+        for time in interval
+    )
+    ordered = (min(mapped[0], mapped[1]), max(mapped[0], mapped[1]))
+    return _interval_covered(ordered, spans)
 
 
 def _source_covers(

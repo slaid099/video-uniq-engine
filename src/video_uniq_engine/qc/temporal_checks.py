@@ -20,6 +20,9 @@ _SOURCE_MARGIN = 0.2
 # A freeze interval mapped onto at most this many distinct source frames is a
 # planned repeat/slow-down rather than a lost picture.
 _PLANNED_FREEZE_FRAMES = 1.5
+# FFmpeg prints pts_time with six decimals, so a frame boundary can land a few
+# millionths of a frame below an integer; snap that rounding noise to the frame.
+_FRAME_EPSILON = 1e-3
 
 
 def freeze_check(
@@ -102,6 +105,7 @@ def flicker_check(
     rate_out = _output_rate(profile, rate_in, output_fps)
     expected_stats = _expected_stats(
         ydif,
+        video.stats.pts,
         source_stats,
         profile,
         segments,
@@ -157,17 +161,31 @@ def _has_time_map(profile: QcProfile, segments: Sequence[Segment]) -> bool:
     )
 
 
-def _map_frame(
+def _frame_time(
     frame_index: int,
+    pts: Sequence[float],
+    output_fps: float,
+) -> float:
+    """Return the presentation timestamp of one output frame.
+
+    Measured FFmpeg PTS describe VFR output exactly; the average output rate
+    is only a fallback for synthetic metrics and CFR streams without PTS.
+    """
+    if frame_index < len(pts):
+        return pts[frame_index]
+    return frame_index / output_fps
+
+
+def _map_frame(
+    timestamp: float,
     profile: QcProfile,
     segments: Sequence[Segment],
     source_fps: float,
-    output_fps: float,
 ) -> int | None:
-    """Map one output frame index to its source frame index, if reliable."""
+    """Map one output timestamp to its source frame index, if reliable."""
     try:
         source_time = frames.map_output_time_to_source(
-            frame_index / output_fps,
+            timestamp,
             segments,
             frame_timelines=profile.frame_timelines,
             source_start=profile.source_start,
@@ -175,11 +193,12 @@ def _map_frame(
         )
     except ValueError:
         return None
-    return int(math.floor(source_time * source_fps + 1e-9))
+    return int(math.floor(source_time * source_fps + _FRAME_EPSILON))
 
 
 def _expected_stats(
     ydif: tuple[float, ...],
+    pts: Sequence[float],
     source_stats: metrics.SignalStats,
     profile: QcProfile,
     segments: Sequence[Segment],
@@ -190,14 +209,17 @@ def _expected_stats(
 
     Without a declared time map the raw source statistics remain the baseline.
     With a map, a repeated source frame expects zero luma change and adjacent
-    mapped frames expect the source difference at the mapped frame. Cut gaps,
-    speed skips and unmapped frames mirror the observed value so a legitimate
-    retime cannot become a flicker defect.
+    mapped frames expect the source difference at the mapped frame. Output
+    frames are mapped by their measured PTS, so mixed-speed segments keep
+    their real frame positions. Cut gaps, speed skips and unmapped frames
+    mirror the observed value so a legitimate retime cannot become a flicker
+    defect.
     """
     if not _has_time_map(profile, segments):
         return source_stats
     mapped = [
-        _map_frame(index, profile, segments, source_fps, output_fps) for index in range(len(ydif))
+        _map_frame(_frame_time(index, pts, output_fps), profile, segments, source_fps)
+        for index in range(len(ydif))
     ]
     source_ydif = source_stats.ydif
     expected: list[float] = []
@@ -230,23 +252,25 @@ def _freeze_is_planned(
     end = raw_end
     if end is None:
         end = _fallback_duration(video, profile, output_fps, start)
-    first = int(math.floor(start * output_fps))
-    last = int(math.ceil(end * output_fps))
-    mapped: list[int] = []
-    for frame_index in range(first, last + 1):
-        source_index = _map_frame(
-            frame_index,
-            profile,
+    try:
+        mapped_start = frames.map_output_time_to_source(
+            start,
             segments,
-            source_fps,
-            output_fps,
+            frame_timelines=profile.frame_timelines,
+            source_start=profile.source_start,
+            intentional_windows=profile.intentional_solid_windows,
         )
-        if source_index is None:
-            return False
-        mapped.append(source_index)
-    if not mapped:
+        mapped_end = frames.map_output_time_to_source(
+            end,
+            segments,
+            frame_timelines=profile.frame_timelines,
+            source_start=profile.source_start,
+            intentional_windows=profile.intentional_solid_windows,
+        )
+    except ValueError:
         return False
-    return max(mapped) - min(mapped) <= _PLANNED_FREEZE_FRAMES
+    mapped_frames = abs(mapped_end - mapped_start) * source_fps
+    return mapped_frames <= _PLANNED_FREEZE_FRAMES
 
 
 def _fallback_duration(
@@ -258,6 +282,10 @@ def _fallback_duration(
     """Return an end time for an open freeze interval."""
     if profile.expected_duration is not None:
         return profile.expected_duration
+    if video.stats.pts:
+        last = video.stats.pts[-1]
+        spacing = last / max(1, len(video.stats.pts) - 1) if len(video.stats.pts) > 1 else 0.0
+        return last + (spacing if spacing > 0 else 1.0 / output_fps)
     if video.stats.yavg:
         return len(video.stats.yavg) / output_fps
     return start + 0.5

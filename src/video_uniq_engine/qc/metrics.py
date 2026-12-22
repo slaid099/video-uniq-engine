@@ -50,6 +50,7 @@ _FREEZE_DURATION = re.compile(r"freeze_duration:\s*(-?[0-9.]+)")
 _CROP = re.compile(r"crop=(-?\d+):(-?\d+):(-?\d+):(-?\d+)")
 _YAVG = re.compile(r"lavfi\.signalstats\.YAVG=(-?[0-9.]+)")
 _YDIF = re.compile(r"lavfi\.signalstats\.YDIF=(-?[0-9.]+)")
+_PTS_TIME = re.compile(r"\bpts_time:\s*([+-]?[0-9.]+)")
 _LUFS = re.compile(r"I:\s*(-?[0-9.]+)\s*LUFS")
 _PEAK = re.compile(r"Peak:\s*(-?[0-9.]+)\s*dBFS")
 _ASTATS_PEAK = re.compile(r"Peak level dB:\s*(-?[0-9.]+)")
@@ -118,10 +119,27 @@ def parse_cropdetect(stderr: str) -> tuple[int, int, int, int] | None:
 
 
 def parse_signalstats(stdout: str) -> SignalStats:
-    """Collect per-frame YAVG and YDIF values from metadata output."""
+    """Collect per-frame YAVG, YDIF and output PTS values from metadata output."""
+    yavg: list[float] = []
+    ydif: list[float] = []
+    pts: list[float | None] = []
+    current_pts: float | None = None
+    for line in stdout.splitlines():
+        pts_match = _PTS_TIME.search(line)
+        if "frame:" in line or pts_match is not None:
+            current_pts = float(pts_match.group(1)) if pts_match is not None else None
+        yavg_match = _YAVG.search(line)
+        if yavg_match is not None:
+            yavg.append(float(yavg_match.group(1)))
+            pts.append(current_pts)
+        ydif_match = _YDIF.search(line)
+        if ydif_match is not None:
+            ydif.append(float(ydif_match.group(1)))
+    timestamps = tuple(value for value in pts if value is not None)
     return SignalStats(
-        yavg=tuple(float(value) for value in _YAVG.findall(stdout)),
-        ydif=tuple(float(value) for value in _YDIF.findall(stdout)),
+        yavg=tuple(yavg),
+        ydif=tuple(ydif),
+        pts=timestamps if len(timestamps) == len(yavg) and yavg else (),
     )
 
 

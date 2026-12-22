@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import re
 import statistics
 import subprocess
 from pathlib import Path
@@ -22,7 +21,6 @@ __all__ = [
     "frame_pixel_delta",
     "pixel_delta",
     "signalstats",
-    "ssim",
 ]
 
 
@@ -143,32 +141,6 @@ def _rgb_samples(path: Path, ffmpeg: str) -> np.ndarray:
     return np.frombuffer(completed.stdout, dtype=np.uint8)
 
 
-def ssim(source: Path, output: Path, ffmpeg: str) -> float:
-    """Return FFmpeg's overall SSIM between source and output."""
-    completed = subprocess.run(
-        [
-            ffmpeg,
-            "-hide_banner",
-            "-i",
-            str(source),
-            "-i",
-            str(output),
-            "-lavfi",
-            "ssim",
-            "-f",
-            "null",
-            "-",
-        ],
-        check=True,
-        capture_output=True,
-        text=True,
-    )
-    match = re.search(r"All:([0-9.]+)", completed.stderr)
-    if match is None:
-        raise AssertionError("SSIM output is missing the All value")
-    return float(match.group(1))
-
-
 def assert_render_contract(
     payload: dict[str, Any],
     source: Path,
@@ -205,17 +177,17 @@ def assert_measurable_change(
     source: Path,
     output: Path,
     neutral_output: Path,
-    bounds: tuple[float | None, float, float | None],
+    bounds: tuple[float | None, float | None],
     ffmpeg: str,
 ) -> None:
     """Compare the active output with both the source and the neutral variant.
 
-    ``bounds`` is ``(minimum signalstats delta, maximum SSIM, minimum pixel
-    delta)``. The signal term is optional because zero-mean grain changes the
-    frame without moving the per-frame Y/U/V averages; the pixel term is the
-    sensitive assertion for those effects.
+    ``bounds`` is ``(minimum signalstats delta, minimum pixel delta)``. The
+    signal term is optional because zero-mean grain changes the frame without
+    moving the per-frame Y/U/V averages; the pixel term is the sensitive
+    assertion for those effects.
     """
-    min_delta, max_ssim, min_pixel_delta = bounds
+    min_delta, min_pixel_delta = bounds
     if min_delta is not None:
         source_stats = signalstats(source, ffmpeg)
         active_stats = signalstats(output, ffmpeg)
@@ -228,4 +200,3 @@ def assert_measurable_change(
     if min_pixel_delta is not None:
         assert pixel_delta(source, output, ffmpeg) > min_pixel_delta
         assert pixel_delta(neutral_output, output, ffmpeg) > min_pixel_delta
-    assert ssim(source, output, ffmpeg) < max_ssim

@@ -16,12 +16,12 @@ Current release: `0.1.0` (first public git tag `v0.1.0`).
 
 - Python 3.12+
 - [uv](https://docs.astral.sh/uv/)
-- FFmpeg with `ffprobe` on `PATH` (`libx264`, AAC and `libvmaf` are required)
+- FFmpeg with `ffprobe` on `PATH` (`libx264` and AAC are required)
 
-Runtime Python dependencies are `pydantic>=2` for schemas, `numpy>=2` and
-`opencv-python-headless>=4.10,<5` for deterministic QC frame and face analysis.
-Dev tools (`pytest`, `pytest-cov`, `ruff`, `mypy`) live in the dev dependency
-group.
+Runtime Python dependencies are `pydantic>=2` for schemas, `numpy>=2` for
+deterministic frame sampling and `opencv-python-headless>=4.10,<5` for
+calibration contact sheets. Dev tools (`pytest`, `pytest-cov`, `ruff`, `mypy`)
+live in the dev dependency group.
 
 ## Installation
 
@@ -215,14 +215,14 @@ uv run pytest -m live tests/integration/calibration -q --no-cov
 ## Runtime quality guard
 
 Every render runs a fail-closed QC pass from `src/video_uniq_engine/qc/`
-before publishing. Besides stream, geometry, timing, decode, color and
-uniform-frame checks, the objective runtime guard measures SSIM, PSNR, VMAF,
-audio level and `face_preservation` (face crop PSNR and matched face regions),
-plus black, freeze, flicker and crop checks. Effects declare their expectations
-and thresholds through the profile `qc_profile`; a completed result requires a
-passing QC report. An unavailable VMAF check is never silent: it is `skip` with
-a machine-readable reason, and frame-mismatched microgeometry profiles report
-`vmaf_not_applicable` while SSIM, PSNR and face guards still run.
+before publishing. Besides stream, geometry, timing, decode and color checks,
+the runtime guard verifies picture and audio integrity: black intervals, freeze,
+flicker, crop bars, new solid-color scenes and audio level. Effects declare
+their expectations through the profile `qc_profile`, and sampled output frames
+map back through the segment plan or declared frame timelines before any
+solid-color comparison. A completed result requires a passing QC report; a
+timeline without an explicit map falls back to the output timeline instead of
+skipping integrity checks.
 
 ## Docker image and GHCR
 
@@ -249,7 +249,7 @@ The image pins every part of the runtime:
 - FFmpeg/ffprobe: static build
   `ffmpeg-n8.0.1-66-g27b8d1a017-linux64-gpl-8.0` from
   [BtbN FFmpeg-Builds](https://github.com/FFmpeg-Builds/FFmpeg-Builds/releases/tag/autobuild-2026-02-28-12-59)
-  (includes `libx264`, AAC and `libvmaf`), pinned by URL and SHA-256
+  (includes `libx264` and AAC), pinned by URL and SHA-256
   `26d2ecd0cefba99f9d1ea92252a3a4f743a58df4c1c3cf9f8bbaaa40b1fca5b0`
   in `docker/prod/Dockerfile`.
 - Runtime user: unprivileged `app` (UID/GID `10001`), working directory
@@ -313,7 +313,7 @@ images. The audit limits are 300 lines per file, 50 per function and
 releases. It includes the production v2 CLI contract with seed derivation,
 `--dry-run`, passport/repeat command and stable error steps, the calibrated
 effect set with the encoding effect, deterministic profile generation with the
-admission gate, the runtime quality guard with face preservation, the
-calibration stand with the 12-video corpus report, the approved eight profile
-families and ten calibration profiles, the Docker image with pinned FFmpeg and
-the GHCR publishing/release workflow.
+admission gate, the runtime integrity guard, the calibration stand with the
+12-video corpus report, the approved eight profile families and ten calibration
+profiles, the Docker image with pinned FFmpeg and the GHCR
+publishing/release workflow.

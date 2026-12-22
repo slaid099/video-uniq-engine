@@ -16,7 +16,6 @@ from tests.fixtures.sweep_gate import (
 from tests.integration.render.wave_helpers import read_result, render
 
 from video_uniq_engine.effects import EFFECT_REGISTRY
-from video_uniq_engine.qc import metrics
 from video_uniq_engine.render.profiles import Profile
 
 pytestmark = pytest.mark.integration
@@ -51,7 +50,7 @@ def test_effect_sweep(
     payload = _render_active(source, tmp_path, profile, case)
     record = sweep_record(payload, case, _attempt(payload))
     assert record["status"] == "pass", record
-    assert not disallowed_skips(record, case, vmaf_ready=metrics.vmaf_available()), record
+    assert not disallowed_skips(record, case), record
     _assert_required_checks(record, case)
 
 
@@ -90,7 +89,7 @@ def sweep_record(payload: dict[str, Any], case: SweepCase, attempt: int) -> dict
 
 def _assert_required_checks(record: dict[str, Any], case: SweepCase) -> None:
     """Require each mandatory check to pass or carry a justified skip."""
-    allowed = allowed_skips(case, vmaf_ready=metrics.vmaf_available())
+    allowed = allowed_skips(case)
     warnings = allowed_warnings(case)
     checks = record["checks"]
     missing = REQUIRED_CHECKS - checks.keys()

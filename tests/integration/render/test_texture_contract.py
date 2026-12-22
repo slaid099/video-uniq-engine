@@ -416,7 +416,7 @@ def test_dct_perturb_active_keeps_the_color_contract(
         source,
         output,
         neutral_output,
-        (0.05, 0.999, 0.5),
+        (0.05, 0.5),
         ffmpeg_path,
     )
 

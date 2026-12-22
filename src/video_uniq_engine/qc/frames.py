@@ -117,16 +117,14 @@ def map_output_time_to_source(
 
     Returns:
         The corresponding source timestamp, clamped inside the last segment.
-
-    Raises:
-        ValueError: When the segment list is empty and no frame map is given.
+        Without any segment or frame map the output timeline is treated as the
+        source timeline, so an integrity check keeps running instead of
+        dropping the comparison when a plan carries no explicit time map.
     """
     for timeline in reversed(frame_timelines):
         time = timeline.map_time(time)
     if segments:
         time = _map_through_segments(time, segments)
-    elif not frame_timelines:
-        raise ValueError("segments must not be empty")
     return source_start + time
 
 

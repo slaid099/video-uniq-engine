@@ -93,7 +93,6 @@ def _uniform_check(
         ignore_gray=qc_profile is not None and qc_profile.color_adjusted,
         frame_timelines=() if qc_profile is None else qc_profile.frame_timelines,
         source_start=0.0 if qc_profile is None else qc_profile.source_start,
-        frame_comparison="exact" if qc_profile is None else qc_profile.frame_comparison,
     )
 
 

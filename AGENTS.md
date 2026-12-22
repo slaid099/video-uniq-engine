@@ -9,14 +9,14 @@
 Python 3.12, hatchling, `src/`-layout, пакет `video_uniq_engine`. Публичный
 вход — `video_uniq_engine.cli:main`, console script `video-uniq-engine`.
 Runtime-зависимости: `pydantic>=2`, `numpy>=2`, `opencv-python-headless>=4.10,<5`;
-pytest, pytest-cov, ruff и mypy — dev-группа. FFmpeg/ffprobe с `libx264`,
-AAC и `libvmaf` — внешнее требование.
+pytest, pytest-cov, ruff и mypy — dev-группа. FFmpeg/ffprobe с `libx264`
+и AAC — внешнее требование.
 
 ## Границы
 
 - Пакет не импортирует `content_factory`, `video_uniq` и Prefect.
 - Content Factory подключается позже только через CLI/JSON-контракт.
-- Новый эффект принимается только с unit-тестами и QC-проверкой.
+- Новый эффект принимается только с unit-тестами и проверкой целостности QC.
 - Допуск эффектов и диапазонов в профили — по скиллу `.opencode/skills/effect-admission/SKILL.md`.
 - Данные семейств — `src/video_uniq_engine/render/profile_family_data.py`,
   gate/evidence/генератор — `src/video_uniq_engine/render/profile_families.py`.

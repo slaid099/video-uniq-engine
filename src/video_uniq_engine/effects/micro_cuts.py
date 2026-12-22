@@ -74,7 +74,6 @@ def plan_micro_cuts(context: EffectContext, params: MicroCutsParams) -> EffectPl
             expected_geometry=geometry,
             expected_duration=expected,
             intentional_solid_windows=windows,
-            frame_comparison="warn" if windows else "exact",
         ),
         prepass_filter_complex=graph,
     )

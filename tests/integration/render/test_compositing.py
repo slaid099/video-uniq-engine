@@ -28,7 +28,7 @@ from video_uniq_engine.utils.ffmpeg import probe_media
 
 pytestmark = pytest.mark.integration
 
-_MEASURABLE = (None, 1.0, 0.5)
+_MEASURABLE = (None, 0.5)
 
 
 def _asset(
@@ -1007,7 +1007,7 @@ def test_overlay_manifest_render_records_choice_and_replays(
     assert "--overlay-manifest" in first["repeat_command"]
     assert str(manifest) in first["repeat_command"]
     checks = {check["name"] for check in first["qc"]["checks"]}
-    assert {"ssim", "psnr", "vmaf", "face_preservation"} <= checks
+    assert {"black_frames", "crop", "freeze", "uniform_frames"} <= checks
     assert first["overlay"] == second["overlay"]
     assert first["effects"] == second["effects"]
     assert first["filter_complex"] == second["filter_complex"]

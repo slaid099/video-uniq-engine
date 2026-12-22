@@ -1,0 +1,168 @@
+{
+  "cases": [
+    {
+      "id": "candidate-segment-speed",
+      "effects": [
+        {
+          "name": "segment_speed",
+          "params": {
+            "intensity_min": 0.04,
+            "intensity_max": 0.08,
+            "factor_min": 0.96,
+            "factor_max": 1.04,
+            "distribution": "uniform"
+          }
+        }
+      ],
+      "attempts": [
+        0
+      ]
+    },
+    {
+      "id": "candidate-speed",
+      "effects": [
+        {
+          "name": "speed",
+          "params": {
+            "speed_min": 0.95,
+            "speed_max": 1.05
+          }
+        }
+      ],
+      "attempts": [
+        0
+      ]
+    },
+    {
+      "id": "candidate-frame-repeat",
+      "effects": [
+        {
+          "name": "frame_repeat",
+          "params": {
+            "frame_repeat_probability_min": 0.1,
+            "frame_repeat_probability_max": 0.25
+          }
+        }
+      ],
+      "attempts": [
+        0
+      ]
+    },
+    {
+      "id": "candidate-color-grade",
+      "effects": [
+        {
+          "name": "contrast",
+          "params": {
+            "contrast_min": 0.94,
+            "contrast_max": 1.06
+          }
+        },
+        {
+          "name": "gamma",
+          "params": {
+            "gamma_min": 0.94,
+            "gamma_max": 1.06
+          }
+        }
+      ],
+      "attempts": [
+        0
+      ]
+    },
+    {
+      "id": "candidate-audio-rate",
+      "effects": [
+        {
+          "name": "audio_rate",
+          "params": {
+            "audio_rate_min": 0.97,
+            "audio_rate_max": 1.03
+          }
+        }
+      ],
+      "attempts": [
+        0
+      ]
+    },
+    {
+      "id": "candidate-audio-midrange-echo",
+      "effects": [
+        {
+          "name": "audio_midrange",
+          "params": {
+            "audio_midrange_probability_min": 0.2,
+            "audio_midrange_probability_max": 0.4,
+            "audio_midrange_min": -2.0,
+            "audio_midrange_max": 2.0,
+            "audio_midrange_frequency": 1000,
+            "audio_midrange_q": 1.0
+          }
+        },
+        {
+          "name": "audio_echo",
+          "params": {
+            "audio_echo_probability_min": 0.15,
+            "audio_echo_probability_max": 0.3,
+            "audio_echo_delay_min": 40,
+            "audio_echo_delay_max": 80,
+            "audio_echo_decay_min": 0.02,
+            "audio_echo_decay_max": 0.05,
+            "audio_echo_in_gain": 0.5,
+            "audio_echo_out_gain": 0.8
+          }
+        }
+      ],
+      "attempts": [
+        0
+      ]
+    },
+    {
+      "id": "candidate-segment-speed-audio-rate",
+      "effects": [
+        {
+          "name": "segment_speed",
+          "params": {
+            "intensity_min": 0.04,
+            "intensity_max": 0.08,
+            "factor_min": 0.96,
+            "factor_max": 1.04,
+            "distribution": "uniform"
+          }
+        },
+        {
+          "name": "audio_rate",
+          "params": {
+            "audio_rate_min": 0.97,
+            "audio_rate_max": 1.03
+          }
+        }
+      ],
+      "attempts": [
+        0
+      ]
+    },
+    {
+      "id": "candidate-speed-frame-repeat",
+      "effects": [
+        {
+          "name": "speed",
+          "params": {
+            "speed_min": 0.95,
+            "speed_max": 1.05
+          }
+        },
+        {
+          "name": "frame_repeat",
+          "params": {
+            "frame_repeat_probability_min": 0.1,
+            "frame_repeat_probability_max": 0.25
+          }
+        }
+      ],
+      "attempts": [
+        0
+      ]
+    }
+  ]
+}

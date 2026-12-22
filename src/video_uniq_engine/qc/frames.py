@@ -9,8 +9,12 @@ import numpy as np
 from numpy.typing import NDArray
 
 from video_uniq_engine.exceptions import EngineError
-from video_uniq_engine.schemas.qc.models import FrameTimeline, SolidWindow
-from video_uniq_engine.schemas.result.models import Segment
+from video_uniq_engine.qc.timeline_map import (
+    map_output_interval_to_source,
+    map_output_time_to_source,
+    segment_output_duration,
+)
+from video_uniq_engine.schemas.qc.models import SolidWindow
 from video_uniq_engine.utils import ffmpeg
 
 __all__ = [
@@ -23,12 +27,12 @@ __all__ = [
     "mask_intentional_windows",
     "sample_frames",
     "sample_timestamp",
+    "segment_output_duration",
 ]
 
 SAMPLE_FPS = 2.0
 SAMPLE_SIZE = 64
 _FRAME_BYTES = SAMPLE_SIZE * SAMPLE_SIZE * 3
-_TIME_EPSILON = 1e-9
 _DEFECT_THRESHOLDS: dict[str, float] = {
     "green": 0.95,
     "magenta": 0.95,
@@ -98,110 +102,6 @@ def find_suspicious_runs(flags: Sequence[bool]) -> list[int]:
     if start is not None and len(flags) - start >= 2:
         runs.append(start)
     return runs
-
-
-def map_output_time_to_source(
-    time: float,
-    segments: Sequence[Segment],
-    *,
-    frame_timelines: Sequence[FrameTimeline] = (),
-    inserted_windows: Sequence[SolidWindow] = (),
-    source_start: float = 0.0,
-) -> float:
-    """Map a timestamp in the rendered timeline back to the source timeline.
-
-    Args:
-        time: Timestamp in the rendered output, in seconds.
-        segments: Segments in playback order with their speeds.
-        frame_timelines: Exact frame maps in profile order. They are applied
-            in reverse, because each map turns its output time into the time
-            its own stage received.
-        inserted_windows: Output-time stretches of clips inserted without
-            consuming source time, such as black flashes. They are subtracted
-            after the segment and frame maps, because the pre-pass runs before
-            every frame or segment stage.
-        source_start: Input-seek offset of a ``time_trim`` interval.
-
-    Returns:
-        The corresponding source timestamp, clamped inside the last segment.
-        Without any segment or frame map the output timeline is treated as the
-        source timeline, so an integrity check keeps running instead of
-        dropping the comparison when a plan carries no explicit time map.
-    """
-    for timeline in reversed(frame_timelines):
-        time = timeline.map_time(time)
-    if segments:
-        time = _map_through_segments(time, segments)
-    if inserted_windows:
-        time = _skip_inserted_time(time, inserted_windows)
-    return source_start + time
-
-
-def map_output_interval_to_source(
-    start: float,
-    end: float,
-    segments: Sequence[Segment],
-    *,
-    frame_timelines: Sequence[FrameTimeline] = (),
-    inserted_windows: Sequence[SolidWindow] = (),
-    source_start: float = 0.0,
-) -> tuple[float, float] | None:
-    """Map one output interval back to its source span.
-
-    Both edges use the same centered timeline chain as
-    :func:`map_output_time_to_source`: reversed frame maps, then the segment
-    plan, then inserted solid windows and the input-seek offset. An interval
-    that collapses to one source timestamp lies inside inserted content or
-    past the mapped plan, so it holds no source frame and ``None`` tells the
-    caller to treat it as an unmapped gap rather than a defect.
-
-    Args:
-        start: Interval start in the rendered output, in seconds.
-        end: Interval end in the rendered output, in seconds.
-        segments: Segments in playback order with their speeds.
-        frame_timelines: Exact frame maps in profile order.
-        inserted_windows: Declared output-time stretches without source time.
-        source_start: Input-seek offset of a ``time_trim`` interval.
-
-    Returns:
-        The mapped ``(start, end)`` source span, or ``None`` when the interval
-        has no source frame.
-    """
-    mapped = (
-        map_output_time_to_source(
-            edge,
-            segments,
-            frame_timelines=frame_timelines,
-            inserted_windows=inserted_windows,
-            source_start=source_start,
-        )
-        for edge in (start, end)
-    )
-    low, high = sorted(mapped)
-    if high - low <= _TIME_EPSILON:
-        return None
-    return low, high
-
-
-def _skip_inserted_time(time: float, windows: Sequence[SolidWindow]) -> float:
-    """Subtract the declared inserted clip time that precedes ``time``.
-
-    A timestamp inside an inserted window maps to the source time where the
-    insertion began, so the window itself holds no source content.
-    """
-    return time - sum(max(0.0, min(time, window.end) - window.start) for window in windows)
-
-
-def _map_through_segments(time: float, segments: Sequence[Segment]) -> float:
-    """Map one rendered segment-stage timestamp back to its input timeline."""
-    offset = 0.0
-    for index, segment in enumerate(segments):
-        rendered_length = (segment.end - segment.start) / segment.speed
-        if time < offset + rendered_length or index == len(segments) - 1:
-            source_time = segment.start + max(0.0, time - offset) * segment.speed
-            return min(max(source_time, segment.start), segment.end)
-        offset += rendered_length
-    return segments[-1].end
 
 
 def mask_intentional_windows(

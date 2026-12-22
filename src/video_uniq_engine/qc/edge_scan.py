@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 
 import numpy as np
 from numpy.typing import NDArray
@@ -28,8 +28,14 @@ def edge_defects(
     output: MediaInfo,
     windows: Sequence[SolidWindow],
     expect: QcExpectations | None,
+    mapped: Callable[[float], bool] | None = None,
 ) -> EdgeDefects | None:
-    """Count letterbox, pillarbox, empty-corner and full-black sampled frames."""
+    """Count letterbox, pillarbox, empty-corner and full-black sampled frames.
+
+    ``mapped`` tells whether a sampled timestamp still holds a source frame.
+    A sample in an unmapped gap is skipped: inserted content or time past the
+    mapped plan cannot be a new solid-edge defect on its own.
+    """
     if min(output.width, output.height) < _MIN_EDGE_FRAME:
         return None
     try:
@@ -44,9 +50,22 @@ def edge_defects(
         + 0.114 * sampled[..., 2].astype(np.float32)
     )
     dark = luma <= _DARK_LUMA
+    letterbox, pillarbox, corners, black = _defect_counts(dark, windows, mapped)
+    if expect is not None and expect.black_frames:
+        black = 0
+    return EdgeDefects(letterbox, pillarbox, corners, black)
+
+
+def _defect_counts(
+    dark: NDArray[np.bool_],
+    windows: Sequence[SolidWindow],
+    mapped: Callable[[float], bool] | None,
+) -> tuple[int, int, int, int]:
+    """Count letterbox, pillarbox, corner and full-black sampled frames."""
     letterbox = pillarbox = corners = black = 0
     for index in range(dark.shape[0]):
-        if _in_window(frames.sample_timestamp(index), windows):
+        timestamp = frames.sample_timestamp(index)
+        if _in_window(timestamp, windows) or (mapped is not None and not mapped(timestamp)):
             continue
         frame = dark[index]
         if float(frame.mean()) >= 0.98:
@@ -67,9 +86,7 @@ def edge_defects(
             pillarbox += 1
         if _empty_corners(frame) and not has_letter and not has_pillar:
             corners += 1
-    if expect is not None and expect.black_frames:
-        black = 0
-    return EdgeDefects(letterbox, pillarbox, corners, black)
+    return letterbox, pillarbox, corners, black
 
 
 def _band_fraction(dark: NDArray[np.bool_], *, axis: int, from_start: bool) -> float:

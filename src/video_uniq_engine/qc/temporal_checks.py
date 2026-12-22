@@ -3,9 +3,11 @@
 from __future__ import annotations
 
 import math
+from bisect import bisect_left
 from collections.abc import Sequence
 
-from video_uniq_engine.qc import frames, metrics
+from video_uniq_engine.qc import metrics
+from video_uniq_engine.qc.timeline_map import output_frame_order
 from video_uniq_engine.schemas.qc.models import QcExpectations, QcProfile
 from video_uniq_engine.schemas.result.models import QcCheck, Segment
 
@@ -116,19 +118,17 @@ def _unexplained_freezes(
     source_fps: float | None,
 ) -> list[tuple[float, float | None]]:
     """Return freeze intervals not explained by declared repeated frames."""
-    ids = _output_frame_ids(
+    mapped = output_frame_order(
         profile,
         segments,
-        _freeze_frame_count(freezes, profile),
         source_fps,
+        _freeze_frame_count(freezes, profile),
     )
-    if ids is None:
+    if mapped is None:
         return list(freezes)
-    output_fps = _output_fps(profile)
+    times, ids = mapped
     return [
-        interval
-        for interval in freezes
-        if not _is_repeat_interval(interval, ids, output_fps, profile)
+        interval for interval in freezes if not _is_repeat_interval(interval, times, ids, profile)
     ]
 
 
@@ -137,6 +137,8 @@ def _freeze_frame_count(
     profile: QcProfile,
 ) -> int:
     """Return enough output frames to inspect every closed freeze interval."""
+    if profile.expected_frame_count is not None:
+        return profile.expected_frame_count
     fps = _output_fps(profile)
     ends = [
         interval[1] if interval[1] is not None else profile.expected_duration
@@ -144,26 +146,27 @@ def _freeze_frame_count(
     ]
     if fps <= 0 or any(end is None for end in ends):
         return 0
-    return max((math.ceil(end * fps) + 1 for end in ends if end is not None), default=0)
+    return max((math.ceil(end * fps) + 2 for end in ends if end is not None), default=0)
 
 
 def _is_repeat_interval(
     interval: tuple[float, float | None],
+    times: Sequence[float],
     ids: Sequence[int],
-    output_fps: float,
     profile: QcProfile,
 ) -> bool:
     """Return whether every frame in a freeze interval repeats one source frame.
 
-    ``freeze_start`` names the first frozen frame and ``freeze_end`` the first
-    frame after it, so the span includes ``first`` and excludes ``end``. The
-    frame before ``first`` is outside the frozen run and must not be compared.
+    Frame times come from the exact timeline map, so a 6-decimal FFmpeg
+    timestamp is resolved by tolerance instead of by multiplying an average
+    frame rate. ``freeze_start`` names the first frozen frame and
+    ``freeze_end`` the first frame after it.
     """
     end = interval[1] if interval[1] is not None else profile.expected_duration
-    if end is None or output_fps <= 0 or len(ids) < 2:
+    if end is None or not times:
         return False
-    first = max(0, math.floor(interval[0] * output_fps + _FRAME_EPSILON))
-    last = min(len(ids) - 1, math.ceil(end * output_fps) - 1)
+    first = max(0, bisect_left(times, interval[0] - _FRAME_EPSILON))
+    last = min(len(ids) - 1, bisect_left(times, end - _FRAME_EPSILON) - 1)
     if last < first:
         return False
     return len(set(ids[first : last + 1])) == 1
@@ -176,47 +179,16 @@ def _without_repeated_frames(
     source_fps: float | None,
 ) -> tuple[tuple[float, ...], int]:
     """Drop luma differences that only reflect a declared repeated frame."""
-    ids = _output_frame_ids(profile, segments, len(ydif), source_fps)
-    if ids is None or len(ids) != len(ydif):
+    mapped = output_frame_order(profile, segments, source_fps, len(ydif))
+    if mapped is None:
+        return ydif, 0
+    _, ids = mapped
+    if len(ids) < len(ydif):
         return ydif, 0
     kept = tuple(
         value for index, value in enumerate(ydif) if index == 0 or ids[index] != ids[index - 1]
     )
     return kept, len(ydif) - len(kept)
-
-
-def _output_frame_ids(
-    profile: QcProfile,
-    segments: Sequence[Segment],
-    count: int,
-    source_fps: float | None = None,
-) -> list[int] | None:
-    """Map every output frame to the source frame it shows, or return ``None``.
-
-    The map only exists when the profile declares frame timelines; without one
-    the checks keep their source-relative behavior instead of guessing. The
-    original source rate wins over ``frame_timelines[0].source_fps``, because
-    a preceding ``segment_speed`` makes that field a post-segment average rate.
-    """
-    output_fps = _output_fps(profile)
-    if not profile.frame_timelines or count <= 0 or output_fps <= 0:
-        return None
-    rate = source_fps if source_fps is not None and source_fps > 0 else None
-    if rate is None:
-        rate = profile.frame_timelines[0].source_fps
-    if rate <= 0:
-        return None
-    ids: list[int] = []
-    for index in range(count):
-        source_time = frames.map_output_time_to_source(
-            (index + 0.5) / output_fps,
-            segments,
-            frame_timelines=profile.frame_timelines,
-            inserted_windows=profile.intentional_solid_windows,
-            source_start=profile.source_start,
-        )
-        ids.append(math.floor(source_time * rate + _FRAME_EPSILON))
-    return ids
 
 
 def _output_fps(profile: QcProfile) -> float:

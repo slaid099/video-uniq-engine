@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 
 from video_uniq_engine.qc import frames, metrics
 from video_uniq_engine.qc.edge_scan import edge_defects
@@ -45,7 +45,8 @@ def black_check(
             metrics=values,
         )
     windows = profile.intentional_solid_windows
-    edges = edge_defects(output, windows, expect)
+    mapped = _mapped_samples(source, output, profile, segments)
+    edges = edge_defects(output, windows, expect, mapped)
     source_edges = edge_defects(source, (), None)
     if edges is None:
         return QcCheck(
@@ -137,6 +138,7 @@ def _map_interval_to_source(
             frame_timelines=profile.frame_timelines,
             inserted_windows=profile.intentional_solid_windows,
             source_start=profile.source_start,
+            output_fps=output.fps,
         )
     if profile.source_start > 0 or profile.intentional_solid_windows:
         return frames.map_output_interval_to_source(
@@ -149,6 +151,54 @@ def _map_interval_to_source(
     if _timeline_changed(source, output, profile):
         return None
     return interval
+
+
+def _mapped_samples(
+    source: MediaInfo,
+    output: MediaInfo,
+    profile: QcProfile,
+    segments: Sequence[Segment],
+) -> Callable[[float], bool] | None:
+    """Return a predicate for samples that still hold a source frame.
+
+    ``None`` means every sample maps, so the edge scan keeps its old behavior.
+    A rejecting predicate marks a gap: inserted content, output past the
+    segment plan, or a changed timeline without a map. Such a gap cannot be a
+    new black defect.
+    """
+    planned = profile.temporal_mapping == "segment_map" or bool(profile.frame_timelines)
+    if planned:
+        if not segments and not profile.frame_timelines:
+            return _never
+        total = frames.segment_output_duration(segments) if segments else None
+        tolerance = 0.5 / max(output.fps, 1.0)
+        windows = profile.intentional_solid_windows
+
+        def mapped(time: float) -> bool:
+            if any(window.start <= time <= window.end for window in windows):
+                return False
+            if total is None:
+                return True
+            stage_time = frames.map_output_time_to_source(
+                time,
+                (),
+                frame_timelines=profile.frame_timelines,
+                inserted_windows=windows,
+            )
+            return stage_time <= total + tolerance
+
+        return mapped
+    if profile.source_start > 0 or profile.intentional_solid_windows:
+        windows = profile.intentional_solid_windows
+        return lambda time: not any(window.start <= time <= window.end for window in windows)
+    if _timeline_changed(source, output, profile):
+        return _never
+    return None
+
+
+def _never(time: float) -> bool:
+    """Reject every sampled timestamp of an unmapped timeline."""
+    return False
 
 
 def _timeline_changed(source: MediaInfo, output: MediaInfo, profile: QcProfile) -> bool:

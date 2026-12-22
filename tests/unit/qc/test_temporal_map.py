@@ -159,3 +159,139 @@ def test_identity_timeline_uses_the_original_rate_as_well() -> None:
     )
 
     assert check.metrics["repeated_frames_ignored"] == 3
+
+
+def test_mixed_segment_speeds_keep_exact_repeated_frames() -> None:
+    """A VFR segment plan must not shift the repeat block's frame ordinals."""
+    segments = (
+        Segment(start=0.0, end=1.0, speed=0.9),
+        Segment(start=1.0, end=2.0, speed=1.1),
+    )
+    timeline = FrameTimeline(
+        source_fps=29.7,
+        output_fps=29.7,
+        block=4,
+        frame_map=(0, 0, 1, 2),
+    )
+    video = _video(ydif=(1.0,) * 60)
+
+    check = metric_checks.flicker_check(
+        video,
+        _source_stats(),
+        _profile(timeline, expected_fps=29.7),
+        segments,
+        source_fps=30.0,
+    )
+
+    assert check.metrics["repeated_frames_ignored"] == 15
+
+
+def test_mixed_segment_speeds_explain_a_repeated_freeze() -> None:
+    """A repeat pair after a retimed segment stays a declared repeat."""
+    segments = (
+        Segment(start=0.0, end=1.0, speed=0.9),
+        Segment(start=1.0, end=2.0, speed=1.1),
+    )
+    timeline = FrameTimeline(
+        source_fps=29.7,
+        output_fps=29.7,
+        block=4,
+        frame_map=(0, 0, 1, 2),
+    )
+    video = _video(freeze=((4 / 27, 6 / 27),))
+
+    check = metric_checks.freeze_check(
+        video,
+        _source_stats(),
+        _profile(timeline, expected_fps=29.7),
+        segments,
+        source_fps=30.0,
+    )
+
+    assert check.status == "pass"
+    assert check.metrics["unexplained_freeze_intervals"] == 0
+
+
+def test_mixed_segment_speeds_keep_a_real_freeze() -> None:
+    """A frozen run across distinct source frames still fails in a VFR plan."""
+    segments = (
+        Segment(start=0.0, end=1.0, speed=0.9),
+        Segment(start=1.0, end=2.0, speed=1.1),
+    )
+    timeline = FrameTimeline(
+        source_fps=29.7,
+        output_fps=29.7,
+        block=4,
+        frame_map=(0, 0, 1, 2),
+    )
+    video = _video(freeze=((4 / 27, 7 / 27),))
+
+    check = metric_checks.freeze_check(
+        video,
+        _source_stats(),
+        _profile(timeline, expected_fps=29.7),
+        segments,
+        source_fps=30.0,
+    )
+
+    assert check.status == "fail"
+
+
+def test_rounded_freeze_end_does_not_include_the_next_frame() -> None:
+    """FFmpeg's six-decimal freeze end at 0.066667 still names frame two."""
+    timeline = FrameTimeline(
+        source_fps=30.0,
+        output_fps=30.0,
+        block=4,
+        frame_map=(0, 0, 1, 2),
+    )
+    video = _video(freeze=((0.0, 0.066667),))
+
+    check = metric_checks.freeze_check(
+        video,
+        _source_stats(),
+        _profile(timeline, expected_fps=30.0),
+        source_fps=30.0,
+    )
+
+    assert check.status == "pass"
+
+
+def test_rounded_freeze_start_does_not_include_the_previous_frame() -> None:
+    """A repeat pair starting at 0.133333 excludes the distinct frame before it."""
+    timeline = FrameTimeline(
+        source_fps=30.0,
+        output_fps=30.0,
+        block=4,
+        frame_map=(0, 0, 1, 2),
+    )
+    video = _video(freeze=((0.133333, 0.2),))
+
+    check = metric_checks.freeze_check(
+        video,
+        _source_stats(),
+        _profile(timeline, expected_fps=30.0),
+        source_fps=30.0,
+    )
+
+    assert check.status == "pass"
+
+
+def test_rounded_freeze_spanning_a_distinct_frame_still_fails() -> None:
+    """Rounding the start must not hide a freeze that leaves the repeat pair."""
+    timeline = FrameTimeline(
+        source_fps=30.0,
+        output_fps=30.0,
+        block=4,
+        frame_map=(0, 0, 1, 2),
+    )
+    video = _video(freeze=((0.133333, 0.233334),))
+
+    check = metric_checks.freeze_check(
+        video,
+        _source_stats(),
+        _profile(timeline, expected_fps=30.0),
+        source_fps=30.0,
+    )
+
+    assert check.status == "fail"

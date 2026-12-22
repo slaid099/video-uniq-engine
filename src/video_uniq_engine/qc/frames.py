@@ -9,6 +9,7 @@ import numpy as np
 from numpy.typing import NDArray
 
 from video_uniq_engine.exceptions import EngineError
+from video_uniq_engine.qc.segment_grid import map_segment_time
 from video_uniq_engine.schemas.qc.models import FrameTimeline, SolidWindow
 from video_uniq_engine.schemas.result.models import Segment
 from video_uniq_engine.utils import ffmpeg
@@ -112,11 +113,35 @@ def map_output_time_to_prepass(
     before an output timestamp or interval can be compared with those
     windows.
     """
-    for timeline in reversed(frame_timelines):
-        time = timeline.map_time(time)
+    for timeline, scale_before, shift_before in reversed(_timeline_bases(frame_timelines)):
+        if timeline.input_grid == "segment" and segments:
+            time = map_segment_time(
+                timeline,
+                time,
+                segments=segments,
+                scale_before=scale_before,
+                shift_before=shift_before,
+            )
+        else:
+            time = timeline.map_time(time)
     if segments:
         time = _map_through_segments(time, segments)
     return time
+
+
+def _timeline_bases(
+    frame_timelines: Sequence[FrameTimeline],
+) -> list[tuple[FrameTimeline, float, int]]:
+    """Return each timeline with the scale and shift of its input PTS grid."""
+    bases: list[tuple[FrameTimeline, float, int]] = []
+    scale = 1.0
+    shift = 0
+    for timeline in frame_timelines:
+        bases.append((timeline, scale, shift))
+        scale *= timeline.output_fps / timeline.source_fps
+        if timeline.drop_first:
+            shift += 1
+    return bases
 
 
 def map_output_time_to_source(

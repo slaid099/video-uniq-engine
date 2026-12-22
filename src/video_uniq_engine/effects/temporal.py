@@ -205,6 +205,8 @@ def _ghosting_plan(
                     source_fps=fps,
                     output_fps=fps,
                     drop_first=True,
+                    input_grid="segment" if context.segment_grid_fps is not None else "uniform",
+                    grid_fps=context.segment_grid_fps,
                 ),
             ),
         ),

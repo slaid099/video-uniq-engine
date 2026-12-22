@@ -207,11 +207,13 @@ def build_stage_context(
     constant_frame_rate: bool,
     profile_id: str | None = None,
     overlay_pool: OverlayAssetPool | None = None,
+    segment_grid_fps: float | None = None,
 ) -> EffectContext:
     """Build the planning context of one stage from the previous geometry."""
     return EffectContext(
         profile_id=profile_id,
         overlay_pool=overlay_pool,
+        segment_grid_fps=segment_grid_fps,
         source=source,
         input_duration=duration,
         seed=seed,

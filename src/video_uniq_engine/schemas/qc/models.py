@@ -18,6 +18,10 @@ __all__ = [
     "SolidWindow",
 ]
 
+# FFmpeg prints pts_time with six decimals, so a frame boundary can land a few
+# millionths of a frame below an integer; snap that rounding noise to the frame.
+_FRAME_SNAP = 1e-3
+
 
 class Geometry(StrictModel):
     """Expected frame size of a rendered output."""
@@ -53,6 +57,8 @@ class FrameTimeline(StrictModel):
     A repeat maps every full input block through ``frame_map``; a time blend
     drops the first input frame, so its first output frame is source frame one.
     ``output_fps`` differs from ``source_fps`` only when speed scaled timestamps.
+    ``input_grid`` records whether the stage input follows a uniform rate or the
+    frame-aligned segment timeline described by ``grid_fps``.
     """
 
     source_fps: float = Field(gt=0.0)
@@ -60,6 +66,8 @@ class FrameTimeline(StrictModel):
     drop_first: bool = False
     block: int = Field(default=0, ge=0)
     frame_map: tuple[int, ...] = ()
+    input_grid: Literal["uniform", "segment"] = "uniform"
+    grid_fps: float | None = Field(default=None, gt=0.0)
 
     @model_validator(mode="after")
     def _validate_mapping(self) -> Self:
@@ -70,11 +78,18 @@ class FrameTimeline(StrictModel):
             raise ValueError("frame map length must equal the block length")
         if any(index < 0 or index >= self.block for index in self.frame_map):
             raise ValueError("frame map index must stay inside its block")
+        if self.input_grid == "segment" and self.grid_fps is None:
+            raise ValueError("segment grid requires grid_fps")
+        if self.input_grid == "uniform" and self.grid_fps is not None:
+            raise ValueError("uniform grid must not declare grid_fps")
         return self
 
     def map_time(self, time: float) -> float:
         """Return the source-timeline timestamp of one output timestamp."""
-        frame = max(0, math.floor(time * self.output_fps + 1e-9))
+        value = time * self.output_fps
+        nearest = round(value)
+        frame = int(nearest) if abs(value - nearest) <= _FRAME_SNAP else math.floor(value)
+        frame = max(0, frame)
         if self.block:
             frame = (frame // self.block) * self.block + self.frame_map[frame % self.block]
         if self.drop_first:

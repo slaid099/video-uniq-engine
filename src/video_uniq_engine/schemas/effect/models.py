@@ -118,7 +118,9 @@ class EffectContext:
     effect that leaves audio untouched expects that length, not the video one.
     ``constant_frame_rate`` is false once an earlier stage produced a VFR
     timeline: a speed stage must then keep the donor ``setpts`` timing instead
-    of snapping the stream to one output rate.
+    of snapping the stream to one output rate. ``segment_grid_fps`` is the
+    frame rate of the contiguous frame-aligned segment grid entering the stage,
+    so downstream frame timelines can invert their exact PTS grid.
     """
 
     source: MediaInfo
@@ -134,6 +136,7 @@ class EffectContext:
     constant_frame_rate: bool = True
     profile_id: str | None = None
     overlay_pool: OverlayAssetPool | None = None
+    segment_grid_fps: float | None = None
 
 
 @dataclass(frozen=True)

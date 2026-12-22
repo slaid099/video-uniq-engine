@@ -215,12 +215,15 @@ def _frame_timeline(state: TimelineState) -> FrameTimeline | None:
     """Return the exact output-to-source frame map when the stage changes time."""
     if not state.changed:
         return None
+    grid_fps = state.context.segment_grid_fps
     return FrameTimeline(
         source_fps=state.input_fps,
         output_fps=state.output_fps,
         drop_first=state.blend.applied,
         block=len(repeat_mapping(state.draws.repetitions)) if state.repeat.applied else 0,
         frame_map=repeat_mapping(state.draws.repetitions) if state.repeat.applied else (),
+        input_grid="segment" if grid_fps is not None else "uniform",
+        grid_fps=grid_fps,
     )
 
 

@@ -165,7 +165,7 @@
       "effects": [
         "segment_speed"
       ],
-      "reason": "Rejected: tune run music/022 failed engine QC (qc_failed face_preservation); successful runs fall below metric floors (psnr worst 28.305173 < 30 on music/011 and 28.616824 on voice/53_02_06; vmaf worst 55.744718 < 80 on music/011, 58.954542 on music/009, 69.274279 on music/023). Temporal segment retiming cannot meet frame-aligned PSNR/VMAF floors within the registered schema."
+      "reason": "Rejected: widened tune sweep failed 1 of 8 runs: music/022 rejected by engine QC (qc_failed: face_preservation; crop_ssim_mean 0.351807 < 0.70, crop_psnr_mean 17.415734 < 18.0, crop_ssim_min -0.285363). Successful runs also fall below metric floors: ssim worst 0.866514 < 0.90 (0.866514 on music/023, 0.877861 on music/011, 0.883069 on music/009); psnr worst 24.614155 < 30 (24.614155 on music/009, 24.772743 on music/011, 27.027900 on music/023, 27.070687 on voice/53_02_05, 29.831605 on voice/53_02_06); vmaf worst 58.739922 < 80 (58.739922 on music/009). Segment retiming with factors 0.90-1.10 cannot satisfy frame-aligned PSNR/VMAF/SSIM and face-preservation floors in the registered schema; the range is recorded for user visual review only."
     },
     {
       "effect": "speed",
@@ -213,87 +213,87 @@
       "metrics": {
         "output_size_bytes": {
           "count": 7,
-          "min": 2555208.0,
-          "mean": 5247266.857143,
-          "max": 7725476.0,
-          "worst": 2555208.0
+          "min": 2566863,
+          "mean": 5251035.857143,
+          "max": 7713755,
+          "worst": 2566863
         },
         "output_video_bitrate_kbps": {
           "count": 7,
-          "min": 3814.573,
-          "mean": 8020.498714,
-          "max": 11957.565,
-          "worst": 3814.573
+          "min": 3783.196,
+          "mean": 8000.452143,
+          "max": 11940.49,
+          "worst": 3783.196
         },
         "output_audio_bitrate_kbps": {
           "count": 7,
-          "min": 182.673,
-          "mean": 190.842286,
-          "max": 194.851,
-          "worst": 182.673
+          "min": 182.7,
+          "mean": 191.110143,
+          "max": 195.509,
+          "worst": 182.7
         },
         "ssim": {
           "count": 7,
-          "min": 0.928769,
-          "mean": 0.961876,
-          "max": 0.987047,
-          "worst": 0.928769
+          "min": 0.866514,
+          "mean": 0.914298,
+          "max": 0.965978,
+          "worst": 0.866514
         },
         "psnr": {
           "count": 7,
-          "min": 28.305173,
-          "mean": 32.693999,
-          "max": 40.529689,
-          "worst": 28.305173
+          "min": 24.614155,
+          "mean": 27.926403,
+          "max": 31.729604,
+          "worst": 24.614155
         },
         "vmaf": {
           "count": 7,
-          "min": 55.744718,
-          "mean": 77.313808,
-          "max": 95.385163,
-          "worst": 55.744718
+          "min": 58.739922,
+          "mean": 87.581143,
+          "max": 98.224272,
+          "worst": 58.739922
         },
         "face_crop_ssim_mean": {
           "count": 7,
-          "min": 0.807761,
-          "mean": 0.954404,
-          "max": 0.987945,
-          "worst": 0.807761
+          "min": 0.732272,
+          "mean": 0.941872,
+          "max": 0.993385,
+          "worst": 0.732272
         },
         "face_crop_ssim_min": {
           "count": 7,
-          "min": 0.462535,
-          "mean": 0.892952,
-          "max": 0.974608,
-          "worst": 0.462535
+          "min": 0.219672,
+          "mean": 0.855101,
+          "max": 0.987313,
+          "worst": 0.219672
         },
         "face_crop_psnr_mean": {
           "count": 7,
-          "min": 24.207812,
-          "mean": 28.151902,
-          "max": 34.749369,
-          "worst": 24.207812
+          "min": 20.933002,
+          "mean": 28.576399,
+          "max": 37.244585,
+          "worst": 20.933002
         },
         "face_crop_psnr_min": {
           "count": 7,
-          "min": 14.596899,
-          "mean": 22.705908,
-          "max": 27.510948,
-          "worst": 14.596899
+          "min": 10.311323,
+          "mean": 22.333321,
+          "max": 31.623151,
+          "worst": 10.311323
         },
         "audio_integrated_lufs": {
           "count": 7,
-          "min": -16.7,
-          "mean": -15.342857,
-          "max": -12.2,
-          "worst": -16.7
+          "min": -16.8,
+          "mean": -15.385714,
+          "max": -12.4,
+          "worst": -16.8
         },
         "audio_peak_dbfs": {
           "count": 7,
-          "min": -4.917191,
-          "mean": -3.193001,
-          "max": -0.394887,
-          "worst": -4.917191
+          "min": -5.079687,
+          "mean": -3.182928,
+          "max": -0.471344,
+          "worst": -5.079687
         }
       }
     },
@@ -1232,6 +1232,20 @@
         "overlay_scale_min": 0.8,
         "overlay_scale_max": 1.2
       }
+    },
+    "candidate-segment-speed": {
+      "case_id": "candidate-segment-speed",
+      "cases": {
+        "candidate-segment-speed": {
+          "runs": 8,
+          "successes": 7,
+          "failures": 1
+        }
+      },
+      "bounds": {
+        "factor_min": 0.9,
+        "factor_max": 1.1
+      }
     }
   },
   "results": {
@@ -1257,87 +1271,87 @@
       "metrics": {
         "output_size_bytes": {
           "count": 30,
-          "min": 3631729.0,
-          "mean": 4177452.666667,
-          "max": 4696164.0,
-          "worst": 3631729.0
+          "min": 3636738,
+          "mean": 4179408.3,
+          "max": 4696164,
+          "worst": 3636738
         },
         "output_video_bitrate_kbps": {
           "count": 30,
-          "min": 5442.165,
-          "mean": 6284.1493,
+          "min": 5431.953,
+          "mean": 6280.922367,
           "max": 7068.309,
-          "worst": 5442.165
+          "worst": 5431.953
         },
         "output_audio_bitrate_kbps": {
           "count": 30,
           "min": 180.154,
-          "mean": 186.4838,
-          "max": 193.793,
+          "mean": 186.536467,
+          "max": 193.799,
           "worst": 180.154
         },
         "ssim": {
           "count": 30,
-          "min": 0.928769,
-          "mean": 0.984148,
+          "min": 0.933226,
+          "mean": 0.981499,
           "max": 0.992406,
-          "worst": 0.928769
+          "worst": 0.933226
         },
         "psnr": {
           "count": 30,
-          "min": 28.616824,
-          "mean": 40.754417,
+          "min": 27.070687,
+          "mean": 40.322261,
           "max": 47.055834,
-          "worst": 28.616824
+          "worst": 27.070687
         },
         "vmaf": {
           "count": 22,
-          "min": 82.267784,
-          "mean": 95.627391,
+          "min": 85.513102,
+          "mean": 95.993072,
           "max": 100.0,
-          "worst": 82.267784
+          "worst": 85.513102
         },
         "face_crop_ssim_mean": {
           "count": 30,
-          "min": 0.734533,
-          "mean": 0.916437,
+          "min": 0.732272,
+          "mean": 0.908121,
           "max": 0.98892,
-          "worst": 0.734533
+          "worst": 0.732272
         },
         "face_crop_ssim_min": {
           "count": 30,
-          "min": 0.234417,
-          "mean": 0.770624,
+          "min": 0.219672,
+          "mean": 0.745485,
           "max": 0.980725,
-          "worst": 0.234417
+          "worst": 0.219672
         },
         "face_crop_psnr_mean": {
           "count": 30,
           "min": 21.094465,
-          "mean": 29.877938,
+          "mean": 29.746125,
           "max": 37.395545,
           "worst": 21.094465
         },
         "face_crop_psnr_min": {
           "count": 30,
           "min": 8.633312,
-          "mean": 20.429798,
+          "mean": 19.951444,
           "max": 28.132025,
           "worst": 8.633312
         },
         "audio_integrated_lufs": {
           "count": 30,
-          "min": -16.7,
-          "mean": -14.876667,
+          "min": -16.8,
+          "mean": -14.886667,
           "max": -12.2,
-          "worst": -16.7
+          "worst": -16.8
         },
         "audio_peak_dbfs": {
           "count": 30,
-          "min": -4.905654,
-          "mean": -3.062123,
+          "min": -4.959332,
+          "mean": -3.067868,
           "max": -0.386005,
-          "worst": -4.905654
+          "worst": -4.959332
         }
       }
     },
@@ -1360,73 +1374,73 @@
       "metrics": {
         "output_size_bytes": {
           "count": 49,
-          "min": 2535095.0,
-          "mean": 6444576.469388,
-          "max": 8184251.0,
-          "worst": 2535095.0
+          "min": 2535095,
+          "mean": 6443917.571429,
+          "max": 8184251,
+          "worst": 2535095
         },
         "output_video_bitrate_kbps": {
           "count": 49,
           "min": 3731.945,
-          "mean": 9780.481959,
+          "mean": 9779.593837,
           "max": 12469.144,
           "worst": 3731.945
         },
         "output_audio_bitrate_kbps": {
           "count": 49,
           "min": 184.593,
-          "mean": 191.315735,
+          "mean": 191.321755,
           "max": 196.919,
           "worst": 184.593
         },
         "ssim": {
           "count": 49,
           "min": 0.781562,
-          "mean": 0.965748,
+          "mean": 0.960573,
           "max": 0.993717,
           "worst": 0.781562
         },
         "psnr": {
           "count": 49,
           "min": 19.358213,
-          "mean": 37.922576,
+          "mean": 37.506076,
           "max": 48.221643,
           "worst": 19.358213
         },
         "vmaf": {
           "count": 32,
           "min": 54.661146,
-          "mean": 92.161856,
+          "mean": 94.15643,
           "max": 99.96293,
           "worst": 54.661146
         },
         "face_crop_ssim_mean": {
           "count": 49,
-          "min": 0.807761,
-          "mean": 0.972146,
+          "min": 0.913519,
+          "mean": 0.975447,
           "max": 0.994605,
-          "worst": 0.807761
+          "worst": 0.913519
         },
         "face_crop_ssim_min": {
           "count": 49,
-          "min": 0.462535,
-          "mean": 0.949021,
+          "min": 0.861571,
+          "mean": 0.959005,
           "max": 0.988898,
-          "worst": 0.462535
+          "worst": 0.861571
         },
         "face_crop_psnr_mean": {
           "count": 49,
-          "min": 23.074329,
-          "mean": 29.050189,
+          "min": 20.933002,
+          "mean": 29.191533,
           "max": 39.792096,
-          "worst": 23.074329
+          "worst": 20.933002
         },
         "face_crop_psnr_min": {
           "count": 49,
-          "min": 14.596899,
-          "mean": 24.405553,
-          "max": 31.283141,
-          "worst": 14.596899
+          "min": 19.084621,
+          "mean": 24.645196,
+          "max": 31.623151,
+          "worst": 19.084621
         },
         "audio_integrated_lufs": {
           "count": 49,
@@ -1438,8 +1452,8 @@
         "audio_peak_dbfs": {
           "count": 49,
           "min": -9.61924,
-          "mean": -3.212412,
-          "max": -1.242012,
+          "mean": -3.207455,
+          "max": -1.117322,
           "worst": -9.61924
         }
       }
@@ -1462,87 +1476,87 @@
         "metrics": {
           "output_size_bytes": {
             "count": 7,
-            "min": 2555208.0,
-            "mean": 5247266.857143,
-            "max": 7725476.0,
-            "worst": 2555208.0
+            "min": 2566863,
+            "mean": 5251035.857143,
+            "max": 7713755,
+            "worst": 2566863
           },
           "output_video_bitrate_kbps": {
             "count": 7,
-            "min": 3814.573,
-            "mean": 8020.498714,
-            "max": 11957.565,
-            "worst": 3814.573
+            "min": 3783.196,
+            "mean": 8000.452143,
+            "max": 11940.49,
+            "worst": 3783.196
           },
           "output_audio_bitrate_kbps": {
             "count": 7,
-            "min": 182.673,
-            "mean": 190.842286,
-            "max": 194.851,
-            "worst": 182.673
+            "min": 182.7,
+            "mean": 191.110143,
+            "max": 195.509,
+            "worst": 182.7
           },
           "ssim": {
             "count": 7,
-            "min": 0.928769,
-            "mean": 0.961876,
-            "max": 0.987047,
-            "worst": 0.928769
+            "min": 0.866514,
+            "mean": 0.914298,
+            "max": 0.965978,
+            "worst": 0.866514
           },
           "psnr": {
             "count": 7,
-            "min": 28.305173,
-            "mean": 32.693999,
-            "max": 40.529689,
-            "worst": 28.305173
+            "min": 24.614155,
+            "mean": 27.926403,
+            "max": 31.729604,
+            "worst": 24.614155
           },
           "vmaf": {
             "count": 7,
-            "min": 55.744718,
-            "mean": 77.313808,
-            "max": 95.385163,
-            "worst": 55.744718
+            "min": 58.739922,
+            "mean": 87.581143,
+            "max": 98.224272,
+            "worst": 58.739922
           },
           "face_crop_ssim_mean": {
             "count": 7,
-            "min": 0.807761,
-            "mean": 0.954404,
-            "max": 0.987945,
-            "worst": 0.807761
+            "min": 0.732272,
+            "mean": 0.941872,
+            "max": 0.993385,
+            "worst": 0.732272
           },
           "face_crop_ssim_min": {
             "count": 7,
-            "min": 0.462535,
-            "mean": 0.892952,
-            "max": 0.974608,
-            "worst": 0.462535
+            "min": 0.219672,
+            "mean": 0.855101,
+            "max": 0.987313,
+            "worst": 0.219672
           },
           "face_crop_psnr_mean": {
             "count": 7,
-            "min": 24.207812,
-            "mean": 28.151902,
-            "max": 34.749369,
-            "worst": 24.207812
+            "min": 20.933002,
+            "mean": 28.576399,
+            "max": 37.244585,
+            "worst": 20.933002
           },
           "face_crop_psnr_min": {
             "count": 7,
-            "min": 14.596899,
-            "mean": 22.705908,
-            "max": 27.510948,
-            "worst": 14.596899
+            "min": 10.311323,
+            "mean": 22.333321,
+            "max": 31.623151,
+            "worst": 10.311323
           },
           "audio_integrated_lufs": {
             "count": 7,
-            "min": -16.7,
-            "mean": -15.342857,
-            "max": -12.2,
-            "worst": -16.7
+            "min": -16.8,
+            "mean": -15.385714,
+            "max": -12.4,
+            "worst": -16.8
           },
           "audio_peak_dbfs": {
             "count": 7,
-            "min": -4.917191,
-            "mean": -3.193001,
-            "max": -0.394887,
-            "worst": -4.917191
+            "min": -5.079687,
+            "mean": -3.182928,
+            "max": -0.471344,
+            "worst": -5.079687
           }
         }
       },

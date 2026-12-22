@@ -40,7 +40,7 @@ Candidates sweep: 64 planned runs (8 cases x 8 tune videos), 63 successes and 1 
 | candidate-frame-repeat | rejected | 8 | 8 | 0 | 1 (time_map_required=1) | 0.971668 | 33.897732 | 97.903605 |
 | candidate-overlay-max | accepted | 8 | 8 | 0 | 8 (vmaf_not_applicable=8) | 0.980245 | 30.637844 | n/a |
 | candidate-overlay-min | accepted | 8 | 8 | 0 | 8 (vmaf_not_applicable=8) | 0.978320 | 30.221988 | n/a |
-| candidate-segment-speed | rejected | 8 | 7 | 1 | 0 (none) | 0.928769 | 28.305173 | 55.744718 |
+| candidate-segment-speed | rejected | 8 | 7 | 1 | 0 (none) | 0.866514 | 24.614155 | 58.739922 |
 | candidate-segment-speed-audio-rate | rejected | 8 | 8 | 0 | 0 (none) | 0.864576 | 24.374892 | 54.661146 |
 | candidate-speed | rejected | 8 | 8 | 0 | 4 (time_map_required=4) | 0.816162 | 22.138099 | 98.208063 |
 | candidate-speed-frame-repeat | rejected | 8 | 8 | 0 | 4 (time_map_required=4) | 0.781562 | 19.358213 | 97.903605 |
@@ -49,7 +49,7 @@ Accepted families: family/color-grade, family/audio-rate, family/audio-midrange-
 
 ## Rejected candidates
 
-- candidate-segment-speed (segment_speed): Rejected: tune run music/022 failed engine QC (qc_failed face_preservation); successful runs fall below metric floors (psnr worst 28.305173 < 30 on music/011 and 28.616824 on voice/53_02_06; vmaf worst 55.744718 < 80 on music/011, 58.954542 on music/009, 69.274279 on music/023). Temporal segment retiming cannot meet frame-aligned PSNR/VMAF floors within the registered schema.
+- candidate-segment-speed (segment_speed): Rejected: widened tune sweep with factors 0.90-1.10 failed 1 of 8 runs: music/022 failed engine QC (qc_failed: face_preservation; crop_ssim_mean 0.351807 < 0.70, crop_psnr_mean 17.415734 < 18.0, crop_ssim_min -0.285363). Successful runs also fall below metric floors: ssim worst 0.866514 < 0.90 (0.866514 on music/023, 0.877861 on music/011, 0.883069 on music/009); psnr worst 24.614155 < 30 (24.614155 on music/009, 24.772743 on music/011, 27.027900 on music/023, 27.070687 on voice/53_02_05, 29.831605 on voice/53_02_06); vmaf worst 58.739922 < 80 on music/009. Segment retiming with factors 0.90-1.10 cannot satisfy frame-aligned PSNR/VMAF/SSIM and face-preservation floors in the registered schema; the range is recorded for user visual review only.
 - candidate-speed (speed): Rejected: engine QC skipped ssim, psnr, vmaf and face_preservation with reason time_map_required on tune runs voice/53_02_05, music/009, music/010 and music/022, so those checks are unverified; artifact metrics on the skipped music/009 run are ssim=0.816162 (<0.90) and psnr=22.138099 (<30). Speed changes shift frame timing and leave a hidden QC gap; the remaining 4 QC-passed runs pass metrics.
 - candidate-segment-speed-audio-rate (audio_rate+segment_speed): Rejected: combination inherits segment_speed temporal retiming; metric floors violated on music runs (ssim worst 0.864576 < 0.90 and psnr worst 24.374892 < 30 on music/009; psnr 28.359872 on music/023, 29.354508 on music/022; vmaf worst 54.661146 < 80 on music/011).
 - candidate-speed-frame-repeat (frame_repeat+speed): Rejected: combination with speed has engine QC skips (reason time_map_required) for ssim, psnr, vmaf and face_preservation on tune runs music/009, music/011, music/022 and music/023, leaving face preservation and metrics unverified; artifact metrics on the skipped music/011 run are ssim=0.781562 (<0.90) and psnr=19.358213 (<30). Speed/frame-repeat retiming cannot pass the frame-aligned QC/metric floors.
@@ -72,7 +72,7 @@ VMAF skip disclosure (from result JSON QC checks, excluded from VMAF metric stat
 
 For candidate-overlay-max every tune render has overlay.decision == "apply" with asset_id=cal-a and manifest_sha256=2510557f4b81af6a812cdc18042759ac1464d4e972f76a3cd2112dc28677e3f7. For candidate-overlay-min both apply and probability_skip are expected and accepted.
 
-Skipped QC checks by case (from result JSON): candidate-frame-repeat has 1 run (voice/53_02_06) skipping ssim, psnr, vmaf and face_preservation with time_map_required; candidate-speed has 4 runs (voice/53_02_05, music/009, music/010, music/022) skipping the same checks with time_map_required; candidate-speed-frame-repeat has 4 runs (music/009, music/011, music/022, music/023) skipping the same checks with time_map_required; candidate-overlay-min and candidate-overlay-max have 8 runs each skipping only vmaf with vmaf_not_applicable. Accepted families contain no face_preservation, ssim or psnr skips.
+Skipped QC checks by case (from result JSON): candidate-frame-repeat has 1 run (voice/53_02_06) skipping ssim, psnr, vmaf and face_preservation with time_map_required; candidate-speed has 4 runs (voice/53_02_05, music/009, music/010, music/022) skipping the same checks with time_map_required; candidate-speed-frame-repeat has 4 runs (music/009, music/011, music/022, music/023) skipping the same checks with time_map_required; candidate-overlay-min and candidate-overlay-max have 8 runs each skipping only vmaf with vmaf_not_applicable. Accepted families contain no face_preservation, ssim or psnr skips. The widened candidate-segment-speed sweep skipped no QC checks; its tune run voice/53_02_04 recorded a non-blocking uniform_frames warn with reason time_map_required (1 sampled frame had no reliable source match), with ssim=0.934706, psnr=30.438127 and vmaf=86.893862 still computed and passing. No VMAF skip was added or removed by the widened case, so the voice/music VMAF skip counts and statistics above are unchanged.
 
 ## Range validation and budget
 
@@ -83,6 +83,7 @@ Every declared `*_min` / `*_max` parameter of every accepted family is listed in
 - family/audio-midrange-echo: audio_echo_decay_max=0.05, audio_echo_decay_min=0.02, audio_echo_delay_max=80, audio_echo_delay_min=40, audio_echo_probability_max=0.3, audio_echo_probability_min=0.15, audio_midrange_max=2.0, audio_midrange_min=-2.0, audio_midrange_probability_max=0.4, audio_midrange_probability_min=0.2 (runs=8, successes=8, failures=0)
 - family/overlay-min: overlay_opacity_max=0.35, overlay_opacity_min=0.15, overlay_probability_max=0.5, overlay_probability_min=0.5, overlay_scale_max=1.2, overlay_scale_min=0.8 (runs=8, successes=8, failures=0)
 - family/overlay-max: overlay_opacity_max=0.35, overlay_opacity_min=0.15, overlay_probability_max=1.0, overlay_probability_min=1.0, overlay_scale_max=1.2, overlay_scale_min=0.8 (runs=8, successes=8, failures=0)
+- candidate-segment-speed (rejected candidate, not an accepted family): factor_max=1.10, factor_min=0.90 (runs=8, successes=7, failures=1)
 
 Budget formula: `budget = max(0.0, 1.0 - mean_ssim)` computed from tune sweep runs of the case. In v0.1.0 this field was metadata; it is not presented as a verified gate in v0.2.0.
 

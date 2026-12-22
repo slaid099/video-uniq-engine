@@ -8,8 +8,8 @@
           "params": {
             "intensity_min": 0.04,
             "intensity_max": 0.08,
-            "factor_min": 0.96,
-            "factor_max": 1.04,
+            "factor_min": 0.90,
+            "factor_max": 1.10,
             "distribution": "uniform"
           }
         }

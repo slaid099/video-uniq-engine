@@ -124,6 +124,7 @@ def test_runs_successes_and_failures_are_consistent() -> None:
         assert entry["runs"] == entry["successes"] + entry["failures"]
         assert entry["family_id"].startswith("family/")
         assert entry["case_id"]
+        assert entry["metrics"] == case_entries[entry["case_id"]]["metrics"]
     for entry in evidence["rejected_effects"]:
         assert entry["effect"]
         assert entry["reason"]
@@ -196,6 +197,68 @@ def test_skipped_qc_checks_are_disclosed_and_rejected_cases_not_hidden() -> None
     assert "candidate-frame-repeat" in md
     assert "time_map_required" in md
     assert "face preservation was not verified" in md
+
+
+def test_widened_segment_speed_range_is_pinned_and_recorded() -> None:
+    """candidate-segment-speed pins widened 0.90-1.10 factors and is in evidence."""
+    raw = json.loads(CANDIDATES.read_text(encoding="utf-8"))
+    raw_case = next(case for case in raw["cases"] if case["id"] == "candidate-segment-speed")
+    assert raw_case["attempts"] == [0]
+    params = raw_case["effects"][0]["params"]
+    assert raw_case["effects"][0]["name"] == "segment_speed"
+    assert params == {
+        "intensity_min": 0.04,
+        "intensity_max": 0.08,
+        "factor_min": 0.90,
+        "factor_max": 1.10,
+        "distribution": "uniform",
+    }
+    cases = {case.id: case for case in load_cases(CANDIDATES)}
+    loaded = cases["candidate-segment-speed"]
+    assert loaded.effects[0].name == "segment_speed"
+    assert loaded.effects[0].params["factor_min"] == 0.90
+    assert loaded.effects[0].params["factor_max"] == 1.10
+
+    evidence = _evidence()
+    result = evidence["results"]["cases"]["candidate-segment-speed"]
+    assert result["runs"] == result["successes"] + result["failures"]
+    assert result["runs"] == 8
+    assert result["failures"] == 1
+    assert result["failure_reasons"]
+    assert result["qc_failures"]
+    assert any(
+        "music/022" in reason and "face_preservation" in reason
+        for reason in result["failure_reasons"]
+    )
+    assert result["vmaf_skipped"] == sum(result["vmaf_skip_reasons"].values())
+    assert result["metrics"]["vmaf"]["count"] == result["successes"] - result["vmaf_skipped"]
+    assert result["metrics"]["ssim"]["worst"] == 0.866514
+    assert result["metrics"]["psnr"]["worst"] == 24.614155
+    assert result["metrics"]["vmaf"]["worst"] == 58.739922
+
+    category = evidence["results"]["cases_by_category"]["candidate-segment-speed"]
+    assert category["voice"]["runs"] == 3
+    assert category["music"] == {"runs": 5, "successes": 4, "failures": 1}
+
+    rejected = next(
+        entry
+        for entry in evidence["rejected_effects"]
+        if entry["effect"] == "segment_speed" and entry["case_id"] == "candidate-segment-speed"
+    )
+    assert rejected["effects"] == ["segment_speed"]
+    assert "factor" in rejected["reason"] or "0.90" in rejected["reason"]
+    assert "music/022" in rejected["reason"]
+    assert "face_preservation" in rejected["reason"]
+
+    widened = evidence["range_validation"]["candidate-segment-speed"]
+    assert widened["bounds"] == {"factor_min": 0.90, "factor_max": 1.10}
+    assert widened["cases"]["candidate-segment-speed"] == {
+        "runs": 8,
+        "successes": 7,
+        "failures": 1,
+    }
+    assert "candidate-segment-speed" in EVIDENCE_MD.read_text(encoding="utf-8")
+    assert "0.90-1.10" in EVIDENCE_MD.read_text(encoding="utf-8")
 
 
 def test_evidence_contains_no_absolute_paths_or_media_markers() -> None:

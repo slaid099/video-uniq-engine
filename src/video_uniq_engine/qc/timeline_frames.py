@@ -7,7 +7,7 @@ from collections.abc import Sequence
 from video_uniq_engine.schemas.qc.models import FrameTimeline, QcProfile
 from video_uniq_engine.schemas.result.models import Segment
 
-__all__ = ["frame_schedule", "output_frame_order", "source_rate"]
+__all__ = ["frame_schedule", "output_frame_order", "output_rate", "source_rate"]
 
 
 def source_rate(source_fps: float | None, timelines: Sequence[FrameTimeline]) -> float:
@@ -54,6 +54,21 @@ def output_frame_order(
     if not profile.frame_timelines or minimum <= 0:
         return None
     return frame_schedule(profile.frame_timelines, segments, source_fps, minimum)
+
+
+def output_rate(profile: QcProfile) -> float | None:
+    """Return the exact final rate planned by a timeline profile.
+
+    An explicit rate wins. Without one, the last frame map already names the
+    rate its stage produces, and the profile order keeps later maps last.
+    Segment-only plans declare no frame map and are checked by their speed
+    bounds instead.
+    """
+    if profile.expected_fps is not None:
+        return profile.expected_fps
+    if profile.frame_timelines:
+        return profile.frame_timelines[-1].output_fps
+    return None
 
 
 def _initial_frames(

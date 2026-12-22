@@ -16,6 +16,7 @@ from video_uniq_engine.qc.expectations import (
 from video_uniq_engine.qc.metric_checks import metric_checks
 from video_uniq_engine.qc.report import check as _check
 from video_uniq_engine.qc.timeline import timeline_checks
+from video_uniq_engine.qc.timeline_frames import output_rate
 from video_uniq_engine.qc.uniform import uniform_frame_check
 from video_uniq_engine.schemas.media.models import MediaInfo
 from video_uniq_engine.schemas.qc.models import QcProfile
@@ -193,17 +194,20 @@ def _frame_rate_check(
 ) -> QcCheck:
     """Check the effective output rate against the rate planned by the effect.
 
-    A timeline profile declares its exact expected rate, which is checked
-    first because a speed-scaled stream no longer follows the source rate.
-    Segment speed scales timestamp spacing, so a valid VFR concat keeps its
-    rate between ``source_fps * min_speed`` and ``source_fps * max_speed``.
-    A five percent band around the planned range still rejects real
-    resampling such as 30 -> 25 fps. The nominal rate is checked first, but
-    FFmpeg 8 guesses ``r_frame_rate`` as 1000000 fps for VFR output without
-    audio, so the measured average replaces a value that cannot belong here.
+    A timeline profile declares its exact expected rate, checked first because
+    a speed-scaled stream no longer follows the source rate. Without an
+    explicit rate, the last frame map still names the rate its stage plans to
+    produce. Segment speed scales timestamp spacing, so a valid VFR concat
+    keeps its rate between ``source_fps * min_speed`` and
+    ``source_fps * max_speed``. A five percent band around the planned range
+    still rejects real resampling such as 30 -> 25 fps. The nominal rate is
+    checked first, but FFmpeg 8 guesses ``r_frame_rate`` as 1000000 fps for VFR
+    output without audio, so the measured average replaces a value that cannot
+    belong here.
     """
-    if qc_profile is not None and qc_profile.expected_fps is not None:
-        return _planned_frame_rate_check(output, qc_profile.expected_fps)
+    planned_rate = None if qc_profile is None else output_rate(qc_profile)
+    if planned_rate is not None:
+        return _planned_frame_rate_check(output, planned_rate)
     speeds = [segment.speed for segment in segments]
     if not speeds:
         return QcCheck(

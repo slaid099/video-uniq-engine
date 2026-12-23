@@ -1,8 +1,10 @@
-"""Calibrated v0.1.0 approved profile family data.
+"""Calibrated approved profile family data.
 
-Ranges were validated on the 12-video real corpus at
+The v0.1.0 ranges were validated on the 12-video real corpus at
 ``calibration/reports/v0.1.0/summary.json`` and approved for production by the
-user on 2026-12-20. The approval record is ``calibration/approvals/v0.1.0.json``.
+user on 2026-12-20. The v0.2.0 solo families were validated by the integrity
+sweep and ladders at ``calibration/reports/v0.2.0/evidence.json`` and approved
+by the user on 2026-12-23. Approval records live under ``calibration/approvals``.
 """
 
 from __future__ import annotations
@@ -14,20 +16,28 @@ from video_uniq_engine.schemas.profile.models import ProfileFamily
 
 __all__ = ["FAMILIES"]
 
-_EVIDENCE = "calibration/reports/v0.1.0/summary.json"
+_V01_EVIDENCE = "calibration/reports/v0.1.0/summary.json"
+_V02_EVIDENCE = "calibration/reports/v0.2.0/evidence.json"
 
 
 def _effect(name: str, **params: Any) -> ProfileEffect:
     return ProfileEffect(name=name, params=params)
 
 
-def _family(family_id: str, budget: float, *effects: ProfileEffect) -> ProfileFamily:
+def _family(
+    family_id: str,
+    budget: float,
+    *effects: ProfileEffect,
+    evidence: str = _V01_EVIDENCE,
+    description: str = "",
+) -> ProfileFamily:
     return ProfileFamily(
         id=family_id,
         effects=effects,
         status="approved",
-        evidence=_EVIDENCE,
+        evidence=evidence,
         budget=budget,
+        description=description,
     )
 
 
@@ -114,6 +124,58 @@ _POISON = _effect(
 )
 _AUDIO = (_PITCH, _VOLUME, _BASS, _TREBLE, _WIDEN, _LOUDNORM, _POISON)
 
+_CONTRAST = _effect("contrast", contrast_min=0.94, contrast_max=1.06)
+_GAMMA = _effect("gamma", gamma_min=0.94, gamma_max=1.06)
+_AUDIO_RATE = _effect("audio_rate", audio_rate_min=0.97, audio_rate_max=1.03)
+_AUDIO_MIDRANGE = _effect(
+    "audio_midrange",
+    audio_midrange_probability_min=0.2,
+    audio_midrange_probability_max=0.4,
+    audio_midrange_min=-2.0,
+    audio_midrange_max=2.0,
+    audio_midrange_frequency=1000,
+    audio_midrange_q=1.0,
+)
+_AUDIO_ECHO = _effect(
+    "audio_echo",
+    audio_echo_probability_min=0.15,
+    audio_echo_probability_max=0.3,
+    audio_echo_delay_min=40,
+    audio_echo_delay_max=80,
+    audio_echo_decay_min=0.02,
+    audio_echo_decay_max=0.05,
+    audio_echo_in_gain=0.5,
+    audio_echo_out_gain=0.8,
+)
+_OVERLAY_MAX = _effect(
+    "overlay",
+    overlay_probability_min=1.0,
+    overlay_probability_max=1.0,
+    overlay_opacity_min=0.15,
+    overlay_opacity_max=0.35,
+    overlay_scale_min=0.8,
+    overlay_scale_max=1.2,
+    overlay_position="full",
+    overlay_chromakey_enabled=True,
+    overlay_chromakey_color="0x000000",
+    overlay_chromakey_similarity=0.05,
+    overlay_require_asset=True,
+)
+_SEGMENT_SPEED = _effect(
+    "segment_speed",
+    intensity_min=0.04,
+    intensity_max=0.08,
+    factor_min=0.9,
+    factor_max=1.1,
+    distribution="uniform",
+)
+_SPEED = _effect("speed", speed_min=0.95, speed_max=1.05)
+_FRAME_REPEAT = _effect(
+    "frame_repeat",
+    frame_repeat_probability_min=0.1,
+    frame_repeat_probability_max=0.25,
+)
+
 FAMILIES: tuple[ProfileFamily, ...] = (
     _family("family/color", 0.036226, _HUE),
     _family("family/grain", 0.134251, _GRAIN),
@@ -123,4 +185,66 @@ FAMILIES: tuple[ProfileFamily, ...] = (
     _family("family/color-grain", 0.054104, _HUE_SAFE, _GRAIN_SAFE),
     _family("family/microgeometry-encoding", 0.447273, _CROP_SAFE, _ENCODING_SAFE),
     _family("family/color-grain-audio", 0.054892, _HUE_SAFE, _GRAIN_SAFE, *_AUDIO),
+    _family(
+        "family/color-grade",
+        0.0,
+        _CONTRAST,
+        _GAMMA,
+        evidence=_V02_EVIDENCE,
+        description=(
+            "Contrast and gamma grade inside the 0.94-1.06 ladder endpoints; "
+            "integrity sweep passed."
+        ),
+    ),
+    _family(
+        "family/audio-rate",
+        0.0,
+        _AUDIO_RATE,
+        evidence=_V02_EVIDENCE,
+        description="Audio rate shift inside 0.97-1.03; integrity sweep passed.",
+    ),
+    _family(
+        "family/audio-midrange-echo",
+        0.0,
+        _AUDIO_MIDRANGE,
+        _AUDIO_ECHO,
+        evidence=_V02_EVIDENCE,
+        description=(
+            "Midrange and echo probabilities inside the four-step ladder; integrity sweep passed."
+        ),
+    ),
+    _family(
+        "family/overlay-max",
+        0.0,
+        _OVERLAY_MAX,
+        evidence=_V02_EVIDENCE,
+        description=(
+            "Overlay with apply probability 1.00 and the calibrated asset; integrity sweep passed."
+        ),
+    ),
+    _family(
+        "family/segment-speed",
+        0.0,
+        _SEGMENT_SPEED,
+        evidence=_V02_EVIDENCE,
+        description=(
+            "Segment speed factor 0.90-1.10, intensity 0.04-0.08, uniform; integrity sweep passed."
+        ),
+    ),
+    _family(
+        "family/speed",
+        0.0,
+        _SPEED,
+        evidence=_V02_EVIDENCE,
+        description="Speed factor 0.95-1.05; integrity sweep passed.",
+    ),
+    _family(
+        "family/frame-repeat",
+        0.0,
+        _FRAME_REPEAT,
+        evidence=_V02_EVIDENCE,
+        description=(
+            "Frame repeat probability 0.10-0.25; 0.25 visually accepted; integrity sweep passed."
+        ),
+    ),
 )

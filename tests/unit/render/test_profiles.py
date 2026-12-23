@@ -10,6 +10,7 @@ from video_uniq_engine.render.profiles import (
     LEGACY_PROFILE_ID,
     PRODUCTION_PROFILES,
     PROFILE_REGISTRY,
+    UNIQ_OVERLAY_V1_ID,
     UNIQ_SEGMENT_SPEED_V1_ID,
     Profile,
     build_profile,
@@ -142,7 +143,23 @@ def test_production_profile_has_a_stable_recipe_version() -> None:
         "intensity_max": 0.08,
         "intensity_min": 0.04,
     }
-    assert tuple(production.id for production in PRODUCTION_PROFILES) == (UNIQ_SEGMENT_SPEED_V1_ID,)
+    assert tuple(production.id for production in PRODUCTION_PROFILES) == (
+        UNIQ_SEGMENT_SPEED_V1_ID,
+        UNIQ_OVERLAY_V1_ID,
+    )
+
+
+def test_overlay_production_profile_applies_the_confirmed_asset() -> None:
+    """uniq/overlay-v1 is an explicit overlay profile without evidence requirements."""
+    profile = resolve_profile(UNIQ_OVERLAY_V1_ID)
+
+    assert profile.id == UNIQ_OVERLAY_V1_ID
+    assert [effect.name for effect in profile.effects] == ["overlay"]
+    params = profile.effects[0].params
+    assert params["overlay_probability_min"] > 0.0
+    assert params["overlay_probability_min"] <= params["overlay_probability_max"] <= 1.0
+    assert params["overlay_require_asset"] is True
+    assert build_profile(profile.id, profile.effects) == profile
 
 
 def test_register_production_profiles_is_idempotent() -> None:

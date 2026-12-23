@@ -1,0 +1,2736 @@
+{
+  "version": "v0.2.0",
+  "corpus_manifest": "calibration/corpus/manifest.json",
+  "evidence": "calibration/reports/v0.2.0/evidence.json",
+  "slots": {
+    "color": [
+      "family/color",
+      "family/color-grade"
+    ],
+    "grain": [
+      "family/grain"
+    ],
+    "microgeometry": [
+      "family/microgeometry"
+    ],
+    "overlay": [
+      "family/overlay-max"
+    ],
+    "audio": [
+      "family/audio",
+      "family/audio-rate",
+      "family/audio-midrange-echo"
+    ],
+    "segment_speed": [
+      "family/segment-speed"
+    ],
+    "speed": [
+      "family/speed"
+    ],
+    "frame_repeat": [
+      "family/frame-repeat"
+    ],
+    "encoding": [
+      "family/encoding"
+    ]
+  },
+  "families": [
+    {
+      "id": "family/audio",
+      "status": "approved",
+      "evidence": "calibration/reports/v0.1.0/summary.json",
+      "budget": 0.011619,
+      "description": "",
+      "effects": [
+        {
+          "name": "audio_pitch",
+          "params": {
+            "audio_pitch_min": 0.95,
+            "audio_pitch_max": 1.05
+          }
+        },
+        {
+          "name": "audio_volume",
+          "params": {
+            "audio_volume_min": 0.9,
+            "audio_volume_max": 1.02
+          }
+        },
+        {
+          "name": "audio_bass",
+          "params": {
+            "audio_bass_probability_min": 0.8,
+            "audio_bass_probability_max": 1.0,
+            "audio_bass_min": -2.5,
+            "audio_bass_max": 2.5,
+            "audio_bass_frequency": 100.0
+          }
+        },
+        {
+          "name": "audio_treble",
+          "params": {
+            "audio_treble_probability_min": 0.8,
+            "audio_treble_probability_max": 1.0,
+            "audio_treble_min": -2.5,
+            "audio_treble_max": 2.5,
+            "audio_treble_frequency": 3000.0
+          }
+        },
+        {
+          "name": "audio_stereo_widen",
+          "params": {
+            "audio_stereo_widen_probability_min": 0.8,
+            "audio_stereo_widen_probability_max": 1.0,
+            "audio_stereo_widen_min": 0.8,
+            "audio_stereo_widen_max": 1.4
+          }
+        },
+        {
+          "name": "loudnorm",
+          "params": {
+            "loudnorm_probability_min": 0.85,
+            "loudnorm_probability_max": 1.0,
+            "loudnorm_i_min": -16.0,
+            "loudnorm_i_max": -15.0,
+            "loudnorm_tp_min": -1.5,
+            "loudnorm_tp_max": -1.0,
+            "loudnorm_lra_min": 9.0,
+            "loudnorm_lra_max": 11.0
+          }
+        },
+        {
+          "name": "audio_spectral_poison",
+          "params": {
+            "audio_spectral_poison_channel_skip_min": 0.2,
+            "audio_spectral_poison_channel_skip_max": 0.4,
+            "audio_spectral_poison_freq_min": 17000.0,
+            "audio_spectral_poison_freq_max": 19000.0,
+            "audio_spectral_poison_noise_level_min": 0.001,
+            "audio_spectral_poison_noise_level_max": 0.003
+          }
+        }
+      ]
+    },
+    {
+      "id": "family/audio-midrange-echo",
+      "status": "approved",
+      "evidence": "calibration/reports/v0.2.0/evidence.json",
+      "budget": 0.0,
+      "description": "Midrange and echo probabilities inside the four-step ladder; integrity sweep passed.",
+      "effects": [
+        {
+          "name": "audio_midrange",
+          "params": {
+            "audio_midrange_probability_min": 0.2,
+            "audio_midrange_probability_max": 0.4,
+            "audio_midrange_min": -2.0,
+            "audio_midrange_max": 2.0,
+            "audio_midrange_frequency": 1000,
+            "audio_midrange_q": 1.0
+          }
+        },
+        {
+          "name": "audio_echo",
+          "params": {
+            "audio_echo_probability_min": 0.15,
+            "audio_echo_probability_max": 0.3,
+            "audio_echo_delay_min": 40,
+            "audio_echo_delay_max": 80,
+            "audio_echo_decay_min": 0.02,
+            "audio_echo_decay_max": 0.05,
+            "audio_echo_in_gain": 0.5,
+            "audio_echo_out_gain": 0.8
+          }
+        }
+      ]
+    },
+    {
+      "id": "family/audio-rate",
+      "status": "approved",
+      "evidence": "calibration/reports/v0.2.0/evidence.json",
+      "budget": 0.0,
+      "description": "Audio rate shift inside 0.97-1.03; integrity sweep passed.",
+      "effects": [
+        {
+          "name": "audio_rate",
+          "params": {
+            "audio_rate_min": 0.97,
+            "audio_rate_max": 1.03
+          }
+        }
+      ]
+    },
+    {
+      "id": "family/color",
+      "status": "approved",
+      "evidence": "calibration/reports/v0.1.0/summary.json",
+      "budget": 0.036226,
+      "description": "",
+      "effects": [
+        {
+          "name": "hue_shift",
+          "params": {
+            "hue_shift_min": 5.0,
+            "hue_shift_max": 15.0
+          }
+        }
+      ]
+    },
+    {
+      "id": "family/color-grade",
+      "status": "approved",
+      "evidence": "calibration/reports/v0.2.0/evidence.json",
+      "budget": 0.0,
+      "description": "Contrast and gamma grade inside the 0.94-1.06 ladder endpoints; integrity sweep passed.",
+      "effects": [
+        {
+          "name": "contrast",
+          "params": {
+            "contrast_min": 0.94,
+            "contrast_max": 1.06
+          }
+        },
+        {
+          "name": "gamma",
+          "params": {
+            "gamma_min": 0.94,
+            "gamma_max": 1.06
+          }
+        }
+      ]
+    },
+    {
+      "id": "family/color-grain",
+      "status": "approved",
+      "evidence": "calibration/reports/v0.1.0/summary.json",
+      "budget": 0.054104,
+      "description": "",
+      "effects": [
+        {
+          "name": "hue_shift",
+          "params": {
+            "hue_shift_min": 5.0,
+            "hue_shift_max": 40.0
+          }
+        },
+        {
+          "name": "noise_grain",
+          "params": {
+            "noise_grain_probability_min": 0.8,
+            "noise_grain_probability_max": 1.0,
+            "noise_grain_min": 8,
+            "noise_grain_max": 12
+          }
+        }
+      ]
+    },
+    {
+      "id": "family/color-grain-audio",
+      "status": "approved",
+      "evidence": "calibration/reports/v0.1.0/summary.json",
+      "budget": 0.054892,
+      "description": "",
+      "effects": [
+        {
+          "name": "hue_shift",
+          "params": {
+            "hue_shift_min": 5.0,
+            "hue_shift_max": 40.0
+          }
+        },
+        {
+          "name": "noise_grain",
+          "params": {
+            "noise_grain_probability_min": 0.8,
+            "noise_grain_probability_max": 1.0,
+            "noise_grain_min": 8,
+            "noise_grain_max": 12
+          }
+        },
+        {
+          "name": "audio_pitch",
+          "params": {
+            "audio_pitch_min": 0.95,
+            "audio_pitch_max": 1.05
+          }
+        },
+        {
+          "name": "audio_volume",
+          "params": {
+            "audio_volume_min": 0.9,
+            "audio_volume_max": 1.02
+          }
+        },
+        {
+          "name": "audio_bass",
+          "params": {
+            "audio_bass_probability_min": 0.8,
+            "audio_bass_probability_max": 1.0,
+            "audio_bass_min": -2.5,
+            "audio_bass_max": 2.5,
+            "audio_bass_frequency": 100.0
+          }
+        },
+        {
+          "name": "audio_treble",
+          "params": {
+            "audio_treble_probability_min": 0.8,
+            "audio_treble_probability_max": 1.0,
+            "audio_treble_min": -2.5,
+            "audio_treble_max": 2.5,
+            "audio_treble_frequency": 3000.0
+          }
+        },
+        {
+          "name": "audio_stereo_widen",
+          "params": {
+            "audio_stereo_widen_probability_min": 0.8,
+            "audio_stereo_widen_probability_max": 1.0,
+            "audio_stereo_widen_min": 0.8,
+            "audio_stereo_widen_max": 1.4
+          }
+        },
+        {
+          "name": "loudnorm",
+          "params": {
+            "loudnorm_probability_min": 0.85,
+            "loudnorm_probability_max": 1.0,
+            "loudnorm_i_min": -16.0,
+            "loudnorm_i_max": -15.0,
+            "loudnorm_tp_min": -1.5,
+            "loudnorm_tp_max": -1.0,
+            "loudnorm_lra_min": 9.0,
+            "loudnorm_lra_max": 11.0
+          }
+        },
+        {
+          "name": "audio_spectral_poison",
+          "params": {
+            "audio_spectral_poison_channel_skip_min": 0.2,
+            "audio_spectral_poison_channel_skip_max": 0.4,
+            "audio_spectral_poison_freq_min": 17000.0,
+            "audio_spectral_poison_freq_max": 19000.0,
+            "audio_spectral_poison_noise_level_min": 0.001,
+            "audio_spectral_poison_noise_level_max": 0.003
+          }
+        }
+      ]
+    },
+    {
+      "id": "family/encoding",
+      "status": "approved",
+      "evidence": "calibration/reports/v0.1.0/summary.json",
+      "budget": 0.038844,
+      "description": "",
+      "effects": [
+        {
+          "name": "encoding",
+          "params": {
+            "crf_min": 24,
+            "crf_max": 28,
+            "preset": "veryfast",
+            "audio_bitrate_min": 96,
+            "audio_bitrate_max": 128,
+            "faststart": true
+          }
+        }
+      ]
+    },
+    {
+      "id": "family/frame-repeat",
+      "status": "approved",
+      "evidence": "calibration/reports/v0.2.0/evidence.json",
+      "budget": 0.0,
+      "description": "Frame repeat probability 0.10-0.25; 0.25 visually accepted; integrity sweep passed.",
+      "effects": [
+        {
+          "name": "frame_repeat",
+          "params": {
+            "frame_repeat_probability_min": 0.1,
+            "frame_repeat_probability_max": 0.25
+          }
+        }
+      ]
+    },
+    {
+      "id": "family/grain",
+      "status": "approved",
+      "evidence": "calibration/reports/v0.1.0/summary.json",
+      "budget": 0.134251,
+      "description": "",
+      "effects": [
+        {
+          "name": "noise_grain",
+          "params": {
+            "noise_grain_probability_min": 0.8,
+            "noise_grain_probability_max": 1.0,
+            "noise_grain_min": 8,
+            "noise_grain_max": 18
+          }
+        }
+      ]
+    },
+    {
+      "id": "family/microgeometry",
+      "status": "approved",
+      "evidence": "calibration/reports/v0.1.0/summary.json",
+      "budget": 0.46452,
+      "description": "",
+      "effects": [
+        {
+          "name": "crop_zoom",
+          "params": {
+            "crop_zoom_min": 5.0,
+            "crop_zoom_max": 10.0
+          }
+        }
+      ]
+    },
+    {
+      "id": "family/microgeometry-encoding",
+      "status": "approved",
+      "evidence": "calibration/reports/v0.1.0/summary.json",
+      "budget": 0.447273,
+      "description": "",
+      "effects": [
+        {
+          "name": "crop_zoom",
+          "params": {
+            "crop_zoom_min": 5.0,
+            "crop_zoom_max": 8.0
+          }
+        },
+        {
+          "name": "encoding",
+          "params": {
+            "crf_min": 24,
+            "crf_max": 26,
+            "preset": "veryfast",
+            "audio_bitrate_min": 96,
+            "audio_bitrate_max": 128,
+            "faststart": true
+          }
+        }
+      ]
+    },
+    {
+      "id": "family/overlay-max",
+      "status": "approved",
+      "evidence": "calibration/reports/v0.2.0/evidence.json",
+      "budget": 0.0,
+      "description": "Overlay with apply probability 1.00 and the calibrated asset; integrity sweep passed.",
+      "effects": [
+        {
+          "name": "overlay",
+          "params": {
+            "overlay_probability_min": 1.0,
+            "overlay_probability_max": 1.0,
+            "overlay_opacity_min": 0.15,
+            "overlay_opacity_max": 0.35,
+            "overlay_scale_min": 0.8,
+            "overlay_scale_max": 1.2,
+            "overlay_position": "full",
+            "overlay_chromakey_enabled": true,
+            "overlay_chromakey_color": "0x000000",
+            "overlay_chromakey_similarity": 0.05,
+            "overlay_require_asset": true
+          }
+        }
+      ]
+    },
+    {
+      "id": "family/segment-speed",
+      "status": "approved",
+      "evidence": "calibration/reports/v0.2.0/evidence.json",
+      "budget": 0.0,
+      "description": "Segment speed factor 0.90-1.10, intensity 0.04-0.08, uniform; integrity sweep passed.",
+      "effects": [
+        {
+          "name": "segment_speed",
+          "params": {
+            "intensity_min": 0.04,
+            "intensity_max": 0.08,
+            "factor_min": 0.9,
+            "factor_max": 1.1,
+            "distribution": "uniform"
+          }
+        }
+      ]
+    },
+    {
+      "id": "family/speed",
+      "status": "approved",
+      "evidence": "calibration/reports/v0.2.0/evidence.json",
+      "budget": 0.0,
+      "description": "Speed factor 0.95-1.05; integrity sweep passed.",
+      "effects": [
+        {
+          "name": "speed",
+          "params": {
+            "speed_min": 0.95,
+            "speed_max": 1.05
+          }
+        }
+      ]
+    }
+  ],
+  "profiles": [
+    {
+      "profile_id": "calib/audio-47",
+      "family_id": "family/audio",
+      "recipe_version": "1b6ecaedee6e088dce718e18c1698abb4f49a854595250efb156b36c0f9bccb0",
+      "effects": [
+        {
+          "name": "audio_pitch",
+          "params": {
+            "audio_pitch_enabled": true,
+            "audio_pitch_min": 0.988975,
+            "audio_pitch_max": 1.044322
+          }
+        },
+        {
+          "name": "audio_volume",
+          "params": {
+            "audio_volume_enabled": true,
+            "audio_volume_min": 0.961871,
+            "audio_volume_max": 1.019244
+          }
+        },
+        {
+          "name": "audio_bass",
+          "params": {
+            "audio_bass_enabled": true,
+            "audio_bass_probability_min": 0.917676,
+            "audio_bass_probability_max": 0.975755,
+            "audio_bass_min": -1.436686,
+            "audio_bass_max": -0.035573,
+            "audio_bass_frequency": 100.0
+          }
+        },
+        {
+          "name": "audio_treble",
+          "params": {
+            "audio_treble_enabled": true,
+            "audio_treble_probability_min": 0.827733,
+            "audio_treble_probability_max": 0.896301,
+            "audio_treble_min": -0.899556,
+            "audio_treble_max": 1.999754,
+            "audio_treble_frequency": 3000.0
+          }
+        },
+        {
+          "name": "audio_stereo_widen",
+          "params": {
+            "audio_stereo_widen_enabled": true,
+            "audio_stereo_widen_probability_min": 0.828916,
+            "audio_stereo_widen_probability_max": 0.893774,
+            "audio_stereo_widen_min": 0.964564,
+            "audio_stereo_widen_max": 1.218606
+          }
+        },
+        {
+          "name": "loudnorm",
+          "params": {
+            "loudnorm_enabled": true,
+            "loudnorm_probability_min": 0.863782,
+            "loudnorm_probability_max": 0.922471,
+            "loudnorm_i_min": -15.575547,
+            "loudnorm_i_max": -15.162065,
+            "loudnorm_tp_min": -1.421226,
+            "loudnorm_tp_max": -1.140007,
+            "loudnorm_lra_min": 9.16914,
+            "loudnorm_lra_max": 10.003281
+          }
+        },
+        {
+          "name": "audio_spectral_poison",
+          "params": {
+            "audio_spectral_poison_enabled": true,
+            "audio_spectral_poison_channel_skip_min": 0.234816,
+            "audio_spectral_poison_channel_skip_max": 0.298453,
+            "audio_spectral_poison_freq_min": 17829.748676,
+            "audio_spectral_poison_freq_max": 18926.441284,
+            "audio_spectral_poison_noise_level_min": 0.002179,
+            "audio_spectral_poison_noise_level_max": 0.002879
+          }
+        }
+      ],
+      "ranges": [
+        {
+          "effect": "audio_pitch",
+          "range": {
+            "audio_pitch_enabled": true,
+            "audio_pitch_min": 0.988975,
+            "audio_pitch_max": 1.044322
+          }
+        },
+        {
+          "effect": "audio_volume",
+          "range": {
+            "audio_volume_enabled": true,
+            "audio_volume_min": 0.961871,
+            "audio_volume_max": 1.019244
+          }
+        },
+        {
+          "effect": "audio_bass",
+          "range": {
+            "audio_bass_enabled": true,
+            "audio_bass_probability_min": 0.917676,
+            "audio_bass_probability_max": 0.975755,
+            "audio_bass_min": -1.436686,
+            "audio_bass_max": -0.035573,
+            "audio_bass_frequency": 100.0
+          }
+        },
+        {
+          "effect": "audio_treble",
+          "range": {
+            "audio_treble_enabled": true,
+            "audio_treble_probability_min": 0.827733,
+            "audio_treble_probability_max": 0.896301,
+            "audio_treble_min": -0.899556,
+            "audio_treble_max": 1.999754,
+            "audio_treble_frequency": 3000.0
+          }
+        },
+        {
+          "effect": "audio_stereo_widen",
+          "range": {
+            "audio_stereo_widen_enabled": true,
+            "audio_stereo_widen_probability_min": 0.828916,
+            "audio_stereo_widen_probability_max": 0.893774,
+            "audio_stereo_widen_min": 0.964564,
+            "audio_stereo_widen_max": 1.218606
+          }
+        },
+        {
+          "effect": "loudnorm",
+          "range": {
+            "loudnorm_enabled": true,
+            "loudnorm_probability_min": 0.863782,
+            "loudnorm_probability_max": 0.922471,
+            "loudnorm_i_min": -15.575547,
+            "loudnorm_i_max": -15.162065,
+            "loudnorm_tp_min": -1.421226,
+            "loudnorm_tp_max": -1.140007,
+            "loudnorm_lra_min": 9.16914,
+            "loudnorm_lra_max": 10.003281
+          }
+        },
+        {
+          "effect": "audio_spectral_poison",
+          "range": {
+            "audio_spectral_poison_enabled": true,
+            "audio_spectral_poison_channel_skip_min": 0.234816,
+            "audio_spectral_poison_channel_skip_max": 0.298453,
+            "audio_spectral_poison_freq_min": 17829.748676,
+            "audio_spectral_poison_freq_max": 18926.441284,
+            "audio_spectral_poison_noise_level_min": 0.002179,
+            "audio_spectral_poison_noise_level_max": 0.002879
+          }
+        }
+      ],
+      "status": "approved"
+    },
+    {
+      "profile_id": "calib/audio-midrange-echo-16",
+      "family_id": "family/audio-midrange-echo",
+      "recipe_version": "04fc4731e71aa349358986f99b7e634e8d3c5c3ee5517f6e1e40275dfbfa446d",
+      "effects": [
+        {
+          "name": "audio_midrange",
+          "params": {
+            "audio_midrange_enabled": true,
+            "audio_midrange_probability_min": 0.223161,
+            "audio_midrange_probability_max": 0.27878,
+            "audio_midrange_min": -0.711526,
+            "audio_midrange_max": 1.58074,
+            "audio_midrange_frequency": 1000.0,
+            "audio_midrange_q": 1.0
+          }
+        },
+        {
+          "name": "audio_echo",
+          "params": {
+            "audio_echo_enabled": true,
+            "audio_echo_probability_min": 0.16249,
+            "audio_echo_probability_max": 0.245602,
+            "audio_echo_delay_min": 51,
+            "audio_echo_delay_max": 69,
+            "audio_echo_decay_min": 0.035665,
+            "audio_echo_decay_max": 0.049009,
+            "audio_echo_in_gain": 0.5,
+            "audio_echo_out_gain": 0.8
+          }
+        }
+      ],
+      "ranges": [
+        {
+          "effect": "audio_midrange",
+          "range": {
+            "audio_midrange_enabled": true,
+            "audio_midrange_probability_min": 0.223161,
+            "audio_midrange_probability_max": 0.27878,
+            "audio_midrange_min": -0.711526,
+            "audio_midrange_max": 1.58074,
+            "audio_midrange_frequency": 1000.0,
+            "audio_midrange_q": 1.0
+          }
+        },
+        {
+          "effect": "audio_echo",
+          "range": {
+            "audio_echo_enabled": true,
+            "audio_echo_probability_min": 0.16249,
+            "audio_echo_probability_max": 0.245602,
+            "audio_echo_delay_min": 51,
+            "audio_echo_delay_max": 69,
+            "audio_echo_decay_min": 0.035665,
+            "audio_echo_decay_max": 0.049009,
+            "audio_echo_in_gain": 0.5,
+            "audio_echo_out_gain": 0.8
+          }
+        }
+      ],
+      "status": "approved"
+    },
+    {
+      "profile_id": "calib/audio-rate-13",
+      "family_id": "family/audio-rate",
+      "recipe_version": "a735c0c6ee70939c9629901688b1b2bf931135336a8548529613d0e35c6f3852",
+      "effects": [
+        {
+          "name": "audio_rate",
+          "params": {
+            "audio_rate_enabled": true,
+            "audio_rate_min": 0.987175,
+            "audio_rate_max": 1.013947
+          }
+        }
+      ],
+      "ranges": [
+        {
+          "effect": "audio_rate",
+          "range": {
+            "audio_rate_enabled": true,
+            "audio_rate_min": 0.987175,
+            "audio_rate_max": 1.013947
+          }
+        }
+      ],
+      "status": "approved"
+    },
+    {
+      "profile_id": "calib/color-1",
+      "family_id": "family/color",
+      "recipe_version": "2dfeb7fa84df69f0b537440fa060dfaaed9981a54d0a99351277d1c1455338d0",
+      "effects": [
+        {
+          "name": "hue_shift",
+          "params": {
+            "hue_shift_min": 8.268502,
+            "hue_shift_max": 12.177888
+          }
+        }
+      ],
+      "ranges": [
+        {
+          "effect": "hue_shift",
+          "range": {
+            "hue_shift_min": 8.268502,
+            "hue_shift_max": 12.177888
+          }
+        }
+      ],
+      "status": "approved"
+    },
+    {
+      "profile_id": "calib/color-grade-61",
+      "family_id": "family/color-grade",
+      "recipe_version": "d09ad42cdffe2e8ea4f74ce4bcac12f8da0c35be348272c0a1b788901ba9c31a",
+      "effects": [
+        {
+          "name": "contrast",
+          "params": {
+            "contrast_min": 0.94305,
+            "contrast_max": 0.972209
+          }
+        },
+        {
+          "name": "gamma",
+          "params": {
+            "gamma_min": 0.973893,
+            "gamma_max": 1.009628
+          }
+        }
+      ],
+      "ranges": [
+        {
+          "effect": "contrast",
+          "range": {
+            "contrast_min": 0.94305,
+            "contrast_max": 0.972209
+          }
+        },
+        {
+          "effect": "gamma",
+          "range": {
+            "gamma_min": 0.973893,
+            "gamma_max": 1.009628
+          }
+        }
+      ],
+      "status": "approved"
+    },
+    {
+      "profile_id": "calib/color-grain-54",
+      "family_id": "family/color-grain",
+      "recipe_version": "d074f70e77821c9a31670956caed863d4e3d655715fc5dd721ce67bf9eb19067",
+      "effects": [
+        {
+          "name": "hue_shift",
+          "params": {
+            "hue_shift_min": 6.116715,
+            "hue_shift_max": 26.732725
+          }
+        },
+        {
+          "name": "noise_grain",
+          "params": {
+            "noise_grain_probability_min": 0.815093,
+            "noise_grain_probability_max": 0.932601,
+            "noise_grain_min": 9,
+            "noise_grain_max": 10
+          }
+        }
+      ],
+      "ranges": [
+        {
+          "effect": "hue_shift",
+          "range": {
+            "hue_shift_min": 6.116715,
+            "hue_shift_max": 26.732725
+          }
+        },
+        {
+          "effect": "noise_grain",
+          "range": {
+            "noise_grain_probability_min": 0.815093,
+            "noise_grain_probability_max": 0.932601,
+            "noise_grain_min": 9,
+            "noise_grain_max": 10
+          }
+        }
+      ],
+      "status": "approved"
+    },
+    {
+      "profile_id": "calib/color-grain-audio-13",
+      "family_id": "family/color-grain-audio",
+      "recipe_version": "33a14757dcd5c5b5c114977bd5c27e2d647360902a463a561cea5f7d35923c19",
+      "effects": [
+        {
+          "name": "hue_shift",
+          "params": {
+            "hue_shift_min": 5.783811,
+            "hue_shift_max": 23.796334
+          }
+        },
+        {
+          "name": "noise_grain",
+          "params": {
+            "noise_grain_probability_min": 0.801107,
+            "noise_grain_probability_max": 0.882671,
+            "noise_grain_min": 9,
+            "noise_grain_max": 11
+          }
+        },
+        {
+          "name": "audio_pitch",
+          "params": {
+            "audio_pitch_enabled": true,
+            "audio_pitch_min": 0.957477,
+            "audio_pitch_max": 1.005751
+          }
+        },
+        {
+          "name": "audio_volume",
+          "params": {
+            "audio_volume_enabled": true,
+            "audio_volume_min": 0.914315,
+            "audio_volume_max": 0.982321
+          }
+        },
+        {
+          "name": "audio_bass",
+          "params": {
+            "audio_bass_enabled": true,
+            "audio_bass_probability_min": 0.83667,
+            "audio_bass_probability_max": 0.929656,
+            "audio_bass_min": -1.337562,
+            "audio_bass_max": 1.147608,
+            "audio_bass_frequency": 100.0
+          }
+        },
+        {
+          "name": "audio_treble",
+          "params": {
+            "audio_treble_enabled": true,
+            "audio_treble_probability_min": 0.885779,
+            "audio_treble_probability_max": 0.977017,
+            "audio_treble_min": -0.758808,
+            "audio_treble_max": 0.693816,
+            "audio_treble_frequency": 3000.0
+          }
+        },
+        {
+          "name": "audio_stereo_widen",
+          "params": {
+            "audio_stereo_widen_enabled": true,
+            "audio_stereo_widen_probability_min": 0.820036,
+            "audio_stereo_widen_probability_max": 0.876118,
+            "audio_stereo_widen_min": 0.842584,
+            "audio_stereo_widen_max": 1.031033
+          }
+        },
+        {
+          "name": "loudnorm",
+          "params": {
+            "loudnorm_enabled": true,
+            "loudnorm_probability_min": 0.878221,
+            "loudnorm_probability_max": 0.952499,
+            "loudnorm_i_min": -15.493869,
+            "loudnorm_i_max": -15.110183,
+            "loudnorm_tp_min": -1.231124,
+            "loudnorm_tp_max": -1.107625,
+            "loudnorm_lra_min": 9.539513,
+            "loudnorm_lra_max": 10.051554
+          }
+        },
+        {
+          "name": "audio_spectral_poison",
+          "params": {
+            "audio_spectral_poison_enabled": true,
+            "audio_spectral_poison_channel_skip_min": 0.299754,
+            "audio_spectral_poison_channel_skip_max": 0.366187,
+            "audio_spectral_poison_freq_min": 17990.947016,
+            "audio_spectral_poison_freq_max": 18895.728619,
+            "audio_spectral_poison_noise_level_min": 0.001603,
+            "audio_spectral_poison_noise_level_max": 0.002145
+          }
+        }
+      ],
+      "ranges": [
+        {
+          "effect": "hue_shift",
+          "range": {
+            "hue_shift_min": 5.783811,
+            "hue_shift_max": 23.796334
+          }
+        },
+        {
+          "effect": "noise_grain",
+          "range": {
+            "noise_grain_probability_min": 0.801107,
+            "noise_grain_probability_max": 0.882671,
+            "noise_grain_min": 9,
+            "noise_grain_max": 11
+          }
+        },
+        {
+          "effect": "audio_pitch",
+          "range": {
+            "audio_pitch_enabled": true,
+            "audio_pitch_min": 0.957477,
+            "audio_pitch_max": 1.005751
+          }
+        },
+        {
+          "effect": "audio_volume",
+          "range": {
+            "audio_volume_enabled": true,
+            "audio_volume_min": 0.914315,
+            "audio_volume_max": 0.982321
+          }
+        },
+        {
+          "effect": "audio_bass",
+          "range": {
+            "audio_bass_enabled": true,
+            "audio_bass_probability_min": 0.83667,
+            "audio_bass_probability_max": 0.929656,
+            "audio_bass_min": -1.337562,
+            "audio_bass_max": 1.147608,
+            "audio_bass_frequency": 100.0
+          }
+        },
+        {
+          "effect": "audio_treble",
+          "range": {
+            "audio_treble_enabled": true,
+            "audio_treble_probability_min": 0.885779,
+            "audio_treble_probability_max": 0.977017,
+            "audio_treble_min": -0.758808,
+            "audio_treble_max": 0.693816,
+            "audio_treble_frequency": 3000.0
+          }
+        },
+        {
+          "effect": "audio_stereo_widen",
+          "range": {
+            "audio_stereo_widen_enabled": true,
+            "audio_stereo_widen_probability_min": 0.820036,
+            "audio_stereo_widen_probability_max": 0.876118,
+            "audio_stereo_widen_min": 0.842584,
+            "audio_stereo_widen_max": 1.031033
+          }
+        },
+        {
+          "effect": "loudnorm",
+          "range": {
+            "loudnorm_enabled": true,
+            "loudnorm_probability_min": 0.878221,
+            "loudnorm_probability_max": 0.952499,
+            "loudnorm_i_min": -15.493869,
+            "loudnorm_i_max": -15.110183,
+            "loudnorm_tp_min": -1.231124,
+            "loudnorm_tp_max": -1.107625,
+            "loudnorm_lra_min": 9.539513,
+            "loudnorm_lra_max": 10.051554
+          }
+        },
+        {
+          "effect": "audio_spectral_poison",
+          "range": {
+            "audio_spectral_poison_enabled": true,
+            "audio_spectral_poison_channel_skip_min": 0.299754,
+            "audio_spectral_poison_channel_skip_max": 0.366187,
+            "audio_spectral_poison_freq_min": 17990.947016,
+            "audio_spectral_poison_freq_max": 18895.728619,
+            "audio_spectral_poison_noise_level_min": 0.001603,
+            "audio_spectral_poison_noise_level_max": 0.002145
+          }
+        }
+      ],
+      "status": "approved"
+    },
+    {
+      "profile_id": "calib/encoding-9",
+      "family_id": "family/encoding",
+      "recipe_version": "0ec66e9e6054ad9a10d1ec74a7b8a068d9e04d176e6bdd8a0328a2d341d54995",
+      "effects": [
+        {
+          "name": "encoding",
+          "params": {
+            "crf_min": 25,
+            "crf_max": 27,
+            "preset": "veryfast",
+            "audio_bitrate_min": 101,
+            "audio_bitrate_max": 109,
+            "faststart": true
+          }
+        }
+      ],
+      "ranges": [
+        {
+          "effect": "encoding",
+          "range": {
+            "crf_min": 25,
+            "crf_max": 27,
+            "preset": "veryfast",
+            "audio_bitrate_min": 101,
+            "audio_bitrate_max": 109,
+            "faststart": true
+          }
+        }
+      ],
+      "status": "approved"
+    },
+    {
+      "profile_id": "calib/frame-repeat-1",
+      "family_id": "family/frame-repeat",
+      "recipe_version": "c361574e1e513f443b6652d8313487d0d8c37a583115fb33021a830c0a99a513",
+      "effects": [
+        {
+          "name": "frame_repeat",
+          "params": {
+            "frame_repeat_enabled": true,
+            "frame_repeat_probability_min": 0.10567,
+            "frame_repeat_probability_max": 0.171867
+          }
+        }
+      ],
+      "ranges": [
+        {
+          "effect": "frame_repeat",
+          "range": {
+            "frame_repeat_enabled": true,
+            "frame_repeat_probability_min": 0.10567,
+            "frame_repeat_probability_max": 0.171867
+          }
+        }
+      ],
+      "status": "approved"
+    },
+    {
+      "profile_id": "calib/grain-42",
+      "family_id": "family/grain",
+      "recipe_version": "3545e749c4cd9600acb52a483385bfae93f12d8c3e676f6152ebcb586b4a24ae",
+      "effects": [
+        {
+          "name": "noise_grain",
+          "params": {
+            "noise_grain_probability_min": 0.882765,
+            "noise_grain_probability_max": 0.992612,
+            "noise_grain_min": 13,
+            "noise_grain_max": 17
+          }
+        }
+      ],
+      "ranges": [
+        {
+          "effect": "noise_grain",
+          "range": {
+            "noise_grain_probability_min": 0.882765,
+            "noise_grain_probability_max": 0.992612,
+            "noise_grain_min": 13,
+            "noise_grain_max": 17
+          }
+        }
+      ],
+      "status": "approved"
+    },
+    {
+      "profile_id": "calib/microgeometry-3",
+      "family_id": "family/microgeometry",
+      "recipe_version": "471a86dd59f2149fa48bf7d7a9835ffb71784e5661f626c82b320250f813642b",
+      "effects": [
+        {
+          "name": "crop_zoom",
+          "params": {
+            "crop_zoom_min": 5.986032,
+            "crop_zoom_max": 8.242707
+          }
+        }
+      ],
+      "ranges": [
+        {
+          "effect": "crop_zoom",
+          "range": {
+            "crop_zoom_min": 5.986032,
+            "crop_zoom_max": 8.242707
+          }
+        }
+      ],
+      "status": "approved"
+    },
+    {
+      "profile_id": "calib/microgeometry-encoding-53",
+      "family_id": "family/microgeometry-encoding",
+      "recipe_version": "b5d9c74fe26759d75c24a9c7363cb11e5f2726d9bcb3b39b91c1206a6baf08e7",
+      "effects": [
+        {
+          "name": "crop_zoom",
+          "params": {
+            "crop_zoom_min": 5.870549,
+            "crop_zoom_max": 6.974304
+          }
+        },
+        {
+          "name": "encoding",
+          "params": {
+            "crf_min": 24,
+            "crf_max": 25,
+            "preset": "veryfast",
+            "audio_bitrate_min": 107,
+            "audio_bitrate_max": 125,
+            "faststart": true
+          }
+        }
+      ],
+      "ranges": [
+        {
+          "effect": "crop_zoom",
+          "range": {
+            "crop_zoom_min": 5.870549,
+            "crop_zoom_max": 6.974304
+          }
+        },
+        {
+          "effect": "encoding",
+          "range": {
+            "crf_min": 24,
+            "crf_max": 25,
+            "preset": "veryfast",
+            "audio_bitrate_min": 107,
+            "audio_bitrate_max": 125,
+            "faststart": true
+          }
+        }
+      ],
+      "status": "approved"
+    },
+    {
+      "profile_id": "calib/overlay-max-16",
+      "family_id": "family/overlay-max",
+      "recipe_version": "3de20058fb17fb9e23958b0a756c17024453852b02e4ccda52db9edbe300a1c2",
+      "effects": [
+        {
+          "name": "overlay",
+          "params": {
+            "overlay_dir": "overlays",
+            "overlay_probability_min": 1.0,
+            "overlay_probability_max": 1.0,
+            "overlay_opacity_min": 0.246861,
+            "overlay_opacity_max": 0.323508,
+            "overlay_scale_min": 0.941127,
+            "overlay_scale_max": 1.044785,
+            "overlay_position": "full",
+            "overlay_hue_shift_enabled": true,
+            "overlay_hue_shift_min": -21.544774,
+            "overlay_hue_shift_max": 11.015644,
+            "overlay_blend_mode_enabled": true,
+            "overlay_blend_mode_pool": [
+              "normal",
+              "overlay",
+              "multiply",
+              "screen",
+              "addition"
+            ],
+            "overlay_flip_horizontal_probability_min": 0.202807,
+            "overlay_flip_horizontal_probability_max": 0.319052,
+            "overlay_flip_vertical_probability_min": 0.231667,
+            "overlay_flip_vertical_probability_max": 0.321004,
+            "overlay_speed_min": 0.336286,
+            "overlay_speed_max": 1.014639,
+            "overlay_rotation_pool": [
+              0,
+              90,
+              180,
+              270
+            ],
+            "overlay_reverse_enabled": true,
+            "overlay_reverse_probability_min": 0.277249,
+            "overlay_reverse_probability_max": 0.393999,
+            "overlay_loop_enabled": true,
+            "overlay_ping_pong": true,
+            "overlay_chromakey_enabled": true,
+            "overlay_chromakey_color": "0x000000",
+            "overlay_chromakey_similarity": 0.05,
+            "overlay_require_asset": true
+          }
+        }
+      ],
+      "ranges": [
+        {
+          "effect": "overlay",
+          "range": {
+            "overlay_dir": "overlays",
+            "overlay_probability_min": 1.0,
+            "overlay_probability_max": 1.0,
+            "overlay_opacity_min": 0.246861,
+            "overlay_opacity_max": 0.323508,
+            "overlay_scale_min": 0.941127,
+            "overlay_scale_max": 1.044785,
+            "overlay_position": "full",
+            "overlay_hue_shift_enabled": true,
+            "overlay_hue_shift_min": -21.544774,
+            "overlay_hue_shift_max": 11.015644,
+            "overlay_blend_mode_enabled": true,
+            "overlay_blend_mode_pool": [
+              "normal",
+              "overlay",
+              "multiply",
+              "screen",
+              "addition"
+            ],
+            "overlay_flip_horizontal_probability_min": 0.202807,
+            "overlay_flip_horizontal_probability_max": 0.319052,
+            "overlay_flip_vertical_probability_min": 0.231667,
+            "overlay_flip_vertical_probability_max": 0.321004,
+            "overlay_speed_min": 0.336286,
+            "overlay_speed_max": 1.014639,
+            "overlay_rotation_pool": [
+              0,
+              90,
+              180,
+              270
+            ],
+            "overlay_reverse_enabled": true,
+            "overlay_reverse_probability_min": 0.277249,
+            "overlay_reverse_probability_max": 0.393999,
+            "overlay_loop_enabled": true,
+            "overlay_ping_pong": true,
+            "overlay_chromakey_enabled": true,
+            "overlay_chromakey_color": "0x000000",
+            "overlay_chromakey_similarity": 0.05,
+            "overlay_require_asset": true
+          }
+        }
+      ],
+      "status": "approved"
+    },
+    {
+      "profile_id": "calib/overlay-max-39",
+      "family_id": "family/overlay-max",
+      "recipe_version": "571c6083afa3e98c2ce778e802391531ee96de1d3ef780122f6df59895f4f255",
+      "effects": [
+        {
+          "name": "overlay",
+          "params": {
+            "overlay_dir": "overlays",
+            "overlay_probability_min": 1.0,
+            "overlay_probability_max": 1.0,
+            "overlay_opacity_min": 0.168169,
+            "overlay_opacity_max": 0.21564,
+            "overlay_scale_min": 0.876823,
+            "overlay_scale_max": 1.057806,
+            "overlay_position": "full",
+            "overlay_hue_shift_enabled": true,
+            "overlay_hue_shift_min": -27.360308,
+            "overlay_hue_shift_max": 4.49317,
+            "overlay_blend_mode_enabled": true,
+            "overlay_blend_mode_pool": [
+              "normal",
+              "overlay",
+              "multiply",
+              "screen",
+              "addition"
+            ],
+            "overlay_flip_horizontal_probability_min": 0.254169,
+            "overlay_flip_horizontal_probability_max": 0.351962,
+            "overlay_flip_vertical_probability_min": 0.285557,
+            "overlay_flip_vertical_probability_max": 0.374775,
+            "overlay_speed_min": 1.416021,
+            "overlay_speed_max": 2.486963,
+            "overlay_rotation_pool": [
+              0,
+              90,
+              180,
+              270
+            ],
+            "overlay_reverse_enabled": true,
+            "overlay_reverse_probability_min": 0.282526,
+            "overlay_reverse_probability_max": 0.370319,
+            "overlay_loop_enabled": true,
+            "overlay_ping_pong": true,
+            "overlay_chromakey_enabled": true,
+            "overlay_chromakey_color": "0x000000",
+            "overlay_chromakey_similarity": 0.05,
+            "overlay_require_asset": true
+          }
+        }
+      ],
+      "ranges": [
+        {
+          "effect": "overlay",
+          "range": {
+            "overlay_dir": "overlays",
+            "overlay_probability_min": 1.0,
+            "overlay_probability_max": 1.0,
+            "overlay_opacity_min": 0.168169,
+            "overlay_opacity_max": 0.21564,
+            "overlay_scale_min": 0.876823,
+            "overlay_scale_max": 1.057806,
+            "overlay_position": "full",
+            "overlay_hue_shift_enabled": true,
+            "overlay_hue_shift_min": -27.360308,
+            "overlay_hue_shift_max": 4.49317,
+            "overlay_blend_mode_enabled": true,
+            "overlay_blend_mode_pool": [
+              "normal",
+              "overlay",
+              "multiply",
+              "screen",
+              "addition"
+            ],
+            "overlay_flip_horizontal_probability_min": 0.254169,
+            "overlay_flip_horizontal_probability_max": 0.351962,
+            "overlay_flip_vertical_probability_min": 0.285557,
+            "overlay_flip_vertical_probability_max": 0.374775,
+            "overlay_speed_min": 1.416021,
+            "overlay_speed_max": 2.486963,
+            "overlay_rotation_pool": [
+              0,
+              90,
+              180,
+              270
+            ],
+            "overlay_reverse_enabled": true,
+            "overlay_reverse_probability_min": 0.282526,
+            "overlay_reverse_probability_max": 0.370319,
+            "overlay_loop_enabled": true,
+            "overlay_ping_pong": true,
+            "overlay_chromakey_enabled": true,
+            "overlay_chromakey_color": "0x000000",
+            "overlay_chromakey_similarity": 0.05,
+            "overlay_require_asset": true
+          }
+        }
+      ],
+      "status": "approved"
+    },
+    {
+      "profile_id": "calib/segment-speed-13",
+      "family_id": "family/segment-speed",
+      "recipe_version": "9ab5a0d4ee759e3c7f3af7ca2700b9e2721c4df53b9cc578db3a0a856b0ca8dd",
+      "effects": [
+        {
+          "name": "segment_speed",
+          "params": {
+            "intensity_min": 0.055074,
+            "intensity_max": 0.068356,
+            "factor_min": 0.96116,
+            "factor_max": 1.030831,
+            "distribution": "uniform"
+          }
+        }
+      ],
+      "ranges": [
+        {
+          "effect": "segment_speed",
+          "range": {
+            "intensity_min": 0.055074,
+            "intensity_max": 0.068356,
+            "factor_min": 0.96116,
+            "factor_max": 1.030831,
+            "distribution": "uniform"
+          }
+        }
+      ],
+      "status": "approved"
+    },
+    {
+      "profile_id": "calib/speed-8",
+      "family_id": "family/speed",
+      "recipe_version": "9887bb22bc89bb68405fb5c0361956cc111867e70368d6ad540d655fe3cb82ec",
+      "effects": [
+        {
+          "name": "speed",
+          "params": {
+            "speed_enabled": true,
+            "speed_min": 0.963138,
+            "speed_max": 0.987434
+          }
+        }
+      ],
+      "ranges": [
+        {
+          "effect": "speed",
+          "range": {
+            "speed_enabled": true,
+            "speed_min": 0.963138,
+            "speed_max": 0.987434
+          }
+        }
+      ],
+      "status": "approved"
+    }
+  ],
+  "baseline": {
+    "judge_version": "2026-12-21.1",
+    "ok": true,
+    "split": "tune",
+    "profiles": 10,
+    "copies": 1,
+    "comparisons": 80,
+    "passed": 0,
+    "failed": 80,
+    "unverified": 0,
+    "judge_errors": 0,
+    "render_errors": 0,
+    "qc_passed": 80,
+    "qc_failed": 0,
+    "failure_codes": {
+      "video_fingerprint_match": 80,
+      "audio_fingerprint_match": 80
+    }
+  },
+  "results": {
+    "runs": 344,
+    "successes": 344,
+    "failures": 0,
+    "case_files": {
+      "candidates.json": {
+        "runs": 64,
+        "successes": 64,
+        "failures": 0
+      },
+      "overlay.json": {
+        "runs": 16,
+        "successes": 16,
+        "failures": 0
+      },
+      "ladders.json": {
+        "runs": 224,
+        "successes": 224,
+        "failures": 0
+      },
+      "overlay-ladders.json": {
+        "runs": 32,
+        "successes": 32,
+        "failures": 0
+      },
+      "control.json": {
+        "runs": 8,
+        "successes": 8,
+        "failures": 0
+      }
+    },
+    "cases": {
+      "candidate-segment-speed": {
+        "runs": 8,
+        "successes": 8,
+        "failures": 0,
+        "source_case_file": "calibration/cases/v0.2.0/candidates.json"
+      },
+      "candidate-speed": {
+        "runs": 8,
+        "successes": 8,
+        "failures": 0,
+        "source_case_file": "calibration/cases/v0.2.0/candidates.json"
+      },
+      "candidate-frame-repeat": {
+        "runs": 8,
+        "successes": 8,
+        "failures": 0,
+        "source_case_file": "calibration/cases/v0.2.0/candidates.json"
+      },
+      "candidate-color-grade": {
+        "runs": 8,
+        "successes": 8,
+        "failures": 0,
+        "source_case_file": "calibration/cases/v0.2.0/candidates.json"
+      },
+      "candidate-audio-rate": {
+        "runs": 8,
+        "successes": 8,
+        "failures": 0,
+        "source_case_file": "calibration/cases/v0.2.0/candidates.json"
+      },
+      "candidate-audio-midrange-echo": {
+        "runs": 8,
+        "successes": 8,
+        "failures": 0,
+        "source_case_file": "calibration/cases/v0.2.0/candidates.json"
+      },
+      "candidate-segment-speed-audio-rate": {
+        "runs": 8,
+        "successes": 8,
+        "failures": 0,
+        "source_case_file": "calibration/cases/v0.2.0/candidates.json"
+      },
+      "candidate-speed-frame-repeat": {
+        "runs": 8,
+        "successes": 8,
+        "failures": 0,
+        "source_case_file": "calibration/cases/v0.2.0/candidates.json"
+      },
+      "candidate-overlay-min": {
+        "runs": 8,
+        "successes": 8,
+        "failures": 0,
+        "source_case_file": "calibration/cases/v0.2.0/overlay.json"
+      },
+      "candidate-overlay-max": {
+        "runs": 8,
+        "successes": 8,
+        "failures": 0,
+        "source_case_file": "calibration/cases/v0.2.0/overlay.json"
+      },
+      "ladder-segment-speed-090": {
+        "runs": 8,
+        "successes": 8,
+        "failures": 0,
+        "source_case_file": "calibration/cases/v0.2.0/ladders.json"
+      },
+      "ladder-segment-speed-095": {
+        "runs": 8,
+        "successes": 8,
+        "failures": 0,
+        "source_case_file": "calibration/cases/v0.2.0/ladders.json"
+      },
+      "ladder-segment-speed-100": {
+        "runs": 8,
+        "successes": 8,
+        "failures": 0,
+        "source_case_file": "calibration/cases/v0.2.0/ladders.json"
+      },
+      "ladder-segment-speed-105": {
+        "runs": 8,
+        "successes": 8,
+        "failures": 0,
+        "source_case_file": "calibration/cases/v0.2.0/ladders.json"
+      },
+      "ladder-segment-speed-110": {
+        "runs": 8,
+        "successes": 8,
+        "failures": 0,
+        "source_case_file": "calibration/cases/v0.2.0/ladders.json"
+      },
+      "ladder-speed-095": {
+        "runs": 8,
+        "successes": 8,
+        "failures": 0,
+        "source_case_file": "calibration/cases/v0.2.0/ladders.json"
+      },
+      "ladder-speed-0975": {
+        "runs": 8,
+        "successes": 8,
+        "failures": 0,
+        "source_case_file": "calibration/cases/v0.2.0/ladders.json"
+      },
+      "ladder-speed-100": {
+        "runs": 8,
+        "successes": 8,
+        "failures": 0,
+        "source_case_file": "calibration/cases/v0.2.0/ladders.json"
+      },
+      "ladder-speed-1025": {
+        "runs": 8,
+        "successes": 8,
+        "failures": 0,
+        "source_case_file": "calibration/cases/v0.2.0/ladders.json"
+      },
+      "ladder-speed-105": {
+        "runs": 8,
+        "successes": 8,
+        "failures": 0,
+        "source_case_file": "calibration/cases/v0.2.0/ladders.json"
+      },
+      "ladder-frame-repeat-010": {
+        "runs": 8,
+        "successes": 8,
+        "failures": 0,
+        "source_case_file": "calibration/cases/v0.2.0/ladders.json"
+      },
+      "ladder-frame-repeat-015": {
+        "runs": 8,
+        "successes": 8,
+        "failures": 0,
+        "source_case_file": "calibration/cases/v0.2.0/ladders.json"
+      },
+      "ladder-frame-repeat-020": {
+        "runs": 8,
+        "successes": 8,
+        "failures": 0,
+        "source_case_file": "calibration/cases/v0.2.0/ladders.json"
+      },
+      "ladder-frame-repeat-025": {
+        "runs": 8,
+        "successes": 8,
+        "failures": 0,
+        "source_case_file": "calibration/cases/v0.2.0/ladders.json"
+      },
+      "ladder-color-grade-094": {
+        "runs": 8,
+        "successes": 8,
+        "failures": 0,
+        "source_case_file": "calibration/cases/v0.2.0/ladders.json"
+      },
+      "ladder-color-grade-097": {
+        "runs": 8,
+        "successes": 8,
+        "failures": 0,
+        "source_case_file": "calibration/cases/v0.2.0/ladders.json"
+      },
+      "ladder-color-grade-100": {
+        "runs": 8,
+        "successes": 8,
+        "failures": 0,
+        "source_case_file": "calibration/cases/v0.2.0/ladders.json"
+      },
+      "ladder-color-grade-103": {
+        "runs": 8,
+        "successes": 8,
+        "failures": 0,
+        "source_case_file": "calibration/cases/v0.2.0/ladders.json"
+      },
+      "ladder-color-grade-106": {
+        "runs": 8,
+        "successes": 8,
+        "failures": 0,
+        "source_case_file": "calibration/cases/v0.2.0/ladders.json"
+      },
+      "ladder-audio-rate-097": {
+        "runs": 8,
+        "successes": 8,
+        "failures": 0,
+        "source_case_file": "calibration/cases/v0.2.0/ladders.json"
+      },
+      "ladder-audio-rate-0985": {
+        "runs": 8,
+        "successes": 8,
+        "failures": 0,
+        "source_case_file": "calibration/cases/v0.2.0/ladders.json"
+      },
+      "ladder-audio-rate-100": {
+        "runs": 8,
+        "successes": 8,
+        "failures": 0,
+        "source_case_file": "calibration/cases/v0.2.0/ladders.json"
+      },
+      "ladder-audio-rate-1015": {
+        "runs": 8,
+        "successes": 8,
+        "failures": 0,
+        "source_case_file": "calibration/cases/v0.2.0/ladders.json"
+      },
+      "ladder-audio-rate-103": {
+        "runs": 8,
+        "successes": 8,
+        "failures": 0,
+        "source_case_file": "calibration/cases/v0.2.0/ladders.json"
+      },
+      "ladder-audio-midrange-echo-020-015": {
+        "runs": 8,
+        "successes": 8,
+        "failures": 0,
+        "source_case_file": "calibration/cases/v0.2.0/ladders.json"
+      },
+      "ladder-audio-midrange-echo-027-020": {
+        "runs": 8,
+        "successes": 8,
+        "failures": 0,
+        "source_case_file": "calibration/cases/v0.2.0/ladders.json"
+      },
+      "ladder-audio-midrange-echo-033-025": {
+        "runs": 8,
+        "successes": 8,
+        "failures": 0,
+        "source_case_file": "calibration/cases/v0.2.0/ladders.json"
+      },
+      "ladder-audio-midrange-echo-040-030": {
+        "runs": 8,
+        "successes": 8,
+        "failures": 0,
+        "source_case_file": "calibration/cases/v0.2.0/ladders.json"
+      },
+      "ladder-overlay-050": {
+        "runs": 8,
+        "successes": 8,
+        "failures": 0,
+        "source_case_file": "calibration/cases/v0.2.0/overlay-ladders.json"
+      },
+      "ladder-overlay-065": {
+        "runs": 8,
+        "successes": 8,
+        "failures": 0,
+        "source_case_file": "calibration/cases/v0.2.0/overlay-ladders.json"
+      },
+      "ladder-overlay-080": {
+        "runs": 8,
+        "successes": 8,
+        "failures": 0,
+        "source_case_file": "calibration/cases/v0.2.0/overlay-ladders.json"
+      },
+      "ladder-overlay-100": {
+        "runs": 8,
+        "successes": 8,
+        "failures": 0,
+        "source_case_file": "calibration/cases/v0.2.0/overlay-ladders.json"
+      },
+      "control-max-slots": {
+        "runs": 8,
+        "successes": 8,
+        "failures": 0,
+        "source_case_file": "calibration/cases/v0.2.0/control.json"
+      }
+    }
+  },
+  "range_validation": {
+    "candidate-segment-speed": {
+      "case_id": "candidate-segment-speed",
+      "source_case_file": "calibration/cases/v0.2.0/candidates.json",
+      "runs": 8,
+      "successes": 8,
+      "failures": 0,
+      "bounds": {
+        "intensity_min": 0.04,
+        "intensity_max": 0.08,
+        "factor_min": 0.9,
+        "factor_max": 1.1
+      }
+    },
+    "candidate-speed": {
+      "case_id": "candidate-speed",
+      "source_case_file": "calibration/cases/v0.2.0/candidates.json",
+      "runs": 8,
+      "successes": 8,
+      "failures": 0,
+      "bounds": {
+        "speed_min": 0.95,
+        "speed_max": 1.05
+      }
+    },
+    "candidate-frame-repeat": {
+      "case_id": "candidate-frame-repeat",
+      "source_case_file": "calibration/cases/v0.2.0/candidates.json",
+      "runs": 8,
+      "successes": 8,
+      "failures": 0,
+      "bounds": {
+        "frame_repeat_probability_min": 0.1,
+        "frame_repeat_probability_max": 0.25
+      }
+    },
+    "candidate-color-grade": {
+      "case_id": "candidate-color-grade",
+      "source_case_file": "calibration/cases/v0.2.0/candidates.json",
+      "runs": 8,
+      "successes": 8,
+      "failures": 0,
+      "bounds": {
+        "contrast_min": 0.94,
+        "contrast_max": 1.06,
+        "gamma_min": 0.94,
+        "gamma_max": 1.06
+      }
+    },
+    "candidate-audio-rate": {
+      "case_id": "candidate-audio-rate",
+      "source_case_file": "calibration/cases/v0.2.0/candidates.json",
+      "runs": 8,
+      "successes": 8,
+      "failures": 0,
+      "bounds": {
+        "audio_rate_min": 0.97,
+        "audio_rate_max": 1.03
+      }
+    },
+    "candidate-audio-midrange-echo": {
+      "case_id": "candidate-audio-midrange-echo",
+      "source_case_file": "calibration/cases/v0.2.0/candidates.json",
+      "runs": 8,
+      "successes": 8,
+      "failures": 0,
+      "bounds": {
+        "audio_midrange_probability_min": 0.2,
+        "audio_midrange_probability_max": 0.4,
+        "audio_midrange_min": -2.0,
+        "audio_midrange_max": 2.0,
+        "audio_echo_probability_min": 0.15,
+        "audio_echo_probability_max": 0.3,
+        "audio_echo_delay_min": 40.0,
+        "audio_echo_delay_max": 80.0,
+        "audio_echo_decay_min": 0.02,
+        "audio_echo_decay_max": 0.05
+      }
+    },
+    "candidate-segment-speed-audio-rate": {
+      "case_id": "candidate-segment-speed-audio-rate",
+      "source_case_file": "calibration/cases/v0.2.0/candidates.json",
+      "runs": 8,
+      "successes": 8,
+      "failures": 0,
+      "bounds": {
+        "intensity_min": 0.04,
+        "intensity_max": 0.08,
+        "factor_min": 0.9,
+        "factor_max": 1.1,
+        "audio_rate_min": 0.97,
+        "audio_rate_max": 1.03
+      }
+    },
+    "candidate-speed-frame-repeat": {
+      "case_id": "candidate-speed-frame-repeat",
+      "source_case_file": "calibration/cases/v0.2.0/candidates.json",
+      "runs": 8,
+      "successes": 8,
+      "failures": 0,
+      "bounds": {
+        "speed_min": 0.95,
+        "speed_max": 1.05,
+        "frame_repeat_probability_min": 0.1,
+        "frame_repeat_probability_max": 0.25
+      }
+    },
+    "candidate-overlay-min": {
+      "case_id": "candidate-overlay-min",
+      "source_case_file": "calibration/cases/v0.2.0/overlay.json",
+      "runs": 8,
+      "successes": 8,
+      "failures": 0,
+      "bounds": {
+        "overlay_probability_min": 0.5,
+        "overlay_probability_max": 0.5,
+        "overlay_opacity_min": 0.15,
+        "overlay_opacity_max": 0.35,
+        "overlay_scale_min": 0.8,
+        "overlay_scale_max": 1.2
+      }
+    },
+    "candidate-overlay-max": {
+      "case_id": "candidate-overlay-max",
+      "source_case_file": "calibration/cases/v0.2.0/overlay.json",
+      "runs": 8,
+      "successes": 8,
+      "failures": 0,
+      "bounds": {
+        "overlay_probability_min": 1.0,
+        "overlay_probability_max": 1.0,
+        "overlay_opacity_min": 0.15,
+        "overlay_opacity_max": 0.35,
+        "overlay_scale_min": 0.8,
+        "overlay_scale_max": 1.2
+      }
+    }
+  },
+  "ladders": [
+    {
+      "id": "ladder-segment-speed",
+      "slot": "segment_speed",
+      "family_id": "family/segment-speed",
+      "status": "passed",
+      "values": [
+        {
+          "case_id": "ladder-segment-speed-090",
+          "label": "factor 0.90",
+          "effects": [
+            {
+              "name": "segment_speed",
+              "params": {
+                "intensity_min": 0.04,
+                "intensity_max": 0.08,
+                "factor_min": 0.9,
+                "factor_max": 0.9,
+                "distribution": "uniform"
+              }
+            }
+          ],
+          "runs": 8,
+          "successes": 8,
+          "failures": 0
+        },
+        {
+          "case_id": "ladder-segment-speed-095",
+          "label": "factor 0.95",
+          "effects": [
+            {
+              "name": "segment_speed",
+              "params": {
+                "intensity_min": 0.04,
+                "intensity_max": 0.08,
+                "factor_min": 0.95,
+                "factor_max": 0.95,
+                "distribution": "uniform"
+              }
+            }
+          ],
+          "runs": 8,
+          "successes": 8,
+          "failures": 0
+        },
+        {
+          "case_id": "ladder-segment-speed-100",
+          "label": "factor 1.00",
+          "effects": [
+            {
+              "name": "segment_speed",
+              "params": {
+                "intensity_min": 0.04,
+                "intensity_max": 0.08,
+                "factor_min": 1.0,
+                "factor_max": 1.0,
+                "distribution": "uniform"
+              }
+            }
+          ],
+          "runs": 8,
+          "successes": 8,
+          "failures": 0
+        },
+        {
+          "case_id": "ladder-segment-speed-105",
+          "label": "factor 1.05",
+          "effects": [
+            {
+              "name": "segment_speed",
+              "params": {
+                "intensity_min": 0.04,
+                "intensity_max": 0.08,
+                "factor_min": 1.05,
+                "factor_max": 1.05,
+                "distribution": "uniform"
+              }
+            }
+          ],
+          "runs": 8,
+          "successes": 8,
+          "failures": 0
+        },
+        {
+          "case_id": "ladder-segment-speed-110",
+          "label": "factor 1.10",
+          "effects": [
+            {
+              "name": "segment_speed",
+              "params": {
+                "intensity_min": 0.04,
+                "intensity_max": 0.08,
+                "factor_min": 1.1,
+                "factor_max": 1.1,
+                "distribution": "uniform"
+              }
+            }
+          ],
+          "runs": 8,
+          "successes": 8,
+          "failures": 0
+        }
+      ]
+    },
+    {
+      "id": "ladder-speed",
+      "slot": "speed",
+      "family_id": "family/speed",
+      "status": "passed",
+      "values": [
+        {
+          "case_id": "ladder-speed-095",
+          "label": "speed 0.95",
+          "effects": [
+            {
+              "name": "speed",
+              "params": {
+                "speed_min": 0.95,
+                "speed_max": 0.95
+              }
+            }
+          ],
+          "runs": 8,
+          "successes": 8,
+          "failures": 0
+        },
+        {
+          "case_id": "ladder-speed-0975",
+          "label": "speed 0.975",
+          "effects": [
+            {
+              "name": "speed",
+              "params": {
+                "speed_min": 0.975,
+                "speed_max": 0.975
+              }
+            }
+          ],
+          "runs": 8,
+          "successes": 8,
+          "failures": 0
+        },
+        {
+          "case_id": "ladder-speed-100",
+          "label": "speed 1",
+          "effects": [
+            {
+              "name": "speed",
+              "params": {
+                "speed_min": 1.0,
+                "speed_max": 1.0
+              }
+            }
+          ],
+          "runs": 8,
+          "successes": 8,
+          "failures": 0
+        },
+        {
+          "case_id": "ladder-speed-1025",
+          "label": "speed 1.025",
+          "effects": [
+            {
+              "name": "speed",
+              "params": {
+                "speed_min": 1.025,
+                "speed_max": 1.025
+              }
+            }
+          ],
+          "runs": 8,
+          "successes": 8,
+          "failures": 0
+        },
+        {
+          "case_id": "ladder-speed-105",
+          "label": "speed 1.05",
+          "effects": [
+            {
+              "name": "speed",
+              "params": {
+                "speed_min": 1.05,
+                "speed_max": 1.05
+              }
+            }
+          ],
+          "runs": 8,
+          "successes": 8,
+          "failures": 0
+        }
+      ]
+    },
+    {
+      "id": "ladder-frame-repeat",
+      "slot": "frame_repeat",
+      "family_id": "family/frame-repeat",
+      "status": "passed",
+      "values": [
+        {
+          "case_id": "ladder-frame-repeat-010",
+          "label": "probability 0.10",
+          "effects": [
+            {
+              "name": "frame_repeat",
+              "params": {
+                "frame_repeat_probability_min": 0.1,
+                "frame_repeat_probability_max": 0.1
+              }
+            }
+          ],
+          "runs": 8,
+          "successes": 8,
+          "failures": 0
+        },
+        {
+          "case_id": "ladder-frame-repeat-015",
+          "label": "probability 0.15",
+          "effects": [
+            {
+              "name": "frame_repeat",
+              "params": {
+                "frame_repeat_probability_min": 0.15,
+                "frame_repeat_probability_max": 0.15
+              }
+            }
+          ],
+          "runs": 8,
+          "successes": 8,
+          "failures": 0
+        },
+        {
+          "case_id": "ladder-frame-repeat-020",
+          "label": "probability 0.20",
+          "effects": [
+            {
+              "name": "frame_repeat",
+              "params": {
+                "frame_repeat_probability_min": 0.2,
+                "frame_repeat_probability_max": 0.2
+              }
+            }
+          ],
+          "runs": 8,
+          "successes": 8,
+          "failures": 0
+        },
+        {
+          "case_id": "ladder-frame-repeat-025",
+          "label": "probability 0.25",
+          "effects": [
+            {
+              "name": "frame_repeat",
+              "params": {
+                "frame_repeat_probability_min": 0.25,
+                "frame_repeat_probability_max": 0.25
+              }
+            }
+          ],
+          "runs": 8,
+          "successes": 8,
+          "failures": 0
+        }
+      ]
+    },
+    {
+      "id": "ladder-color-grade",
+      "slot": "color",
+      "family_id": "family/color-grade",
+      "status": "passed",
+      "values": [
+        {
+          "case_id": "ladder-color-grade-094",
+          "label": "contrast/gamma 0.94",
+          "effects": [
+            {
+              "name": "contrast",
+              "params": {
+                "contrast_min": 0.94,
+                "contrast_max": 0.94
+              }
+            },
+            {
+              "name": "gamma",
+              "params": {
+                "gamma_min": 0.94,
+                "gamma_max": 0.94
+              }
+            }
+          ],
+          "runs": 8,
+          "successes": 8,
+          "failures": 0
+        },
+        {
+          "case_id": "ladder-color-grade-097",
+          "label": "contrast/gamma 0.97",
+          "effects": [
+            {
+              "name": "contrast",
+              "params": {
+                "contrast_min": 0.97,
+                "contrast_max": 0.97
+              }
+            },
+            {
+              "name": "gamma",
+              "params": {
+                "gamma_min": 0.97,
+                "gamma_max": 0.97
+              }
+            }
+          ],
+          "runs": 8,
+          "successes": 8,
+          "failures": 0
+        },
+        {
+          "case_id": "ladder-color-grade-100",
+          "label": "contrast/gamma 1.00",
+          "effects": [
+            {
+              "name": "contrast",
+              "params": {
+                "contrast_min": 1.0,
+                "contrast_max": 1.0
+              }
+            },
+            {
+              "name": "gamma",
+              "params": {
+                "gamma_min": 1.0,
+                "gamma_max": 1.0
+              }
+            }
+          ],
+          "runs": 8,
+          "successes": 8,
+          "failures": 0
+        },
+        {
+          "case_id": "ladder-color-grade-103",
+          "label": "contrast/gamma 1.03",
+          "effects": [
+            {
+              "name": "contrast",
+              "params": {
+                "contrast_min": 1.03,
+                "contrast_max": 1.03
+              }
+            },
+            {
+              "name": "gamma",
+              "params": {
+                "gamma_min": 1.03,
+                "gamma_max": 1.03
+              }
+            }
+          ],
+          "runs": 8,
+          "successes": 8,
+          "failures": 0
+        },
+        {
+          "case_id": "ladder-color-grade-106",
+          "label": "contrast/gamma 1.06",
+          "effects": [
+            {
+              "name": "contrast",
+              "params": {
+                "contrast_min": 1.06,
+                "contrast_max": 1.06
+              }
+            },
+            {
+              "name": "gamma",
+              "params": {
+                "gamma_min": 1.06,
+                "gamma_max": 1.06
+              }
+            }
+          ],
+          "runs": 8,
+          "successes": 8,
+          "failures": 0
+        }
+      ]
+    },
+    {
+      "id": "ladder-audio-rate",
+      "slot": "audio",
+      "family_id": "family/audio-rate",
+      "status": "passed",
+      "values": [
+        {
+          "case_id": "ladder-audio-rate-097",
+          "label": "rate 0.97",
+          "effects": [
+            {
+              "name": "audio_rate",
+              "params": {
+                "audio_rate_min": 0.97,
+                "audio_rate_max": 0.97
+              }
+            }
+          ],
+          "runs": 8,
+          "successes": 8,
+          "failures": 0
+        },
+        {
+          "case_id": "ladder-audio-rate-0985",
+          "label": "rate 0.985",
+          "effects": [
+            {
+              "name": "audio_rate",
+              "params": {
+                "audio_rate_min": 0.985,
+                "audio_rate_max": 0.985
+              }
+            }
+          ],
+          "runs": 8,
+          "successes": 8,
+          "failures": 0
+        },
+        {
+          "case_id": "ladder-audio-rate-100",
+          "label": "rate 1",
+          "effects": [
+            {
+              "name": "audio_rate",
+              "params": {
+                "audio_rate_min": 1.0,
+                "audio_rate_max": 1.0
+              }
+            }
+          ],
+          "runs": 8,
+          "successes": 8,
+          "failures": 0
+        },
+        {
+          "case_id": "ladder-audio-rate-1015",
+          "label": "rate 1.015",
+          "effects": [
+            {
+              "name": "audio_rate",
+              "params": {
+                "audio_rate_min": 1.015,
+                "audio_rate_max": 1.015
+              }
+            }
+          ],
+          "runs": 8,
+          "successes": 8,
+          "failures": 0
+        },
+        {
+          "case_id": "ladder-audio-rate-103",
+          "label": "rate 1.03",
+          "effects": [
+            {
+              "name": "audio_rate",
+              "params": {
+                "audio_rate_min": 1.03,
+                "audio_rate_max": 1.03
+              }
+            }
+          ],
+          "runs": 8,
+          "successes": 8,
+          "failures": 0
+        }
+      ]
+    },
+    {
+      "id": "ladder-audio-midrange-echo",
+      "slot": "audio",
+      "family_id": "family/audio-midrange-echo",
+      "status": "passed",
+      "values": [
+        {
+          "case_id": "ladder-audio-midrange-echo-020-015",
+          "label": "midrange 0.20 / echo 0.15",
+          "effects": [
+            {
+              "name": "audio_midrange",
+              "params": {
+                "audio_midrange_probability_min": 0.2,
+                "audio_midrange_probability_max": 0.2,
+                "audio_midrange_min": -2.0,
+                "audio_midrange_max": 2.0,
+                "audio_midrange_frequency": 1000,
+                "audio_midrange_q": 1.0
+              }
+            },
+            {
+              "name": "audio_echo",
+              "params": {
+                "audio_echo_probability_min": 0.15,
+                "audio_echo_probability_max": 0.15,
+                "audio_echo_delay_min": 40,
+                "audio_echo_delay_max": 80,
+                "audio_echo_decay_min": 0.02,
+                "audio_echo_decay_max": 0.05,
+                "audio_echo_in_gain": 0.5,
+                "audio_echo_out_gain": 0.8
+              }
+            }
+          ],
+          "runs": 8,
+          "successes": 8,
+          "failures": 0
+        },
+        {
+          "case_id": "ladder-audio-midrange-echo-027-020",
+          "label": "midrange 0.27 / echo 0.20",
+          "effects": [
+            {
+              "name": "audio_midrange",
+              "params": {
+                "audio_midrange_probability_min": 0.27,
+                "audio_midrange_probability_max": 0.27,
+                "audio_midrange_min": -2.0,
+                "audio_midrange_max": 2.0,
+                "audio_midrange_frequency": 1000,
+                "audio_midrange_q": 1.0
+              }
+            },
+            {
+              "name": "audio_echo",
+              "params": {
+                "audio_echo_probability_min": 0.2,
+                "audio_echo_probability_max": 0.2,
+                "audio_echo_delay_min": 40,
+                "audio_echo_delay_max": 80,
+                "audio_echo_decay_min": 0.02,
+                "audio_echo_decay_max": 0.05,
+                "audio_echo_in_gain": 0.5,
+                "audio_echo_out_gain": 0.8
+              }
+            }
+          ],
+          "runs": 8,
+          "successes": 8,
+          "failures": 0
+        },
+        {
+          "case_id": "ladder-audio-midrange-echo-033-025",
+          "label": "midrange 0.33 / echo 0.25",
+          "effects": [
+            {
+              "name": "audio_midrange",
+              "params": {
+                "audio_midrange_probability_min": 0.33,
+                "audio_midrange_probability_max": 0.33,
+                "audio_midrange_min": -2.0,
+                "audio_midrange_max": 2.0,
+                "audio_midrange_frequency": 1000,
+                "audio_midrange_q": 1.0
+              }
+            },
+            {
+              "name": "audio_echo",
+              "params": {
+                "audio_echo_probability_min": 0.25,
+                "audio_echo_probability_max": 0.25,
+                "audio_echo_delay_min": 40,
+                "audio_echo_delay_max": 80,
+                "audio_echo_decay_min": 0.02,
+                "audio_echo_decay_max": 0.05,
+                "audio_echo_in_gain": 0.5,
+                "audio_echo_out_gain": 0.8
+              }
+            }
+          ],
+          "runs": 8,
+          "successes": 8,
+          "failures": 0
+        },
+        {
+          "case_id": "ladder-audio-midrange-echo-040-030",
+          "label": "midrange 0.40 / echo 0.30",
+          "effects": [
+            {
+              "name": "audio_midrange",
+              "params": {
+                "audio_midrange_probability_min": 0.4,
+                "audio_midrange_probability_max": 0.4,
+                "audio_midrange_min": -2.0,
+                "audio_midrange_max": 2.0,
+                "audio_midrange_frequency": 1000,
+                "audio_midrange_q": 1.0
+              }
+            },
+            {
+              "name": "audio_echo",
+              "params": {
+                "audio_echo_probability_min": 0.3,
+                "audio_echo_probability_max": 0.3,
+                "audio_echo_delay_min": 40,
+                "audio_echo_delay_max": 80,
+                "audio_echo_decay_min": 0.02,
+                "audio_echo_decay_max": 0.05,
+                "audio_echo_in_gain": 0.5,
+                "audio_echo_out_gain": 0.8
+              }
+            }
+          ],
+          "runs": 8,
+          "successes": 8,
+          "failures": 0
+        }
+      ]
+    },
+    {
+      "id": "ladder-overlay",
+      "slot": "overlay",
+      "family_id": "family/overlay-min",
+      "status": "passed",
+      "values": [
+        {
+          "case_id": "ladder-overlay-050",
+          "label": "probability 0.50",
+          "effects": [
+            {
+              "name": "overlay",
+              "params": {
+                "overlay_probability_min": 0.5,
+                "overlay_probability_max": 0.5,
+                "overlay_opacity_min": 0.15,
+                "overlay_opacity_max": 0.35,
+                "overlay_scale_min": 0.8,
+                "overlay_scale_max": 1.2,
+                "overlay_position": "full",
+                "overlay_chromakey_enabled": true,
+                "overlay_chromakey_color": "0x000000",
+                "overlay_chromakey_similarity": 0.05,
+                "overlay_require_asset": true
+              }
+            }
+          ],
+          "runs": 8,
+          "successes": 8,
+          "failures": 0
+        },
+        {
+          "case_id": "ladder-overlay-065",
+          "label": "probability 0.65",
+          "effects": [
+            {
+              "name": "overlay",
+              "params": {
+                "overlay_probability_min": 0.65,
+                "overlay_probability_max": 0.65,
+                "overlay_opacity_min": 0.15,
+                "overlay_opacity_max": 0.35,
+                "overlay_scale_min": 0.8,
+                "overlay_scale_max": 1.2,
+                "overlay_position": "full",
+                "overlay_chromakey_enabled": true,
+                "overlay_chromakey_color": "0x000000",
+                "overlay_chromakey_similarity": 0.05,
+                "overlay_require_asset": true
+              }
+            }
+          ],
+          "runs": 8,
+          "successes": 8,
+          "failures": 0
+        },
+        {
+          "case_id": "ladder-overlay-080",
+          "label": "probability 0.80",
+          "effects": [
+            {
+              "name": "overlay",
+              "params": {
+                "overlay_probability_min": 0.8,
+                "overlay_probability_max": 0.8,
+                "overlay_opacity_min": 0.15,
+                "overlay_opacity_max": 0.35,
+                "overlay_scale_min": 0.8,
+                "overlay_scale_max": 1.2,
+                "overlay_position": "full",
+                "overlay_chromakey_enabled": true,
+                "overlay_chromakey_color": "0x000000",
+                "overlay_chromakey_similarity": 0.05,
+                "overlay_require_asset": true
+              }
+            }
+          ],
+          "runs": 8,
+          "successes": 8,
+          "failures": 0
+        },
+        {
+          "case_id": "ladder-overlay-100",
+          "label": "probability 1.00",
+          "effects": [
+            {
+              "name": "overlay",
+              "params": {
+                "overlay_probability_min": 1.0,
+                "overlay_probability_max": 1.0,
+                "overlay_opacity_min": 0.15,
+                "overlay_opacity_max": 0.35,
+                "overlay_scale_min": 0.8,
+                "overlay_scale_max": 1.2,
+                "overlay_position": "full",
+                "overlay_chromakey_enabled": true,
+                "overlay_chromakey_color": "0x000000",
+                "overlay_chromakey_similarity": 0.05,
+                "overlay_require_asset": true
+              }
+            }
+          ],
+          "runs": 8,
+          "successes": 8,
+          "failures": 0
+        }
+      ]
+    }
+  ],
+  "control": {
+    "case_id": "control-max-slots",
+    "effects": [
+      {
+        "name": "contrast",
+        "params": {
+          "contrast_min": 1.06,
+          "contrast_max": 1.06
+        }
+      },
+      {
+        "name": "gamma",
+        "params": {
+          "gamma_min": 1.06,
+          "gamma_max": 1.06
+        }
+      },
+      {
+        "name": "noise_grain",
+        "params": {
+          "noise_grain_probability_min": 1.0,
+          "noise_grain_probability_max": 1.0,
+          "noise_grain_min": 18,
+          "noise_grain_max": 18
+        }
+      },
+      {
+        "name": "crop_zoom",
+        "params": {
+          "crop_zoom_min": 10.0,
+          "crop_zoom_max": 10.0
+        }
+      },
+      {
+        "name": "segment_speed",
+        "params": {
+          "intensity_min": 0.04,
+          "intensity_max": 0.08,
+          "factor_min": 1.1,
+          "factor_max": 1.1,
+          "distribution": "uniform"
+        }
+      },
+      {
+        "name": "speed",
+        "params": {
+          "speed_min": 1.05,
+          "speed_max": 1.05
+        }
+      },
+      {
+        "name": "frame_repeat",
+        "params": {
+          "frame_repeat_probability_min": 0.25,
+          "frame_repeat_probability_max": 0.25
+        }
+      },
+      {
+        "name": "overlay",
+        "params": {
+          "overlay_probability_min": 1.0,
+          "overlay_probability_max": 1.0,
+          "overlay_opacity_min": 0.15,
+          "overlay_opacity_max": 0.35,
+          "overlay_scale_min": 0.8,
+          "overlay_scale_max": 1.2,
+          "overlay_position": "full",
+          "overlay_chromakey_enabled": true,
+          "overlay_chromakey_color": "0x000000",
+          "overlay_chromakey_similarity": 0.05,
+          "overlay_require_asset": true
+        }
+      },
+      {
+        "name": "audio_midrange",
+        "params": {
+          "audio_midrange_probability_min": 0.4,
+          "audio_midrange_probability_max": 0.4,
+          "audio_midrange_min": -2.0,
+          "audio_midrange_max": 2.0,
+          "audio_midrange_frequency": 1000,
+          "audio_midrange_q": 1.0
+        }
+      },
+      {
+        "name": "audio_echo",
+        "params": {
+          "audio_echo_probability_min": 0.3,
+          "audio_echo_probability_max": 0.3,
+          "audio_echo_delay_min": 40,
+          "audio_echo_delay_max": 80,
+          "audio_echo_decay_min": 0.02,
+          "audio_echo_decay_max": 0.05,
+          "audio_echo_in_gain": 0.5,
+          "audio_echo_out_gain": 0.8
+        }
+      },
+      {
+        "name": "encoding",
+        "params": {
+          "crf_min": 28,
+          "crf_max": 28,
+          "preset": "veryfast",
+          "audio_bitrate_min": 96,
+          "audio_bitrate_max": 96,
+          "faststart": true
+        }
+      }
+    ],
+    "runs": 8,
+    "successes": 8,
+    "failures": 0,
+    "overlay_applied_runs": 8
+  },
+  "rejected_effects": [],
+  "external": {
+    "content_id_judge_version": "2026-12-21.1",
+    "baseline_outputs_committed": false,
+    "sweep_outputs_committed": false,
+    "overlay_manifest_sha256": "2510557f4b81af6a812cdc18042759ac1464d4e972f76a3cd2112dc28677e3f7",
+    "overlay_asset_ids": [
+      "cal-a"
+    ]
+  },
+  "rerun_commands": [
+    "PATH=$FFMPEG_DIR:$PATH UV_CACHE_DIR=$UV_CACHE_DIR uv run python -m video_uniq_engine.calibration baseline --manifest calibration/corpus/manifest.json --corpus-dir $CORPUS_DIR --output-dir $OUT/baseline-v0.1.0-tune --approvals calibration/approvals/v0.1.0.json --split tune --copies 1 --judge-cmd \"uv run --directory $JUDGE_DIR --no-sync content-id\" --timeout 120",
+    "PATH=$FFMPEG_DIR:$PATH UV_CACHE_DIR=$UV_CACHE_DIR uv run python -m video_uniq_engine.calibration sweep --manifest calibration/corpus/manifest.json --corpus-dir $CORPUS_DIR --cases calibration/cases/v0.2.0/candidates.json --output-dir $OUT/sweep-candidates --split tune",
+    "PATH=$FFMPEG_DIR:$PATH UV_CACHE_DIR=$UV_CACHE_DIR VIDEO_UNIQ_ENGINE_ASSET_ROOTS=$ASSETS uv run python -m video_uniq_engine.calibration sweep --manifest calibration/corpus/manifest.json --corpus-dir $CORPUS_DIR --cases calibration/cases/v0.2.0/overlay.json --output-dir $OUT/sweep-overlay --split tune --overlay-manifest $ASSETS/overlay-manifest.json",
+    "PATH=$FFMPEG_DIR:$PATH UV_CACHE_DIR=$UV_CACHE_DIR uv run python -m video_uniq_engine.calibration sweep --manifest calibration/corpus/manifest.json --corpus-dir $CORPUS_DIR --cases calibration/cases/v0.2.0/ladders.json --output-dir $OUT/sweep-ladders --split tune",
+    "PATH=$FFMPEG_DIR:$PATH UV_CACHE_DIR=$UV_CACHE_DIR VIDEO_UNIQ_ENGINE_ASSET_ROOTS=$ASSETS uv run python -m video_uniq_engine.calibration sweep --manifest calibration/corpus/manifest.json --corpus-dir $CORPUS_DIR --cases calibration/cases/v0.2.0/overlay-ladders.json --output-dir $OUT/sweep-overlay-ladders --split tune --overlay-manifest $ASSETS/overlay-manifest.json",
+    "PATH=$FFMPEG_DIR:$PATH UV_CACHE_DIR=$UV_CACHE_DIR VIDEO_UNIQ_ENGINE_ASSET_ROOTS=$ASSETS uv run python -m video_uniq_engine.calibration sweep --manifest calibration/corpus/manifest.json --corpus-dir $CORPUS_DIR --cases calibration/cases/v0.2.0/control.json --output-dir $OUT/sweep-control --split tune --overlay-manifest $ASSETS/overlay-manifest.json"
+  ]
+}

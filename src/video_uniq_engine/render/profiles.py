@@ -29,6 +29,7 @@ __all__ = [
     "LEGACY_PROFILE_ID",
     "PRODUCTION_PROFILES",
     "PROFILE_REGISTRY",
+    "UNIQ_OVERLAY_V1_ID",
     "UNIQ_SEGMENT_SPEED_V1_ID",
     "Profile",
     "build_profile",
@@ -47,6 +48,7 @@ __all__ = [
 
 LEGACY_PROFILE_ID = "legacy/job-v1"
 UNIQ_SEGMENT_SPEED_V1_ID = "uniq/segment-speed-v1"
+UNIQ_OVERLAY_V1_ID = "uniq/overlay-v1"
 
 
 PROFILE_REGISTRY: dict[str, Profile] = {}
@@ -115,8 +117,28 @@ _UNIQ_SEGMENT_SPEED_V1_EFFECTS: tuple[ProfileEffect, ...] = (
     ),
 )
 
+_UNIQ_OVERLAY_V1_EFFECTS: tuple[ProfileEffect, ...] = (
+    ProfileEffect(
+        name="overlay",
+        params={
+            "overlay_probability_min": 1.0,
+            "overlay_probability_max": 1.0,
+            "overlay_opacity_min": 0.15,
+            "overlay_opacity_max": 0.35,
+            "overlay_scale_min": 0.8,
+            "overlay_scale_max": 1.2,
+            "overlay_position": "full",
+            "overlay_chromakey_enabled": True,
+            "overlay_chromakey_color": "0x000000",
+            "overlay_chromakey_similarity": 0.05,
+            "overlay_require_asset": True,
+        },
+    ),
+)
+
 PRODUCTION_PROFILES: tuple[Profile, ...] = (
     build_profile(UNIQ_SEGMENT_SPEED_V1_ID, _UNIQ_SEGMENT_SPEED_V1_EFFECTS),
+    build_profile(UNIQ_OVERLAY_V1_ID, _UNIQ_OVERLAY_V1_EFFECTS),
 )
 
 

@@ -33,14 +33,14 @@ CHANNEL_SLOTS: tuple[str, ...] = (
 )
 
 SLOT_OPTIONS: dict[str, tuple[str, ...]] = {
-    "color": ("family/color",),
+    "color": ("family/color", "family/color-grade"),
     "grain": ("family/grain",),
     "microgeometry": ("family/microgeometry",),
-    "overlay": (),
-    "audio": ("family/audio",),
-    "segment_speed": (),
-    "speed": (),
-    "frame_repeat": (),
+    "overlay": ("family/overlay-max",),
+    "audio": ("family/audio", "family/audio-rate", "family/audio-midrange-echo"),
+    "segment_speed": ("family/segment-speed",),
+    "speed": ("family/speed",),
+    "frame_repeat": ("family/frame-repeat",),
     "encoding": ("family/encoding",),
 }
 

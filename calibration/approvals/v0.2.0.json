@@ -1,0 +1,725 @@
+{
+  "schema_version": 1,
+  "version": "v0.2.0",
+  "status": "approved",
+  "approver": "user",
+  "date": "2026-12-23",
+  "confirmation": "Explicit user approval in chat on 2026-12-23 after the Telegram ladder gate: all seven solo ladders accepted at the strongest value, overlay accepted only at probability 1.0 (variant A), and the max-slots control accepted. Verbatim: \"Смотри, всё полностью принимаю по сильнейшему значению. Тебя такой ответ устроит?\"",
+  "report": "calibration/reports/v0.2.0/summary.json",
+  "report_sha256": "d18879184753d15f9eebf73b12721b9a5927612e49eeff814204d8b3e6042afa",
+  "report_markdown": "calibration/reports/v0.2.0/summary.md",
+  "report_markdown_sha256": "0e1fa51b0cbc18a70ab1ada2d7aa3551736900dd4f7040fdb039d9c0de443be7",
+  "approved_family_ids": [
+    "family/audio",
+    "family/audio-midrange-echo",
+    "family/audio-rate",
+    "family/color",
+    "family/color-grade",
+    "family/color-grain",
+    "family/color-grain-audio",
+    "family/encoding",
+    "family/frame-repeat",
+    "family/grain",
+    "family/microgeometry",
+    "family/microgeometry-encoding",
+    "family/overlay-max",
+    "family/segment-speed",
+    "family/speed"
+  ],
+  "approved_profile_ids": [
+    "calib/audio-47",
+    "calib/audio-midrange-echo-16",
+    "calib/audio-rate-13",
+    "calib/color-1",
+    "calib/color-grade-61",
+    "calib/color-grain-54",
+    "calib/color-grain-audio-13",
+    "calib/encoding-9",
+    "calib/frame-repeat-1",
+    "calib/grain-42",
+    "calib/microgeometry-3",
+    "calib/microgeometry-encoding-53",
+    "calib/overlay-max-16",
+    "calib/overlay-max-39",
+    "calib/segment-speed-13",
+    "calib/speed-8"
+  ],
+  "visual_approval": {
+    "date": "2026-12-23",
+    "messages": [
+      "Смотри, всё полностью принимаю по сильнейшему значению. Тебя такой ответ устроит?",
+      "Только единственное, что по оверлею я немного не понял, что значит 0,5 и 1.",
+      "Ну, то есть это просто вероятность, правильно? То есть это как бы она будет случайная, где-то будет 0,5, где-то будет 1-0 на разных каналах, правильно?",
+      "Но я, наверное, за вариант а. Лучше пускай уникализация сильнее будет, поскольку верлей у каждого канала свои будут. Так что я думаю, это не проблема. Ещё один момент. Давай пока обсудим, пока ничего не делай. Я правильно понял, что оверлей с разной скоростью, интенсивностью там будет накладывать и так далее и тому подобное? То есть, но я имею в виду скорость самого видео, там зацикливаться будет всё, он короткий, условно говоря. Вот это всё это будет работать? То есть, может быть, случайный реверс, то есть куски по-разному будут, ну, типа того, короче, чтобы, например, оверлей накладываться вперёд-назад, вперёд-назад, то есть, чтобы он красиво накладывался, я бы так сказал.",
+      "Запускай.",
+      "Качественно, всё хорошо."
+    ],
+    "ladders": [
+      {
+        "family_id": "family/color-grade",
+        "slot": "color",
+        "values": [
+          {
+            "case_id": "ladder-color-grade-094",
+            "label": "contrast/gamma 0.94",
+            "effects": [
+              {
+                "name": "contrast",
+                "params": {
+                  "contrast_min": 0.94,
+                  "contrast_max": 0.94
+                }
+              },
+              {
+                "name": "gamma",
+                "params": {
+                  "gamma_min": 0.94,
+                  "gamma_max": 0.94
+                }
+              }
+            ]
+          },
+          {
+            "case_id": "ladder-color-grade-097",
+            "label": "contrast/gamma 0.97",
+            "effects": [
+              {
+                "name": "contrast",
+                "params": {
+                  "contrast_min": 0.97,
+                  "contrast_max": 0.97
+                }
+              },
+              {
+                "name": "gamma",
+                "params": {
+                  "gamma_min": 0.97,
+                  "gamma_max": 0.97
+                }
+              }
+            ]
+          },
+          {
+            "case_id": "ladder-color-grade-100",
+            "label": "contrast/gamma 1.00",
+            "effects": [
+              {
+                "name": "contrast",
+                "params": {
+                  "contrast_min": 1.0,
+                  "contrast_max": 1.0
+                }
+              },
+              {
+                "name": "gamma",
+                "params": {
+                  "gamma_min": 1.0,
+                  "gamma_max": 1.0
+                }
+              }
+            ]
+          },
+          {
+            "case_id": "ladder-color-grade-103",
+            "label": "contrast/gamma 1.03",
+            "effects": [
+              {
+                "name": "contrast",
+                "params": {
+                  "contrast_min": 1.03,
+                  "contrast_max": 1.03
+                }
+              },
+              {
+                "name": "gamma",
+                "params": {
+                  "gamma_min": 1.03,
+                  "gamma_max": 1.03
+                }
+              }
+            ]
+          },
+          {
+            "case_id": "ladder-color-grade-106",
+            "label": "contrast/gamma 1.06",
+            "effects": [
+              {
+                "name": "contrast",
+                "params": {
+                  "contrast_min": 1.06,
+                  "contrast_max": 1.06
+                }
+              },
+              {
+                "name": "gamma",
+                "params": {
+                  "gamma_min": 1.06,
+                  "gamma_max": 1.06
+                }
+              }
+            ]
+          }
+        ],
+        "accepted": {
+          "contrast_min": 0.94,
+          "contrast_max": 1.06,
+          "gamma_min": 0.94,
+          "gamma_max": 1.06
+        },
+        "verdict": "Принято по сильнейшему значению лестницы."
+      },
+      {
+        "family_id": "family/audio-rate",
+        "slot": "audio",
+        "values": [
+          {
+            "case_id": "ladder-audio-rate-097",
+            "label": "rate 0.97",
+            "effects": [
+              {
+                "name": "audio_rate",
+                "params": {
+                  "audio_rate_min": 0.97,
+                  "audio_rate_max": 0.97
+                }
+              }
+            ]
+          },
+          {
+            "case_id": "ladder-audio-rate-0985",
+            "label": "rate 0.985",
+            "effects": [
+              {
+                "name": "audio_rate",
+                "params": {
+                  "audio_rate_min": 0.985,
+                  "audio_rate_max": 0.985
+                }
+              }
+            ]
+          },
+          {
+            "case_id": "ladder-audio-rate-100",
+            "label": "rate 1",
+            "effects": [
+              {
+                "name": "audio_rate",
+                "params": {
+                  "audio_rate_min": 1.0,
+                  "audio_rate_max": 1.0
+                }
+              }
+            ]
+          },
+          {
+            "case_id": "ladder-audio-rate-1015",
+            "label": "rate 1.015",
+            "effects": [
+              {
+                "name": "audio_rate",
+                "params": {
+                  "audio_rate_min": 1.015,
+                  "audio_rate_max": 1.015
+                }
+              }
+            ]
+          },
+          {
+            "case_id": "ladder-audio-rate-103",
+            "label": "rate 1.03",
+            "effects": [
+              {
+                "name": "audio_rate",
+                "params": {
+                  "audio_rate_min": 1.03,
+                  "audio_rate_max": 1.03
+                }
+              }
+            ]
+          }
+        ],
+        "accepted": {
+          "audio_rate_min": 0.97,
+          "audio_rate_max": 1.03
+        },
+        "verdict": "Принято по сильнейшему значению лестницы."
+      },
+      {
+        "family_id": "family/audio-midrange-echo",
+        "slot": "audio",
+        "values": [
+          {
+            "case_id": "ladder-audio-midrange-echo-020-015",
+            "label": "midrange 0.20 / echo 0.15",
+            "effects": [
+              {
+                "name": "audio_midrange",
+                "params": {
+                  "audio_midrange_probability_min": 0.2,
+                  "audio_midrange_probability_max": 0.2,
+                  "audio_midrange_min": -2.0,
+                  "audio_midrange_max": 2.0,
+                  "audio_midrange_frequency": 1000,
+                  "audio_midrange_q": 1.0
+                }
+              },
+              {
+                "name": "audio_echo",
+                "params": {
+                  "audio_echo_probability_min": 0.15,
+                  "audio_echo_probability_max": 0.15,
+                  "audio_echo_delay_min": 40,
+                  "audio_echo_delay_max": 80,
+                  "audio_echo_decay_min": 0.02,
+                  "audio_echo_decay_max": 0.05,
+                  "audio_echo_in_gain": 0.5,
+                  "audio_echo_out_gain": 0.8
+                }
+              }
+            ]
+          },
+          {
+            "case_id": "ladder-audio-midrange-echo-027-020",
+            "label": "midrange 0.27 / echo 0.20",
+            "effects": [
+              {
+                "name": "audio_midrange",
+                "params": {
+                  "audio_midrange_probability_min": 0.27,
+                  "audio_midrange_probability_max": 0.27,
+                  "audio_midrange_min": -2.0,
+                  "audio_midrange_max": 2.0,
+                  "audio_midrange_frequency": 1000,
+                  "audio_midrange_q": 1.0
+                }
+              },
+              {
+                "name": "audio_echo",
+                "params": {
+                  "audio_echo_probability_min": 0.2,
+                  "audio_echo_probability_max": 0.2,
+                  "audio_echo_delay_min": 40,
+                  "audio_echo_delay_max": 80,
+                  "audio_echo_decay_min": 0.02,
+                  "audio_echo_decay_max": 0.05,
+                  "audio_echo_in_gain": 0.5,
+                  "audio_echo_out_gain": 0.8
+                }
+              }
+            ]
+          },
+          {
+            "case_id": "ladder-audio-midrange-echo-033-025",
+            "label": "midrange 0.33 / echo 0.25",
+            "effects": [
+              {
+                "name": "audio_midrange",
+                "params": {
+                  "audio_midrange_probability_min": 0.33,
+                  "audio_midrange_probability_max": 0.33,
+                  "audio_midrange_min": -2.0,
+                  "audio_midrange_max": 2.0,
+                  "audio_midrange_frequency": 1000,
+                  "audio_midrange_q": 1.0
+                }
+              },
+              {
+                "name": "audio_echo",
+                "params": {
+                  "audio_echo_probability_min": 0.25,
+                  "audio_echo_probability_max": 0.25,
+                  "audio_echo_delay_min": 40,
+                  "audio_echo_delay_max": 80,
+                  "audio_echo_decay_min": 0.02,
+                  "audio_echo_decay_max": 0.05,
+                  "audio_echo_in_gain": 0.5,
+                  "audio_echo_out_gain": 0.8
+                }
+              }
+            ]
+          },
+          {
+            "case_id": "ladder-audio-midrange-echo-040-030",
+            "label": "midrange 0.40 / echo 0.30",
+            "effects": [
+              {
+                "name": "audio_midrange",
+                "params": {
+                  "audio_midrange_probability_min": 0.4,
+                  "audio_midrange_probability_max": 0.4,
+                  "audio_midrange_min": -2.0,
+                  "audio_midrange_max": 2.0,
+                  "audio_midrange_frequency": 1000,
+                  "audio_midrange_q": 1.0
+                }
+              },
+              {
+                "name": "audio_echo",
+                "params": {
+                  "audio_echo_probability_min": 0.3,
+                  "audio_echo_probability_max": 0.3,
+                  "audio_echo_delay_min": 40,
+                  "audio_echo_delay_max": 80,
+                  "audio_echo_decay_min": 0.02,
+                  "audio_echo_decay_max": 0.05,
+                  "audio_echo_in_gain": 0.5,
+                  "audio_echo_out_gain": 0.8
+                }
+              }
+            ]
+          }
+        ],
+        "accepted": {
+          "audio_midrange_probability_min": 0.2,
+          "audio_midrange_probability_max": 0.4,
+          "audio_echo_probability_min": 0.15,
+          "audio_echo_probability_max": 0.3
+        },
+        "verdict": "Принято по сильнейшему значению лестницы."
+      },
+      {
+        "family_id": "family/overlay-max",
+        "slot": "overlay",
+        "values": [
+          {
+            "case_id": "ladder-overlay-050",
+            "label": "probability 0.50",
+            "effects": [
+              {
+                "name": "overlay",
+                "params": {
+                  "overlay_probability_min": 0.5,
+                  "overlay_probability_max": 0.5,
+                  "overlay_opacity_min": 0.15,
+                  "overlay_opacity_max": 0.35,
+                  "overlay_scale_min": 0.8,
+                  "overlay_scale_max": 1.2,
+                  "overlay_position": "full",
+                  "overlay_chromakey_enabled": true,
+                  "overlay_chromakey_color": "0x000000",
+                  "overlay_chromakey_similarity": 0.05,
+                  "overlay_require_asset": true
+                }
+              }
+            ]
+          },
+          {
+            "case_id": "ladder-overlay-065",
+            "label": "probability 0.65",
+            "effects": [
+              {
+                "name": "overlay",
+                "params": {
+                  "overlay_probability_min": 0.65,
+                  "overlay_probability_max": 0.65,
+                  "overlay_opacity_min": 0.15,
+                  "overlay_opacity_max": 0.35,
+                  "overlay_scale_min": 0.8,
+                  "overlay_scale_max": 1.2,
+                  "overlay_position": "full",
+                  "overlay_chromakey_enabled": true,
+                  "overlay_chromakey_color": "0x000000",
+                  "overlay_chromakey_similarity": 0.05,
+                  "overlay_require_asset": true
+                }
+              }
+            ]
+          },
+          {
+            "case_id": "ladder-overlay-080",
+            "label": "probability 0.80",
+            "effects": [
+              {
+                "name": "overlay",
+                "params": {
+                  "overlay_probability_min": 0.8,
+                  "overlay_probability_max": 0.8,
+                  "overlay_opacity_min": 0.15,
+                  "overlay_opacity_max": 0.35,
+                  "overlay_scale_min": 0.8,
+                  "overlay_scale_max": 1.2,
+                  "overlay_position": "full",
+                  "overlay_chromakey_enabled": true,
+                  "overlay_chromakey_color": "0x000000",
+                  "overlay_chromakey_similarity": 0.05,
+                  "overlay_require_asset": true
+                }
+              }
+            ]
+          },
+          {
+            "case_id": "ladder-overlay-100",
+            "label": "probability 1.00",
+            "effects": [
+              {
+                "name": "overlay",
+                "params": {
+                  "overlay_probability_min": 1.0,
+                  "overlay_probability_max": 1.0,
+                  "overlay_opacity_min": 0.15,
+                  "overlay_opacity_max": 0.35,
+                  "overlay_scale_min": 0.8,
+                  "overlay_scale_max": 1.2,
+                  "overlay_position": "full",
+                  "overlay_chromakey_enabled": true,
+                  "overlay_chromakey_color": "0x000000",
+                  "overlay_chromakey_similarity": 0.05,
+                  "overlay_require_asset": true
+                }
+              }
+            ]
+          }
+        ],
+        "accepted": {
+          "overlay_probability_min": 1.0,
+          "overlay_probability_max": 1.0,
+          "overlay_opacity_min": 0.15,
+          "overlay_opacity_max": 0.35,
+          "overlay_scale_min": 0.8,
+          "overlay_scale_max": 1.2,
+          "overlay_require_asset": true
+        },
+        "verdict": "Принят только сильнейший вариант A: вероятность 1.0; значение 0.5 не подтверждено."
+      },
+      {
+        "family_id": "family/segment-speed",
+        "slot": "segment_speed",
+        "values": [
+          {
+            "case_id": "ladder-segment-speed-090",
+            "label": "factor 0.90",
+            "effects": [
+              {
+                "name": "segment_speed",
+                "params": {
+                  "intensity_min": 0.04,
+                  "intensity_max": 0.08,
+                  "factor_min": 0.9,
+                  "factor_max": 0.9,
+                  "distribution": "uniform"
+                }
+              }
+            ]
+          },
+          {
+            "case_id": "ladder-segment-speed-095",
+            "label": "factor 0.95",
+            "effects": [
+              {
+                "name": "segment_speed",
+                "params": {
+                  "intensity_min": 0.04,
+                  "intensity_max": 0.08,
+                  "factor_min": 0.95,
+                  "factor_max": 0.95,
+                  "distribution": "uniform"
+                }
+              }
+            ]
+          },
+          {
+            "case_id": "ladder-segment-speed-100",
+            "label": "factor 1.00",
+            "effects": [
+              {
+                "name": "segment_speed",
+                "params": {
+                  "intensity_min": 0.04,
+                  "intensity_max": 0.08,
+                  "factor_min": 1.0,
+                  "factor_max": 1.0,
+                  "distribution": "uniform"
+                }
+              }
+            ]
+          },
+          {
+            "case_id": "ladder-segment-speed-105",
+            "label": "factor 1.05",
+            "effects": [
+              {
+                "name": "segment_speed",
+                "params": {
+                  "intensity_min": 0.04,
+                  "intensity_max": 0.08,
+                  "factor_min": 1.05,
+                  "factor_max": 1.05,
+                  "distribution": "uniform"
+                }
+              }
+            ]
+          },
+          {
+            "case_id": "ladder-segment-speed-110",
+            "label": "factor 1.10",
+            "effects": [
+              {
+                "name": "segment_speed",
+                "params": {
+                  "intensity_min": 0.04,
+                  "intensity_max": 0.08,
+                  "factor_min": 1.1,
+                  "factor_max": 1.1,
+                  "distribution": "uniform"
+                }
+              }
+            ]
+          }
+        ],
+        "accepted": {
+          "intensity_min": 0.04,
+          "intensity_max": 0.08,
+          "factor_min": 0.9,
+          "factor_max": 1.1
+        },
+        "verdict": "Принято по сильнейшему значению лестницы."
+      },
+      {
+        "family_id": "family/speed",
+        "slot": "speed",
+        "values": [
+          {
+            "case_id": "ladder-speed-095",
+            "label": "speed 0.95",
+            "effects": [
+              {
+                "name": "speed",
+                "params": {
+                  "speed_min": 0.95,
+                  "speed_max": 0.95
+                }
+              }
+            ]
+          },
+          {
+            "case_id": "ladder-speed-0975",
+            "label": "speed 0.975",
+            "effects": [
+              {
+                "name": "speed",
+                "params": {
+                  "speed_min": 0.975,
+                  "speed_max": 0.975
+                }
+              }
+            ]
+          },
+          {
+            "case_id": "ladder-speed-100",
+            "label": "speed 1",
+            "effects": [
+              {
+                "name": "speed",
+                "params": {
+                  "speed_min": 1.0,
+                  "speed_max": 1.0
+                }
+              }
+            ]
+          },
+          {
+            "case_id": "ladder-speed-1025",
+            "label": "speed 1.025",
+            "effects": [
+              {
+                "name": "speed",
+                "params": {
+                  "speed_min": 1.025,
+                  "speed_max": 1.025
+                }
+              }
+            ]
+          },
+          {
+            "case_id": "ladder-speed-105",
+            "label": "speed 1.05",
+            "effects": [
+              {
+                "name": "speed",
+                "params": {
+                  "speed_min": 1.05,
+                  "speed_max": 1.05
+                }
+              }
+            ]
+          }
+        ],
+        "accepted": {
+          "speed_min": 0.95,
+          "speed_max": 1.05
+        },
+        "verdict": "Принято по сильнейшему значению лестницы."
+      },
+      {
+        "family_id": "family/frame-repeat",
+        "slot": "frame_repeat",
+        "values": [
+          {
+            "case_id": "ladder-frame-repeat-010",
+            "label": "probability 0.10",
+            "effects": [
+              {
+                "name": "frame_repeat",
+                "params": {
+                  "frame_repeat_probability_min": 0.1,
+                  "frame_repeat_probability_max": 0.1
+                }
+              }
+            ]
+          },
+          {
+            "case_id": "ladder-frame-repeat-015",
+            "label": "probability 0.15",
+            "effects": [
+              {
+                "name": "frame_repeat",
+                "params": {
+                  "frame_repeat_probability_min": 0.15,
+                  "frame_repeat_probability_max": 0.15
+                }
+              }
+            ]
+          },
+          {
+            "case_id": "ladder-frame-repeat-020",
+            "label": "probability 0.20",
+            "effects": [
+              {
+                "name": "frame_repeat",
+                "params": {
+                  "frame_repeat_probability_min": 0.2,
+                  "frame_repeat_probability_max": 0.2
+                }
+              }
+            ]
+          },
+          {
+            "case_id": "ladder-frame-repeat-025",
+            "label": "probability 0.25",
+            "effects": [
+              {
+                "name": "frame_repeat",
+                "params": {
+                  "frame_repeat_probability_min": 0.25,
+                  "frame_repeat_probability_max": 0.25
+                }
+              }
+            ]
+          }
+        ],
+        "accepted": {
+          "frame_repeat_probability_min": 0.1,
+          "frame_repeat_probability_max": 0.25
+        },
+        "verdict": "Качественно, всё хорошо. Принят диапазон 0.10-0.25, включая 0.25 на music/011."
+      }
+    ],
+    "control": {
+      "case_id": "control-max-slots",
+      "description": "Все девять слотов на максимуме, voice и music, overlay применяется.",
+      "date": "2026-12-23",
+      "verdict": "accepted",
+      "message": "Смотри, всё полностью принимаю по сильнейшему значению. Тебя такой ответ устроит?"
+    }
+  }
+}

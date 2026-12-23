@@ -81,20 +81,15 @@ def flicker_check(
 
     Frame differences after a declared repeated frame are zeros from the
     repeat itself. They are removed before the alternation and p95 guards so
-    a legitimate ``frame_repeat`` is not mistaken for brightness flicker.
-    A repeat map may also skip source frames at a block boundary; an output
-    difference that spans those frames is judged against the source's own
-    luma variation instead of against a single source transition. The
-    original source frame rate identifies both cases correctly even when
-    ``segment_speed`` already changed the stage rate.
+    a legitimate ``frame_repeat`` is not mistaken for brightness flicker. A
+    repeat map may also skip source frames at a block boundary; such an output
+    difference is judged against the source's own luma variation over the
+    same span. The original source frame rate identifies both cases correctly
+    even when ``segment_speed`` already changed the stage rate.
     """
     expect = profile.expect or QcExpectations()
     ydif, repeated = _without_repeated_frames(
-        video.stats.ydif,
-        source_stats,
-        profile,
-        segments,
-        source_fps,
+        video.stats.ydif, source_stats, profile, segments, source_fps
     )
     values = _flicker_values(ydif, source_stats, profile)
     values["repeated_frames_ignored"] = repeated
@@ -193,14 +188,11 @@ def _without_repeated_frames(
 ) -> tuple[tuple[float, ...], int]:
     """Drop declared repeats and source-explained block jumps from the basis.
 
-    ``frame_repeat`` repeats source frames and may also skip the source frames
-    left inside a block. The output difference across such a block boundary
-    covers several source frames at once, so it is compared with the source's
-    total luma variation over the same span. A jump the source itself shows is
-    motion, not flicker; a jump the source cannot explain stays in the basis.
-    Ids without a measured source span (a trim past the statistics or a
-    mapped range outside them) are not judged as flicker. Repeated frames are
-    always counted so the report keeps naming the declared repeats.
+    A repeat map can skip source frames inside a block, so an output difference
+    across the boundary covers several source frames. The source's own luma
+    variation over that span decides whether it is motion or an unexplained
+    jump; spans without measured source values are not judged. Repeated frames
+    stay counted so the report keeps naming the declared repeats.
     """
     mapped = output_frame_order(profile, segments, source_fps, len(ydif))
     if mapped is None:
@@ -235,17 +227,10 @@ def _source_frame_offset(profile: QcProfile, source_fps: float | None) -> int:
     if profile.source_start <= 0:
         return 0
     rate = source_rate(source_fps, profile.frame_timelines)
-    if rate <= 0:
-        return 0
-    return round(profile.source_start * rate)
+    return 0 if rate <= 0 else round(profile.source_start * rate)
 
 
-def _source_explains(
-    value: float,
-    low: int,
-    high: int,
-    source_stats: metrics.SignalStats,
-) -> bool:
+def _source_explains(value: float, low: int, high: int, source_stats: metrics.SignalStats) -> bool:
     """Return whether the source's own change across a skipped span covers it."""
     if low < 0 or high >= len(source_stats.ydif):
         return True

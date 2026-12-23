@@ -92,8 +92,15 @@ failure codes, tune для проб и held-out для финального эк
 
 ```python
 CHANNEL_SLOTS = (
-    "color", "grain", "microgeometry", "overlay", "audio",
-    "segment_speed", "speed", "frame_repeat", "encoding",
+    "color",
+    "grain",
+    "microgeometry",
+    "overlay",
+    "audio",
+    "segment_speed",
+    "speed",
+    "frame_repeat",
+    "encoding",
 )
 ```
 

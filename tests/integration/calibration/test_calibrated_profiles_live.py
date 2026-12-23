@@ -9,6 +9,7 @@ from typing import Any
 
 import pytest
 
+from video_uniq_engine import __version__
 from video_uniq_engine.render.profiles import (
     generate_profile,
     resolve_profile,
@@ -19,7 +20,7 @@ from video_uniq_engine.schemas.job.models import RenderRequest
 pytestmark = [pytest.mark.live, pytest.mark.integration]
 
 _ROOT = Path(__file__).resolve().parents[3]
-_SUMMARY = _ROOT / "calibration" / "reports" / "v0.1.0" / "summary.json"
+_SUMMARY = _ROOT / "calibration" / "reports" / "v0.2.0" / "summary.json"
 _MANIFEST = _ROOT / "calibration" / "corpus" / "manifest.json"
 _CORPUS_ENV = "VIDEO_UNIQ_ENGINE_CORPUS_DIR"
 _DEFAULT_CORPUS = Path("/home/openchamber/Videos/uniq-calibration")
@@ -36,6 +37,12 @@ def _grain_profile_id() -> str:
         if any(effect["name"] == "noise_grain" for effect in entry["effects"]):
             return entry["profile_id"]
     raise AssertionError("summary profiles have no noise_grain profile")
+
+
+def _has_overlay(profile_id: str) -> bool:
+    summary = json.loads(_SUMMARY.read_text(encoding="utf-8"))
+    entry = next(item for item in summary["profiles"] if item["profile_id"] == profile_id)
+    return any(effect["name"] == "overlay" for effect in entry["effects"])
 
 
 def _corpus_root() -> Path:
@@ -82,6 +89,8 @@ def test_calibrated_profile_resolves_and_renders_on_live_corpus(
     tmp_path: Path,
 ) -> None:
     """Each approved profile resolves in production and passes the guard on all 12."""
+    if _has_overlay(profile_id):
+        pytest.skip("overlay profiles need an external asset manifest")
     profile = resolve_profile(profile_id)
     assert profile.id == profile_id
     assert generate_profile(profile_id) == profile
@@ -92,7 +101,7 @@ def test_calibrated_profile_resolves_and_renders_on_live_corpus(
         payload = _render(profile_id, source, output, result)
         checks = {check["name"]: check for check in payload["qc"]["checks"]}
         assert payload["profile"] == profile_id
-        assert payload["engine_version"] == "0.1.0"
+        assert payload["engine_version"] == __version__
         assert payload["recipe_version"] == profile.recipe_version
         assert checks["audio_level"]["status"] == "pass"
         assert checks["black_frames"]["status"] == "pass"

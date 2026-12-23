@@ -9,6 +9,7 @@ from typing import Any
 
 import pytest
 
+from video_uniq_engine import __version__
 from video_uniq_engine.cli import main
 from video_uniq_engine.render.profiles import UNIQ_SEGMENT_SPEED_V1_ID, Profile
 from video_uniq_engine.utils.ffmpeg import probe_media
@@ -80,7 +81,7 @@ def test_production_command_writes_the_full_v2_contract(
 
     assert payload["schema_version"] == 2
     assert payload["status"] == "completed"
-    assert payload["engine_version"] == "0.1.0"
+    assert payload["engine_version"] == __version__
     assert payload["engine_commit"]
     assert payload["input_path"] == str(synthetic_source)
     assert payload["output_path"] == str(output)

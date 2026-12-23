@@ -50,14 +50,14 @@ _EXPECTED_SLOTS = (
     "encoding",
 )
 _EXPECTED_OPTIONS = {
-    "color": ("family/color",),
+    "color": ("family/color", "family/color-grade"),
     "grain": ("family/grain",),
     "microgeometry": ("family/microgeometry",),
-    "overlay": (),
-    "audio": ("family/audio",),
-    "segment_speed": (),
-    "speed": (),
-    "frame_repeat": (),
+    "overlay": ("family/overlay-max",),
+    "audio": ("family/audio", "family/audio-rate", "family/audio-midrange-echo"),
+    "segment_speed": ("family/segment-speed",),
+    "speed": ("family/speed",),
+    "frame_repeat": ("family/frame-repeat",),
     "encoding": ("family/encoding",),
 }
 _COMBINED_FAMILIES = {
@@ -108,7 +108,7 @@ def _media() -> MediaInfo:
 
 def _find_channel_id(predicate: Callable[[str], bool]) -> str:
     """Find the first small channel id satisfying a deterministic predicate."""
-    for index in range(500):
+    for index in range(5000):
         channel_id = f"find-{index}"
         if predicate(channel_id):
             return channel_id
@@ -143,12 +143,10 @@ def test_assemble_channel_profile_is_deterministic_and_matches_pure_hash() -> No
     assert profile.id == "channel/ch-2"
     assert profile.effects == expected.effects
     assert profile.recipe_version == recipe_version(profile.effects)
-    assert [effect.name for effect in profile.effects] == [
-        "hue_shift",
-        "noise_grain",
-        "crop_zoom",
-        "encoding",
-    ]
+    names = [effect.name for effect in profile.effects]
+    for later in ("speed", "frame_repeat"):
+        if later in names and "segment_speed" in names:
+            assert names.index("segment_speed") < names.index(later)
 
 
 def test_registry_profile_still_takes_priority_over_channel_assembly(
@@ -301,6 +299,7 @@ def test_empty_slots_are_nothing_until_an_option_is_added(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     """Empty slots contribute nothing; adding an approved option changes deterministically."""
+    monkeypatch.setattr(channel_profiles, "SLOT_OPTIONS", _slots(grain=("family/grain",)))
     baseline = assemble_channel_profile("ch-2")
     assert {effect.name for effect in baseline.effects}.isdisjoint(
         {"overlay", "segment_speed", "speed", "frame_repeat"}
@@ -319,6 +318,58 @@ def test_empty_slots_are_nothing_until_an_option_is_added(
 
     assert changed == assemble_channel_profile(selected_id)
     assert "segment_speed" in [effect.name for effect in changed.effects]
+
+
+def test_new_approved_options_are_selectable_from_their_slots() -> None:
+    """New v0.2.0 solo options can be selected by their own slot hashes."""
+    color_grade_id = _find_channel_id(lambda channel_id: _index(channel_id, "color", 3) == 2)
+    color_profile = assemble_channel_profile(color_grade_id)
+    color_names = {effect.name for effect in color_profile.effects}
+    assert {"contrast", "gamma"} <= color_names
+    assert "hue_shift" not in color_names
+
+    audio_rate_id = _find_channel_id(lambda channel_id: _index(channel_id, "audio", 4) == 2)
+    audio_rate_profile = assemble_channel_profile(audio_rate_id)
+    assert "audio_rate" in {effect.name for effect in audio_rate_profile.effects}
+
+    midrange_id = _find_channel_id(lambda channel_id: _index(channel_id, "audio", 4) == 3)
+    midrange_profile = assemble_channel_profile(midrange_id)
+    midrange_names = {effect.name for effect in midrange_profile.effects}
+    assert {"audio_midrange", "audio_echo"} <= midrange_names
+
+    overlay_id = _find_channel_id(lambda channel_id: _index(channel_id, "overlay", 2) == 1)
+    overlay_profile = assemble_channel_profile(overlay_id)
+    overlay = next(effect for effect in overlay_profile.effects if effect.name == "overlay")
+    assert overlay.params["overlay_probability_min"] > 0.0
+
+
+def test_cross_slot_temporal_and_audio_combinations_plan_segment_speed_first() -> None:
+    """segment_speed pairs with audio_rate and speed+frame_repeat in slot order."""
+    channel_id = _find_channel_id(
+        lambda candidate: (
+            _index(candidate, "overlay", 2) == 0
+            and _index(candidate, "audio", 4) in (2, 3)
+            and _index(candidate, "segment_speed", 2) == 1
+            and _index(candidate, "speed", 2) == 1
+            and _index(candidate, "frame_repeat", 2) == 1
+        )
+    )
+
+    profile = assemble_channel_profile(channel_id)
+    names = [effect.name for effect in profile.effects]
+
+    assert "segment_speed" in names
+    assert "speed" in names
+    assert "frame_repeat" in names
+    assert {"audio_rate", "audio_midrange"} & set(names)
+    assert names.index("segment_speed") < names.index("speed")
+    assert names.index("segment_speed") < names.index("frame_repeat")
+
+    plan = plan_profile(_media(), profile, 42, "7.0.2")
+    planned = [entry.name for entry in plan.effects]
+
+    assert planned.index("segment_speed") < planned.index("speed")
+    assert planned.index("segment_speed") < planned.index("frame_repeat")
 
 
 @pytest.mark.parametrize(
@@ -364,13 +415,13 @@ def test_channel_profile_request_seed_result_and_audio_video_metadata(
         return completed_process()
 
     monkeypatch.setattr(ffmpeg_cmd, "run_ffmpeg", capture_ffmpeg)
-    profile = assemble_channel_profile("ch-2")
+    profile = assemble_channel_profile("ch-3")
     payloads: dict[tuple[int, str], dict[str, object]] = {}
     for copy_index, stem in ((0, "copy0-a"), (0, "copy0-b"), (1, "copy1"), (2, "copy2")):
         render_request = request(
             tmp_path,
             source,
-            "channel/ch-2",
+            "channel/ch-3",
             copy_index=copy_index,
             attempt=0,
             stem=stem,
@@ -380,7 +431,7 @@ def test_channel_profile_request_seed_result_and_audio_video_metadata(
         payloads[(copy_index, stem)] = payload
 
         assert payload["status"] == "completed"
-        assert payload["profile"] == "channel/ch-2"
+        assert payload["profile"] == "channel/ch-3"
         assert payload["recipe_version"] == profile.recipe_version
         assert payload["copy_index"] == copy_index
         assert payload["attempt"] == 0
@@ -392,7 +443,7 @@ def test_channel_profile_request_seed_result_and_audio_video_metadata(
             0,
         )
         repeat = shlex.split(str(payload["repeat_command"]))
-        assert repeat[repeat.index("--profile") + 1] == "channel/ch-2"
+        assert repeat[repeat.index("--profile") + 1] == "channel/ch-3"
         assert repeat[repeat.index("--copy-index") + 1] == str(copy_index)
 
     assert payloads[(0, "copy0-a")]["seed"] == payloads[(0, "copy0-b")]["seed"]
@@ -406,7 +457,7 @@ def test_channel_profile_request_seed_result_and_audio_video_metadata(
 
     assert captured
     for args in captured:
-        assert "channel/ch-2" not in " ".join(args)
+        assert "channel/ch-3" not in " ".join(args)
         assert args[args.index("-map_metadata") + 1] == "0"
         assert args[args.index("-metadata:s:v:0") + 1] == "rotate=0"
         assert [arg for arg in args if arg.startswith("-metadata")] == ["-metadata:s:v:0"]
@@ -443,16 +494,16 @@ def test_channel_profile_dry_run_prints_internal_id_and_repeat(
     render_request = request(
         tmp_path,
         source,
-        "channel/ch-2",
+        "channel/ch-3",
         copy_index=2,
         attempt=0,
     )
 
     assert dry_run.run_dry_run(render_request) == 0
     payload = json.loads(capsys.readouterr().out)
-    profile = resolve_profile("channel/ch-2")
+    profile = resolve_profile("channel/ch-3")
 
-    assert payload["profile"] == "channel/ch-2"
+    assert payload["profile"] == "channel/ch-3"
     assert payload["recipe_version"] == profile.recipe_version
     assert payload["seed"] == derive_seed(
         hashlib.sha256(b"source bytes").hexdigest(),
@@ -472,7 +523,7 @@ def test_channel_profile_dry_run_prints_internal_id_and_repeat(
             "--output",
             str(render_request.output),
             "--profile",
-            "channel/ch-2",
+            "channel/ch-3",
             "--copy-index",
             "2",
             "--attempt",

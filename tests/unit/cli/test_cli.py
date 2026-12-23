@@ -10,6 +10,7 @@ from video_uniq_engine import __version__
 from video_uniq_engine.cli import main
 from video_uniq_engine.render.profiles import (
     PROFILE_REGISTRY,
+    UNIQ_OVERLAY_V1_ID,
     UNIQ_SEGMENT_SPEED_V1_ID,
     build_profile,
     profiles_manifest,
@@ -83,7 +84,10 @@ def test_profiles_json_prints_only_the_production_manifest(
     payload = json.loads(captured.out)
 
     assert payload == profiles_manifest()
-    assert [item["id"] for item in payload["profiles"]] == [UNIQ_SEGMENT_SPEED_V1_ID]
+    assert [item["id"] for item in payload["profiles"]] == [
+        UNIQ_OVERLAY_V1_ID,
+        UNIQ_SEGMENT_SPEED_V1_ID,
+    ]
     assert captured.err == ""
     assert resolve_profile(UNIQ_SEGMENT_SPEED_V1_ID).id == UNIQ_SEGMENT_SPEED_V1_ID
 

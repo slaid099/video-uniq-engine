@@ -10,7 +10,7 @@ verifies the result with an independent QC runtime guard and writes a JSON
 result manifest. Content Factory and other callers use only the CLI/JSON
 contract.
 
-Current release: `0.1.0` (first public git tag `v0.1.0`).
+Current release: `0.2.0` (first public git tag `v0.1.0`).
 
 ## Requirements
 
@@ -232,7 +232,7 @@ The `Release` workflow (`.github/workflows/release.yml`) runs on pushes to
 `main`; other refs skip the job). It verifies that
 the tag matches `video_uniq_engine.__version__`, creates the git tag if it is
 absent, and builds, smoke-tests and publishes the image with both
-`sha-<commit>` and the semver tag (`v0.1.0` for this release). Because a tag
+`sha-<commit>` and the semver tag (`v0.2.0` for this release). Because a tag
 pushed with `GITHUB_TOKEN` does not trigger other workflows, the semver image
 is published by the same workflow; an existing tag is never moved and its
 semver image is not overwritten. Pull requests build and smoke-test the image
@@ -260,7 +260,7 @@ The image pins every part of the runtime:
   `VIDEO_UNIQ_ENGINE_COMMIT` in the container environment.
 
 ```bash
-docker run --rm ghcr.io/slaid099/video-uniq-engine:v0.1.0 \
+docker run --rm ghcr.io/slaid099/video-uniq-engine:v0.2.0 \
   video-uniq-engine --version
 
 docker build \
@@ -276,7 +276,7 @@ settings -> Change visibility -> Public, then verifies without credentials:
 
 ```bash
 docker logout ghcr.io
-docker pull ghcr.io/slaid099/video-uniq-engine:v0.1.0
+docker pull ghcr.io/slaid099/video-uniq-engine:v0.2.0
 ```
 
 ## Development and CI

@@ -96,6 +96,8 @@ def _run_qc(
     source_frames: NDArray[np.uint8] | None = None,
     output_frames: NDArray[np.uint8] | None = None,
     segments: list[Segment] | None = None,
+    ydif: tuple[float, ...] | None = None,
+    source_ydif: tuple[float, ...] | None = None,
 ) -> QcReport:
     """Run QC with deterministic samples and decodes."""
     source_info = _info(path="/tmp/source.mp4")
@@ -109,6 +111,20 @@ def _run_qc(
     monkeypatch.setattr(ffmpeg, "run_ffmpeg", lambda args: _completed())
     monkeypatch.setattr(frames, "sample_frames", sample)
     _install_metric_mocks(monkeypatch)
+    if ydif is not None or source_ydif is not None:
+        measured_output = (1.0, 1.0, 1.0, 1.0) if ydif is None else ydif
+        measured_source = measured_output if source_ydif is None else source_ydif
+
+        def measure(path: Path) -> metrics.VideoMetrics:
+            values = measured_source if path == source_info.path else measured_output
+            return metrics.VideoMetrics(
+                black=(),
+                freeze=(),
+                crop=(320, 240, 0, 0),
+                stats=metrics.SignalStats(yavg=(100.0,) * len(values), ydif=values),
+            )
+
+        monkeypatch.setattr(metrics, "measure_video", measure)
     return checks.run_qc(
         source=source_info,
         output=output_info,
@@ -940,3 +956,58 @@ def test_qc_retimed_segment_render_still_flags_a_new_solid_scene(
 
     assert report.passed is False
     assert _status(report, "uniform_frames") == "fail"
+
+
+def _block_map_ydif(adjacent: tuple[float, ...]) -> tuple[float, ...]:
+    """Build two ``frame_repeat`` blocks that skip the source frames at the tail."""
+    values = [0.0] * 10
+    for block in range(2):
+        start = block * 5
+        values[start] = 0.0 if block == 0 else 20.5915
+        values[start + 1] = adjacent[block % len(adjacent)]
+        values[start + 3] = adjacent[(block + 1) % len(adjacent)]
+    return tuple(values)
+
+
+def test_qc_frame_repeat_block_jump_passes_flicker(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """A render with skipped source frames at block boundaries stays flicker-clean."""
+    timeline = FrameTimeline(
+        source_fps=30.0,
+        output_fps=30.0,
+        block=5,
+        frame_map=(0, 1, 1, 2, 2),
+    )
+    report = _run_qc(
+        monkeypatch,
+        qc_profile=QcProfile(expected_fps=30.0, frame_timelines=(timeline,)),
+        segments=[],
+        ydif=_block_map_ydif((5.0,)),
+        source_ydif=(12.0,) * 12,
+    )
+
+    assert report.passed is True
+    assert _status(report, "flicker") == "pass"
+
+
+def test_qc_frame_repeat_block_keeps_real_flicker(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Adjacent unique frames that alternate in brightness still fail QC."""
+    timeline = FrameTimeline(
+        source_fps=30.0,
+        output_fps=30.0,
+        block=5,
+        frame_map=(0, 1, 1, 2, 2),
+    )
+    report = _run_qc(
+        monkeypatch,
+        qc_profile=QcProfile(expected_fps=30.0, frame_timelines=(timeline,)),
+        segments=[],
+        ydif=_block_map_ydif((20.0, 1.0)),
+        source_ydif=(12.0,) * 12,
+    )
+
+    assert report.passed is False
+    assert _status(report, "flicker") == "fail"

@@ -9,8 +9,20 @@ import pytest
 from numpy.typing import NDArray
 
 from video_uniq_engine.qc import frames, metric_checks, metrics
+from video_uniq_engine.qc.timeline_frames import output_frame_order
 from video_uniq_engine.schemas.media.models import MediaInfo
-from video_uniq_engine.schemas.qc.models import Geometry, QcExpectations, QcProfile, SolidWindow
+from video_uniq_engine.schemas.qc.models import (
+    FrameTimeline,
+    Geometry,
+    QcExpectations,
+    QcProfile,
+    SolidWindow,
+)
+
+_BLOCK_FRAMES = 120
+_BLOCK_MAP = (0, 1, 1, 2, 2)
+_JUMP_YDIF = 20.5915
+_SOURCE_P95 = 14.7883
 
 
 def _info(
@@ -228,6 +240,125 @@ def test_flicker_inherited_from_the_source_is_not_flagged() -> None:
     source_stats = metrics.SignalStats(yavg=(10.0,), ydif=(0.0, 20.0, 0.0, 20.0))
 
     assert metric_checks.flicker_check(video, source_stats, _profile()).status == "pass"
+
+
+def _block_repeat_ydif(
+    *,
+    adjacent: tuple[float, ...],
+) -> tuple[float, ...]:
+    """Build repeat blocks that skip source frames at every block boundary."""
+    values = [0.0] * _BLOCK_FRAMES
+    for block in range(_BLOCK_FRAMES // len(_BLOCK_MAP)):
+        start = block * len(_BLOCK_MAP)
+        values[start] = 0.0 if block == 0 else _JUMP_YDIF
+        values[start + 1] = adjacent[block % len(adjacent)]
+        values[start + 3] = adjacent[(block + 1) % len(adjacent)]
+    return tuple(values)
+
+
+def _ladder_block_ydif() -> tuple[float, ...]:
+    """Build the recorded ladder pattern: 48 repeats and 37 alternation toggles."""
+    values = [0.0] * _BLOCK_FRAMES
+    low_jumps = {3, 7, 11, 15, 19}
+    for block in range(_BLOCK_FRAMES // len(_BLOCK_MAP)):
+        start = block * len(_BLOCK_MAP)
+        if block:
+            values[start] = 5.0 if block in low_jumps else _JUMP_YDIF
+        values[start + 1] = 5.0
+        values[start + 3] = 5.0
+    values[-2] = _JUMP_YDIF
+    return tuple(values)
+
+
+def _alternation(values: tuple[float, ...], threshold: float = 10.0) -> float:
+    """Return how the old basis would alternate, kept only as regression evidence."""
+    high = [value > threshold for value in values]
+    toggles = sum(1 for left, right in zip(high, high[1:], strict=False) if left != right)
+    return toggles / max(1, len(high) - 1)
+
+
+def _block_source_ydif() -> tuple[float, ...]:
+    """Build source differences with the recorded p95 and alternation fraction."""
+    values = [7.0] * 124
+    for index in (0, 20, 40, 60, 80, 100, 120):
+        values[index] = _SOURCE_P95
+    values[122] = 12.0
+    return tuple(values)
+
+
+def _block_profile() -> QcProfile:
+    """Build the frame_repeat profile that produced the ladder failure."""
+    timeline = FrameTimeline(
+        source_fps=30.0,
+        output_fps=30.0,
+        block=len(_BLOCK_MAP),
+        frame_map=_BLOCK_MAP,
+    )
+    return _profile(expected_fps=30.0, frame_timelines=(timeline,))
+
+
+def test_frame_repeat_block_jumps_are_not_flicker() -> None:
+    """Skipped source frames at a repeat-block boundary are motion, not flicker.
+
+    The recorded ``ladder-frame-repeat-025``/``music/011`` numbers are
+    reproduced on the old basis: output p95 20.5915, source p95 14.7883,
+    alternation 0.521127 against source 0.121951 and 48 repeated frames.
+    Every block-boundary difference spans three source frames whose own luma
+    variation covers it, so the source-relative basis leaves only motion.
+    """
+    ydif = _ladder_block_ydif()
+    profile = _block_profile()
+    mapped = output_frame_order(profile, (), 30.0, len(ydif))
+    assert mapped is not None
+    _, ids = mapped
+    old_basis = tuple(
+        value for index, value in enumerate(ydif) if index == 0 or ids[index] != ids[index - 1]
+    )
+    source_ydif = _block_source_ydif()
+    source_stats = metrics.SignalStats(yavg=(10.0,) * len(source_ydif), ydif=source_ydif)
+
+    check = metric_checks.flicker_check(_video(ydif=ydif), source_stats, profile)
+
+    assert profile.flicker_ydif == 10.0
+    assert profile.flicker_fraction == 0.25
+    assert profile.flicker_source_ratio == 2.0
+    assert metrics.percentile(old_basis, 95.0) == pytest.approx(_JUMP_YDIF)
+    assert _alternation(old_basis) == pytest.approx(0.521127)
+    assert check.status == "pass"
+    assert check.metrics["repeated_frames_ignored"] == 48
+    assert check.metrics["source_ydif_p95"] == pytest.approx(_SOURCE_P95)
+    assert check.metrics["source_alternation_fraction"] == pytest.approx(0.121951)
+    assert check.metrics["ydif_p95"] < 10.0
+
+
+def test_frame_repeat_block_jumps_keep_real_adjacent_flicker() -> None:
+    """Alternating luma on adjacent unique frames still fails under the same map."""
+    source_ydif = _block_source_ydif()
+    source_stats = metrics.SignalStats(yavg=(10.0,) * len(source_ydif), ydif=source_ydif)
+
+    check = metric_checks.flicker_check(
+        _video(ydif=_block_repeat_ydif(adjacent=(20.0, 1.0))),
+        source_stats,
+        _block_profile(),
+    )
+
+    assert check.status == "fail"
+    assert check.metrics["repeated_frames_ignored"] == 48
+
+
+def test_frame_repeat_block_jumps_keep_sustained_flicker() -> None:
+    """Unexplained high differences at every frame still trip the sustained guard."""
+    source_ydif = _block_source_ydif()
+    source_stats = metrics.SignalStats(yavg=(10.0,) * len(source_ydif), ydif=source_ydif)
+
+    check = metric_checks.flicker_check(
+        _video(ydif=(60.0,) * _BLOCK_FRAMES),
+        source_stats,
+        _block_profile(),
+    )
+
+    assert check.status == "fail"
+    assert check.metrics["repeated_frames_ignored"] == 48
 
 
 def test_declared_black_frames_are_not_flagged() -> None:

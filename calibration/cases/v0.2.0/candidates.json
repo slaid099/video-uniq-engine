@@ -125,8 +125,8 @@
           "params": {
             "intensity_min": 0.04,
             "intensity_max": 0.08,
-            "factor_min": 0.96,
-            "factor_max": 1.04,
+            "factor_min": 0.9,
+            "factor_max": 1.1,
             "distribution": "uniform"
           }
         },

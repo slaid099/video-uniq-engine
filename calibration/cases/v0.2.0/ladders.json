@@ -1,0 +1,542 @@
+{
+  "cases": [
+    {
+      "id": "ladder-segment-speed-090",
+      "effects": [
+        {
+          "name": "segment_speed",
+          "params": {
+            "intensity_min": 0.04,
+            "intensity_max": 0.08,
+            "factor_min": 0.9,
+            "factor_max": 0.9,
+            "distribution": "uniform"
+          }
+        }
+      ],
+      "attempts": [
+        0
+      ]
+    },
+    {
+      "id": "ladder-segment-speed-095",
+      "effects": [
+        {
+          "name": "segment_speed",
+          "params": {
+            "intensity_min": 0.04,
+            "intensity_max": 0.08,
+            "factor_min": 0.95,
+            "factor_max": 0.95,
+            "distribution": "uniform"
+          }
+        }
+      ],
+      "attempts": [
+        0
+      ]
+    },
+    {
+      "id": "ladder-segment-speed-100",
+      "effects": [
+        {
+          "name": "segment_speed",
+          "params": {
+            "intensity_min": 0.04,
+            "intensity_max": 0.08,
+            "factor_min": 1.0,
+            "factor_max": 1.0,
+            "distribution": "uniform"
+          }
+        }
+      ],
+      "attempts": [
+        0
+      ]
+    },
+    {
+      "id": "ladder-segment-speed-105",
+      "effects": [
+        {
+          "name": "segment_speed",
+          "params": {
+            "intensity_min": 0.04,
+            "intensity_max": 0.08,
+            "factor_min": 1.05,
+            "factor_max": 1.05,
+            "distribution": "uniform"
+          }
+        }
+      ],
+      "attempts": [
+        0
+      ]
+    },
+    {
+      "id": "ladder-segment-speed-110",
+      "effects": [
+        {
+          "name": "segment_speed",
+          "params": {
+            "intensity_min": 0.04,
+            "intensity_max": 0.08,
+            "factor_min": 1.1,
+            "factor_max": 1.1,
+            "distribution": "uniform"
+          }
+        }
+      ],
+      "attempts": [
+        0
+      ]
+    },
+    {
+      "id": "ladder-speed-095",
+      "effects": [
+        {
+          "name": "speed",
+          "params": {
+            "speed_min": 0.95,
+            "speed_max": 0.95
+          }
+        }
+      ],
+      "attempts": [
+        0
+      ]
+    },
+    {
+      "id": "ladder-speed-0975",
+      "effects": [
+        {
+          "name": "speed",
+          "params": {
+            "speed_min": 0.975,
+            "speed_max": 0.975
+          }
+        }
+      ],
+      "attempts": [
+        0
+      ]
+    },
+    {
+      "id": "ladder-speed-100",
+      "effects": [
+        {
+          "name": "speed",
+          "params": {
+            "speed_min": 1.0,
+            "speed_max": 1.0
+          }
+        }
+      ],
+      "attempts": [
+        0
+      ]
+    },
+    {
+      "id": "ladder-speed-1025",
+      "effects": [
+        {
+          "name": "speed",
+          "params": {
+            "speed_min": 1.025,
+            "speed_max": 1.025
+          }
+        }
+      ],
+      "attempts": [
+        0
+      ]
+    },
+    {
+      "id": "ladder-speed-105",
+      "effects": [
+        {
+          "name": "speed",
+          "params": {
+            "speed_min": 1.05,
+            "speed_max": 1.05
+          }
+        }
+      ],
+      "attempts": [
+        0
+      ]
+    },
+    {
+      "id": "ladder-frame-repeat-010",
+      "effects": [
+        {
+          "name": "frame_repeat",
+          "params": {
+            "frame_repeat_probability_min": 0.1,
+            "frame_repeat_probability_max": 0.1
+          }
+        }
+      ],
+      "attempts": [
+        0
+      ]
+    },
+    {
+      "id": "ladder-frame-repeat-015",
+      "effects": [
+        {
+          "name": "frame_repeat",
+          "params": {
+            "frame_repeat_probability_min": 0.15,
+            "frame_repeat_probability_max": 0.15
+          }
+        }
+      ],
+      "attempts": [
+        0
+      ]
+    },
+    {
+      "id": "ladder-frame-repeat-020",
+      "effects": [
+        {
+          "name": "frame_repeat",
+          "params": {
+            "frame_repeat_probability_min": 0.2,
+            "frame_repeat_probability_max": 0.2
+          }
+        }
+      ],
+      "attempts": [
+        0
+      ]
+    },
+    {
+      "id": "ladder-frame-repeat-025",
+      "effects": [
+        {
+          "name": "frame_repeat",
+          "params": {
+            "frame_repeat_probability_min": 0.25,
+            "frame_repeat_probability_max": 0.25
+          }
+        }
+      ],
+      "attempts": [
+        0
+      ]
+    },
+    {
+      "id": "ladder-color-grade-094",
+      "effects": [
+        {
+          "name": "contrast",
+          "params": {
+            "contrast_min": 0.94,
+            "contrast_max": 0.94
+          }
+        },
+        {
+          "name": "gamma",
+          "params": {
+            "gamma_min": 0.94,
+            "gamma_max": 0.94
+          }
+        }
+      ],
+      "attempts": [
+        0
+      ]
+    },
+    {
+      "id": "ladder-color-grade-097",
+      "effects": [
+        {
+          "name": "contrast",
+          "params": {
+            "contrast_min": 0.97,
+            "contrast_max": 0.97
+          }
+        },
+        {
+          "name": "gamma",
+          "params": {
+            "gamma_min": 0.97,
+            "gamma_max": 0.97
+          }
+        }
+      ],
+      "attempts": [
+        0
+      ]
+    },
+    {
+      "id": "ladder-color-grade-100",
+      "effects": [
+        {
+          "name": "contrast",
+          "params": {
+            "contrast_min": 1.0,
+            "contrast_max": 1.0
+          }
+        },
+        {
+          "name": "gamma",
+          "params": {
+            "gamma_min": 1.0,
+            "gamma_max": 1.0
+          }
+        }
+      ],
+      "attempts": [
+        0
+      ]
+    },
+    {
+      "id": "ladder-color-grade-103",
+      "effects": [
+        {
+          "name": "contrast",
+          "params": {
+            "contrast_min": 1.03,
+            "contrast_max": 1.03
+          }
+        },
+        {
+          "name": "gamma",
+          "params": {
+            "gamma_min": 1.03,
+            "gamma_max": 1.03
+          }
+        }
+      ],
+      "attempts": [
+        0
+      ]
+    },
+    {
+      "id": "ladder-color-grade-106",
+      "effects": [
+        {
+          "name": "contrast",
+          "params": {
+            "contrast_min": 1.06,
+            "contrast_max": 1.06
+          }
+        },
+        {
+          "name": "gamma",
+          "params": {
+            "gamma_min": 1.06,
+            "gamma_max": 1.06
+          }
+        }
+      ],
+      "attempts": [
+        0
+      ]
+    },
+    {
+      "id": "ladder-audio-rate-097",
+      "effects": [
+        {
+          "name": "audio_rate",
+          "params": {
+            "audio_rate_min": 0.97,
+            "audio_rate_max": 0.97
+          }
+        }
+      ],
+      "attempts": [
+        0
+      ]
+    },
+    {
+      "id": "ladder-audio-rate-0985",
+      "effects": [
+        {
+          "name": "audio_rate",
+          "params": {
+            "audio_rate_min": 0.985,
+            "audio_rate_max": 0.985
+          }
+        }
+      ],
+      "attempts": [
+        0
+      ]
+    },
+    {
+      "id": "ladder-audio-rate-100",
+      "effects": [
+        {
+          "name": "audio_rate",
+          "params": {
+            "audio_rate_min": 1.0,
+            "audio_rate_max": 1.0
+          }
+        }
+      ],
+      "attempts": [
+        0
+      ]
+    },
+    {
+      "id": "ladder-audio-rate-1015",
+      "effects": [
+        {
+          "name": "audio_rate",
+          "params": {
+            "audio_rate_min": 1.015,
+            "audio_rate_max": 1.015
+          }
+        }
+      ],
+      "attempts": [
+        0
+      ]
+    },
+    {
+      "id": "ladder-audio-rate-103",
+      "effects": [
+        {
+          "name": "audio_rate",
+          "params": {
+            "audio_rate_min": 1.03,
+            "audio_rate_max": 1.03
+          }
+        }
+      ],
+      "attempts": [
+        0
+      ]
+    },
+    {
+      "id": "ladder-audio-midrange-echo-020-015",
+      "effects": [
+        {
+          "name": "audio_midrange",
+          "params": {
+            "audio_midrange_probability_min": 0.2,
+            "audio_midrange_probability_max": 0.2,
+            "audio_midrange_min": -2.0,
+            "audio_midrange_max": 2.0,
+            "audio_midrange_frequency": 1000,
+            "audio_midrange_q": 1.0
+          }
+        },
+        {
+          "name": "audio_echo",
+          "params": {
+            "audio_echo_probability_min": 0.15,
+            "audio_echo_probability_max": 0.15,
+            "audio_echo_delay_min": 40,
+            "audio_echo_delay_max": 80,
+            "audio_echo_decay_min": 0.02,
+            "audio_echo_decay_max": 0.05,
+            "audio_echo_in_gain": 0.5,
+            "audio_echo_out_gain": 0.8
+          }
+        }
+      ],
+      "attempts": [
+        0
+      ]
+    },
+    {
+      "id": "ladder-audio-midrange-echo-027-020",
+      "effects": [
+        {
+          "name": "audio_midrange",
+          "params": {
+            "audio_midrange_probability_min": 0.27,
+            "audio_midrange_probability_max": 0.27,
+            "audio_midrange_min": -2.0,
+            "audio_midrange_max": 2.0,
+            "audio_midrange_frequency": 1000,
+            "audio_midrange_q": 1.0
+          }
+        },
+        {
+          "name": "audio_echo",
+          "params": {
+            "audio_echo_probability_min": 0.2,
+            "audio_echo_probability_max": 0.2,
+            "audio_echo_delay_min": 40,
+            "audio_echo_delay_max": 80,
+            "audio_echo_decay_min": 0.02,
+            "audio_echo_decay_max": 0.05,
+            "audio_echo_in_gain": 0.5,
+            "audio_echo_out_gain": 0.8
+          }
+        }
+      ],
+      "attempts": [
+        0
+      ]
+    },
+    {
+      "id": "ladder-audio-midrange-echo-033-025",
+      "effects": [
+        {
+          "name": "audio_midrange",
+          "params": {
+            "audio_midrange_probability_min": 0.33,
+            "audio_midrange_probability_max": 0.33,
+            "audio_midrange_min": -2.0,
+            "audio_midrange_max": 2.0,
+            "audio_midrange_frequency": 1000,
+            "audio_midrange_q": 1.0
+          }
+        },
+        {
+          "name": "audio_echo",
+          "params": {
+            "audio_echo_probability_min": 0.25,
+            "audio_echo_probability_max": 0.25,
+            "audio_echo_delay_min": 40,
+            "audio_echo_delay_max": 80,
+            "audio_echo_decay_min": 0.02,
+            "audio_echo_decay_max": 0.05,
+            "audio_echo_in_gain": 0.5,
+            "audio_echo_out_gain": 0.8
+          }
+        }
+      ],
+      "attempts": [
+        0
+      ]
+    },
+    {
+      "id": "ladder-audio-midrange-echo-040-030",
+      "effects": [
+        {
+          "name": "audio_midrange",
+          "params": {
+            "audio_midrange_probability_min": 0.4,
+            "audio_midrange_probability_max": 0.4,
+            "audio_midrange_min": -2.0,
+            "audio_midrange_max": 2.0,
+            "audio_midrange_frequency": 1000,
+            "audio_midrange_q": 1.0
+          }
+        },
+        {
+          "name": "audio_echo",
+          "params": {
+            "audio_echo_probability_min": 0.3,
+            "audio_echo_probability_max": 0.3,
+            "audio_echo_delay_min": 40,
+            "audio_echo_delay_max": 80,
+            "audio_echo_decay_min": 0.02,
+            "audio_echo_decay_max": 0.05,
+            "audio_echo_in_gain": 0.5,
+            "audio_echo_out_gain": 0.8
+          }
+        }
+      ],
+      "attempts": [
+        0
+      ]
+    }
+  ]
+}

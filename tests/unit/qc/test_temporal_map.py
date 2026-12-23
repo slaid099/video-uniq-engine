@@ -2,7 +2,10 @@
 
 from __future__ import annotations
 
+import pytest
+
 from video_uniq_engine.qc import frames, metric_checks, metrics
+from video_uniq_engine.qc.timeline_frames import frame_schedule
 from video_uniq_engine.schemas.qc.models import FrameTimeline, QcExpectations, QcProfile
 from video_uniq_engine.schemas.result.models import Segment
 
@@ -431,3 +434,106 @@ def test_segment_speed_only_keeps_a_real_flicker() -> None:
 
     assert check.status == "fail"
     assert check.metrics["repeated_frames_ignored"] == 0
+
+
+def test_frame_schedule_names_the_skipped_source_frames() -> None:
+    """A repeat map that drops tail frames jumps to the next block's first frame."""
+    timeline = FrameTimeline(source_fps=30.0, output_fps=30.0, block=5, frame_map=(0, 1, 1, 2, 2))
+
+    schedule = frame_schedule((timeline,), (), 30.0, 10)
+
+    assert schedule is not None
+    times, ids = schedule
+    assert ids[:10] == [0, 1, 1, 2, 2, 5, 6, 6, 7, 7]
+    assert times[:10] == [pytest.approx(index / 30) for index in range(10)]
+
+
+def test_block_jump_explained_by_the_source_is_not_flicker() -> None:
+    """A boundary difference that spans source frames the source moved through is motion."""
+    timeline = FrameTimeline(source_fps=30.0, output_fps=30.0, block=5, frame_map=(0, 1, 1, 2, 2))
+    video = _video(ydif=(0.0, 0.0, 0.0, 0.0, 0.0, 20.0, 0.0, 0.0, 0.0, 0.0))
+    source_stats = metrics.SignalStats(yavg=(10.0,), ydif=(12.0,) * 12)
+
+    check = metric_checks.flicker_check(
+        video,
+        source_stats,
+        _profile(timeline, expected_fps=30.0),
+        source_fps=30.0,
+    )
+
+    assert check.status == "pass"
+    assert check.metrics["repeated_frames_ignored"] == 4
+
+
+def test_block_jump_the_source_does_not_explain_is_flicker() -> None:
+    """The same block jump on a still source stays an unexplained difference."""
+    timeline = FrameTimeline(source_fps=30.0, output_fps=30.0, block=5, frame_map=(0, 1, 1, 2, 2))
+    video = _video(ydif=(0.0, 0.0, 0.0, 0.0, 0.0, 20.0, 0.0, 0.0, 0.0, 0.0))
+    source_stats = metrics.SignalStats(yavg=(10.0,), ydif=(1.0,) * 12)
+
+    check = metric_checks.flicker_check(
+        video,
+        source_stats,
+        _profile(timeline, expected_fps=30.0),
+        source_fps=30.0,
+    )
+
+    assert check.status == "fail"
+    assert check.metrics["repeated_frames_ignored"] == 4
+
+
+def test_block_jump_past_the_source_statistics_is_not_flicker() -> None:
+    """A mapped span the source statistics do not cover is not judged and does not fail."""
+    timeline = FrameTimeline(source_fps=30.0, output_fps=30.0, block=5, frame_map=(0, 1, 1, 2, 2))
+    video = _video(ydif=(0.0, 0.0, 0.0, 0.0, 0.0, 20.0, 0.0, 0.0, 0.0, 0.0))
+    source_stats = metrics.SignalStats(yavg=(10.0,), ydif=(1.0, 1.0, 1.0))
+
+    check = metric_checks.flicker_check(
+        video,
+        source_stats,
+        _profile(timeline, expected_fps=30.0),
+        source_fps=30.0,
+    )
+
+    assert check.status == "pass"
+    assert check.metrics["repeated_frames_ignored"] == 4
+
+
+@pytest.mark.parametrize(
+    "frame_map",
+    [(0, 0, 1, 2, 3), (0, 1, 1, 2, 3), (0, 1, 2, 3, 3)],
+)
+def test_repeats_at_each_block_position_are_counted(
+    frame_map: tuple[int, ...],
+) -> None:
+    """A repeat at the block start, middle or end stays a declared repeat."""
+    timeline = FrameTimeline(source_fps=30.0, output_fps=30.0, block=5, frame_map=frame_map)
+    video = _video(ydif=(0.0,) * 10)
+    source_stats = metrics.SignalStats(yavg=(10.0,), ydif=(10.0,) * 12)
+
+    check = metric_checks.flicker_check(
+        video,
+        source_stats,
+        _profile(timeline, expected_fps=30.0),
+        source_fps=30.0,
+    )
+
+    assert check.status == "pass"
+    assert check.metrics["repeated_frames_ignored"] == 2
+
+
+def test_consecutive_repeats_inside_a_block_are_counted() -> None:
+    """Several repeated frames in one block are repeats, not an unexplained freeze."""
+    timeline = FrameTimeline(source_fps=30.0, output_fps=30.0, block=4, frame_map=(0, 0, 0, 1))
+    video = _video(ydif=(0.0,) * 12)
+    source_stats = metrics.SignalStats(yavg=(10.0,), ydif=(10.0,) * 14)
+
+    check = metric_checks.flicker_check(
+        video,
+        source_stats,
+        _profile(timeline, expected_fps=30.0),
+        source_fps=30.0,
+    )
+
+    assert check.status == "pass"
+    assert check.metrics["repeated_frames_ignored"] == 6

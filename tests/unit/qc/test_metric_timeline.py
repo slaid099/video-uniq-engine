@@ -285,11 +285,11 @@ def test_real_flicker_is_still_flagged_with_repeated_frames() -> None:
     timeline = FrameTimeline(
         source_fps=frames.SAMPLE_FPS,
         output_fps=frames.SAMPLE_FPS,
-        block=2,
-        frame_map=(0, 0),
+        block=4,
+        frame_map=(0, 0, 1, 2),
     )
-    video = _video(ydif=(0.0, 0.0, 20.0, 0.0, 0.0, 0.0))
-    source_stats = metrics.SignalStats(yavg=(10.0,), ydif=(1.0, 1.0, 1.0))
+    video = _video(ydif=(0.0, 0.0, 20.0, 0.0, 20.0, 0.0, 20.0, 0.0))
+    source_stats = metrics.SignalStats(yavg=(10.0,), ydif=(1.0,) * 10)
 
     check = metric_checks.flicker_check(
         video,
@@ -298,3 +298,69 @@ def test_real_flicker_is_still_flagged_with_repeated_frames() -> None:
     )
 
     assert check.status == "fail"
+    assert check.metrics["repeated_frames_ignored"] == 2
+
+
+def test_trim_offset_aligns_a_block_jump_with_the_source_span() -> None:
+    """An input trim shifts the source span a block boundary is judged against."""
+    timeline = FrameTimeline(
+        source_fps=30.0,
+        output_fps=30.0,
+        block=4,
+        frame_map=(0, 0, 1, 2),
+    )
+    video = _video(ydif=(0.0, 0.0, 0.0, 0.0, 20.0, 0.0, 0.0, 0.0))
+    source_ydif = [1.0] * 30
+    source_ydif[18] = 12.0
+    source_ydif[19] = 12.0
+    source_stats = metrics.SignalStats(yavg=(10.0,) * 30, ydif=tuple(source_ydif))
+    trimmed = _profile(
+        frame_timelines=(timeline,),
+        expected_fps=30.0,
+        source_start=0.5,
+    )
+
+    check = metric_checks.flicker_check(
+        video,
+        source_stats,
+        trimmed,
+        source_fps=30.0,
+    )
+    untrimmed = metric_checks.flicker_check(
+        video,
+        source_stats,
+        _profile(frame_timelines=(timeline,), expected_fps=30.0),
+        source_fps=30.0,
+    )
+
+    assert check.status == "pass"
+    assert untrimmed.status == "fail"
+
+
+def test_segment_gap_jump_is_judged_across_the_source_gap() -> None:
+    """A jump-cut gap is motion the source really has, not brightness flicker."""
+    timeline = FrameTimeline(source_fps=30.0, output_fps=30.0)
+    segments = (
+        Segment(start=0.0, end=1.0, speed=1.0),
+        Segment(start=1.15, end=2.0, speed=1.0),
+    )
+    ydif = [0.0] * 56
+    ydif[30] = 20.0
+    source_stats = metrics.SignalStats(yavg=(10.0,) * 70, ydif=(12.0,) * 70)
+    profile = _profile(
+        temporal_mapping="segment_map",
+        frame_timelines=(timeline,),
+        expected_fps=30.0,
+    )
+
+    check = metric_checks.flicker_check(
+        _video(ydif=tuple(ydif)),
+        source_stats,
+        profile,
+        segments,
+        source_fps=30.0,
+    )
+
+    assert check.status == "pass"
+    assert check.metrics["repeated_frames_ignored"] == 0
+    assert check.metrics["ydif_p95"] == 0.0

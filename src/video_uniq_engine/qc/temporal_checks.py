@@ -7,7 +7,7 @@ from bisect import bisect_left
 from collections.abc import Sequence
 
 from video_uniq_engine.qc import metrics
-from video_uniq_engine.qc.timeline_frames import output_frame_order, output_rate
+from video_uniq_engine.qc.timeline_frames import output_frame_order, output_rate, source_rate
 from video_uniq_engine.schemas.qc.models import QcExpectations, QcProfile
 from video_uniq_engine.schemas.result.models import QcCheck, Segment
 
@@ -20,6 +20,9 @@ _STATIC_YDIF = 1.0
 _FLICKER_MIN_FRAMES = 3
 _SOURCE_MARGIN = 0.2
 _FRAME_EPSILON = 1e-6
+# Source and output are separate encodes, so the same source motion may show
+# up to roughly two 8-bit levels apart in the two luma-difference sequences.
+_YDIF_MATCH_MARGIN = 2.0
 
 
 def freeze_check(
@@ -79,11 +82,20 @@ def flicker_check(
     Frame differences after a declared repeated frame are zeros from the
     repeat itself. They are removed before the alternation and p95 guards so
     a legitimate ``frame_repeat`` is not mistaken for brightness flicker.
-    The original source frame rate identifies repeated frames correctly even
-    when ``segment_speed`` already changed the stage rate.
+    A repeat map may also skip source frames at a block boundary; an output
+    difference that spans those frames is judged against the source's own
+    luma variation instead of against a single source transition. The
+    original source frame rate identifies both cases correctly even when
+    ``segment_speed`` already changed the stage rate.
     """
     expect = profile.expect or QcExpectations()
-    ydif, repeated = _without_repeated_frames(video.stats.ydif, profile, segments, source_fps)
+    ydif, repeated = _without_repeated_frames(
+        video.stats.ydif,
+        source_stats,
+        profile,
+        segments,
+        source_fps,
+    )
     values = _flicker_values(ydif, source_stats, profile)
     values["repeated_frames_ignored"] = repeated
     if expect.flicker:
@@ -174,21 +186,71 @@ def _is_repeat_interval(
 
 def _without_repeated_frames(
     ydif: tuple[float, ...],
+    source_stats: metrics.SignalStats,
     profile: QcProfile,
     segments: Sequence[Segment],
     source_fps: float | None,
 ) -> tuple[tuple[float, ...], int]:
-    """Drop luma differences that only reflect a declared repeated frame."""
+    """Drop declared repeats and source-explained block jumps from the basis.
+
+    ``frame_repeat`` repeats source frames and may also skip the source frames
+    left inside a block. The output difference across such a block boundary
+    covers several source frames at once, so it is compared with the source's
+    total luma variation over the same span. A jump the source itself shows is
+    motion, not flicker; a jump the source cannot explain stays in the basis.
+    Ids without a measured source span (a trim past the statistics or a
+    mapped range outside them) are not judged as flicker. Repeated frames are
+    always counted so the report keeps naming the declared repeats.
+    """
     mapped = output_frame_order(profile, segments, source_fps, len(ydif))
     if mapped is None:
         return ydif, 0
     _, ids = mapped
     if len(ids) < len(ydif):
         return ydif, 0
-    kept = tuple(
-        value for index, value in enumerate(ydif) if index == 0 or ids[index] != ids[index - 1]
-    )
-    return kept, len(ydif) - len(kept)
+    offset = _source_frame_offset(profile, source_fps)
+    kept: list[float] = []
+    repeated = 0
+    for index, value in enumerate(ydif):
+        if index == 0:
+            kept.append(value)
+            continue
+        step = ids[index] - ids[index - 1]
+        if step == 0:
+            repeated += 1
+            continue
+        if step > 1 and _source_explains(
+            value,
+            ids[index - 1] + offset,
+            ids[index] + offset,
+            source_stats,
+        ):
+            continue
+        kept.append(value)
+    return tuple(kept), repeated
+
+
+def _source_frame_offset(profile: QcProfile, source_fps: float | None) -> int:
+    """Return the source frame an input trim already skipped."""
+    if profile.source_start <= 0:
+        return 0
+    rate = source_rate(source_fps, profile.frame_timelines)
+    if rate <= 0:
+        return 0
+    return round(profile.source_start * rate)
+
+
+def _source_explains(
+    value: float,
+    low: int,
+    high: int,
+    source_stats: metrics.SignalStats,
+) -> bool:
+    """Return whether the source's own change across a skipped span covers it."""
+    if low < 0 or high >= len(source_stats.ydif):
+        return True
+    variation = sum(source_stats.ydif[low + 1 : high + 1])
+    return value <= variation + _YDIF_MATCH_MARGIN
 
 
 def _output_fps(profile: QcProfile) -> float:

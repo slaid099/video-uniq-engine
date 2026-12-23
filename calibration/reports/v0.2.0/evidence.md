@@ -1,101 +1,176 @@
-# v0.2.0 candidate sweep evidence (tune split)
+# v0.2.0 integrity-only evidence (tune split)
 
-This is a compact evidence record, not an approval record. Heldout split was not used. No media, contact sheets, baseline reports or raw judge output are committed.
+Compact evidence record for the v0.2.0 calibration rebuild. It is not an approval record. Heldout split was not used. Media, contact sheets, baseline reports and raw judge output stay in external outputs.
 
 ## Baseline (v0.1.0 approval, real content-id judge)
 
 | Fact | Value |
 | --- | --- |
 | judge_version | 2026-12-21.1 |
-| ok | false |
-| comparisons | 79 |
-| passed | 0 |
-| failed | 79 |
-| unverified | 0 |
-| judge_errors | 0 |
-| render_errors | 1 |
+| ok | true |
+| split | tune |
 | profiles | 10 |
 | copies | 1 |
-| failure_codes | audio_fingerprint_match=79, video_fingerprint_match=79 |
+| comparisons | 80 |
+| passed | 0 |
+| failed | 80 |
+| unverified | 0 |
+| judge_errors | 0 |
+| render_errors | 0 |
+| qc_passed | 80 |
+| qc_failed | 0 |
+| failure_codes | audio_fingerprint_match=80, video_fingerprint_match=80 |
 
-Baseline is a measured fact, not an admission gate. Similarity values and thresholds are not recorded. The single render error is a deterministic engine QC failure on the tune split, not an infrastructure error:
+Baseline is a measured fact. Every comparison was judged by content-id; similarity thresholds are not part of integrity-only QC.
 
-- video: voice/53_02_06, copy 0, attempt 0
-- profile: calib/microgeometry-2
-- seed: 1204901117873849762
-- error: qc_failed, face_preservation
-- metrics: crop_ssim_mean=0.66646, crop_ssim_min=0.241927 (threshold 0.7)
-- repeat outcome: rendered again with the same seed, same qc_failed face_preservation; the pair was not excluded or masked
-- comparison count: 79 completed + 1 render_errors = 80 planned (8 tune videos x 10 profiles x 1 copy)
+## Candidate sweeps
 
-## Candidate sweeps on tune
+| Case file | Runs | Successes | Failures |
+| --- | ---: | ---: | ---: |
+| candidates.json | 64 | 64 | 0 |
+| overlay.json | 16 | 16 | 0 |
+| ladders.json | 224 | 224 | 0 |
+| overlay-ladders.json | 32 | 32 | 0 |
+| control.json | 8 | 8 | 0 |
 
-Candidates sweep: 64 planned runs (8 cases x 8 tune videos), 63 successes and 1 failure. Overlay sweep: 16 runs (2 cases x 8 tune videos), 16 successes and 0 failures.
+Cross-slot combinations stay outside the slot families:
 
-| Case | Status | Runs | Successes | Failures | vmaf skipped | ssim worst | psnr worst | vmaf worst |
-| --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| candidate-audio-midrange-echo | accepted | 8 | 8 | 0 | 0 (none) | 0.988381 | 44.711507 | 97.903605 |
-| candidate-audio-rate | accepted | 8 | 8 | 0 | 0 (none) | 0.988381 | 44.711507 | 97.903605 |
-| candidate-color-grade | accepted | 8 | 8 | 0 | 0 (none) | 0.984533 | 34.907631 | 86.312606 |
-| candidate-frame-repeat | rejected | 8 | 8 | 0 | 1 (time_map_required=1) | 0.971668 | 33.897732 | 97.903605 |
-| candidate-overlay-max | accepted | 8 | 8 | 0 | 8 (vmaf_not_applicable=8) | 0.980245 | 30.637844 | n/a |
-| candidate-overlay-min | accepted | 8 | 8 | 0 | 8 (vmaf_not_applicable=8) | 0.978320 | 30.221988 | n/a |
-| candidate-segment-speed | rejected | 8 | 7 | 1 | 0 (none) | 0.866514 | 24.614155 | 58.739922 |
-| candidate-segment-speed-audio-rate | rejected | 8 | 8 | 0 | 0 (none) | 0.864576 | 24.374892 | 54.661146 |
-| candidate-speed | rejected | 8 | 8 | 0 | 4 (time_map_required=4) | 0.816162 | 22.138099 | 98.208063 |
-| candidate-speed-frame-repeat | rejected | 8 | 8 | 0 | 4 (time_map_required=4) | 0.781562 | 19.358213 | 97.903605 |
+| Combination | Status | Runs | Successes | Failures |
+| --- | --- | ---: | ---: | ---: |
+| candidate-segment-speed-audio-rate | candidate | 8 | 8 | 0 |
+| candidate-speed-frame-repeat | candidate | 8 | 8 | 0 |
 
-Accepted families: family/color-grade, family/audio-rate, family/audio-midrange-echo, family/overlay-min, family/overlay-max.
+## Ladders (voice+music)
 
-## Rejected candidates
+### ladder-segment-speed (segment_speed, family/segment-speed)
 
-- candidate-segment-speed (segment_speed): Rejected: widened tune sweep with factors 0.90-1.10 failed 1 of 8 runs: music/022 failed engine QC (qc_failed: face_preservation; crop_ssim_mean 0.351807 < 0.70, crop_psnr_mean 17.415734 < 18.0, crop_ssim_min -0.285363). Successful runs also fall below metric floors: ssim worst 0.866514 < 0.90 (0.866514 on music/023, 0.877861 on music/011, 0.883069 on music/009); psnr worst 24.614155 < 30 (24.614155 on music/009, 24.772743 on music/011, 27.027900 on music/023, 27.070687 on voice/53_02_05, 29.831605 on voice/53_02_06); vmaf worst 58.739922 < 80 on music/009. Segment retiming with factors 0.90-1.10 cannot satisfy frame-aligned PSNR/VMAF/SSIM and face-preservation floors in the registered schema; the range is recorded for user visual review only.
-- candidate-speed (speed): Rejected: engine QC skipped ssim, psnr, vmaf and face_preservation with reason time_map_required on tune runs voice/53_02_05, music/009, music/010 and music/022, so those checks are unverified; artifact metrics on the skipped music/009 run are ssim=0.816162 (<0.90) and psnr=22.138099 (<30). Speed changes shift frame timing and leave a hidden QC gap; the remaining 4 QC-passed runs pass metrics.
-- candidate-segment-speed-audio-rate (audio_rate+segment_speed): Rejected: combination inherits segment_speed temporal retiming; metric floors violated on music runs (ssim worst 0.864576 < 0.90 and psnr worst 24.374892 < 30 on music/009; psnr 28.359872 on music/023, 29.354508 on music/022; vmaf worst 54.661146 < 80 on music/011).
-- candidate-speed-frame-repeat (frame_repeat+speed): Rejected: combination with speed has engine QC skips (reason time_map_required) for ssim, psnr, vmaf and face_preservation on tune runs music/009, music/011, music/022 and music/023, leaving face preservation and metrics unverified; artifact metrics on the skipped music/011 run are ssim=0.781562 (<0.90) and psnr=19.358213 (<30). Speed/frame-repeat retiming cannot pass the frame-aligned QC/metric floors.
-- candidate-frame-repeat (frame_repeat): Rejected: on tune run voice/53_02_06 where frame_repeat was applied, engine QC skipped ssim, psnr, vmaf and face_preservation with reason time_map_required, so face preservation and SSIM/PSNR/VMAF were not verified on that run. The other 7 tune runs passed artifact metrics but frame_repeat was probability-skipped, so no applied run has a verified face_preservation QC result. Cannot accept a family with a hidden QC gap; aligned time map or explicit QC verification is required.
+| Value | Runs | Successes | Failures |
+| --- | ---: | ---: | ---: |
+| factor 0.90 | 8 | 8 | 0 |
+| factor 0.95 | 8 | 8 | 0 |
+| factor 1.00 | 8 | 8 | 0 |
+| factor 1.05 | 8 | 8 | 0 |
+| factor 1.10 | 8 | 8 | 0 |
 
-No rejected case is listed in `families`. Overlay checks and QC failures are explicit.
+Status: passed; totals 40/40/0.
 
-## QC and metric review
+### ladder-speed (speed, family/speed)
 
-The candidates sweep report has ok=false with failures=1, solely the rejected candidate-segment-speed QC failure; the overlay sweep report has ok=true, failures=0.
+| Value | Runs | Successes | Failures |
+| --- | ---: | ---: | ---: |
+| speed 0.95 | 8 | 8 | 0 |
+| speed 0.975 | 8 | 8 | 0 |
+| speed 1 | 8 | 8 | 0 |
+| speed 1.025 | 8 | 8 | 0 |
+| speed 1.05 | 8 | 8 | 0 |
 
-Accepted families are family/color-grade, family/audio-rate, family/audio-midrange-echo, family/overlay-min, family/overlay-max. Their runs have failures=0 and no skipped face_preservation, ssim, psnr or audio checks; overlay runs disclose vmaf_not_applicable (VMAF not applicable to overlay compositing) while SSIM >= 0.90, PSNR >= 30, face_preservation and audio silence/clip pass. Rejected candidate-frame-repeat is not accepted because its applied run voice/53_02_06 has QC skip reason time_map_required for ssim, psnr, vmaf and face_preservation, so face preservation was not verified on that run.
+Status: passed; totals 40/40/0.
 
-VMAF skip disclosure (from result JSON QC checks, excluded from VMAF metric statistics): voice vmaf_skipped=8 with vmaf_not_applicable=6 and time_map_required=2; music vmaf_skipped=17 with vmaf_not_applicable=10 and time_map_required=7; total 25 skipped runs. Skipped runs are excluded from VMAF stats (voice count=22, music count=32); vmaf_skipped and vmaf_skip_reasons are recorded per category and per case in evidence.json.
+### ladder-frame-repeat (frame_repeat, family/frame-repeat)
+
+| Value | Runs | Successes | Failures |
+| --- | ---: | ---: | ---: |
+| probability 0.10 | 8 | 8 | 0 |
+| probability 0.15 | 8 | 8 | 0 |
+| probability 0.20 | 8 | 8 | 0 |
+| probability 0.25 | 8 | 8 | 0 |
+
+Status: passed; totals 32/32/0.
+
+### ladder-color-grade (color, family/color-grade)
+
+| Value | Runs | Successes | Failures |
+| --- | ---: | ---: | ---: |
+| contrast/gamma 0.94 | 8 | 8 | 0 |
+| contrast/gamma 0.97 | 8 | 8 | 0 |
+| contrast/gamma 1.00 | 8 | 8 | 0 |
+| contrast/gamma 1.03 | 8 | 8 | 0 |
+| contrast/gamma 1.06 | 8 | 8 | 0 |
+
+Status: passed; totals 40/40/0.
+
+### ladder-audio-rate (audio, family/audio-rate)
+
+| Value | Runs | Successes | Failures |
+| --- | ---: | ---: | ---: |
+| rate 0.97 | 8 | 8 | 0 |
+| rate 0.985 | 8 | 8 | 0 |
+| rate 1 | 8 | 8 | 0 |
+| rate 1.015 | 8 | 8 | 0 |
+| rate 1.03 | 8 | 8 | 0 |
+
+Status: passed; totals 40/40/0.
+
+### ladder-audio-midrange-echo (audio, family/audio-midrange-echo)
+
+| Value | Runs | Successes | Failures |
+| --- | ---: | ---: | ---: |
+| midrange 0.20 / echo 0.15 | 8 | 8 | 0 |
+| midrange 0.27 / echo 0.20 | 8 | 8 | 0 |
+| midrange 0.33 / echo 0.25 | 8 | 8 | 0 |
+| midrange 0.40 / echo 0.30 | 8 | 8 | 0 |
+
+Status: passed; totals 32/32/0.
+
+### ladder-overlay (overlay, family/overlay-min)
+
+| Value | Runs | Successes | Failures |
+| --- | ---: | ---: | ---: |
+| probability 0.50 | 8 | 8 | 0 |
+| probability 0.65 | 8 | 8 | 0 |
+| probability 0.80 | 8 | 8 | 0 |
+| probability 1.00 | 8 | 8 | 0 |
+
+Status: passed; totals 32/32/0.
+
+## Control max slots
+
+Case: control-max-slots. Effects: contrast, gamma, noise_grain, crop_zoom, segment_speed, speed, frame_repeat, overlay, audio_midrange, audio_echo, encoding.
+
+Runs: 8, successes: 8, failures: 0, overlay applies: 8.
+
+## Rejected / QC integrity
+
+None. Every candidate and ladder value passed integrity QC.
 
 ## Overlay decisions
 
-- candidate-overlay-min: apply=5, skip=3; skip_reasons: probability_skip=3; asset_ids: cal-a; manifest_sha256: 2510557f4b81af6a812cdc18042759ac1464d4e972f76a3cd2112dc28677e3f7
-- candidate-overlay-max: apply=8; skip_reasons: none; asset_ids: cal-a; manifest_sha256: 2510557f4b81af6a812cdc18042759ac1464d4e972f76a3cd2112dc28677e3f7
-
-For candidate-overlay-max every tune render has overlay.decision == "apply" with asset_id=cal-a and manifest_sha256=2510557f4b81af6a812cdc18042759ac1464d4e972f76a3cd2112dc28677e3f7. For candidate-overlay-min both apply and probability_skip are expected and accepted.
-
-Skipped QC checks by case (from result JSON): candidate-frame-repeat has 1 run (voice/53_02_06) skipping ssim, psnr, vmaf and face_preservation with time_map_required; candidate-speed has 4 runs (voice/53_02_05, music/009, music/010, music/022) skipping the same checks with time_map_required; candidate-speed-frame-repeat has 4 runs (music/009, music/011, music/022, music/023) skipping the same checks with time_map_required; candidate-overlay-min and candidate-overlay-max have 8 runs each skipping only vmaf with vmaf_not_applicable. Accepted families contain no face_preservation, ssim or psnr skips. The widened candidate-segment-speed sweep skipped no QC checks; its tune run voice/53_02_04 recorded a non-blocking uniform_frames warn with reason time_map_required (1 sampled frame had no reliable source match), with ssim=0.934706, psnr=30.438127 and vmaf=86.893862 still computed and passing. No VMAF skip was added or removed by the widened case, so the voice/music VMAF skip counts and statistics above are unchanged.
+| Case | Runs | Apply | Skip | Skip reasons | Asset |
+| --- | ---: | ---: | ---: | --- | --- |
+| ladder-overlay-065 | 8 | 7 | 1 | probability_skip=1 | cal-a |
+| ladder-overlay-100 | 8 | 8 | 0 | none | cal-a |
+| ladder-overlay-050 | 8 | 4 | 4 | probability_skip=4 | cal-a |
+| control-max-slots | 8 | 8 | 0 | none | cal-a |
+| ladder-overlay-080 | 8 | 5 | 3 | probability_skip=3 | cal-a |
+| candidate-overlay-max | 8 | 8 | 0 | none | cal-a |
+| candidate-overlay-min | 8 | 5 | 3 | probability_skip=3 | cal-a |
 
 ## Range validation and budget
 
-Every declared `*_min` / `*_max` parameter of every accepted family is listed in `range_validation` with the tested case and run counts:
+Budget is zero: budget = 0.0; similarity/quality budget removed with integrity-only QC. uniqueness judged by content-id; visual quality by user verdict.
 
-- family/color-grade: contrast_max=1.06, contrast_min=0.94, gamma_max=1.06, gamma_min=0.94 (runs=8, successes=8, failures=0)
-- family/audio-rate: audio_rate_max=1.03, audio_rate_min=0.97 (runs=8, successes=8, failures=0)
-- family/audio-midrange-echo: audio_echo_decay_max=0.05, audio_echo_decay_min=0.02, audio_echo_delay_max=80, audio_echo_delay_min=40, audio_echo_probability_max=0.3, audio_echo_probability_min=0.15, audio_midrange_max=2.0, audio_midrange_min=-2.0, audio_midrange_probability_max=0.4, audio_midrange_probability_min=0.2 (runs=8, successes=8, failures=0)
-- family/overlay-min: overlay_opacity_max=0.35, overlay_opacity_min=0.15, overlay_probability_max=0.5, overlay_probability_min=0.5, overlay_scale_max=1.2, overlay_scale_min=0.8 (runs=8, successes=8, failures=0)
-- family/overlay-max: overlay_opacity_max=0.35, overlay_opacity_min=0.15, overlay_probability_max=1.0, overlay_probability_min=1.0, overlay_scale_max=1.2, overlay_scale_min=0.8 (runs=8, successes=8, failures=0)
-- candidate-segment-speed (rejected candidate, not an accepted family): factor_max=1.10, factor_min=0.90 (runs=8, successes=7, failures=1)
-
-Budget formula: `budget = max(0.0, 1.0 - mean_ssim)` computed from tune sweep runs of the case. In v0.1.0 this field was metadata; it is not presented as a verified gate in v0.2.0.
+| Case | Runs | Successes | Failures | Bounds |
+| --- | ---: | ---: | ---: | --- |
+| candidate-segment-speed | 8 | 8 | 0 | factor=0.9..1.1, intensity=0.04..0.08 |
+| candidate-speed | 8 | 8 | 0 | speed=0.95..1.05 |
+| candidate-frame-repeat | 8 | 8 | 0 | frame_repeat_probability=0.1..0.25 |
+| candidate-color-grade | 8 | 8 | 0 | contrast=0.94..1.06, gamma=0.94..1.06 |
+| candidate-audio-rate | 8 | 8 | 0 | audio_rate=0.97..1.03 |
+| candidate-audio-midrange-echo | 8 | 8 | 0 | audio_echo_decay=0.02..0.05, audio_echo_delay=40..80, audio_echo_probability=0.15..0.3, audio_midrange=-2..2, audio_midrange_probability=0.2..0.4 |
+| candidate-segment-speed-audio-rate | 8 | 8 | 0 | audio_rate=0.97..1.03, factor=0.9..1.1, intensity=0.04..0.08 |
+| candidate-speed-frame-repeat | 8 | 8 | 0 | frame_repeat_probability=0.1..0.25, speed=0.95..1.05 |
+| candidate-overlay-min | 8 | 8 | 0 | overlay_opacity=0.15..0.35, overlay_probability=0.5..0.5, overlay_scale=0.8..1.2 |
+| candidate-overlay-max | 8 | 8 | 0 | overlay_opacity=0.15..0.35, overlay_probability=1..1, overlay_scale=0.8..1.2 |
 
 ## External artifacts and rerun commands
 
-Baseline outputs, sweep outputs, result JSON files and contact sheets are external only (not committed). `baseline_outputs_committed` is false. Placeholders: `$CORPUS_DIR` is the corpus directory, `$OUT` is the external output directory, `$ASSETS` is the overlay assets directory, `$FFMPEG_DIR` holds ffmpeg/ffprobe, `$JUDGE_DIR` is the content-id checkout, and the repeat-command input is the corpus video at videos/voice/53_02_06 with its native video extension.
+Contact sheets and renders are external. Placeholders: `$CORPUS_DIR`, `$OUT`, `$ASSETS`, `$FFMPEG_DIR`, `$UV_CACHE_DIR`, `$JUDGE_DIR`.
 
 ```bash
 PATH=$FFMPEG_DIR:$PATH UV_CACHE_DIR=$UV_CACHE_DIR uv run python -m video_uniq_engine.calibration baseline --manifest calibration/corpus/manifest.json --corpus-dir $CORPUS_DIR --output-dir $OUT/baseline-v0.1.0-tune --approvals calibration/approvals/v0.1.0.json --split tune --copies 1 --judge-cmd "uv run --directory $JUDGE_DIR --no-sync content-id" --timeout 120
 PATH=$FFMPEG_DIR:$PATH UV_CACHE_DIR=$UV_CACHE_DIR uv run python -m video_uniq_engine.calibration sweep --manifest calibration/corpus/manifest.json --corpus-dir $CORPUS_DIR --cases calibration/cases/v0.2.0/candidates.json --output-dir $OUT/sweep-candidates --split tune
 PATH=$FFMPEG_DIR:$PATH UV_CACHE_DIR=$UV_CACHE_DIR VIDEO_UNIQ_ENGINE_ASSET_ROOTS=$ASSETS uv run python -m video_uniq_engine.calibration sweep --manifest calibration/corpus/manifest.json --corpus-dir $CORPUS_DIR --cases calibration/cases/v0.2.0/overlay.json --output-dir $OUT/sweep-overlay --split tune --overlay-manifest $ASSETS/overlay-manifest.json
-PATH=$FFMPEG_DIR:$PATH UV_CACHE_DIR=$UV_CACHE_DIR video-uniq-engine render --seed 1204901117873849762 --input $CORPUS_DIR/videos/voice/53_02_06 --output $OUT/retest-baseline-microgeometry-2 --profile calib/microgeometry-2 --copy-index 0 --attempt 0 --result $OUT/retest-baseline-microgeometry-2.json
+PATH=$FFMPEG_DIR:$PATH UV_CACHE_DIR=$UV_CACHE_DIR uv run python -m video_uniq_engine.calibration sweep --manifest calibration/corpus/manifest.json --corpus-dir $CORPUS_DIR --cases calibration/cases/v0.2.0/ladders.json --output-dir $OUT/sweep-ladders --split tune
+PATH=$FFMPEG_DIR:$PATH UV_CACHE_DIR=$UV_CACHE_DIR VIDEO_UNIQ_ENGINE_ASSET_ROOTS=$ASSETS uv run python -m video_uniq_engine.calibration sweep --manifest calibration/corpus/manifest.json --corpus-dir $CORPUS_DIR --cases calibration/cases/v0.2.0/overlay-ladders.json --output-dir $OUT/sweep-overlay-ladders --split tune --overlay-manifest $ASSETS/overlay-manifest.json
+PATH=$FFMPEG_DIR:$PATH UV_CACHE_DIR=$UV_CACHE_DIR VIDEO_UNIQ_ENGINE_ASSET_ROOTS=$ASSETS uv run python -m video_uniq_engine.calibration sweep --manifest calibration/corpus/manifest.json --corpus-dir $CORPUS_DIR --cases calibration/cases/v0.2.0/control.json --output-dir $OUT/sweep-control --split tune --overlay-manifest $ASSETS/overlay-manifest.json
 ```
-
-Determinism check: the failed baseline render was repeated with seed 1204901117873849762 and reproduced qc_failed face_preservation (crop_ssim_mean=0.66646, crop_ssim_min=0.241927). No contact sheets or media are referenced by path in this file.

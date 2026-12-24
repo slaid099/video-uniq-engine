@@ -18,16 +18,16 @@
 | `brightness_flicker` | `color` | brightness_flicker_amplitude=0.05, brightness_flicker_amplitude=0.15, brightness_flicker_amplitude=0.3, brightness_flicker_amplitude=0.5 | 32 | 32 | 0 | passed |
 | `curves` | `color` | curves_probability=0.25, curves_probability=0.5, curves_probability=0.75, curves_probability=1 | 32 | 32 | 0 | passed |
 | `pad` | `microgeometry` | pad=5, pad=25, pad=60, pad=100 | 32 | 32 | 0 | passed |
-| `pip_composite` | `microgeometry` | pip_scale=0.1, pip_scale=0.4, pip_scale=0.7, pip_scale=1 | 32 | 32 | 0 | passed |
+| `pip_composite` | `microgeometry` | pip_scale=0.1, pip_scale=0.2, pip_scale=0.4, pip_scale=0.8 | 32 | 32 | 0 | passed |
 | `rotate` | `microgeometry` | rotate=2, rotate=5, rotate=8, rotate=12 | 32 | 32 | 0 | passed |
 | `rotation_wobble` | `microgeometry` | rotation_wobble_depth=2, rotation_wobble_depth=4, rotation_wobble_depth=7, rotation_wobble_depth=10 | 32 | 32 | 0 | passed |
 
 ## Spot checks
 
-- `spot-combo-color-audio`: 8/8 (failures 0)
-- `spot-combo-geometry`: 8/8 (failures 0)
-- `spot-combo-jitter`: 8/8 (failures 0)
-- `spot-combo-particles-cuts`: 8/8 (failures 0)
+- `spot-combo-color-audio`: 8/8 (failures 0), videos: 8, samples: voice/53_02_04, music/022
+- `spot-combo-geometry`: 8/8 (failures 0), videos: 8, samples: voice/53_02_04, music/022
+- `spot-combo-jitter`: 8/8 (failures 0), videos: 8, samples: voice/53_02_04, music/022
+- `spot-combo-particles-cuts`: 8/8 (failures 0), videos: 8, samples: voice/53_02_04, music/022
 
 ## Control max slots
 
@@ -49,6 +49,9 @@
 - Sent: True
 - Case ids: 37
 - Messages: 37
+- Revised sent: True
+- Revised case ids: 5
+- Revised messages: 5
 - Verdict format: ок / перебор / херня (вердикт важнее метрик)
 
 ## Control caption

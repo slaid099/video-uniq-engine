@@ -484,6 +484,28 @@
           "failures": 0
         },
         {
+          "label": "pip_scale=0.2",
+          "case_id": "ladder-pip-composite-020",
+          "effects": [
+            {
+              "name": "pip_composite",
+              "params": {
+                "pip_dir": "backgrounds",
+                "pip_skip_min": 0.0,
+                "pip_skip_max": 0.0,
+                "pip_composite_mode": "pip",
+                "pip_composite_position": "center",
+                "pip_require_asset": true,
+                "pip_scale_min": 0.2,
+                "pip_scale_max": 0.2
+              }
+            }
+          ],
+          "runs": 8,
+          "successes": 8,
+          "failures": 0
+        },
+        {
           "label": "pip_scale=0.4",
           "case_id": "ladder-pip-composite-040",
           "effects": [
@@ -506,8 +528,8 @@
           "failures": 0
         },
         {
-          "label": "pip_scale=0.7",
-          "case_id": "ladder-pip-composite-070",
+          "label": "pip_scale=0.8",
+          "case_id": "ladder-pip-composite-080",
           "effects": [
             {
               "name": "pip_composite",
@@ -518,30 +540,8 @@
                 "pip_composite_mode": "pip",
                 "pip_composite_position": "center",
                 "pip_require_asset": true,
-                "pip_scale_min": 0.7,
-                "pip_scale_max": 0.7
-              }
-            }
-          ],
-          "runs": 8,
-          "successes": 8,
-          "failures": 0
-        },
-        {
-          "label": "pip_scale=1",
-          "case_id": "ladder-pip-composite-100",
-          "effects": [
-            {
-              "name": "pip_composite",
-              "params": {
-                "pip_dir": "backgrounds",
-                "pip_skip_min": 0.0,
-                "pip_skip_max": 0.0,
-                "pip_composite_mode": "pip",
-                "pip_composite_position": "center",
-                "pip_require_asset": true,
-                "pip_scale_min": 1.0,
-                "pip_scale_max": 1.0
+                "pip_scale_min": 0.8,
+                "pip_scale_max": 0.8
               }
             }
           ],
@@ -735,6 +735,16 @@
       ],
       "videos": [
         "voice/53_02_04",
+        "voice/53_02_05",
+        "voice/53_02_06",
+        "music/022",
+        "music/023",
+        "music/009",
+        "music/010",
+        "music/011"
+      ],
+      "sample_videos": [
+        "voice/53_02_04",
         "music/022"
       ],
       "runs": 8,
@@ -751,6 +761,16 @@
         "vignette"
       ],
       "videos": [
+        "voice/53_02_04",
+        "voice/53_02_05",
+        "voice/53_02_06",
+        "music/022",
+        "music/023",
+        "music/009",
+        "music/010",
+        "music/011"
+      ],
+      "sample_videos": [
         "voice/53_02_04",
         "music/022"
       ],
@@ -770,6 +790,16 @@
       ],
       "videos": [
         "voice/53_02_04",
+        "voice/53_02_05",
+        "voice/53_02_06",
+        "music/022",
+        "music/023",
+        "music/009",
+        "music/010",
+        "music/011"
+      ],
+      "sample_videos": [
+        "voice/53_02_04",
         "music/022"
       ],
       "runs": 8,
@@ -786,6 +816,16 @@
       ],
       "videos": [
         "voice/53_02_04",
+        "voice/53_02_05",
+        "voice/53_02_06",
+        "music/022",
+        "music/023",
+        "music/009",
+        "music/010",
+        "music/011"
+      ],
+      "sample_videos": [
+        "voice/53_02_04",
         "music/022"
       ],
       "runs": 8,
@@ -800,8 +840,8 @@
       "pip_composite",
       "segment_speed",
       "contrast",
-      "gamma",
       "curves",
+      "gamma",
       "colorbalance_midtones",
       "noise_grain",
       "crop_zoom",
@@ -886,9 +926,9 @@
       "ladder-pad-060",
       "ladder-pad-100",
       "ladder-pip-composite-010",
+      "ladder-pip-composite-020",
       "ladder-pip-composite-040",
-      "ladder-pip-composite-070",
-      "ladder-pip-composite-100",
+      "ladder-pip-composite-080",
       "ladder-rotate-002",
       "ladder-rotate-005",
       "ladder-rotate-008",
@@ -925,9 +965,9 @@
       "pad · family/pad · slot microgeometry · pad=60 · voice+music tune (8 clips) · case ladder-pad-060 · params {\"pad_max\":60,\"pad_min\":60} · verdict: ок / перебор / херня — вердикт важнее метрик",
       "pad · family/pad · slot microgeometry · pad=100 · voice+music tune (8 clips) · case ladder-pad-100 · params {\"pad_max\":100,\"pad_min\":100} · verdict: ок / перебор / херня — вердикт важнее метрик",
       "pip_composite · family/pip-composite · slot microgeometry · pip_scale=0.1 · voice+music tune (8 clips) · case ladder-pip-composite-010 · params {\"pip_composite_mode\":\"pip\",\"pip_composite_position\":\"center\",\"pip_dir\":\"backgrounds\",\"pip_require_asset\":true,\"pip_scale_max\":0.1,\"pip_scale_min\":0.1,\"pip_skip_max\":0.0,\"pip_skip_min\":0.0} · verdict: ок / перебор / херня — вердикт важнее метрик",
+      "pip_composite · family/pip-composite · slot microgeometry · pip_scale=0.2 · voice+music tune (8 clips) · case ladder-pip-composite-020 · params {\"pip_composite_mode\":\"pip\",\"pip_composite_position\":\"center\",\"pip_dir\":\"backgrounds\",\"pip_require_asset\":true,\"pip_scale_max\":0.2,\"pip_scale_min\":0.2,\"pip_skip_max\":0.0,\"pip_skip_min\":0.0} · verdict: ок / перебор / херня — вердикт важнее метрик",
       "pip_composite · family/pip-composite · slot microgeometry · pip_scale=0.4 · voice+music tune (8 clips) · case ladder-pip-composite-040 · params {\"pip_composite_mode\":\"pip\",\"pip_composite_position\":\"center\",\"pip_dir\":\"backgrounds\",\"pip_require_asset\":true,\"pip_scale_max\":0.4,\"pip_scale_min\":0.4,\"pip_skip_max\":0.0,\"pip_skip_min\":0.0} · verdict: ок / перебор / херня — вердикт важнее метрик",
-      "pip_composite · family/pip-composite · slot microgeometry · pip_scale=0.7 · voice+music tune (8 clips) · case ladder-pip-composite-070 · params {\"pip_composite_mode\":\"pip\",\"pip_composite_position\":\"center\",\"pip_dir\":\"backgrounds\",\"pip_require_asset\":true,\"pip_scale_max\":0.7,\"pip_scale_min\":0.7,\"pip_skip_max\":0.0,\"pip_skip_min\":0.0} · verdict: ок / перебор / херня — вердикт важнее метрик",
-      "pip_composite · family/pip-composite · slot microgeometry · pip_scale=1 · voice+music tune (8 clips) · case ladder-pip-composite-100 · params {\"pip_composite_mode\":\"pip\",\"pip_composite_position\":\"center\",\"pip_dir\":\"backgrounds\",\"pip_require_asset\":true,\"pip_scale_max\":1.0,\"pip_scale_min\":1.0,\"pip_skip_max\":0.0,\"pip_skip_min\":0.0} · verdict: ок / перебор / херня — вердикт важнее метрик",
+      "pip_composite · family/pip-composite · slot microgeometry · pip_scale=0.8 · voice+music tune (8 clips) · case ladder-pip-composite-080 · params {\"pip_composite_mode\":\"pip\",\"pip_composite_position\":\"center\",\"pip_dir\":\"backgrounds\",\"pip_require_asset\":true,\"pip_scale_max\":0.8,\"pip_scale_min\":0.8,\"pip_skip_max\":0.0,\"pip_skip_min\":0.0} · verdict: ок / перебор / херня — вердикт важнее метрик",
       "rotate · family/rotate · slot microgeometry · rotate=2 · voice+music tune (8 clips) · case ladder-rotate-002 · params {\"rotate_max\":2.0,\"rotate_min\":2.0} · verdict: ок / перебор / херня — вердикт важнее метрик",
       "rotate · family/rotate · slot microgeometry · rotate=5 · voice+music tune (8 clips) · case ladder-rotate-005 · params {\"rotate_max\":5.0,\"rotate_min\":5.0} · verdict: ок / перебор / херня — вердикт важнее метрик",
       "rotate · family/rotate · slot microgeometry · rotate=8 · voice+music tune (8 clips) · case ladder-rotate-008 · params {\"rotate_max\":8.0,\"rotate_min\":8.0} · verdict: ок / перебор / херня — вердикт важнее метрик",
@@ -938,13 +978,29 @@
       "rotation_wobble · family/rotation-wobble · slot microgeometry · rotation_wobble_depth=10 · voice+music tune (8 clips) · case ladder-rotation-wobble-010 · params {\"rotation_wobble_depth_max\":10.0,\"rotation_wobble_depth_min\":10.0,\"rotation_wobble_duration_intensity_max\":1.0,\"rotation_wobble_duration_intensity_min\":1.0,\"rotation_wobble_gap_intensity_max\":1.0,\"rotation_wobble_gap_intensity_min\":1.0} · verdict: ок / перебор / херня — вердикт важнее метрик"
     ],
     "spot_captions": [
-      "spot-combo-color-audio · combo max spot-check (curves, colorbalance_midtones, audio_reverb, audio_noise) · voice+music sample (voice/53_02_04, music/022) · case spot-combo-color-audio · verdict: ок / перебор / херня — вердикт важнее метрик",
-      "spot-combo-geometry · combo max spot-check (rotate, crop, pad, aspect_ratio_fill, vignette) · voice+music sample (voice/53_02_04, music/022) · case spot-combo-geometry · verdict: ок / перебор / херня — вердикт важнее метрик",
-      "spot-combo-jitter · combo max spot-check (zoom_breathing, camera_jitter, rotation_wobble, random_zoom_jumps, gate_weave, brightness_flicker) · voice+music sample (voice/53_02_04, music/022) · case spot-combo-jitter · verdict: ок / перебор / херня — вердикт важнее метрик",
-      "spot-combo-particles-cuts · combo max spot-check (micro_cuts, particles, ghost_composite, pip_composite) · voice+music sample (voice/53_02_04, music/022) · case spot-combo-particles-cuts · verdict: ок / перебор / херня — вердикт важнее метрик"
+      "spot-combo-color-audio · combo max spot-check (curves, colorbalance_midtones, audio_reverb, audio_noise) · tune clips (8), samples (voice/53_02_04, music/022) · case spot-combo-color-audio · verdict: ок / перебор / херня — вердикт важнее метрик",
+      "spot-combo-geometry · combo max spot-check (rotate, crop, pad, aspect_ratio_fill, vignette) · tune clips (8), samples (voice/53_02_04, music/022) · case spot-combo-geometry · verdict: ок / перебор / херня — вердикт важнее метрик",
+      "spot-combo-jitter · combo max spot-check (zoom_breathing, camera_jitter, rotation_wobble, random_zoom_jumps, gate_weave, brightness_flicker) · tune clips (8), samples (voice/53_02_04, music/022) · case spot-combo-jitter · verdict: ок / перебор / херня — вердикт важнее метрик",
+      "spot-combo-particles-cuts · combo max spot-check (micro_cuts, particles, ghost_composite, pip_composite) · tune clips (8), samples (voice/53_02_04, music/022) · case spot-combo-particles-cuts · verdict: ок / перебор / херня — вердикт важнее метрик"
     ],
     "control_caption": "control-max-slots · 9 slots at max: color, grain, microgeometry, overlay, audio, segment_speed, speed, frame_repeat, encoding · strongest candidates at max: audio_replace, pip_composite, curves, colorbalance_midtones, rotate, crop, pad, aspect_ratio_fill, vignette, zoom_breathing, camera_jitter, rotation_wobble, random_zoom_jumps, gate_weave, brightness_flicker, ghost_composite, particles, audio_reverb, audio_noise · voice+music tune (8 clips) · case control-max-slots · verdict: ок / перебор / херня — вердикт важнее метрик",
-    "messages_sent": 37
+    "messages_sent": 37,
+    "revised_sent": true,
+    "revised_case_ids": [
+      "ladder-pip-composite-010",
+      "ladder-pip-composite-020",
+      "ladder-pip-composite-040",
+      "ladder-pip-composite-080",
+      "control-max-slots"
+    ],
+    "revised_captions": [
+      "исправленная версия после ревью · pip_composite · family/pip-composite · slot microgeometry · pip_scale=0.1 · voice+music tune (8 clips) · case ladder-pip-composite-010 · params {\"pip_composite_mode\":\"pip\",\"pip_composite_position\":\"center\",\"pip_dir\":\"backgrounds\",\"pip_require_asset\":true,\"pip_scale_max\":0.1,\"pip_scale_min\":0.1,\"pip_skip_max\":0.0,\"pip_skip_min\":0.0} · verdict: ок / перебор / херня — вердикт важнее метрик",
+      "исправленная версия после ревью · pip_composite · family/pip-composite · slot microgeometry · pip_scale=0.2 · voice+music tune (8 clips) · case ladder-pip-composite-020 · params {\"pip_composite_mode\":\"pip\",\"pip_composite_position\":\"center\",\"pip_dir\":\"backgrounds\",\"pip_require_asset\":true,\"pip_scale_max\":0.2,\"pip_scale_min\":0.2,\"pip_skip_max\":0.0,\"pip_skip_min\":0.0} · verdict: ок / перебор / херня — вердикт важнее метрик",
+      "исправленная версия после ревью · pip_composite · family/pip-composite · slot microgeometry · pip_scale=0.4 · voice+music tune (8 clips) · case ladder-pip-composite-040 · params {\"pip_composite_mode\":\"pip\",\"pip_composite_position\":\"center\",\"pip_dir\":\"backgrounds\",\"pip_require_asset\":true,\"pip_scale_max\":0.4,\"pip_scale_min\":0.4,\"pip_skip_max\":0.0,\"pip_skip_min\":0.0} · verdict: ок / перебор / херня — вердикт важнее метрик",
+      "исправленная версия после ревью · pip_composite · family/pip-composite · slot microgeometry · pip_scale=0.8 · voice+music tune (8 clips) · case ladder-pip-composite-080 · params {\"pip_composite_mode\":\"pip\",\"pip_composite_position\":\"center\",\"pip_dir\":\"backgrounds\",\"pip_require_asset\":true,\"pip_scale_max\":0.8,\"pip_scale_min\":0.8,\"pip_skip_max\":0.0,\"pip_skip_min\":0.0} · verdict: ок / перебор / херня — вердикт важнее метрик",
+      "исправленная версия после ревью · control-max-slots · 9 slots at max: color, grain, microgeometry, overlay, audio, segment_speed, speed, frame_repeat, encoding · strongest candidates at max: audio_replace, pip_composite, curves, colorbalance_midtones, rotate, crop, pad, aspect_ratio_fill, vignette, zoom_breathing, camera_jitter, rotation_wobble, random_zoom_jumps, gate_weave, brightness_flicker, ghost_composite, particles, audio_reverb, audio_noise · voice+music tune (8 clips) · case control-max-slots · verdict: ок / перебор / херня — вердикт важнее метрик"
+    ],
+    "revised_messages_sent": 5
   },
   "external": {
     "content_id_judge_version": "2026-12-21.1",

@@ -28,7 +28,7 @@ _LADDER_SPECS = {
     "brightness_flicker": ("color", "brightness_flicker_amplitude", 0.05, 0.5),
     "curves": ("color", "curves_probability", 0.25, 1.0),
     "pad": ("microgeometry", "pad", 5.0, 100.0),
-    "pip_composite": ("microgeometry", "pip_scale", 0.1, 1.0),
+    "pip_composite": ("microgeometry", "pip_scale", 0.1, 0.8),
     "rotate": ("microgeometry", "rotate", 2.0, 12.0),
     "rotation_wobble": ("microgeometry", "rotation_wobble_depth", 2.0, 10.0),
 }
@@ -38,6 +38,17 @@ _SPOT_CASES = {
     "spot-combo-jitter",
     "spot-combo-particles-cuts",
 }
+_TUNE_VIDEOS = (
+    "voice/53_02_04",
+    "voice/53_02_05",
+    "voice/53_02_06",
+    "music/022",
+    "music/023",
+    "music/009",
+    "music/010",
+    "music/011",
+)
+_SAMPLE_VIDEOS = ("voice/53_02_04", "music/022")
 _SLOT_EFFECTS = {
     "contrast",
     "gamma",
@@ -163,7 +174,8 @@ def test_control_uses_nine_slots_and_engine_order() -> None:
     assert set(names) >= _SLOT_EFFECTS
     assert set(names) >= {"rotate", "crop", "pad", "aspect_ratio_fill", "pip_composite"}
     assert _params(control, "rotate")["rotate_max"] == 15.0
-    assert _params(control, "pip_composite")["pip_scale_max"] == 1.0
+    pip = _params(control, "pip_composite")
+    assert pip["pip_scale_min"] == pip["pip_scale_max"] == 0.1
     assert _params(control, "audio_replace")["audio_replace_required"] is True
     assert "micro_cuts" not in names
     assert names.index("segment_speed") < names.index("speed")
@@ -251,6 +263,10 @@ def test_evidence_control_spot_album_and_external() -> None:
     spots = {item["case_id"] for item in evidence["spot_checks"]}
     assert spots == set(_SPOT_CASES)
     assert all(len(item["effects"]) >= 2 for item in evidence["spot_checks"])
+    for spot in evidence["spot_checks"]:
+        assert tuple(spot["videos"]) == _TUNE_VIDEOS
+        assert tuple(spot["sample_videos"]) == _SAMPLE_VIDEOS
+        assert spot["runs"] == len(spot["videos"])
     control = evidence["control"]
     assert (control["case_id"], control["slots"]) == ("control-max-slots", list(_SLOTS))
     assert control["effects"] == _effect_names(_case_document("control.json")["cases"][0])
@@ -274,6 +290,23 @@ def test_evidence_control_spot_album_and_external() -> None:
     assert set(album["case_ids"]) == {
         value["case_id"] for ladder in evidence["ladders"] for value in ladder["values"]
     } | spots | {"control-max-slots"}
+    revised_ids = {
+        value["case_id"]
+        for ladder in evidence["ladders"]
+        if ladder["effect"] == "pip_composite"
+        for value in ladder["values"]
+    } | {"control-max-slots"}
+    assert album["revised_sent"] is True
+    assert album["revised_messages_sent"] == len(revised_ids) == 5
+    assert set(album["revised_case_ids"]) == revised_ids
+    assert len(album["revised_captions"]) == 5
+    assert all(
+        caption.startswith("исправленная версия после ревью")
+        and _VERDICT in caption
+        and "voice" in caption
+        and "music" in caption
+        for caption in album["revised_captions"]
+    )
     for key, value in evidence["external"].items():
         if key == "content_id_judge_version":
             assert value == evidence["probe"]["judge_version"]

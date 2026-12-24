@@ -366,6 +366,27 @@
       ]
     },
     {
+      "id": "ladder-pip-composite-020",
+      "effects": [
+        {
+          "name": "pip_composite",
+          "params": {
+            "pip_dir": "backgrounds",
+            "pip_skip_min": 0.0,
+            "pip_skip_max": 0.0,
+            "pip_composite_mode": "pip",
+            "pip_composite_position": "center",
+            "pip_require_asset": true,
+            "pip_scale_min": 0.2,
+            "pip_scale_max": 0.2
+          }
+        }
+      ],
+      "attempts": [
+        0
+      ]
+    },
+    {
       "id": "ladder-pip-composite-040",
       "effects": [
         {
@@ -387,7 +408,7 @@
       ]
     },
     {
-      "id": "ladder-pip-composite-070",
+      "id": "ladder-pip-composite-080",
       "effects": [
         {
           "name": "pip_composite",
@@ -398,29 +419,8 @@
             "pip_composite_mode": "pip",
             "pip_composite_position": "center",
             "pip_require_asset": true,
-            "pip_scale_min": 0.7,
-            "pip_scale_max": 0.7
-          }
-        }
-      ],
-      "attempts": [
-        0
-      ]
-    },
-    {
-      "id": "ladder-pip-composite-100",
-      "effects": [
-        {
-          "name": "pip_composite",
-          "params": {
-            "pip_dir": "backgrounds",
-            "pip_skip_min": 0.0,
-            "pip_skip_max": 0.0,
-            "pip_composite_mode": "pip",
-            "pip_composite_position": "center",
-            "pip_require_asset": true,
-            "pip_scale_min": 1.0,
-            "pip_scale_max": 1.0
+            "pip_scale_min": 0.8,
+            "pip_scale_max": 0.8
           }
         }
       ],

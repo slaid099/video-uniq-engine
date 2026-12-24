@@ -1,7 +1,7 @@
 # Ladders and visual album v0.3.0
 
 - Split: `tune`
-- Status: `ready`
+- Status: `needs-decision`
 - Probe: `calibration/reports/v0.3.0/probe.json`
 - Judge version: `2026-12-21.1`
 - Probe comparisons: 296
@@ -32,14 +32,31 @@
 ## Control max slots
 
 - Case: `control-max-slots`
+- Status: `needs-decision`
+- Params source: `calibration/cases/v0.2.0/control.json`
+- pip scale: 0.1
 - Slots: color, grain, microgeometry, overlay, audio, segment_speed, speed, frame_repeat, encoding
-- Runs: 8, successes: 8, failures: 0
-- Overlay applied runs: 8
+- Runs: 8, successes: 7, failures: 1
+- Overlay applied runs: 7
+- Failed checks: frame_count
 - Excluded: micro_cuts
+
+| video | attempt | expected frames | actual frames | delta | tolerance | segments | speed |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | --- |
+| `voice/53_02_04` | 0 | 124 | 122 | 2 | 1 | 18 | 1.05 |
+
+## Blockers
+
+- `control_frame_count_qc_failed`: control-max-slots с параметрами v0.2 и pip_scale=0.1 отклонён integrity-QC по frame_count на voice/53_02_04: delta 2 при допуске 1. причина: pip_scale=0.1 меняет digest кейса, а с ним profile id и derived seed; на этих видео временная стадия дала другой поток кадров, чем ожидает plan; voice/53_02_04: segment_speed 18 сегментов, speed применён 1.05. Нужно решение: принять исключение, исправить движок или откатить pip_scale.
+
+## Needs decision
+
+- `control_frame_count_qc_failed`: control-max-slots не проходит integrity-QC по frame_count: voice/53_02_04. Принять исключение, исправить движок или откатить pip_scale=0.1?
+  Options: accepted_exception, engine_frame_timing_fix, revert_pip_scale
 
 ## Overlay decisions
 
-- Decisions: {'apply': 8}
+- Decisions: {'apply': 7}
 - Skip reasons: {}
 - Asset ids: cal-a
 - Manifest sha256: 2510557f4b81af6a812cdc18042759ac1464d4e972f76a3cd2112dc28677e3f7
@@ -52,11 +69,18 @@
 - Revised sent: True
 - Revised case ids: 5
 - Revised messages: 5
+- Revised superseded case ids: control-max-slots
+- Control correction sent: True
+- Control correction messages: 1
 - Verdict format: ок / перебор / херня (вердикт важнее метрик)
 
 ## Control caption
 
-control-max-slots · 9 slots at max: color, grain, microgeometry, overlay, audio, segment_speed, speed, frame_repeat, encoding · strongest candidates at max: audio_replace, pip_composite, curves, colorbalance_midtones, rotate, crop, pad, aspect_ratio_fill, vignette, zoom_breathing, camera_jitter, rotation_wobble, random_zoom_jumps, gate_weave, brightness_flicker, ghost_composite, particles, audio_reverb, audio_noise · voice+music tune (8 clips) · case control-max-slots · verdict: ок / перебор / херня — вердикт важнее метрик
+control-max-slots · v0.2 params + pip_scale=0.1 · 9 slots at max · tune (8 clips) · runs 8, successes 7, failures 1 · frame_count voice/53_02_04 122/124 (delta 2, допуск 1) · status needs-decision · verdict: ок / перебор / херня
+
+## Control correction caption
+
+исправленная версия после ревью 2 · control-max-slots · v0.2 params + pip_scale=0.1 · 9 slots at max · tune (8 clips) · runs 8, successes 7, failures 1 · frame_count voice/53_02_04 122/124 (delta 2, допуск 1) · status needs-decision · verdict: ок / перебор / херня
 
 ## External artifacts
 
@@ -69,6 +93,7 @@ control-max-slots · 9 slots at max: color, grain, microgeometry, overlay, audio
 - `ladders_output`: `$OUT/ladders-v0.3.0`
 - `control_output`: `$OUT/control-v0.3.0`
 - `contact_sheets`: `$OUT/ladders-v0.3.0/contact_sheets`
+- `control_contact_sheets`: `$OUT/control-v0.3.0/contact_sheets`
 
 ## Rerun commands
 

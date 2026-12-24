@@ -10,6 +10,7 @@ from video_uniq_engine.calibration.cases import load_cases
 
 _ROOT = Path(__file__).resolve().parents[3]
 _CASES = _ROOT / "calibration" / "cases" / "v0.3.0"
+_V02_CASES = _ROOT / "calibration" / "cases" / "v0.2.0"
 _REPORTS = _ROOT / "calibration" / "reports" / "v0.3.0"
 _SLOTS = (
     "color",
@@ -176,6 +177,12 @@ def test_control_uses_nine_slots_and_engine_order() -> None:
     assert _params(control, "rotate")["rotate_max"] == 15.0
     pip = _params(control, "pip_composite")
     assert pip["pip_scale_min"] == pip["pip_scale_max"] == 0.1
+    segment_speed = _params(control, "segment_speed")
+    assert (segment_speed["intensity_min"], segment_speed["intensity_max"]) == (0.04, 0.08)
+    v02 = _load(_V02_CASES / "control.json")["cases"][0]
+    for effect in v02["effects"]:
+        assert _params(control, effect["name"]) == effect["params"], effect["name"]
+    assert names.index("contrast") < names.index("gamma") < names.index("curves")
     assert _params(control, "audio_replace")["audio_replace_required"] is True
     assert "micro_cuts" not in names
     assert names.index("segment_speed") < names.index("speed")
@@ -243,6 +250,8 @@ def test_evidence_links_probe_and_ladders() -> None:
         "control",
         "overlay",
         "album",
+        "blockers",
+        "needs_decision",
         "external",
         "rerun_commands",
     } <= set(evidence)
@@ -251,9 +260,12 @@ def test_evidence_links_probe_and_ladders() -> None:
     if evidence["status"] == "no_candidates":
         _assert_no_candidates(evidence)
         return
-    assert evidence["status"] == "ready"
+    assert evidence["status"] in {"ready", "needs-decision"}
     _assert_ready_probe(evidence)
     _assert_ready_ladders(evidence)
+    if evidence["status"] == "needs-decision":
+        assert evidence["blockers"]
+        assert evidence["needs_decision"]
 
 
 def test_evidence_control_spot_album_and_external() -> None:
@@ -270,16 +282,43 @@ def test_evidence_control_spot_album_and_external() -> None:
     control = evidence["control"]
     assert (control["case_id"], control["slots"]) == ("control-max-slots", list(_SLOTS))
     assert control["effects"] == _effect_names(_case_document("control.json")["cases"][0])
-    assert control["overlay_applied_runs"] == control["runs"]
+    assert control["status"] == evidence["status"]
+    assert control["params_source"] == "calibration/cases/v0.2.0/control.json"
+    assert control["pip_scale"] == 0.1
+    assert control["overlay_applied_runs"] == control["successes"]
     assert control["external_output"] is True
-    assert evidence["overlay"]["decisions"] == {"apply": control["runs"]}
+    assert evidence["overlay"]["decisions"] == {"apply": control["successes"]}
     assert evidence["overlay"]["skip_reasons"] == {}
     assert evidence["overlay"]["asset_ids"] == ["cal-a"]
     assert len(evidence["overlay"]["manifest_sha256"]) == 1
+    if control["status"] == "needs-decision":
+        assert control["failures"] == len(control["qc_failures"]) >= 1
+        assert control["failed_checks"] == ["frame_count"]
+        for failure in control["qc_failures"]:
+            assert failure["failed_checks"] == ["frame_count"]
+            assert failure["frame_count_delta"] == abs(
+                failure["expected_frame_count"] - failure["actual_frame_count"]
+            )
+            assert failure["frame_count_delta"] > failure["frame_count_tolerance"]
+            assert failure["segment_count"] > 0
+            assert isinstance(failure["speed_applied"], bool)
+        assert evidence["blockers"][0]["code"] == "control_frame_count_qc_failed"
+        assert evidence["blockers"][0]["videos"] == [
+            failure["video_id"] for failure in control["qc_failures"]
+        ]
+        assert evidence["blockers"][0]["cause"]
+        assert evidence["needs_decision"][0]["code"] == "control_frame_count_qc_failed"
+        assert evidence["needs_decision"][0]["options"] == [
+            "accepted_exception",
+            "engine_frame_timing_fix",
+            "revert_pip_scale",
+        ]
     album = evidence["album"]
     assert album["sent"] is True
     assert album["control_caption"].startswith("control-max-slots")
     assert _VERDICT in album["control_caption"]
+    if control["status"] == "needs-decision":
+        assert "status needs-decision" in album["control_caption"]
     captions = album["captions"]
     assert len(captions) == len(evidence["ladders"]) * 4
     assert all(_VERDICT in caption for caption in captions)
@@ -307,6 +346,15 @@ def test_evidence_control_spot_album_and_external() -> None:
         and "music" in caption
         for caption in album["revised_captions"]
     )
+    assert album["revised_superseded_case_ids"] == (
+        ["control-max-slots"] if control["status"] == "needs-decision" else []
+    )
+    if control["status"] == "needs-decision":
+        assert album["control_correction_sent"] is True
+        assert album["control_correction_messages_sent"] == 1
+        assert album["control_correction_case_ids"] == ["control-max-slots"]
+        assert album["control_correction_caption"].startswith("исправленная версия после ревью 2")
+        assert _VERDICT in album["control_correction_caption"]
     for key, value in evidence["external"].items():
         if key == "content_id_judge_version":
             assert value == evidence["probe"]["judge_version"]

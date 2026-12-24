@@ -31,7 +31,7 @@
         {
           "name": "segment_speed",
           "params": {
-            "intensity_min": 0.08,
+            "intensity_min": 0.04,
             "intensity_max": 0.08,
             "factor_min": 1.1,
             "factor_max": 1.1,
@@ -46,17 +46,17 @@
           }
         },
         {
-          "name": "curves",
-          "params": {
-            "curves_probability_min": 1.0,
-            "curves_probability_max": 1.0
-          }
-        },
-        {
           "name": "gamma",
           "params": {
             "gamma_min": 1.06,
             "gamma_max": 1.06
+          }
+        },
+        {
+          "name": "curves",
+          "params": {
+            "curves_probability_min": 1.0,
+            "curves_probability_max": 1.0
           }
         },
         {

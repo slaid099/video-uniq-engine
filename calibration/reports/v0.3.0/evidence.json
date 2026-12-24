@@ -2,7 +2,7 @@
   "version": "v0.3.0",
   "corpus_manifest": "calibration/corpus/manifest.json",
   "split": "tune",
-  "status": "ready",
+  "status": "needs-decision",
   "probe": {
     "file": "calibration/reports/v0.3.0/probe.json",
     "judge_version": "2026-12-21.1",
@@ -840,8 +840,8 @@
       "pip_composite",
       "segment_speed",
       "contrast",
-      "curves",
       "gamma",
+      "curves",
       "colorbalance_midtones",
       "noise_grain",
       "crop_zoom",
@@ -879,10 +879,36 @@
       "encoding"
     ],
     "runs": 8,
-    "successes": 8,
-    "failures": 0,
-    "overlay_applied_runs": 8,
+    "successes": 7,
+    "failures": 1,
+    "overlay_applied_runs": 7,
     "external_output": true,
+    "status": "needs-decision",
+    "params_source": "calibration/cases/v0.2.0/control.json",
+    "pip_scale": 0.1,
+    "failed_checks": [
+      "frame_count"
+    ],
+    "qc_failures": [
+      {
+        "video_id": "voice/53_02_04",
+        "attempt": 0,
+        "error_code": "qc_failed",
+        "failed_checks": [
+          "frame_count"
+        ],
+        "expected_frame_count": 124,
+        "actual_frame_count": 122,
+        "frame_count_delta": 2,
+        "frame_count_tolerance": 1,
+        "expected_fps": 27.72,
+        "actual_fps": 27.934027,
+        "segment_count": 18,
+        "speed_applied": true,
+        "speed_reason": null,
+        "speed": 1.05
+      }
+    ],
     "excluded": [
       {
         "effect": "micro_cuts",
@@ -892,7 +918,7 @@
   },
   "overlay": {
     "decisions": {
-      "apply": 8
+      "apply": 7
     },
     "skip_reasons": {},
     "asset_ids": [
@@ -983,7 +1009,7 @@
       "spot-combo-jitter · combo max spot-check (zoom_breathing, camera_jitter, rotation_wobble, random_zoom_jumps, gate_weave, brightness_flicker) · tune clips (8), samples (voice/53_02_04, music/022) · case spot-combo-jitter · verdict: ок / перебор / херня — вердикт важнее метрик",
       "spot-combo-particles-cuts · combo max spot-check (micro_cuts, particles, ghost_composite, pip_composite) · tune clips (8), samples (voice/53_02_04, music/022) · case spot-combo-particles-cuts · verdict: ок / перебор / херня — вердикт важнее метрик"
     ],
-    "control_caption": "control-max-slots · 9 slots at max: color, grain, microgeometry, overlay, audio, segment_speed, speed, frame_repeat, encoding · strongest candidates at max: audio_replace, pip_composite, curves, colorbalance_midtones, rotate, crop, pad, aspect_ratio_fill, vignette, zoom_breathing, camera_jitter, rotation_wobble, random_zoom_jumps, gate_weave, brightness_flicker, ghost_composite, particles, audio_reverb, audio_noise · voice+music tune (8 clips) · case control-max-slots · verdict: ок / перебор / херня — вердикт важнее метрик",
+    "control_caption": "control-max-slots · v0.2 params + pip_scale=0.1 · 9 slots at max · tune (8 clips) · runs 8, successes 7, failures 1 · frame_count voice/53_02_04 122/124 (delta 2, допуск 1) · status needs-decision · verdict: ок / перебор / херня",
     "messages_sent": 37,
     "revised_sent": true,
     "revised_case_ids": [
@@ -1000,8 +1026,44 @@
       "исправленная версия после ревью · pip_composite · family/pip-composite · slot microgeometry · pip_scale=0.8 · voice+music tune (8 clips) · case ladder-pip-composite-080 · params {\"pip_composite_mode\":\"pip\",\"pip_composite_position\":\"center\",\"pip_dir\":\"backgrounds\",\"pip_require_asset\":true,\"pip_scale_max\":0.8,\"pip_scale_min\":0.8,\"pip_skip_max\":0.0,\"pip_skip_min\":0.0} · verdict: ок / перебор / херня — вердикт важнее метрик",
       "исправленная версия после ревью · control-max-slots · 9 slots at max: color, grain, microgeometry, overlay, audio, segment_speed, speed, frame_repeat, encoding · strongest candidates at max: audio_replace, pip_composite, curves, colorbalance_midtones, rotate, crop, pad, aspect_ratio_fill, vignette, zoom_breathing, camera_jitter, rotation_wobble, random_zoom_jumps, gate_weave, brightness_flicker, ghost_composite, particles, audio_reverb, audio_noise · voice+music tune (8 clips) · case control-max-slots · verdict: ок / перебор / херня — вердикт важнее метрик"
     ],
-    "revised_messages_sent": 5
+    "revised_messages_sent": 5,
+    "revised_superseded_case_ids": [
+      "control-max-slots"
+    ],
+    "control_correction_sent": true,
+    "control_correction_case_ids": [
+      "control-max-slots"
+    ],
+    "control_correction_caption": "исправленная версия после ревью 2 · control-max-slots · v0.2 params + pip_scale=0.1 · 9 slots at max · tune (8 clips) · runs 8, successes 7, failures 1 · frame_count voice/53_02_04 122/124 (delta 2, допуск 1) · status needs-decision · verdict: ок / перебор / херня",
+    "control_correction_messages_sent": 1
   },
+  "blockers": [
+    {
+      "code": "control_frame_count_qc_failed",
+      "case_id": "control-max-slots",
+      "videos": [
+        "voice/53_02_04"
+      ],
+      "failed_checks": [
+        "frame_count"
+      ],
+      "frame_count_delta_max": 2,
+      "frame_count_tolerance": 1,
+      "cause": "причина: pip_scale=0.1 меняет digest кейса, а с ним profile id и derived seed; на этих видео временная стадия дала другой поток кадров, чем ожидает plan; voice/53_02_04: segment_speed 18 сегментов, speed применён 1.05",
+      "message": "control-max-slots с параметрами v0.2 и pip_scale=0.1 отклонён integrity-QC по frame_count на voice/53_02_04: delta 2 при допуске 1. причина: pip_scale=0.1 меняет digest кейса, а с ним profile id и derived seed; на этих видео временная стадия дала другой поток кадров, чем ожидает plan; voice/53_02_04: segment_speed 18 сегментов, speed применён 1.05. Нужно решение: принять исключение, исправить движок или откатить pip_scale."
+    }
+  ],
+  "needs_decision": [
+    {
+      "code": "control_frame_count_qc_failed",
+      "question": "control-max-slots не проходит integrity-QC по frame_count: voice/53_02_04. Принять исключение, исправить движок или откатить pip_scale=0.1?",
+      "options": [
+        "accepted_exception",
+        "engine_frame_timing_fix",
+        "revert_pip_scale"
+      ]
+    }
+  ],
   "external": {
     "content_id_judge_version": "2026-12-21.1",
     "corpus_dir": "$CORPUS_DIR",
@@ -1011,7 +1073,8 @@
     "uv_cache_dir": "$UV_CACHE_DIR",
     "ladders_output": "$OUT/ladders-v0.3.0",
     "control_output": "$OUT/control-v0.3.0",
-    "contact_sheets": "$OUT/ladders-v0.3.0/contact_sheets"
+    "contact_sheets": "$OUT/ladders-v0.3.0/contact_sheets",
+    "control_contact_sheets": "$OUT/control-v0.3.0/contact_sheets"
   },
   "rerun_commands": [
     "PATH=$FFMPEG_DIR:$PATH UV_CACHE_DIR=$UV_CACHE_DIR VIDEO_UNIQ_ENGINE_ASSET_ROOTS=$ASSETS flock $HEAVY_LOCK nice -n 10 uv run python -m video_uniq_engine.calibration sweep --manifest calibration/corpus/manifest.json --corpus-dir $CORPUS_DIR --cases calibration/cases/v0.3.0/ladders.json --output-dir $OUT/ladders-v0.3.0 --split tune",

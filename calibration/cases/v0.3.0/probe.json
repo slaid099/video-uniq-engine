@@ -1,0 +1,922 @@
+{
+  "cases": [
+    {
+      "id": "probe-dct-perturb",
+      "effects": [
+        {
+          "name": "dct_perturb",
+          "params": {
+            "dct_perturb_block_size": 2,
+            "dct_perturb_strength_min": 0.3,
+            "dct_perturb_strength_max": 0.3,
+            "dct_perturb_freq_threshold_min": 0.3,
+            "dct_perturb_freq_threshold_max": 0.3,
+            "dct_perturb_channel_skip_min": 0.0,
+            "dct_perturb_channel_skip_max": 0.0
+          }
+        }
+      ],
+      "attempts": [
+        0
+      ]
+    },
+    {
+      "id": "probe-pixel-perturb",
+      "effects": [
+        {
+          "name": "pixel_perturb",
+          "params": {
+            "pixel_perturb_strength_min": 10.0,
+            "pixel_perturb_strength_max": 10.0,
+            "pixel_perturb_probability_min": 1.0,
+            "pixel_perturb_probability_max": 1.0
+          }
+        }
+      ],
+      "attempts": [
+        0
+      ]
+    },
+    {
+      "id": "probe-particles",
+      "effects": [
+        {
+          "name": "particles",
+          "params": {
+            "particles_enabled": true,
+            "particles_density_min": 500,
+            "particles_density_max": 500,
+            "particles_opacity_min": 1.0,
+            "particles_opacity_max": 1.0,
+            "particles_size_min": 10,
+            "particles_size_max": 10,
+            "particles_speed_min": 1.0,
+            "particles_speed_max": 1.0
+          }
+        }
+      ],
+      "attempts": [
+        0
+      ]
+    },
+    {
+      "id": "probe-ghost-composite",
+      "effects": [
+        {
+          "name": "ghost_composite",
+          "params": {
+            "ghost_composite_mode": "blurred_clone",
+            "ghost_composite_skip_min": 0.0,
+            "ghost_composite_skip_max": 0.0,
+            "ghost_composite_opacity_min": 0.97,
+            "ghost_composite_opacity_max": 0.97,
+            "ghost_composite_blur_sigma_min": 500.0,
+            "ghost_composite_blur_sigma_max": 500.0
+          }
+        }
+      ],
+      "attempts": [
+        0
+      ]
+    },
+    {
+      "id": "probe-pip-composite",
+      "effects": [
+        {
+          "name": "pip_composite",
+          "params": {
+            "pip_dir": "backgrounds",
+            "pip_skip_min": 0.0,
+            "pip_skip_max": 0.0,
+            "pip_scale_min": 0.1,
+            "pip_scale_max": 0.1,
+            "pip_composite_mode": "pip",
+            "pip_composite_position": "center",
+            "pip_require_asset": false
+          }
+        }
+      ],
+      "attempts": [
+        0
+      ]
+    },
+    {
+      "id": "probe-rotate",
+      "effects": [
+        {
+          "name": "rotate",
+          "params": {
+            "rotate_min": 12.0,
+            "rotate_max": 12.0
+          }
+        }
+      ],
+      "attempts": [
+        0
+      ]
+    },
+    {
+      "id": "probe-crop",
+      "effects": [
+        {
+          "name": "crop",
+          "params": {
+            "crop_min": 100,
+            "crop_max": 100
+          }
+        }
+      ],
+      "attempts": [
+        0
+      ]
+    },
+    {
+      "id": "probe-pad",
+      "effects": [
+        {
+          "name": "pad",
+          "params": {
+            "pad_min": 100,
+            "pad_max": 100
+          }
+        }
+      ],
+      "attempts": [
+        0
+      ]
+    },
+    {
+      "id": "probe-aspect-ratio-fill",
+      "effects": [
+        {
+          "name": "aspect_ratio_fill",
+          "params": {
+            "target_width": 1080,
+            "target_height": 1920,
+            "background_blur_sigma_min": 50,
+            "background_blur_sigma_max": 50,
+            "background_scale_factor_min": 3.0,
+            "background_scale_factor_max": 3.0
+          }
+        }
+      ],
+      "attempts": [
+        0
+      ]
+    },
+    {
+      "id": "probe-vignette",
+      "effects": [
+        {
+          "name": "vignette",
+          "params": {
+            "vignette_probability_min": 1.0,
+            "vignette_probability_max": 1.0,
+            "vignette_strength_min": 0.5,
+            "vignette_strength_max": 0.5
+          }
+        }
+      ],
+      "attempts": [
+        0
+      ]
+    },
+    {
+      "id": "probe-zoom-breathing",
+      "effects": [
+        {
+          "name": "zoom_breathing",
+          "params": {
+            "zoom_breathing_depth_min": 12.0,
+            "zoom_breathing_depth_max": 12.0,
+            "zoom_breathing_duration_intensity_min": 1.0,
+            "zoom_breathing_duration_intensity_max": 1.0,
+            "zoom_breathing_gap_intensity_min": 1.0,
+            "zoom_breathing_gap_intensity_max": 1.0,
+            "zoom_breathing_center_x_min": 0.0,
+            "zoom_breathing_center_x_max": 0.0,
+            "zoom_breathing_center_y_min": 0.0,
+            "zoom_breathing_center_y_max": 0.0
+          }
+        }
+      ],
+      "attempts": [
+        0
+      ]
+    },
+    {
+      "id": "probe-camera-jitter",
+      "effects": [
+        {
+          "name": "camera_jitter",
+          "params": {
+            "camera_jitter_amplitude_min": 2.0,
+            "camera_jitter_amplitude_max": 2.0,
+            "camera_jitter_duration_intensity_min": 0.05,
+            "camera_jitter_duration_intensity_max": 0.05,
+            "camera_jitter_gap_intensity_min": 0.1,
+            "camera_jitter_gap_intensity_max": 0.1,
+            "camera_jitter_freq_min": 6.0,
+            "camera_jitter_freq_max": 6.0
+          }
+        }
+      ],
+      "attempts": [
+        0
+      ]
+    },
+    {
+      "id": "probe-rotation-wobble",
+      "effects": [
+        {
+          "name": "rotation_wobble",
+          "params": {
+            "rotation_wobble_depth_min": 10.0,
+            "rotation_wobble_depth_max": 10.0,
+            "rotation_wobble_duration_intensity_min": 1.0,
+            "rotation_wobble_duration_intensity_max": 1.0,
+            "rotation_wobble_gap_intensity_min": 1.0,
+            "rotation_wobble_gap_intensity_max": 1.0
+          }
+        }
+      ],
+      "attempts": [
+        0
+      ]
+    },
+    {
+      "id": "probe-random-zoom-jumps",
+      "effects": [
+        {
+          "name": "random_zoom_jumps",
+          "params": {
+            "random_zoom_jumps_count_min": 4,
+            "random_zoom_jumps_count_max": 4,
+            "random_zoom_jumps_factor_min": 2.0,
+            "random_zoom_jumps_factor_max": 2.0,
+            "random_zoom_jumps_duration_min": 0.2,
+            "random_zoom_jumps_duration_max": 0.2
+          }
+        }
+      ],
+      "attempts": [
+        0
+      ]
+    },
+    {
+      "id": "probe-gate-weave",
+      "effects": [
+        {
+          "name": "gate_weave",
+          "params": {
+            "gate_weave_amplitude_min": 1.0,
+            "gate_weave_amplitude_max": 1.0,
+            "gate_weave_probability_min": 0.5,
+            "gate_weave_probability_max": 0.5
+          }
+        }
+      ],
+      "attempts": [
+        0
+      ]
+    },
+    {
+      "id": "probe-brightness-flicker",
+      "effects": [
+        {
+          "name": "brightness_flicker",
+          "params": {
+            "brightness_flicker_amplitude_min": 0.5,
+            "brightness_flicker_amplitude_max": 0.5,
+            "brightness_flicker_probability_min": 1.0,
+            "brightness_flicker_probability_max": 1.0
+          }
+        }
+      ],
+      "attempts": [
+        0
+      ]
+    },
+    {
+      "id": "probe-micro-cuts",
+      "effects": [
+        {
+          "name": "micro_cuts",
+          "params": {
+            "micro_cuts_count_min": 10,
+            "micro_cuts_count_max": 10,
+            "micro_cuts_duration_min": 0.2,
+            "micro_cuts_duration_max": 0.2,
+            "micro_cuts_mode": "jump_cut"
+          }
+        }
+      ],
+      "attempts": [
+        0
+      ]
+    },
+    {
+      "id": "probe-frame-ghosting",
+      "effects": [
+        {
+          "name": "frame_ghosting",
+          "params": {
+            "frame_ghosting_enabled": true,
+            "frame_ghosting_channel_skip_min": 0.0,
+            "frame_ghosting_channel_skip_max": 0.0,
+            "frame_ghosting_opacity_min": 0.15,
+            "frame_ghosting_opacity_max": 0.15
+          }
+        }
+      ],
+      "attempts": [
+        0
+      ]
+    },
+    {
+      "id": "probe-time-trim",
+      "effects": [
+        {
+          "name": "time_trim",
+          "params": {
+            "time_trim_enabled": true,
+            "time_trim_start_seconds_min": 2.0,
+            "time_trim_start_seconds_max": 2.0,
+            "time_trim_end_seconds_min": 2.0,
+            "time_trim_end_seconds_max": 2.0
+          }
+        }
+      ],
+      "attempts": [
+        0
+      ]
+    },
+    {
+      "id": "probe-audio-replace",
+      "effects": [
+        {
+          "name": "audio_replace",
+          "params": {
+            "audio_replace_enabled": true,
+            "audio_replace_dir": "audio",
+            "audio_replace_probability_min": 0.0,
+            "audio_replace_probability_max": 0.0,
+            "audio_replace_channel_skip_min": 0.0,
+            "audio_replace_channel_skip_max": 0.0,
+            "audio_replace_required": false
+          }
+        }
+      ],
+      "attempts": [
+        0
+      ]
+    },
+    {
+      "id": "probe-audio-reverb",
+      "effects": [
+        {
+          "name": "audio_reverb",
+          "params": {
+            "audio_reverb_enabled": true,
+            "audio_reverb_probability_min": 1.0,
+            "audio_reverb_probability_max": 1.0,
+            "audio_reverb_delay_min": 150,
+            "audio_reverb_delay_max": 150,
+            "audio_reverb_decay_min": 0.1,
+            "audio_reverb_decay_max": 0.1,
+            "audio_reverb_in_gain": 1.0,
+            "audio_reverb_out_gain": 1.0
+          }
+        }
+      ],
+      "attempts": [
+        0
+      ]
+    },
+    {
+      "id": "probe-audio-phaser",
+      "effects": [
+        {
+          "name": "audio_phaser",
+          "params": {
+            "audio_phaser_enabled": true,
+            "audio_phaser_probability_min": 1.0,
+            "audio_phaser_probability_max": 1.0
+          }
+        }
+      ],
+      "attempts": [
+        0
+      ]
+    },
+    {
+      "id": "probe-audio-noise",
+      "effects": [
+        {
+          "name": "audio_noise",
+          "params": {
+            "audio_noise_enabled": true,
+            "audio_noise_probability_min": 1.0,
+            "audio_noise_probability_max": 1.0,
+            "audio_noise_level_min": 0.1,
+            "audio_noise_level_max": 0.1,
+            "audio_noise_color": "pink"
+          }
+        }
+      ],
+      "attempts": [
+        0
+      ]
+    },
+    {
+      "id": "probe-audio-stereo-swap",
+      "effects": [
+        {
+          "name": "audio_stereo_swap",
+          "params": {
+            "audio_stereo_swap_enabled": true,
+            "audio_stereo_swap_probability_min": 1.0,
+            "audio_stereo_swap_probability_max": 1.0
+          }
+        }
+      ],
+      "attempts": [
+        0
+      ]
+    },
+    {
+      "id": "probe-curves",
+      "effects": [
+        {
+          "name": "curves",
+          "params": {
+            "curves_probability_min": 1.0,
+            "curves_probability_max": 1.0
+          }
+        }
+      ],
+      "attempts": [
+        0
+      ]
+    },
+    {
+      "id": "probe-colorbalance-shadows",
+      "effects": [
+        {
+          "name": "colorbalance_shadows",
+          "params": {
+            "colorbalance_shadows_min": -1.0,
+            "colorbalance_shadows_max": 1.0
+          }
+        }
+      ],
+      "attempts": [
+        0
+      ]
+    },
+    {
+      "id": "probe-colorbalance-midtones",
+      "effects": [
+        {
+          "name": "colorbalance_midtones",
+          "params": {
+            "colorbalance_midtones_min": -1.0,
+            "colorbalance_midtones_max": 1.0
+          }
+        }
+      ],
+      "attempts": [
+        0
+      ]
+    },
+    {
+      "id": "probe-hue-saturation",
+      "effects": [
+        {
+          "name": "hue_saturation",
+          "params": {
+            "hue_saturation_min": 3.0,
+            "hue_saturation_max": 3.0
+          }
+        }
+      ],
+      "attempts": [
+        0
+      ]
+    },
+    {
+      "id": "probe-combo-dct-strong",
+      "effects": [
+        {
+          "name": "dct_perturb",
+          "params": {
+            "dct_perturb_block_size": 2,
+            "dct_perturb_strength_min": 0.3,
+            "dct_perturb_strength_max": 0.3,
+            "dct_perturb_freq_threshold_min": 0.3,
+            "dct_perturb_freq_threshold_max": 0.3,
+            "dct_perturb_channel_skip_min": 0.0,
+            "dct_perturb_channel_skip_max": 0.0
+          }
+        },
+        {
+          "name": "ghost_composite",
+          "params": {
+            "ghost_composite_mode": "blurred_clone",
+            "ghost_composite_skip_min": 0.0,
+            "ghost_composite_skip_max": 0.0,
+            "ghost_composite_opacity_min": 0.97,
+            "ghost_composite_opacity_max": 0.97,
+            "ghost_composite_blur_sigma_min": 500.0,
+            "ghost_composite_blur_sigma_max": 500.0
+          }
+        },
+        {
+          "name": "pixel_perturb",
+          "params": {
+            "pixel_perturb_strength_min": 10.0,
+            "pixel_perturb_strength_max": 10.0,
+            "pixel_perturb_probability_min": 1.0,
+            "pixel_perturb_probability_max": 1.0
+          }
+        },
+        {
+          "name": "frame_ghosting",
+          "params": {
+            "frame_ghosting_enabled": true,
+            "frame_ghosting_channel_skip_min": 0.0,
+            "frame_ghosting_channel_skip_max": 0.0,
+            "frame_ghosting_opacity_min": 0.15,
+            "frame_ghosting_opacity_max": 0.15
+          }
+        }
+      ],
+      "attempts": [
+        0
+      ]
+    },
+    {
+      "id": "probe-combo-geometry",
+      "effects": [
+        {
+          "name": "rotate",
+          "params": {
+            "rotate_min": 15.0,
+            "rotate_max": 15.0
+          }
+        },
+        {
+          "name": "crop",
+          "params": {
+            "crop_min": 100,
+            "crop_max": 100
+          }
+        },
+        {
+          "name": "pad",
+          "params": {
+            "pad_min": 100,
+            "pad_max": 100
+          }
+        },
+        {
+          "name": "aspect_ratio_fill",
+          "params": {
+            "target_width": 1080,
+            "target_height": 1920,
+            "background_blur_sigma_min": 50,
+            "background_blur_sigma_max": 50,
+            "background_scale_factor_min": 3.0,
+            "background_scale_factor_max": 3.0
+          }
+        },
+        {
+          "name": "vignette",
+          "params": {
+            "vignette_probability_min": 1.0,
+            "vignette_probability_max": 1.0,
+            "vignette_strength_min": 0.5,
+            "vignette_strength_max": 0.5
+          }
+        }
+      ],
+      "attempts": [
+        0
+      ]
+    },
+    {
+      "id": "probe-combo-jitter",
+      "effects": [
+        {
+          "name": "zoom_breathing",
+          "params": {
+            "zoom_breathing_depth_min": 12.0,
+            "zoom_breathing_depth_max": 12.0,
+            "zoom_breathing_duration_intensity_min": 1.0,
+            "zoom_breathing_duration_intensity_max": 1.0,
+            "zoom_breathing_gap_intensity_min": 1.0,
+            "zoom_breathing_gap_intensity_max": 1.0,
+            "zoom_breathing_center_x_min": 0.0,
+            "zoom_breathing_center_x_max": 0.0,
+            "zoom_breathing_center_y_min": 0.0,
+            "zoom_breathing_center_y_max": 0.0
+          }
+        },
+        {
+          "name": "camera_jitter",
+          "params": {
+            "camera_jitter_amplitude_min": 2.0,
+            "camera_jitter_amplitude_max": 2.0,
+            "camera_jitter_duration_intensity_min": 0.05,
+            "camera_jitter_duration_intensity_max": 0.05,
+            "camera_jitter_gap_intensity_min": 0.1,
+            "camera_jitter_gap_intensity_max": 0.1,
+            "camera_jitter_freq_min": 6.0,
+            "camera_jitter_freq_max": 6.0
+          }
+        },
+        {
+          "name": "rotation_wobble",
+          "params": {
+            "rotation_wobble_depth_min": 10.0,
+            "rotation_wobble_depth_max": 10.0,
+            "rotation_wobble_duration_intensity_min": 1.0,
+            "rotation_wobble_duration_intensity_max": 1.0,
+            "rotation_wobble_gap_intensity_min": 1.0,
+            "rotation_wobble_gap_intensity_max": 1.0
+          }
+        },
+        {
+          "name": "random_zoom_jumps",
+          "params": {
+            "random_zoom_jumps_count_min": 4,
+            "random_zoom_jumps_count_max": 4,
+            "random_zoom_jumps_factor_min": 2.0,
+            "random_zoom_jumps_factor_max": 2.0,
+            "random_zoom_jumps_duration_min": 0.2,
+            "random_zoom_jumps_duration_max": 0.2
+          }
+        },
+        {
+          "name": "gate_weave",
+          "params": {
+            "gate_weave_amplitude_min": 1.0,
+            "gate_weave_amplitude_max": 1.0,
+            "gate_weave_probability_min": 0.5,
+            "gate_weave_probability_max": 0.5
+          }
+        },
+        {
+          "name": "brightness_flicker",
+          "params": {
+            "brightness_flicker_amplitude_min": 0.5,
+            "brightness_flicker_amplitude_max": 0.5,
+            "brightness_flicker_probability_min": 1.0,
+            "brightness_flicker_probability_max": 1.0
+          }
+        }
+      ],
+      "attempts": [
+        0
+      ]
+    },
+    {
+      "id": "probe-combo-particles-cuts",
+      "effects": [
+        {
+          "name": "micro_cuts",
+          "params": {
+            "micro_cuts_count_min": 10,
+            "micro_cuts_count_max": 10,
+            "micro_cuts_duration_min": 0.2,
+            "micro_cuts_duration_max": 0.2,
+            "micro_cuts_mode": "jump_cut"
+          }
+        },
+        {
+          "name": "particles",
+          "params": {
+            "particles_enabled": true,
+            "particles_density_min": 500,
+            "particles_density_max": 500,
+            "particles_opacity_min": 1.0,
+            "particles_opacity_max": 1.0,
+            "particles_size_min": 10,
+            "particles_size_max": 10,
+            "particles_speed_min": 1.0,
+            "particles_speed_max": 1.0
+          }
+        },
+        {
+          "name": "ghost_composite",
+          "params": {
+            "ghost_composite_mode": "blurred_clone",
+            "ghost_composite_skip_min": 0.0,
+            "ghost_composite_skip_max": 0.0,
+            "ghost_composite_opacity_min": 0.97,
+            "ghost_composite_opacity_max": 0.97,
+            "ghost_composite_blur_sigma_min": 500.0,
+            "ghost_composite_blur_sigma_max": 500.0
+          }
+        },
+        {
+          "name": "pip_composite",
+          "params": {
+            "pip_dir": "backgrounds",
+            "pip_skip_min": 0.0,
+            "pip_skip_max": 0.0,
+            "pip_scale_min": 0.1,
+            "pip_scale_max": 0.1,
+            "pip_composite_mode": "pip",
+            "pip_composite_position": "center",
+            "pip_require_asset": false
+          }
+        }
+      ],
+      "attempts": [
+        0
+      ]
+    },
+    {
+      "id": "probe-combo-trim",
+      "effects": [
+        {
+          "name": "time_trim",
+          "params": {
+            "time_trim_enabled": true,
+            "time_trim_start_seconds_min": 2.0,
+            "time_trim_start_seconds_max": 2.0,
+            "time_trim_end_seconds_min": 2.0,
+            "time_trim_end_seconds_max": 2.0
+          }
+        },
+        {
+          "name": "speed",
+          "params": {
+            "speed_min": 1.05,
+            "speed_max": 1.05
+          }
+        },
+        {
+          "name": "frame_repeat",
+          "params": {
+            "frame_repeat_probability_min": 0.25,
+            "frame_repeat_probability_max": 0.25
+          }
+        }
+      ],
+      "attempts": [
+        0
+      ]
+    },
+    {
+      "id": "probe-combo-audio-replace",
+      "effects": [
+        {
+          "name": "audio_replace",
+          "params": {
+            "audio_replace_enabled": true,
+            "audio_replace_dir": "audio",
+            "audio_replace_probability_min": 0.0,
+            "audio_replace_probability_max": 0.0,
+            "audio_replace_channel_skip_min": 0.0,
+            "audio_replace_channel_skip_max": 0.0,
+            "audio_replace_required": false
+          }
+        },
+        {
+          "name": "audio_reverb",
+          "params": {
+            "audio_reverb_enabled": true,
+            "audio_reverb_probability_min": 1.0,
+            "audio_reverb_probability_max": 1.0,
+            "audio_reverb_delay_min": 150,
+            "audio_reverb_delay_max": 150,
+            "audio_reverb_decay_min": 0.1,
+            "audio_reverb_decay_max": 0.1,
+            "audio_reverb_in_gain": 1.0,
+            "audio_reverb_out_gain": 1.0
+          }
+        },
+        {
+          "name": "audio_phaser",
+          "params": {
+            "audio_phaser_enabled": true,
+            "audio_phaser_probability_min": 1.0,
+            "audio_phaser_probability_max": 1.0
+          }
+        },
+        {
+          "name": "audio_noise",
+          "params": {
+            "audio_noise_enabled": true,
+            "audio_noise_probability_min": 1.0,
+            "audio_noise_probability_max": 1.0,
+            "audio_noise_level_min": 0.1,
+            "audio_noise_level_max": 0.1,
+            "audio_noise_color": "pink"
+          }
+        }
+      ],
+      "attempts": [
+        0
+      ]
+    },
+    {
+      "id": "probe-combo-audio-strong",
+      "effects": [
+        {
+          "name": "audio_reverb",
+          "params": {
+            "audio_reverb_enabled": true,
+            "audio_reverb_probability_min": 1.0,
+            "audio_reverb_probability_max": 1.0,
+            "audio_reverb_delay_min": 150,
+            "audio_reverb_delay_max": 150,
+            "audio_reverb_decay_min": 0.1,
+            "audio_reverb_decay_max": 0.1,
+            "audio_reverb_in_gain": 1.0,
+            "audio_reverb_out_gain": 1.0
+          }
+        },
+        {
+          "name": "audio_phaser",
+          "params": {
+            "audio_phaser_enabled": true,
+            "audio_phaser_probability_min": 1.0,
+            "audio_phaser_probability_max": 1.0
+          }
+        },
+        {
+          "name": "audio_noise",
+          "params": {
+            "audio_noise_enabled": true,
+            "audio_noise_probability_min": 1.0,
+            "audio_noise_probability_max": 1.0,
+            "audio_noise_level_min": 0.1,
+            "audio_noise_level_max": 0.1,
+            "audio_noise_color": "pink"
+          }
+        },
+        {
+          "name": "audio_stereo_swap",
+          "params": {
+            "audio_stereo_swap_enabled": true,
+            "audio_stereo_swap_probability_min": 1.0,
+            "audio_stereo_swap_probability_max": 1.0
+          }
+        }
+      ],
+      "attempts": [
+        0
+      ]
+    },
+    {
+      "id": "probe-combo-color-audio",
+      "effects": [
+        {
+          "name": "curves",
+          "params": {
+            "curves_probability_min": 1.0,
+            "curves_probability_max": 1.0
+          }
+        },
+        {
+          "name": "colorbalance_midtones",
+          "params": {
+            "colorbalance_midtones_min": -1.0,
+            "colorbalance_midtones_max": 1.0
+          }
+        },
+        {
+          "name": "audio_reverb",
+          "params": {
+            "audio_reverb_enabled": true,
+            "audio_reverb_probability_min": 1.0,
+            "audio_reverb_probability_max": 1.0,
+            "audio_reverb_delay_min": 150,
+            "audio_reverb_delay_max": 150,
+            "audio_reverb_decay_min": 0.1,
+            "audio_reverb_decay_max": 0.1,
+            "audio_reverb_in_gain": 1.0,
+            "audio_reverb_out_gain": 1.0
+          }
+        },
+        {
+          "name": "audio_noise",
+          "params": {
+            "audio_noise_enabled": true,
+            "audio_noise_probability_min": 1.0,
+            "audio_noise_probability_max": 1.0,
+            "audio_noise_level_min": 0.1,
+            "audio_noise_level_max": 0.1,
+            "audio_noise_color": "pink"
+          }
+        }
+      ],
+      "attempts": [
+        0
+      ]
+    }
+  ]
+}

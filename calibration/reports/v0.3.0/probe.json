@@ -1,0 +1,3908 @@
+{
+  "version": "v0.3.0",
+  "corpus_manifest": "calibration/corpus/manifest.json",
+  "split": "tune",
+  "judge_version": "2026-12-21.1",
+  "probe_cases": [
+    "calibration/cases/v0.3.0/probe.json",
+    "calibration/cases/v0.3.0/probe-overlay.json"
+  ],
+  "not_probed": [
+    "lut3d"
+  ],
+  "cases": [
+    {
+      "case_id": "probe-aspect-ratio-fill",
+      "kind": "solo",
+      "effects": [
+        "aspect_ratio_fill"
+      ],
+      "params": {
+        "aspect_ratio_fill": {
+          "target_width": 1080,
+          "target_height": 1080,
+          "background_blur_sigma_min": 50,
+          "background_blur_sigma_max": 50,
+          "background_scale_factor_min": 3.0,
+          "background_scale_factor_max": 3.0
+        }
+      },
+      "comparisons": 8,
+      "passed": 0,
+      "failed": 8,
+      "failure_codes": {
+        "video_fingerprint_match": 0,
+        "audio_fingerprint_match": 8
+      },
+      "candidate": true,
+      "matrix": [
+        {
+          "video_id": "voice/53_02_04",
+          "category": "voice",
+          "status": "failed",
+          "failure_codes": [
+            "audio_fingerprint_match"
+          ]
+        },
+        {
+          "video_id": "voice/53_02_05",
+          "category": "voice",
+          "status": "failed",
+          "failure_codes": [
+            "audio_fingerprint_match"
+          ]
+        },
+        {
+          "video_id": "voice/53_02_06",
+          "category": "voice",
+          "status": "failed",
+          "failure_codes": [
+            "audio_fingerprint_match"
+          ]
+        },
+        {
+          "video_id": "music/022",
+          "category": "music",
+          "status": "failed",
+          "failure_codes": [
+            "audio_fingerprint_match"
+          ]
+        },
+        {
+          "video_id": "music/023",
+          "category": "music",
+          "status": "failed",
+          "failure_codes": [
+            "audio_fingerprint_match"
+          ]
+        },
+        {
+          "video_id": "music/009",
+          "category": "music",
+          "status": "failed",
+          "failure_codes": [
+            "audio_fingerprint_match"
+          ]
+        },
+        {
+          "video_id": "music/010",
+          "category": "music",
+          "status": "failed",
+          "failure_codes": [
+            "audio_fingerprint_match"
+          ]
+        },
+        {
+          "video_id": "music/011",
+          "category": "music",
+          "status": "failed",
+          "failure_codes": [
+            "audio_fingerprint_match"
+          ]
+        }
+      ]
+    },
+    {
+      "case_id": "probe-audio-noise",
+      "kind": "solo",
+      "effects": [
+        "audio_noise"
+      ],
+      "params": {
+        "audio_noise": {
+          "audio_noise_enabled": true,
+          "audio_noise_probability_min": 1.0,
+          "audio_noise_probability_max": 1.0,
+          "audio_noise_level_min": 0.1,
+          "audio_noise_level_max": 0.1,
+          "audio_noise_color": "pink"
+        }
+      },
+      "comparisons": 8,
+      "passed": 0,
+      "failed": 8,
+      "failure_codes": {
+        "video_fingerprint_match": 8,
+        "audio_fingerprint_match": 8
+      },
+      "candidate": false,
+      "matrix": [
+        {
+          "video_id": "voice/53_02_04",
+          "category": "voice",
+          "status": "failed",
+          "failure_codes": [
+            "audio_fingerprint_match",
+            "video_fingerprint_match"
+          ]
+        },
+        {
+          "video_id": "voice/53_02_05",
+          "category": "voice",
+          "status": "failed",
+          "failure_codes": [
+            "audio_fingerprint_match",
+            "video_fingerprint_match"
+          ]
+        },
+        {
+          "video_id": "voice/53_02_06",
+          "category": "voice",
+          "status": "failed",
+          "failure_codes": [
+            "audio_fingerprint_match",
+            "video_fingerprint_match"
+          ]
+        },
+        {
+          "video_id": "music/022",
+          "category": "music",
+          "status": "failed",
+          "failure_codes": [
+            "audio_fingerprint_match",
+            "video_fingerprint_match"
+          ]
+        },
+        {
+          "video_id": "music/023",
+          "category": "music",
+          "status": "failed",
+          "failure_codes": [
+            "audio_fingerprint_match",
+            "video_fingerprint_match"
+          ]
+        },
+        {
+          "video_id": "music/009",
+          "category": "music",
+          "status": "failed",
+          "failure_codes": [
+            "audio_fingerprint_match",
+            "video_fingerprint_match"
+          ]
+        },
+        {
+          "video_id": "music/010",
+          "category": "music",
+          "status": "failed",
+          "failure_codes": [
+            "audio_fingerprint_match",
+            "video_fingerprint_match"
+          ]
+        },
+        {
+          "video_id": "music/011",
+          "category": "music",
+          "status": "failed",
+          "failure_codes": [
+            "audio_fingerprint_match",
+            "video_fingerprint_match"
+          ]
+        }
+      ]
+    },
+    {
+      "case_id": "probe-audio-phaser",
+      "kind": "solo",
+      "effects": [
+        "audio_phaser"
+      ],
+      "params": {
+        "audio_phaser": {
+          "audio_phaser_enabled": true,
+          "audio_phaser_probability_min": 1.0,
+          "audio_phaser_probability_max": 1.0
+        }
+      },
+      "comparisons": 8,
+      "passed": 0,
+      "failed": 8,
+      "failure_codes": {
+        "video_fingerprint_match": 8,
+        "audio_fingerprint_match": 8
+      },
+      "candidate": false,
+      "matrix": [
+        {
+          "video_id": "voice/53_02_04",
+          "category": "voice",
+          "status": "failed",
+          "failure_codes": [
+            "audio_fingerprint_match",
+            "video_fingerprint_match"
+          ]
+        },
+        {
+          "video_id": "voice/53_02_05",
+          "category": "voice",
+          "status": "failed",
+          "failure_codes": [
+            "audio_fingerprint_match",
+            "video_fingerprint_match"
+          ]
+        },
+        {
+          "video_id": "voice/53_02_06",
+          "category": "voice",
+          "status": "failed",
+          "failure_codes": [
+            "audio_fingerprint_match",
+            "video_fingerprint_match"
+          ]
+        },
+        {
+          "video_id": "music/022",
+          "category": "music",
+          "status": "failed",
+          "failure_codes": [
+            "audio_fingerprint_match",
+            "video_fingerprint_match"
+          ]
+        },
+        {
+          "video_id": "music/023",
+          "category": "music",
+          "status": "failed",
+          "failure_codes": [
+            "audio_fingerprint_match",
+            "video_fingerprint_match"
+          ]
+        },
+        {
+          "video_id": "music/009",
+          "category": "music",
+          "status": "failed",
+          "failure_codes": [
+            "audio_fingerprint_match",
+            "video_fingerprint_match"
+          ]
+        },
+        {
+          "video_id": "music/010",
+          "category": "music",
+          "status": "failed",
+          "failure_codes": [
+            "audio_fingerprint_match",
+            "video_fingerprint_match"
+          ]
+        },
+        {
+          "video_id": "music/011",
+          "category": "music",
+          "status": "failed",
+          "failure_codes": [
+            "audio_fingerprint_match",
+            "video_fingerprint_match"
+          ]
+        }
+      ]
+    },
+    {
+      "case_id": "probe-audio-replace",
+      "kind": "solo",
+      "effects": [
+        "audio_replace"
+      ],
+      "params": {
+        "audio_replace": {
+          "audio_replace_enabled": true,
+          "audio_replace_dir": "audio",
+          "audio_replace_probability_min": 1.0,
+          "audio_replace_probability_max": 1.0,
+          "audio_replace_channel_skip_min": 0.0,
+          "audio_replace_channel_skip_max": 0.0,
+          "audio_replace_required": true
+        }
+      },
+      "comparisons": 8,
+      "passed": 0,
+      "failed": 8,
+      "failure_codes": {
+        "video_fingerprint_match": 8,
+        "audio_fingerprint_match": 3
+      },
+      "candidate": true,
+      "matrix": [
+        {
+          "video_id": "voice/53_02_04",
+          "category": "voice",
+          "status": "failed",
+          "failure_codes": [
+            "video_fingerprint_match"
+          ]
+        },
+        {
+          "video_id": "voice/53_02_05",
+          "category": "voice",
+          "status": "failed",
+          "failure_codes": [
+            "audio_fingerprint_match",
+            "video_fingerprint_match"
+          ]
+        },
+        {
+          "video_id": "voice/53_02_06",
+          "category": "voice",
+          "status": "failed",
+          "failure_codes": [
+            "video_fingerprint_match"
+          ]
+        },
+        {
+          "video_id": "music/022",
+          "category": "music",
+          "status": "failed",
+          "failure_codes": [
+            "video_fingerprint_match"
+          ]
+        },
+        {
+          "video_id": "music/023",
+          "category": "music",
+          "status": "failed",
+          "failure_codes": [
+            "video_fingerprint_match"
+          ]
+        },
+        {
+          "video_id": "music/009",
+          "category": "music",
+          "status": "failed",
+          "failure_codes": [
+            "audio_fingerprint_match",
+            "video_fingerprint_match"
+          ]
+        },
+        {
+          "video_id": "music/010",
+          "category": "music",
+          "status": "failed",
+          "failure_codes": [
+            "video_fingerprint_match"
+          ]
+        },
+        {
+          "video_id": "music/011",
+          "category": "music",
+          "status": "failed",
+          "failure_codes": [
+            "audio_fingerprint_match",
+            "video_fingerprint_match"
+          ]
+        }
+      ]
+    },
+    {
+      "case_id": "probe-audio-reverb",
+      "kind": "solo",
+      "effects": [
+        "audio_reverb"
+      ],
+      "params": {
+        "audio_reverb": {
+          "audio_reverb_enabled": true,
+          "audio_reverb_probability_min": 1.0,
+          "audio_reverb_probability_max": 1.0,
+          "audio_reverb_delay_min": 150,
+          "audio_reverb_delay_max": 150,
+          "audio_reverb_decay_min": 0.1,
+          "audio_reverb_decay_max": 0.1,
+          "audio_reverb_in_gain": 1.0,
+          "audio_reverb_out_gain": 1.0
+        }
+      },
+      "comparisons": 8,
+      "passed": 0,
+      "failed": 8,
+      "failure_codes": {
+        "video_fingerprint_match": 8,
+        "audio_fingerprint_match": 8
+      },
+      "candidate": false,
+      "matrix": [
+        {
+          "video_id": "voice/53_02_04",
+          "category": "voice",
+          "status": "failed",
+          "failure_codes": [
+            "audio_fingerprint_match",
+            "video_fingerprint_match"
+          ]
+        },
+        {
+          "video_id": "voice/53_02_05",
+          "category": "voice",
+          "status": "failed",
+          "failure_codes": [
+            "audio_fingerprint_match",
+            "video_fingerprint_match"
+          ]
+        },
+        {
+          "video_id": "voice/53_02_06",
+          "category": "voice",
+          "status": "failed",
+          "failure_codes": [
+            "audio_fingerprint_match",
+            "video_fingerprint_match"
+          ]
+        },
+        {
+          "video_id": "music/022",
+          "category": "music",
+          "status": "failed",
+          "failure_codes": [
+            "audio_fingerprint_match",
+            "video_fingerprint_match"
+          ]
+        },
+        {
+          "video_id": "music/023",
+          "category": "music",
+          "status": "failed",
+          "failure_codes": [
+            "audio_fingerprint_match",
+            "video_fingerprint_match"
+          ]
+        },
+        {
+          "video_id": "music/009",
+          "category": "music",
+          "status": "failed",
+          "failure_codes": [
+            "audio_fingerprint_match",
+            "video_fingerprint_match"
+          ]
+        },
+        {
+          "video_id": "music/010",
+          "category": "music",
+          "status": "failed",
+          "failure_codes": [
+            "audio_fingerprint_match",
+            "video_fingerprint_match"
+          ]
+        },
+        {
+          "video_id": "music/011",
+          "category": "music",
+          "status": "failed",
+          "failure_codes": [
+            "audio_fingerprint_match",
+            "video_fingerprint_match"
+          ]
+        }
+      ]
+    },
+    {
+      "case_id": "probe-audio-stereo-swap",
+      "kind": "solo",
+      "effects": [
+        "audio_stereo_swap"
+      ],
+      "params": {
+        "audio_stereo_swap": {
+          "audio_stereo_swap_enabled": true,
+          "audio_stereo_swap_probability_min": 1.0,
+          "audio_stereo_swap_probability_max": 1.0
+        }
+      },
+      "comparisons": 8,
+      "passed": 0,
+      "failed": 8,
+      "failure_codes": {
+        "video_fingerprint_match": 8,
+        "audio_fingerprint_match": 8
+      },
+      "candidate": false,
+      "matrix": [
+        {
+          "video_id": "voice/53_02_04",
+          "category": "voice",
+          "status": "failed",
+          "failure_codes": [
+            "audio_fingerprint_match",
+            "video_fingerprint_match"
+          ]
+        },
+        {
+          "video_id": "voice/53_02_05",
+          "category": "voice",
+          "status": "failed",
+          "failure_codes": [
+            "audio_fingerprint_match",
+            "video_fingerprint_match"
+          ]
+        },
+        {
+          "video_id": "voice/53_02_06",
+          "category": "voice",
+          "status": "failed",
+          "failure_codes": [
+            "audio_fingerprint_match",
+            "video_fingerprint_match"
+          ]
+        },
+        {
+          "video_id": "music/022",
+          "category": "music",
+          "status": "failed",
+          "failure_codes": [
+            "audio_fingerprint_match",
+            "video_fingerprint_match"
+          ]
+        },
+        {
+          "video_id": "music/023",
+          "category": "music",
+          "status": "failed",
+          "failure_codes": [
+            "audio_fingerprint_match",
+            "video_fingerprint_match"
+          ]
+        },
+        {
+          "video_id": "music/009",
+          "category": "music",
+          "status": "failed",
+          "failure_codes": [
+            "audio_fingerprint_match",
+            "video_fingerprint_match"
+          ]
+        },
+        {
+          "video_id": "music/010",
+          "category": "music",
+          "status": "failed",
+          "failure_codes": [
+            "audio_fingerprint_match",
+            "video_fingerprint_match"
+          ]
+        },
+        {
+          "video_id": "music/011",
+          "category": "music",
+          "status": "failed",
+          "failure_codes": [
+            "audio_fingerprint_match",
+            "video_fingerprint_match"
+          ]
+        }
+      ]
+    },
+    {
+      "case_id": "probe-brightness-flicker",
+      "kind": "solo",
+      "effects": [
+        "brightness_flicker"
+      ],
+      "params": {
+        "brightness_flicker": {
+          "brightness_flicker_amplitude_min": 0.5,
+          "brightness_flicker_amplitude_max": 0.5,
+          "brightness_flicker_probability_min": 1.0,
+          "brightness_flicker_probability_max": 1.0
+        }
+      },
+      "comparisons": 8,
+      "passed": 0,
+      "failed": 8,
+      "failure_codes": {
+        "video_fingerprint_match": 0,
+        "audio_fingerprint_match": 8
+      },
+      "candidate": true,
+      "matrix": [
+        {
+          "video_id": "voice/53_02_04",
+          "category": "voice",
+          "status": "failed",
+          "failure_codes": [
+            "audio_fingerprint_match"
+          ]
+        },
+        {
+          "video_id": "voice/53_02_05",
+          "category": "voice",
+          "status": "failed",
+          "failure_codes": [
+            "audio_fingerprint_match"
+          ]
+        },
+        {
+          "video_id": "voice/53_02_06",
+          "category": "voice",
+          "status": "failed",
+          "failure_codes": [
+            "audio_fingerprint_match"
+          ]
+        },
+        {
+          "video_id": "music/022",
+          "category": "music",
+          "status": "failed",
+          "failure_codes": [
+            "audio_fingerprint_match"
+          ]
+        },
+        {
+          "video_id": "music/023",
+          "category": "music",
+          "status": "failed",
+          "failure_codes": [
+            "audio_fingerprint_match"
+          ]
+        },
+        {
+          "video_id": "music/009",
+          "category": "music",
+          "status": "failed",
+          "failure_codes": [
+            "audio_fingerprint_match"
+          ]
+        },
+        {
+          "video_id": "music/010",
+          "category": "music",
+          "status": "failed",
+          "failure_codes": [
+            "audio_fingerprint_match"
+          ]
+        },
+        {
+          "video_id": "music/011",
+          "category": "music",
+          "status": "failed",
+          "failure_codes": [
+            "audio_fingerprint_match"
+          ]
+        }
+      ]
+    },
+    {
+      "case_id": "probe-camera-jitter",
+      "kind": "solo",
+      "effects": [
+        "camera_jitter"
+      ],
+      "params": {
+        "camera_jitter": {
+          "camera_jitter_amplitude_min": 2.0,
+          "camera_jitter_amplitude_max": 2.0,
+          "camera_jitter_duration_intensity_min": 0.05,
+          "camera_jitter_duration_intensity_max": 0.05,
+          "camera_jitter_gap_intensity_min": 0.1,
+          "camera_jitter_gap_intensity_max": 0.1,
+          "camera_jitter_freq_min": 6.0,
+          "camera_jitter_freq_max": 6.0
+        }
+      },
+      "comparisons": 8,
+      "passed": 0,
+      "failed": 8,
+      "failure_codes": {
+        "video_fingerprint_match": 8,
+        "audio_fingerprint_match": 8
+      },
+      "candidate": false,
+      "matrix": [
+        {
+          "video_id": "voice/53_02_04",
+          "category": "voice",
+          "status": "failed",
+          "failure_codes": [
+            "audio_fingerprint_match",
+            "video_fingerprint_match"
+          ]
+        },
+        {
+          "video_id": "voice/53_02_05",
+          "category": "voice",
+          "status": "failed",
+          "failure_codes": [
+            "audio_fingerprint_match",
+            "video_fingerprint_match"
+          ]
+        },
+        {
+          "video_id": "voice/53_02_06",
+          "category": "voice",
+          "status": "failed",
+          "failure_codes": [
+            "audio_fingerprint_match",
+            "video_fingerprint_match"
+          ]
+        },
+        {
+          "video_id": "music/022",
+          "category": "music",
+          "status": "failed",
+          "failure_codes": [
+            "audio_fingerprint_match",
+            "video_fingerprint_match"
+          ]
+        },
+        {
+          "video_id": "music/023",
+          "category": "music",
+          "status": "failed",
+          "failure_codes": [
+            "audio_fingerprint_match",
+            "video_fingerprint_match"
+          ]
+        },
+        {
+          "video_id": "music/009",
+          "category": "music",
+          "status": "failed",
+          "failure_codes": [
+            "audio_fingerprint_match",
+            "video_fingerprint_match"
+          ]
+        },
+        {
+          "video_id": "music/010",
+          "category": "music",
+          "status": "failed",
+          "failure_codes": [
+            "audio_fingerprint_match",
+            "video_fingerprint_match"
+          ]
+        },
+        {
+          "video_id": "music/011",
+          "category": "music",
+          "status": "failed",
+          "failure_codes": [
+            "audio_fingerprint_match",
+            "video_fingerprint_match"
+          ]
+        }
+      ]
+    },
+    {
+      "case_id": "probe-colorbalance-midtones",
+      "kind": "solo",
+      "effects": [
+        "colorbalance_midtones"
+      ],
+      "params": {
+        "colorbalance_midtones": {
+          "colorbalance_midtones_min": -1.0,
+          "colorbalance_midtones_max": 1.0
+        }
+      },
+      "comparisons": 8,
+      "passed": 0,
+      "failed": 8,
+      "failure_codes": {
+        "video_fingerprint_match": 8,
+        "audio_fingerprint_match": 8
+      },
+      "candidate": false,
+      "matrix": [
+        {
+          "video_id": "voice/53_02_04",
+          "category": "voice",
+          "status": "failed",
+          "failure_codes": [
+            "audio_fingerprint_match",
+            "video_fingerprint_match"
+          ]
+        },
+        {
+          "video_id": "voice/53_02_05",
+          "category": "voice",
+          "status": "failed",
+          "failure_codes": [
+            "audio_fingerprint_match",
+            "video_fingerprint_match"
+          ]
+        },
+        {
+          "video_id": "voice/53_02_06",
+          "category": "voice",
+          "status": "failed",
+          "failure_codes": [
+            "audio_fingerprint_match",
+            "video_fingerprint_match"
+          ]
+        },
+        {
+          "video_id": "music/022",
+          "category": "music",
+          "status": "failed",
+          "failure_codes": [
+            "audio_fingerprint_match",
+            "video_fingerprint_match"
+          ]
+        },
+        {
+          "video_id": "music/023",
+          "category": "music",
+          "status": "failed",
+          "failure_codes": [
+            "audio_fingerprint_match",
+            "video_fingerprint_match"
+          ]
+        },
+        {
+          "video_id": "music/009",
+          "category": "music",
+          "status": "failed",
+          "failure_codes": [
+            "audio_fingerprint_match",
+            "video_fingerprint_match"
+          ]
+        },
+        {
+          "video_id": "music/010",
+          "category": "music",
+          "status": "failed",
+          "failure_codes": [
+            "audio_fingerprint_match",
+            "video_fingerprint_match"
+          ]
+        },
+        {
+          "video_id": "music/011",
+          "category": "music",
+          "status": "failed",
+          "failure_codes": [
+            "audio_fingerprint_match",
+            "video_fingerprint_match"
+          ]
+        }
+      ]
+    },
+    {
+      "case_id": "probe-colorbalance-shadows",
+      "kind": "solo",
+      "effects": [
+        "colorbalance_shadows"
+      ],
+      "params": {
+        "colorbalance_shadows": {
+          "colorbalance_shadows_min": -1.0,
+          "colorbalance_shadows_max": 1.0
+        }
+      },
+      "comparisons": 8,
+      "passed": 0,
+      "failed": 8,
+      "failure_codes": {
+        "video_fingerprint_match": 8,
+        "audio_fingerprint_match": 8
+      },
+      "candidate": false,
+      "matrix": [
+        {
+          "video_id": "voice/53_02_04",
+          "category": "voice",
+          "status": "failed",
+          "failure_codes": [
+            "audio_fingerprint_match",
+            "video_fingerprint_match"
+          ]
+        },
+        {
+          "video_id": "voice/53_02_05",
+          "category": "voice",
+          "status": "failed",
+          "failure_codes": [
+            "audio_fingerprint_match",
+            "video_fingerprint_match"
+          ]
+        },
+        {
+          "video_id": "voice/53_02_06",
+          "category": "voice",
+          "status": "failed",
+          "failure_codes": [
+            "audio_fingerprint_match",
+            "video_fingerprint_match"
+          ]
+        },
+        {
+          "video_id": "music/022",
+          "category": "music",
+          "status": "failed",
+          "failure_codes": [
+            "audio_fingerprint_match",
+            "video_fingerprint_match"
+          ]
+        },
+        {
+          "video_id": "music/023",
+          "category": "music",
+          "status": "failed",
+          "failure_codes": [
+            "audio_fingerprint_match",
+            "video_fingerprint_match"
+          ]
+        },
+        {
+          "video_id": "music/009",
+          "category": "music",
+          "status": "failed",
+          "failure_codes": [
+            "audio_fingerprint_match",
+            "video_fingerprint_match"
+          ]
+        },
+        {
+          "video_id": "music/010",
+          "category": "music",
+          "status": "failed",
+          "failure_codes": [
+            "audio_fingerprint_match",
+            "video_fingerprint_match"
+          ]
+        },
+        {
+          "video_id": "music/011",
+          "category": "music",
+          "status": "failed",
+          "failure_codes": [
+            "audio_fingerprint_match",
+            "video_fingerprint_match"
+          ]
+        }
+      ]
+    },
+    {
+      "case_id": "probe-combo-audio-replace",
+      "kind": "combo",
+      "effects": [
+        "audio_replace",
+        "audio_reverb",
+        "audio_phaser",
+        "audio_noise"
+      ],
+      "params": {
+        "audio_replace": {
+          "audio_replace_enabled": true,
+          "audio_replace_dir": "audio",
+          "audio_replace_probability_min": 1.0,
+          "audio_replace_probability_max": 1.0,
+          "audio_replace_channel_skip_min": 0.0,
+          "audio_replace_channel_skip_max": 0.0,
+          "audio_replace_required": true
+        },
+        "audio_reverb": {
+          "audio_reverb_enabled": true,
+          "audio_reverb_probability_min": 1.0,
+          "audio_reverb_probability_max": 1.0,
+          "audio_reverb_delay_min": 150,
+          "audio_reverb_delay_max": 150,
+          "audio_reverb_decay_min": 0.1,
+          "audio_reverb_decay_max": 0.1,
+          "audio_reverb_in_gain": 1.0,
+          "audio_reverb_out_gain": 1.0
+        },
+        "audio_phaser": {
+          "audio_phaser_enabled": true,
+          "audio_phaser_probability_min": 1.0,
+          "audio_phaser_probability_max": 1.0
+        },
+        "audio_noise": {
+          "audio_noise_enabled": true,
+          "audio_noise_probability_min": 1.0,
+          "audio_noise_probability_max": 1.0,
+          "audio_noise_level_min": 0.1,
+          "audio_noise_level_max": 0.1,
+          "audio_noise_color": "pink"
+        }
+      },
+      "comparisons": 8,
+      "passed": 0,
+      "failed": 8,
+      "failure_codes": {
+        "video_fingerprint_match": 8,
+        "audio_fingerprint_match": 8
+      },
+      "candidate": false,
+      "matrix": [
+        {
+          "video_id": "voice/53_02_04",
+          "category": "voice",
+          "status": "failed",
+          "failure_codes": [
+            "audio_fingerprint_match",
+            "video_fingerprint_match"
+          ]
+        },
+        {
+          "video_id": "voice/53_02_05",
+          "category": "voice",
+          "status": "failed",
+          "failure_codes": [
+            "audio_fingerprint_match",
+            "video_fingerprint_match"
+          ]
+        },
+        {
+          "video_id": "voice/53_02_06",
+          "category": "voice",
+          "status": "failed",
+          "failure_codes": [
+            "audio_fingerprint_match",
+            "video_fingerprint_match"
+          ]
+        },
+        {
+          "video_id": "music/022",
+          "category": "music",
+          "status": "failed",
+          "failure_codes": [
+            "audio_fingerprint_match",
+            "video_fingerprint_match"
+          ]
+        },
+        {
+          "video_id": "music/023",
+          "category": "music",
+          "status": "failed",
+          "failure_codes": [
+            "audio_fingerprint_match",
+            "video_fingerprint_match"
+          ]
+        },
+        {
+          "video_id": "music/009",
+          "category": "music",
+          "status": "failed",
+          "failure_codes": [
+            "audio_fingerprint_match",
+            "video_fingerprint_match"
+          ]
+        },
+        {
+          "video_id": "music/010",
+          "category": "music",
+          "status": "failed",
+          "failure_codes": [
+            "audio_fingerprint_match",
+            "video_fingerprint_match"
+          ]
+        },
+        {
+          "video_id": "music/011",
+          "category": "music",
+          "status": "failed",
+          "failure_codes": [
+            "audio_fingerprint_match",
+            "video_fingerprint_match"
+          ]
+        }
+      ]
+    },
+    {
+      "case_id": "probe-combo-audio-strong",
+      "kind": "combo",
+      "effects": [
+        "audio_reverb",
+        "audio_phaser",
+        "audio_noise",
+        "audio_stereo_swap"
+      ],
+      "params": {
+        "audio_reverb": {
+          "audio_reverb_enabled": true,
+          "audio_reverb_probability_min": 1.0,
+          "audio_reverb_probability_max": 1.0,
+          "audio_reverb_delay_min": 150,
+          "audio_reverb_delay_max": 150,
+          "audio_reverb_decay_min": 0.1,
+          "audio_reverb_decay_max": 0.1,
+          "audio_reverb_in_gain": 1.0,
+          "audio_reverb_out_gain": 1.0
+        },
+        "audio_phaser": {
+          "audio_phaser_enabled": true,
+          "audio_phaser_probability_min": 1.0,
+          "audio_phaser_probability_max": 1.0
+        },
+        "audio_noise": {
+          "audio_noise_enabled": true,
+          "audio_noise_probability_min": 1.0,
+          "audio_noise_probability_max": 1.0,
+          "audio_noise_level_min": 0.1,
+          "audio_noise_level_max": 0.1,
+          "audio_noise_color": "pink"
+        },
+        "audio_stereo_swap": {
+          "audio_stereo_swap_enabled": true,
+          "audio_stereo_swap_probability_min": 1.0,
+          "audio_stereo_swap_probability_max": 1.0
+        }
+      },
+      "comparisons": 8,
+      "passed": 0,
+      "failed": 8,
+      "failure_codes": {
+        "video_fingerprint_match": 8,
+        "audio_fingerprint_match": 8
+      },
+      "candidate": false,
+      "matrix": [
+        {
+          "video_id": "voice/53_02_04",
+          "category": "voice",
+          "status": "failed",
+          "failure_codes": [
+            "audio_fingerprint_match",
+            "video_fingerprint_match"
+          ]
+        },
+        {
+          "video_id": "voice/53_02_05",
+          "category": "voice",
+          "status": "failed",
+          "failure_codes": [
+            "audio_fingerprint_match",
+            "video_fingerprint_match"
+          ]
+        },
+        {
+          "video_id": "voice/53_02_06",
+          "category": "voice",
+          "status": "failed",
+          "failure_codes": [
+            "audio_fingerprint_match",
+            "video_fingerprint_match"
+          ]
+        },
+        {
+          "video_id": "music/022",
+          "category": "music",
+          "status": "failed",
+          "failure_codes": [
+            "audio_fingerprint_match",
+            "video_fingerprint_match"
+          ]
+        },
+        {
+          "video_id": "music/023",
+          "category": "music",
+          "status": "failed",
+          "failure_codes": [
+            "audio_fingerprint_match",
+            "video_fingerprint_match"
+          ]
+        },
+        {
+          "video_id": "music/009",
+          "category": "music",
+          "status": "failed",
+          "failure_codes": [
+            "audio_fingerprint_match",
+            "video_fingerprint_match"
+          ]
+        },
+        {
+          "video_id": "music/010",
+          "category": "music",
+          "status": "failed",
+          "failure_codes": [
+            "audio_fingerprint_match",
+            "video_fingerprint_match"
+          ]
+        },
+        {
+          "video_id": "music/011",
+          "category": "music",
+          "status": "failed",
+          "failure_codes": [
+            "audio_fingerprint_match",
+            "video_fingerprint_match"
+          ]
+        }
+      ]
+    },
+    {
+      "case_id": "probe-combo-color-audio",
+      "kind": "combo",
+      "effects": [
+        "curves",
+        "colorbalance_midtones",
+        "audio_reverb",
+        "audio_noise"
+      ],
+      "params": {
+        "curves": {
+          "curves_probability_min": 1.0,
+          "curves_probability_max": 1.0
+        },
+        "colorbalance_midtones": {
+          "colorbalance_midtones_min": -1.0,
+          "colorbalance_midtones_max": 1.0
+        },
+        "audio_reverb": {
+          "audio_reverb_enabled": true,
+          "audio_reverb_probability_min": 1.0,
+          "audio_reverb_probability_max": 1.0,
+          "audio_reverb_delay_min": 150,
+          "audio_reverb_delay_max": 150,
+          "audio_reverb_decay_min": 0.1,
+          "audio_reverb_decay_max": 0.1,
+          "audio_reverb_in_gain": 1.0,
+          "audio_reverb_out_gain": 1.0
+        },
+        "audio_noise": {
+          "audio_noise_enabled": true,
+          "audio_noise_probability_min": 1.0,
+          "audio_noise_probability_max": 1.0,
+          "audio_noise_level_min": 0.1,
+          "audio_noise_level_max": 0.1,
+          "audio_noise_color": "pink"
+        }
+      },
+      "comparisons": 8,
+      "passed": 0,
+      "failed": 8,
+      "failure_codes": {
+        "video_fingerprint_match": 6,
+        "audio_fingerprint_match": 8
+      },
+      "candidate": true,
+      "matrix": [
+        {
+          "video_id": "voice/53_02_04",
+          "category": "voice",
+          "status": "failed",
+          "failure_codes": [
+            "audio_fingerprint_match"
+          ]
+        },
+        {
+          "video_id": "voice/53_02_05",
+          "category": "voice",
+          "status": "failed",
+          "failure_codes": [
+            "audio_fingerprint_match",
+            "video_fingerprint_match"
+          ]
+        },
+        {
+          "video_id": "voice/53_02_06",
+          "category": "voice",
+          "status": "failed",
+          "failure_codes": [
+            "audio_fingerprint_match"
+          ]
+        },
+        {
+          "video_id": "music/022",
+          "category": "music",
+          "status": "failed",
+          "failure_codes": [
+            "audio_fingerprint_match",
+            "video_fingerprint_match"
+          ]
+        },
+        {
+          "video_id": "music/023",
+          "category": "music",
+          "status": "failed",
+          "failure_codes": [
+            "audio_fingerprint_match",
+            "video_fingerprint_match"
+          ]
+        },
+        {
+          "video_id": "music/009",
+          "category": "music",
+          "status": "failed",
+          "failure_codes": [
+            "audio_fingerprint_match",
+            "video_fingerprint_match"
+          ]
+        },
+        {
+          "video_id": "music/010",
+          "category": "music",
+          "status": "failed",
+          "failure_codes": [
+            "audio_fingerprint_match",
+            "video_fingerprint_match"
+          ]
+        },
+        {
+          "video_id": "music/011",
+          "category": "music",
+          "status": "failed",
+          "failure_codes": [
+            "audio_fingerprint_match",
+            "video_fingerprint_match"
+          ]
+        }
+      ]
+    },
+    {
+      "case_id": "probe-combo-dct-strong",
+      "kind": "combo",
+      "effects": [
+        "dct_perturb",
+        "ghost_composite",
+        "pixel_perturb",
+        "frame_ghosting"
+      ],
+      "params": {
+        "dct_perturb": {
+          "dct_perturb_block_size": 2,
+          "dct_perturb_strength_min": 0.3,
+          "dct_perturb_strength_max": 0.3,
+          "dct_perturb_channel_skip_min": 0.0,
+          "dct_perturb_channel_skip_max": 0.0
+        },
+        "ghost_composite": {
+          "ghost_composite_mode": "blurred_clone",
+          "ghost_composite_skip_min": 0.0,
+          "ghost_composite_skip_max": 0.0,
+          "ghost_composite_opacity_min": 0.97,
+          "ghost_composite_opacity_max": 0.97,
+          "ghost_composite_blur_sigma_min": 500.0,
+          "ghost_composite_blur_sigma_max": 500.0
+        },
+        "pixel_perturb": {
+          "pixel_perturb_strength_min": 10.0,
+          "pixel_perturb_strength_max": 10.0,
+          "pixel_perturb_probability_min": 1.0,
+          "pixel_perturb_probability_max": 1.0
+        },
+        "frame_ghosting": {
+          "frame_ghosting_enabled": true,
+          "frame_ghosting_channel_skip_min": 0.0,
+          "frame_ghosting_channel_skip_max": 0.0,
+          "frame_ghosting_opacity_min": 0.15,
+          "frame_ghosting_opacity_max": 0.15
+        }
+      },
+      "comparisons": 8,
+      "passed": 0,
+      "failed": 8,
+      "failure_codes": {
+        "video_fingerprint_match": 8,
+        "audio_fingerprint_match": 8
+      },
+      "candidate": false,
+      "matrix": [
+        {
+          "video_id": "voice/53_02_04",
+          "category": "voice",
+          "status": "failed",
+          "failure_codes": [
+            "audio_fingerprint_match",
+            "video_fingerprint_match"
+          ]
+        },
+        {
+          "video_id": "voice/53_02_05",
+          "category": "voice",
+          "status": "failed",
+          "failure_codes": [
+            "audio_fingerprint_match",
+            "video_fingerprint_match"
+          ]
+        },
+        {
+          "video_id": "voice/53_02_06",
+          "category": "voice",
+          "status": "failed",
+          "failure_codes": [
+            "audio_fingerprint_match",
+            "video_fingerprint_match"
+          ]
+        },
+        {
+          "video_id": "music/022",
+          "category": "music",
+          "status": "failed",
+          "failure_codes": [
+            "audio_fingerprint_match",
+            "video_fingerprint_match"
+          ]
+        },
+        {
+          "video_id": "music/023",
+          "category": "music",
+          "status": "failed",
+          "failure_codes": [
+            "audio_fingerprint_match",
+            "video_fingerprint_match"
+          ]
+        },
+        {
+          "video_id": "music/009",
+          "category": "music",
+          "status": "failed",
+          "failure_codes": [
+            "audio_fingerprint_match",
+            "video_fingerprint_match"
+          ]
+        },
+        {
+          "video_id": "music/010",
+          "category": "music",
+          "status": "failed",
+          "failure_codes": [
+            "audio_fingerprint_match",
+            "video_fingerprint_match"
+          ]
+        },
+        {
+          "video_id": "music/011",
+          "category": "music",
+          "status": "failed",
+          "failure_codes": [
+            "audio_fingerprint_match",
+            "video_fingerprint_match"
+          ]
+        }
+      ]
+    },
+    {
+      "case_id": "probe-combo-geometry",
+      "kind": "combo",
+      "effects": [
+        "rotate",
+        "crop",
+        "pad",
+        "aspect_ratio_fill",
+        "vignette"
+      ],
+      "params": {
+        "rotate": {
+          "rotate_min": 15.0,
+          "rotate_max": 15.0
+        },
+        "crop": {
+          "crop_min": 100,
+          "crop_max": 100
+        },
+        "pad": {
+          "pad_min": 100,
+          "pad_max": 100
+        },
+        "aspect_ratio_fill": {
+          "target_width": 1080,
+          "target_height": 1080,
+          "background_blur_sigma_min": 50,
+          "background_blur_sigma_max": 50,
+          "background_scale_factor_min": 3.0,
+          "background_scale_factor_max": 3.0
+        },
+        "vignette": {
+          "vignette_probability_min": 1.0,
+          "vignette_probability_max": 1.0,
+          "vignette_strength_min": 0.5,
+          "vignette_strength_max": 0.5
+        }
+      },
+      "comparisons": 8,
+      "passed": 0,
+      "failed": 8,
+      "failure_codes": {
+        "video_fingerprint_match": 0,
+        "audio_fingerprint_match": 8
+      },
+      "candidate": true,
+      "matrix": [
+        {
+          "video_id": "voice/53_02_04",
+          "category": "voice",
+          "status": "failed",
+          "failure_codes": [
+            "audio_fingerprint_match"
+          ]
+        },
+        {
+          "video_id": "voice/53_02_05",
+          "category": "voice",
+          "status": "failed",
+          "failure_codes": [
+            "audio_fingerprint_match"
+          ]
+        },
+        {
+          "video_id": "voice/53_02_06",
+          "category": "voice",
+          "status": "failed",
+          "failure_codes": [
+            "audio_fingerprint_match"
+          ]
+        },
+        {
+          "video_id": "music/022",
+          "category": "music",
+          "status": "failed",
+          "failure_codes": [
+            "audio_fingerprint_match"
+          ]
+        },
+        {
+          "video_id": "music/023",
+          "category": "music",
+          "status": "failed",
+          "failure_codes": [
+            "audio_fingerprint_match"
+          ]
+        },
+        {
+          "video_id": "music/009",
+          "category": "music",
+          "status": "failed",
+          "failure_codes": [
+            "audio_fingerprint_match"
+          ]
+        },
+        {
+          "video_id": "music/010",
+          "category": "music",
+          "status": "failed",
+          "failure_codes": [
+            "audio_fingerprint_match"
+          ]
+        },
+        {
+          "video_id": "music/011",
+          "category": "music",
+          "status": "failed",
+          "failure_codes": [
+            "audio_fingerprint_match"
+          ]
+        }
+      ]
+    },
+    {
+      "case_id": "probe-combo-jitter",
+      "kind": "combo",
+      "effects": [
+        "zoom_breathing",
+        "camera_jitter",
+        "rotation_wobble",
+        "random_zoom_jumps",
+        "gate_weave",
+        "brightness_flicker"
+      ],
+      "params": {
+        "zoom_breathing": {
+          "zoom_breathing_depth_min": 12.0,
+          "zoom_breathing_depth_max": 12.0,
+          "zoom_breathing_duration_intensity_min": 1.0,
+          "zoom_breathing_duration_intensity_max": 1.0,
+          "zoom_breathing_gap_intensity_min": 1.0,
+          "zoom_breathing_gap_intensity_max": 1.0,
+          "zoom_breathing_center_x_min": 0.0,
+          "zoom_breathing_center_x_max": 0.0,
+          "zoom_breathing_center_y_min": 0.0,
+          "zoom_breathing_center_y_max": 0.0
+        },
+        "camera_jitter": {
+          "camera_jitter_amplitude_min": 2.0,
+          "camera_jitter_amplitude_max": 2.0,
+          "camera_jitter_duration_intensity_min": 0.05,
+          "camera_jitter_duration_intensity_max": 0.05,
+          "camera_jitter_gap_intensity_min": 0.1,
+          "camera_jitter_gap_intensity_max": 0.1,
+          "camera_jitter_freq_min": 6.0,
+          "camera_jitter_freq_max": 6.0
+        },
+        "rotation_wobble": {
+          "rotation_wobble_depth_min": 10.0,
+          "rotation_wobble_depth_max": 10.0,
+          "rotation_wobble_duration_intensity_min": 1.0,
+          "rotation_wobble_duration_intensity_max": 1.0,
+          "rotation_wobble_gap_intensity_min": 1.0,
+          "rotation_wobble_gap_intensity_max": 1.0
+        },
+        "random_zoom_jumps": {
+          "random_zoom_jumps_count_min": 4,
+          "random_zoom_jumps_count_max": 4,
+          "random_zoom_jumps_factor_min": 2.0,
+          "random_zoom_jumps_factor_max": 2.0,
+          "random_zoom_jumps_duration_min": 0.2,
+          "random_zoom_jumps_duration_max": 0.2
+        },
+        "gate_weave": {
+          "gate_weave_amplitude_min": 1.0,
+          "gate_weave_amplitude_max": 1.0,
+          "gate_weave_probability_min": 0.5,
+          "gate_weave_probability_max": 0.5
+        },
+        "brightness_flicker": {
+          "brightness_flicker_amplitude_min": 0.5,
+          "brightness_flicker_amplitude_max": 0.5,
+          "brightness_flicker_probability_min": 1.0,
+          "brightness_flicker_probability_max": 1.0
+        }
+      },
+      "comparisons": 8,
+      "passed": 0,
+      "failed": 8,
+      "failure_codes": {
+        "video_fingerprint_match": 0,
+        "audio_fingerprint_match": 8
+      },
+      "candidate": true,
+      "matrix": [
+        {
+          "video_id": "voice/53_02_04",
+          "category": "voice",
+          "status": "failed",
+          "failure_codes": [
+            "audio_fingerprint_match"
+          ]
+        },
+        {
+          "video_id": "voice/53_02_05",
+          "category": "voice",
+          "status": "failed",
+          "failure_codes": [
+            "audio_fingerprint_match"
+          ]
+        },
+        {
+          "video_id": "voice/53_02_06",
+          "category": "voice",
+          "status": "failed",
+          "failure_codes": [
+            "audio_fingerprint_match"
+          ]
+        },
+        {
+          "video_id": "music/022",
+          "category": "music",
+          "status": "failed",
+          "failure_codes": [
+            "audio_fingerprint_match"
+          ]
+        },
+        {
+          "video_id": "music/023",
+          "category": "music",
+          "status": "failed",
+          "failure_codes": [
+            "audio_fingerprint_match"
+          ]
+        },
+        {
+          "video_id": "music/009",
+          "category": "music",
+          "status": "failed",
+          "failure_codes": [
+            "audio_fingerprint_match"
+          ]
+        },
+        {
+          "video_id": "music/010",
+          "category": "music",
+          "status": "failed",
+          "failure_codes": [
+            "audio_fingerprint_match"
+          ]
+        },
+        {
+          "video_id": "music/011",
+          "category": "music",
+          "status": "failed",
+          "failure_codes": [
+            "audio_fingerprint_match"
+          ]
+        }
+      ]
+    },
+    {
+      "case_id": "probe-combo-particles-cuts",
+      "kind": "combo",
+      "effects": [
+        "micro_cuts",
+        "particles",
+        "ghost_composite",
+        "pip_composite"
+      ],
+      "params": {
+        "micro_cuts": {
+          "micro_cuts_count_min": 10,
+          "micro_cuts_count_max": 10,
+          "micro_cuts_duration_min": 0.2,
+          "micro_cuts_duration_max": 0.2,
+          "micro_cuts_mode": "jump_cut"
+        },
+        "particles": {
+          "particles_enabled": true,
+          "particles_density_min": 500,
+          "particles_density_max": 500,
+          "particles_opacity_min": 1.0,
+          "particles_opacity_max": 1.0,
+          "particles_size_min": 10,
+          "particles_size_max": 10,
+          "particles_speed_min": 1.0,
+          "particles_speed_max": 1.0
+        },
+        "ghost_composite": {
+          "ghost_composite_mode": "blurred_clone",
+          "ghost_composite_skip_min": 0.0,
+          "ghost_composite_skip_max": 0.0,
+          "ghost_composite_opacity_min": 0.97,
+          "ghost_composite_opacity_max": 0.97,
+          "ghost_composite_blur_sigma_min": 500.0,
+          "ghost_composite_blur_sigma_max": 500.0
+        },
+        "pip_composite": {
+          "pip_dir": "backgrounds",
+          "pip_skip_min": 0.0,
+          "pip_skip_max": 0.0,
+          "pip_scale_min": 0.1,
+          "pip_scale_max": 0.1,
+          "pip_composite_mode": "pip",
+          "pip_composite_position": "center",
+          "pip_require_asset": true
+        }
+      },
+      "comparisons": 8,
+      "passed": 0,
+      "failed": 8,
+      "failure_codes": {
+        "video_fingerprint_match": 0,
+        "audio_fingerprint_match": 8
+      },
+      "candidate": true,
+      "matrix": [
+        {
+          "video_id": "voice/53_02_04",
+          "category": "voice",
+          "status": "failed",
+          "failure_codes": [
+            "audio_fingerprint_match"
+          ]
+        },
+        {
+          "video_id": "voice/53_02_05",
+          "category": "voice",
+          "status": "failed",
+          "failure_codes": [
+            "audio_fingerprint_match"
+          ]
+        },
+        {
+          "video_id": "voice/53_02_06",
+          "category": "voice",
+          "status": "failed",
+          "failure_codes": [
+            "audio_fingerprint_match"
+          ]
+        },
+        {
+          "video_id": "music/022",
+          "category": "music",
+          "status": "failed",
+          "failure_codes": [
+            "audio_fingerprint_match"
+          ]
+        },
+        {
+          "video_id": "music/023",
+          "category": "music",
+          "status": "failed",
+          "failure_codes": [
+            "audio_fingerprint_match"
+          ]
+        },
+        {
+          "video_id": "music/009",
+          "category": "music",
+          "status": "failed",
+          "failure_codes": [
+            "audio_fingerprint_match"
+          ]
+        },
+        {
+          "video_id": "music/010",
+          "category": "music",
+          "status": "failed",
+          "failure_codes": [
+            "audio_fingerprint_match"
+          ]
+        },
+        {
+          "video_id": "music/011",
+          "category": "music",
+          "status": "failed",
+          "failure_codes": [
+            "audio_fingerprint_match"
+          ]
+        }
+      ]
+    },
+    {
+      "case_id": "probe-combo-trim",
+      "kind": "combo",
+      "effects": [
+        "time_trim",
+        "speed",
+        "frame_repeat"
+      ],
+      "params": {
+        "time_trim": {
+          "time_trim_enabled": true,
+          "time_trim_start_seconds_min": 2.0,
+          "time_trim_start_seconds_max": 2.0,
+          "time_trim_end_seconds_min": 2.0,
+          "time_trim_end_seconds_max": 2.0
+        },
+        "speed": {
+          "speed_min": 1.05,
+          "speed_max": 1.05
+        },
+        "frame_repeat": {
+          "frame_repeat_probability_min": 0.25,
+          "frame_repeat_probability_max": 0.25
+        }
+      },
+      "comparisons": 8,
+      "passed": 0,
+      "failed": 8,
+      "failure_codes": {
+        "video_fingerprint_match": 8,
+        "audio_fingerprint_match": 8
+      },
+      "candidate": false,
+      "matrix": [
+        {
+          "video_id": "voice/53_02_04",
+          "category": "voice",
+          "status": "failed",
+          "failure_codes": [
+            "audio_fingerprint_match",
+            "video_fingerprint_match"
+          ]
+        },
+        {
+          "video_id": "voice/53_02_05",
+          "category": "voice",
+          "status": "failed",
+          "failure_codes": [
+            "audio_fingerprint_match",
+            "video_fingerprint_match"
+          ]
+        },
+        {
+          "video_id": "voice/53_02_06",
+          "category": "voice",
+          "status": "failed",
+          "failure_codes": [
+            "audio_fingerprint_match",
+            "video_fingerprint_match"
+          ]
+        },
+        {
+          "video_id": "music/022",
+          "category": "music",
+          "status": "failed",
+          "failure_codes": [
+            "audio_fingerprint_match",
+            "video_fingerprint_match"
+          ]
+        },
+        {
+          "video_id": "music/023",
+          "category": "music",
+          "status": "failed",
+          "failure_codes": [
+            "audio_fingerprint_match",
+            "video_fingerprint_match"
+          ]
+        },
+        {
+          "video_id": "music/009",
+          "category": "music",
+          "status": "failed",
+          "failure_codes": [
+            "audio_fingerprint_match",
+            "video_fingerprint_match"
+          ]
+        },
+        {
+          "video_id": "music/010",
+          "category": "music",
+          "status": "failed",
+          "failure_codes": [
+            "audio_fingerprint_match",
+            "video_fingerprint_match"
+          ]
+        },
+        {
+          "video_id": "music/011",
+          "category": "music",
+          "status": "failed",
+          "failure_codes": [
+            "audio_fingerprint_match",
+            "video_fingerprint_match"
+          ]
+        }
+      ]
+    },
+    {
+      "case_id": "probe-control-max-slots",
+      "kind": "control",
+      "effects": [
+        "contrast",
+        "gamma",
+        "noise_grain",
+        "crop_zoom",
+        "segment_speed",
+        "speed",
+        "frame_repeat",
+        "overlay",
+        "audio_midrange",
+        "audio_echo",
+        "encoding"
+      ],
+      "params": {
+        "contrast": {
+          "contrast_min": 1.06,
+          "contrast_max": 1.06
+        },
+        "gamma": {
+          "gamma_min": 1.06,
+          "gamma_max": 1.06
+        },
+        "noise_grain": {
+          "noise_grain_probability_min": 1.0,
+          "noise_grain_probability_max": 1.0,
+          "noise_grain_min": 18,
+          "noise_grain_max": 18
+        },
+        "crop_zoom": {
+          "crop_zoom_min": 10.0,
+          "crop_zoom_max": 10.0
+        },
+        "segment_speed": {
+          "intensity_min": 0.04,
+          "intensity_max": 0.08,
+          "factor_min": 1.1,
+          "factor_max": 1.1,
+          "distribution": "uniform"
+        },
+        "speed": {
+          "speed_min": 1.05,
+          "speed_max": 1.05
+        },
+        "frame_repeat": {
+          "frame_repeat_probability_min": 0.25,
+          "frame_repeat_probability_max": 0.25
+        },
+        "overlay": {
+          "overlay_probability_min": 1.0,
+          "overlay_probability_max": 1.0,
+          "overlay_opacity_min": 0.15,
+          "overlay_opacity_max": 0.35,
+          "overlay_scale_min": 0.8,
+          "overlay_scale_max": 1.2,
+          "overlay_position": "full",
+          "overlay_chromakey_enabled": true,
+          "overlay_chromakey_color": "0x000000",
+          "overlay_chromakey_similarity": 0.05,
+          "overlay_require_asset": true
+        },
+        "audio_midrange": {
+          "audio_midrange_probability_min": 0.4,
+          "audio_midrange_probability_max": 0.4,
+          "audio_midrange_min": -2.0,
+          "audio_midrange_max": 2.0,
+          "audio_midrange_frequency": 1000.0,
+          "audio_midrange_q": 1.0
+        },
+        "audio_echo": {
+          "audio_echo_probability_min": 0.3,
+          "audio_echo_probability_max": 0.3,
+          "audio_echo_delay_min": 40,
+          "audio_echo_delay_max": 80,
+          "audio_echo_decay_min": 0.02,
+          "audio_echo_decay_max": 0.05,
+          "audio_echo_in_gain": 0.5,
+          "audio_echo_out_gain": 0.8
+        },
+        "encoding": {
+          "crf_min": 28,
+          "crf_max": 28,
+          "preset": "veryfast",
+          "audio_bitrate_min": 96,
+          "audio_bitrate_max": 96,
+          "faststart": true
+        }
+      },
+      "comparisons": 8,
+      "passed": 0,
+      "failed": 8,
+      "failure_codes": {
+        "video_fingerprint_match": 8,
+        "audio_fingerprint_match": 8
+      },
+      "candidate": false,
+      "matrix": [
+        {
+          "video_id": "voice/53_02_04",
+          "category": "voice",
+          "status": "failed",
+          "failure_codes": [
+            "audio_fingerprint_match",
+            "video_fingerprint_match"
+          ]
+        },
+        {
+          "video_id": "voice/53_02_05",
+          "category": "voice",
+          "status": "failed",
+          "failure_codes": [
+            "audio_fingerprint_match",
+            "video_fingerprint_match"
+          ]
+        },
+        {
+          "video_id": "voice/53_02_06",
+          "category": "voice",
+          "status": "failed",
+          "failure_codes": [
+            "audio_fingerprint_match",
+            "video_fingerprint_match"
+          ]
+        },
+        {
+          "video_id": "music/022",
+          "category": "music",
+          "status": "failed",
+          "failure_codes": [
+            "audio_fingerprint_match",
+            "video_fingerprint_match"
+          ]
+        },
+        {
+          "video_id": "music/023",
+          "category": "music",
+          "status": "failed",
+          "failure_codes": [
+            "audio_fingerprint_match",
+            "video_fingerprint_match"
+          ]
+        },
+        {
+          "video_id": "music/009",
+          "category": "music",
+          "status": "failed",
+          "failure_codes": [
+            "audio_fingerprint_match",
+            "video_fingerprint_match"
+          ]
+        },
+        {
+          "video_id": "music/010",
+          "category": "music",
+          "status": "failed",
+          "failure_codes": [
+            "audio_fingerprint_match",
+            "video_fingerprint_match"
+          ]
+        },
+        {
+          "video_id": "music/011",
+          "category": "music",
+          "status": "failed",
+          "failure_codes": [
+            "audio_fingerprint_match",
+            "video_fingerprint_match"
+          ]
+        }
+      ]
+    },
+    {
+      "case_id": "probe-crop",
+      "kind": "solo",
+      "effects": [
+        "crop"
+      ],
+      "params": {
+        "crop": {
+          "crop_min": 100,
+          "crop_max": 100
+        }
+      },
+      "comparisons": 8,
+      "passed": 0,
+      "failed": 8,
+      "failure_codes": {
+        "video_fingerprint_match": 8,
+        "audio_fingerprint_match": 8
+      },
+      "candidate": false,
+      "matrix": [
+        {
+          "video_id": "voice/53_02_04",
+          "category": "voice",
+          "status": "failed",
+          "failure_codes": [
+            "audio_fingerprint_match",
+            "video_fingerprint_match"
+          ]
+        },
+        {
+          "video_id": "voice/53_02_05",
+          "category": "voice",
+          "status": "failed",
+          "failure_codes": [
+            "audio_fingerprint_match",
+            "video_fingerprint_match"
+          ]
+        },
+        {
+          "video_id": "voice/53_02_06",
+          "category": "voice",
+          "status": "failed",
+          "failure_codes": [
+            "audio_fingerprint_match",
+            "video_fingerprint_match"
+          ]
+        },
+        {
+          "video_id": "music/022",
+          "category": "music",
+          "status": "failed",
+          "failure_codes": [
+            "audio_fingerprint_match",
+            "video_fingerprint_match"
+          ]
+        },
+        {
+          "video_id": "music/023",
+          "category": "music",
+          "status": "failed",
+          "failure_codes": [
+            "audio_fingerprint_match",
+            "video_fingerprint_match"
+          ]
+        },
+        {
+          "video_id": "music/009",
+          "category": "music",
+          "status": "failed",
+          "failure_codes": [
+            "audio_fingerprint_match",
+            "video_fingerprint_match"
+          ]
+        },
+        {
+          "video_id": "music/010",
+          "category": "music",
+          "status": "failed",
+          "failure_codes": [
+            "audio_fingerprint_match",
+            "video_fingerprint_match"
+          ]
+        },
+        {
+          "video_id": "music/011",
+          "category": "music",
+          "status": "failed",
+          "failure_codes": [
+            "audio_fingerprint_match",
+            "video_fingerprint_match"
+          ]
+        }
+      ]
+    },
+    {
+      "case_id": "probe-curves",
+      "kind": "solo",
+      "effects": [
+        "curves"
+      ],
+      "params": {
+        "curves": {
+          "curves_probability_min": 1.0,
+          "curves_probability_max": 1.0
+        }
+      },
+      "comparisons": 8,
+      "passed": 0,
+      "failed": 8,
+      "failure_codes": {
+        "video_fingerprint_match": 6,
+        "audio_fingerprint_match": 8
+      },
+      "candidate": true,
+      "matrix": [
+        {
+          "video_id": "voice/53_02_04",
+          "category": "voice",
+          "status": "failed",
+          "failure_codes": [
+            "audio_fingerprint_match",
+            "video_fingerprint_match"
+          ]
+        },
+        {
+          "video_id": "voice/53_02_05",
+          "category": "voice",
+          "status": "failed",
+          "failure_codes": [
+            "audio_fingerprint_match"
+          ]
+        },
+        {
+          "video_id": "voice/53_02_06",
+          "category": "voice",
+          "status": "failed",
+          "failure_codes": [
+            "audio_fingerprint_match",
+            "video_fingerprint_match"
+          ]
+        },
+        {
+          "video_id": "music/022",
+          "category": "music",
+          "status": "failed",
+          "failure_codes": [
+            "audio_fingerprint_match",
+            "video_fingerprint_match"
+          ]
+        },
+        {
+          "video_id": "music/023",
+          "category": "music",
+          "status": "failed",
+          "failure_codes": [
+            "audio_fingerprint_match"
+          ]
+        },
+        {
+          "video_id": "music/009",
+          "category": "music",
+          "status": "failed",
+          "failure_codes": [
+            "audio_fingerprint_match",
+            "video_fingerprint_match"
+          ]
+        },
+        {
+          "video_id": "music/010",
+          "category": "music",
+          "status": "failed",
+          "failure_codes": [
+            "audio_fingerprint_match",
+            "video_fingerprint_match"
+          ]
+        },
+        {
+          "video_id": "music/011",
+          "category": "music",
+          "status": "failed",
+          "failure_codes": [
+            "audio_fingerprint_match",
+            "video_fingerprint_match"
+          ]
+        }
+      ]
+    },
+    {
+      "case_id": "probe-dct-perturb",
+      "kind": "solo",
+      "effects": [
+        "dct_perturb"
+      ],
+      "params": {
+        "dct_perturb": {
+          "dct_perturb_block_size": 2,
+          "dct_perturb_strength_min": 0.3,
+          "dct_perturb_strength_max": 0.3,
+          "dct_perturb_channel_skip_min": 0.0,
+          "dct_perturb_channel_skip_max": 0.0
+        }
+      },
+      "comparisons": 8,
+      "passed": 0,
+      "failed": 8,
+      "failure_codes": {
+        "video_fingerprint_match": 8,
+        "audio_fingerprint_match": 8
+      },
+      "candidate": false,
+      "matrix": [
+        {
+          "video_id": "voice/53_02_04",
+          "category": "voice",
+          "status": "failed",
+          "failure_codes": [
+            "audio_fingerprint_match",
+            "video_fingerprint_match"
+          ]
+        },
+        {
+          "video_id": "voice/53_02_05",
+          "category": "voice",
+          "status": "failed",
+          "failure_codes": [
+            "audio_fingerprint_match",
+            "video_fingerprint_match"
+          ]
+        },
+        {
+          "video_id": "voice/53_02_06",
+          "category": "voice",
+          "status": "failed",
+          "failure_codes": [
+            "audio_fingerprint_match",
+            "video_fingerprint_match"
+          ]
+        },
+        {
+          "video_id": "music/022",
+          "category": "music",
+          "status": "failed",
+          "failure_codes": [
+            "audio_fingerprint_match",
+            "video_fingerprint_match"
+          ]
+        },
+        {
+          "video_id": "music/023",
+          "category": "music",
+          "status": "failed",
+          "failure_codes": [
+            "audio_fingerprint_match",
+            "video_fingerprint_match"
+          ]
+        },
+        {
+          "video_id": "music/009",
+          "category": "music",
+          "status": "failed",
+          "failure_codes": [
+            "audio_fingerprint_match",
+            "video_fingerprint_match"
+          ]
+        },
+        {
+          "video_id": "music/010",
+          "category": "music",
+          "status": "failed",
+          "failure_codes": [
+            "audio_fingerprint_match",
+            "video_fingerprint_match"
+          ]
+        },
+        {
+          "video_id": "music/011",
+          "category": "music",
+          "status": "failed",
+          "failure_codes": [
+            "audio_fingerprint_match",
+            "video_fingerprint_match"
+          ]
+        }
+      ]
+    },
+    {
+      "case_id": "probe-frame-ghosting",
+      "kind": "solo",
+      "effects": [
+        "frame_ghosting"
+      ],
+      "params": {
+        "frame_ghosting": {
+          "frame_ghosting_enabled": true,
+          "frame_ghosting_channel_skip_min": 0.0,
+          "frame_ghosting_channel_skip_max": 0.0,
+          "frame_ghosting_opacity_min": 0.15,
+          "frame_ghosting_opacity_max": 0.15
+        }
+      },
+      "comparisons": 8,
+      "passed": 0,
+      "failed": 8,
+      "failure_codes": {
+        "video_fingerprint_match": 8,
+        "audio_fingerprint_match": 8
+      },
+      "candidate": false,
+      "matrix": [
+        {
+          "video_id": "voice/53_02_04",
+          "category": "voice",
+          "status": "failed",
+          "failure_codes": [
+            "audio_fingerprint_match",
+            "video_fingerprint_match"
+          ]
+        },
+        {
+          "video_id": "voice/53_02_05",
+          "category": "voice",
+          "status": "failed",
+          "failure_codes": [
+            "audio_fingerprint_match",
+            "video_fingerprint_match"
+          ]
+        },
+        {
+          "video_id": "voice/53_02_06",
+          "category": "voice",
+          "status": "failed",
+          "failure_codes": [
+            "audio_fingerprint_match",
+            "video_fingerprint_match"
+          ]
+        },
+        {
+          "video_id": "music/022",
+          "category": "music",
+          "status": "failed",
+          "failure_codes": [
+            "audio_fingerprint_match",
+            "video_fingerprint_match"
+          ]
+        },
+        {
+          "video_id": "music/023",
+          "category": "music",
+          "status": "failed",
+          "failure_codes": [
+            "audio_fingerprint_match",
+            "video_fingerprint_match"
+          ]
+        },
+        {
+          "video_id": "music/009",
+          "category": "music",
+          "status": "failed",
+          "failure_codes": [
+            "audio_fingerprint_match",
+            "video_fingerprint_match"
+          ]
+        },
+        {
+          "video_id": "music/010",
+          "category": "music",
+          "status": "failed",
+          "failure_codes": [
+            "audio_fingerprint_match",
+            "video_fingerprint_match"
+          ]
+        },
+        {
+          "video_id": "music/011",
+          "category": "music",
+          "status": "failed",
+          "failure_codes": [
+            "audio_fingerprint_match",
+            "video_fingerprint_match"
+          ]
+        }
+      ]
+    },
+    {
+      "case_id": "probe-gate-weave",
+      "kind": "solo",
+      "effects": [
+        "gate_weave"
+      ],
+      "params": {
+        "gate_weave": {
+          "gate_weave_amplitude_min": 1.0,
+          "gate_weave_amplitude_max": 1.0,
+          "gate_weave_probability_min": 0.5,
+          "gate_weave_probability_max": 0.5
+        }
+      },
+      "comparisons": 8,
+      "passed": 0,
+      "failed": 8,
+      "failure_codes": {
+        "video_fingerprint_match": 8,
+        "audio_fingerprint_match": 8
+      },
+      "candidate": false,
+      "matrix": [
+        {
+          "video_id": "voice/53_02_04",
+          "category": "voice",
+          "status": "failed",
+          "failure_codes": [
+            "audio_fingerprint_match",
+            "video_fingerprint_match"
+          ]
+        },
+        {
+          "video_id": "voice/53_02_05",
+          "category": "voice",
+          "status": "failed",
+          "failure_codes": [
+            "audio_fingerprint_match",
+            "video_fingerprint_match"
+          ]
+        },
+        {
+          "video_id": "voice/53_02_06",
+          "category": "voice",
+          "status": "failed",
+          "failure_codes": [
+            "audio_fingerprint_match",
+            "video_fingerprint_match"
+          ]
+        },
+        {
+          "video_id": "music/022",
+          "category": "music",
+          "status": "failed",
+          "failure_codes": [
+            "audio_fingerprint_match",
+            "video_fingerprint_match"
+          ]
+        },
+        {
+          "video_id": "music/023",
+          "category": "music",
+          "status": "failed",
+          "failure_codes": [
+            "audio_fingerprint_match",
+            "video_fingerprint_match"
+          ]
+        },
+        {
+          "video_id": "music/009",
+          "category": "music",
+          "status": "failed",
+          "failure_codes": [
+            "audio_fingerprint_match",
+            "video_fingerprint_match"
+          ]
+        },
+        {
+          "video_id": "music/010",
+          "category": "music",
+          "status": "failed",
+          "failure_codes": [
+            "audio_fingerprint_match",
+            "video_fingerprint_match"
+          ]
+        },
+        {
+          "video_id": "music/011",
+          "category": "music",
+          "status": "failed",
+          "failure_codes": [
+            "audio_fingerprint_match",
+            "video_fingerprint_match"
+          ]
+        }
+      ]
+    },
+    {
+      "case_id": "probe-ghost-composite",
+      "kind": "solo",
+      "effects": [
+        "ghost_composite"
+      ],
+      "params": {
+        "ghost_composite": {
+          "ghost_composite_mode": "blurred_clone",
+          "ghost_composite_skip_min": 0.0,
+          "ghost_composite_skip_max": 0.0,
+          "ghost_composite_opacity_min": 0.97,
+          "ghost_composite_opacity_max": 0.97,
+          "ghost_composite_blur_sigma_min": 500.0,
+          "ghost_composite_blur_sigma_max": 500.0
+        }
+      },
+      "comparisons": 8,
+      "passed": 0,
+      "failed": 8,
+      "failure_codes": {
+        "video_fingerprint_match": 8,
+        "audio_fingerprint_match": 8
+      },
+      "candidate": false,
+      "matrix": [
+        {
+          "video_id": "voice/53_02_04",
+          "category": "voice",
+          "status": "failed",
+          "failure_codes": [
+            "audio_fingerprint_match",
+            "video_fingerprint_match"
+          ]
+        },
+        {
+          "video_id": "voice/53_02_05",
+          "category": "voice",
+          "status": "failed",
+          "failure_codes": [
+            "audio_fingerprint_match",
+            "video_fingerprint_match"
+          ]
+        },
+        {
+          "video_id": "voice/53_02_06",
+          "category": "voice",
+          "status": "failed",
+          "failure_codes": [
+            "audio_fingerprint_match",
+            "video_fingerprint_match"
+          ]
+        },
+        {
+          "video_id": "music/022",
+          "category": "music",
+          "status": "failed",
+          "failure_codes": [
+            "audio_fingerprint_match",
+            "video_fingerprint_match"
+          ]
+        },
+        {
+          "video_id": "music/023",
+          "category": "music",
+          "status": "failed",
+          "failure_codes": [
+            "audio_fingerprint_match",
+            "video_fingerprint_match"
+          ]
+        },
+        {
+          "video_id": "music/009",
+          "category": "music",
+          "status": "failed",
+          "failure_codes": [
+            "audio_fingerprint_match",
+            "video_fingerprint_match"
+          ]
+        },
+        {
+          "video_id": "music/010",
+          "category": "music",
+          "status": "failed",
+          "failure_codes": [
+            "audio_fingerprint_match",
+            "video_fingerprint_match"
+          ]
+        },
+        {
+          "video_id": "music/011",
+          "category": "music",
+          "status": "failed",
+          "failure_codes": [
+            "audio_fingerprint_match",
+            "video_fingerprint_match"
+          ]
+        }
+      ]
+    },
+    {
+      "case_id": "probe-hue-saturation",
+      "kind": "solo",
+      "effects": [
+        "hue_saturation"
+      ],
+      "params": {
+        "hue_saturation": {
+          "hue_saturation_min": 3.0,
+          "hue_saturation_max": 3.0
+        }
+      },
+      "comparisons": 8,
+      "passed": 0,
+      "failed": 8,
+      "failure_codes": {
+        "video_fingerprint_match": 8,
+        "audio_fingerprint_match": 8
+      },
+      "candidate": false,
+      "matrix": [
+        {
+          "video_id": "voice/53_02_04",
+          "category": "voice",
+          "status": "failed",
+          "failure_codes": [
+            "audio_fingerprint_match",
+            "video_fingerprint_match"
+          ]
+        },
+        {
+          "video_id": "voice/53_02_05",
+          "category": "voice",
+          "status": "failed",
+          "failure_codes": [
+            "audio_fingerprint_match",
+            "video_fingerprint_match"
+          ]
+        },
+        {
+          "video_id": "voice/53_02_06",
+          "category": "voice",
+          "status": "failed",
+          "failure_codes": [
+            "audio_fingerprint_match",
+            "video_fingerprint_match"
+          ]
+        },
+        {
+          "video_id": "music/022",
+          "category": "music",
+          "status": "failed",
+          "failure_codes": [
+            "audio_fingerprint_match",
+            "video_fingerprint_match"
+          ]
+        },
+        {
+          "video_id": "music/023",
+          "category": "music",
+          "status": "failed",
+          "failure_codes": [
+            "audio_fingerprint_match",
+            "video_fingerprint_match"
+          ]
+        },
+        {
+          "video_id": "music/009",
+          "category": "music",
+          "status": "failed",
+          "failure_codes": [
+            "audio_fingerprint_match",
+            "video_fingerprint_match"
+          ]
+        },
+        {
+          "video_id": "music/010",
+          "category": "music",
+          "status": "failed",
+          "failure_codes": [
+            "audio_fingerprint_match",
+            "video_fingerprint_match"
+          ]
+        },
+        {
+          "video_id": "music/011",
+          "category": "music",
+          "status": "failed",
+          "failure_codes": [
+            "audio_fingerprint_match",
+            "video_fingerprint_match"
+          ]
+        }
+      ]
+    },
+    {
+      "case_id": "probe-micro-cuts",
+      "kind": "solo",
+      "effects": [
+        "micro_cuts"
+      ],
+      "params": {
+        "micro_cuts": {
+          "micro_cuts_count_min": 10,
+          "micro_cuts_count_max": 10,
+          "micro_cuts_duration_min": 0.2,
+          "micro_cuts_duration_max": 0.2,
+          "micro_cuts_mode": "jump_cut"
+        }
+      },
+      "comparisons": 8,
+      "passed": 0,
+      "failed": 8,
+      "failure_codes": {
+        "video_fingerprint_match": 8,
+        "audio_fingerprint_match": 8
+      },
+      "candidate": false,
+      "matrix": [
+        {
+          "video_id": "voice/53_02_04",
+          "category": "voice",
+          "status": "failed",
+          "failure_codes": [
+            "audio_fingerprint_match",
+            "video_fingerprint_match"
+          ]
+        },
+        {
+          "video_id": "voice/53_02_05",
+          "category": "voice",
+          "status": "failed",
+          "failure_codes": [
+            "audio_fingerprint_match",
+            "video_fingerprint_match"
+          ]
+        },
+        {
+          "video_id": "voice/53_02_06",
+          "category": "voice",
+          "status": "failed",
+          "failure_codes": [
+            "audio_fingerprint_match",
+            "video_fingerprint_match"
+          ]
+        },
+        {
+          "video_id": "music/022",
+          "category": "music",
+          "status": "failed",
+          "failure_codes": [
+            "audio_fingerprint_match",
+            "video_fingerprint_match"
+          ]
+        },
+        {
+          "video_id": "music/023",
+          "category": "music",
+          "status": "failed",
+          "failure_codes": [
+            "audio_fingerprint_match",
+            "video_fingerprint_match"
+          ]
+        },
+        {
+          "video_id": "music/009",
+          "category": "music",
+          "status": "failed",
+          "failure_codes": [
+            "audio_fingerprint_match",
+            "video_fingerprint_match"
+          ]
+        },
+        {
+          "video_id": "music/010",
+          "category": "music",
+          "status": "failed",
+          "failure_codes": [
+            "audio_fingerprint_match",
+            "video_fingerprint_match"
+          ]
+        },
+        {
+          "video_id": "music/011",
+          "category": "music",
+          "status": "failed",
+          "failure_codes": [
+            "audio_fingerprint_match",
+            "video_fingerprint_match"
+          ]
+        }
+      ]
+    },
+    {
+      "case_id": "probe-pad",
+      "kind": "solo",
+      "effects": [
+        "pad"
+      ],
+      "params": {
+        "pad": {
+          "pad_min": 100,
+          "pad_max": 100
+        }
+      },
+      "comparisons": 8,
+      "passed": 0,
+      "failed": 8,
+      "failure_codes": {
+        "video_fingerprint_match": 7,
+        "audio_fingerprint_match": 8
+      },
+      "candidate": true,
+      "matrix": [
+        {
+          "video_id": "voice/53_02_04",
+          "category": "voice",
+          "status": "failed",
+          "failure_codes": [
+            "audio_fingerprint_match"
+          ]
+        },
+        {
+          "video_id": "voice/53_02_05",
+          "category": "voice",
+          "status": "failed",
+          "failure_codes": [
+            "audio_fingerprint_match",
+            "video_fingerprint_match"
+          ]
+        },
+        {
+          "video_id": "voice/53_02_06",
+          "category": "voice",
+          "status": "failed",
+          "failure_codes": [
+            "audio_fingerprint_match",
+            "video_fingerprint_match"
+          ]
+        },
+        {
+          "video_id": "music/022",
+          "category": "music",
+          "status": "failed",
+          "failure_codes": [
+            "audio_fingerprint_match",
+            "video_fingerprint_match"
+          ]
+        },
+        {
+          "video_id": "music/023",
+          "category": "music",
+          "status": "failed",
+          "failure_codes": [
+            "audio_fingerprint_match",
+            "video_fingerprint_match"
+          ]
+        },
+        {
+          "video_id": "music/009",
+          "category": "music",
+          "status": "failed",
+          "failure_codes": [
+            "audio_fingerprint_match",
+            "video_fingerprint_match"
+          ]
+        },
+        {
+          "video_id": "music/010",
+          "category": "music",
+          "status": "failed",
+          "failure_codes": [
+            "audio_fingerprint_match",
+            "video_fingerprint_match"
+          ]
+        },
+        {
+          "video_id": "music/011",
+          "category": "music",
+          "status": "failed",
+          "failure_codes": [
+            "audio_fingerprint_match",
+            "video_fingerprint_match"
+          ]
+        }
+      ]
+    },
+    {
+      "case_id": "probe-particles",
+      "kind": "solo",
+      "effects": [
+        "particles"
+      ],
+      "params": {
+        "particles": {
+          "particles_enabled": true,
+          "particles_density_min": 500,
+          "particles_density_max": 500,
+          "particles_opacity_min": 1.0,
+          "particles_opacity_max": 1.0,
+          "particles_size_min": 10,
+          "particles_size_max": 10,
+          "particles_speed_min": 1.0,
+          "particles_speed_max": 1.0
+        }
+      },
+      "comparisons": 8,
+      "passed": 0,
+      "failed": 8,
+      "failure_codes": {
+        "video_fingerprint_match": 8,
+        "audio_fingerprint_match": 8
+      },
+      "candidate": false,
+      "matrix": [
+        {
+          "video_id": "voice/53_02_04",
+          "category": "voice",
+          "status": "failed",
+          "failure_codes": [
+            "audio_fingerprint_match",
+            "video_fingerprint_match"
+          ]
+        },
+        {
+          "video_id": "voice/53_02_05",
+          "category": "voice",
+          "status": "failed",
+          "failure_codes": [
+            "audio_fingerprint_match",
+            "video_fingerprint_match"
+          ]
+        },
+        {
+          "video_id": "voice/53_02_06",
+          "category": "voice",
+          "status": "failed",
+          "failure_codes": [
+            "audio_fingerprint_match",
+            "video_fingerprint_match"
+          ]
+        },
+        {
+          "video_id": "music/022",
+          "category": "music",
+          "status": "failed",
+          "failure_codes": [
+            "audio_fingerprint_match",
+            "video_fingerprint_match"
+          ]
+        },
+        {
+          "video_id": "music/023",
+          "category": "music",
+          "status": "failed",
+          "failure_codes": [
+            "audio_fingerprint_match",
+            "video_fingerprint_match"
+          ]
+        },
+        {
+          "video_id": "music/009",
+          "category": "music",
+          "status": "failed",
+          "failure_codes": [
+            "audio_fingerprint_match",
+            "video_fingerprint_match"
+          ]
+        },
+        {
+          "video_id": "music/010",
+          "category": "music",
+          "status": "failed",
+          "failure_codes": [
+            "audio_fingerprint_match",
+            "video_fingerprint_match"
+          ]
+        },
+        {
+          "video_id": "music/011",
+          "category": "music",
+          "status": "failed",
+          "failure_codes": [
+            "audio_fingerprint_match",
+            "video_fingerprint_match"
+          ]
+        }
+      ]
+    },
+    {
+      "case_id": "probe-pip-composite",
+      "kind": "solo",
+      "effects": [
+        "pip_composite"
+      ],
+      "params": {
+        "pip_composite": {
+          "pip_dir": "backgrounds",
+          "pip_skip_min": 0.0,
+          "pip_skip_max": 0.0,
+          "pip_scale_min": 0.1,
+          "pip_scale_max": 0.1,
+          "pip_composite_mode": "pip",
+          "pip_composite_position": "center",
+          "pip_require_asset": true
+        }
+      },
+      "comparisons": 8,
+      "passed": 0,
+      "failed": 8,
+      "failure_codes": {
+        "video_fingerprint_match": 0,
+        "audio_fingerprint_match": 8
+      },
+      "candidate": true,
+      "matrix": [
+        {
+          "video_id": "voice/53_02_04",
+          "category": "voice",
+          "status": "failed",
+          "failure_codes": [
+            "audio_fingerprint_match"
+          ]
+        },
+        {
+          "video_id": "voice/53_02_05",
+          "category": "voice",
+          "status": "failed",
+          "failure_codes": [
+            "audio_fingerprint_match"
+          ]
+        },
+        {
+          "video_id": "voice/53_02_06",
+          "category": "voice",
+          "status": "failed",
+          "failure_codes": [
+            "audio_fingerprint_match"
+          ]
+        },
+        {
+          "video_id": "music/022",
+          "category": "music",
+          "status": "failed",
+          "failure_codes": [
+            "audio_fingerprint_match"
+          ]
+        },
+        {
+          "video_id": "music/023",
+          "category": "music",
+          "status": "failed",
+          "failure_codes": [
+            "audio_fingerprint_match"
+          ]
+        },
+        {
+          "video_id": "music/009",
+          "category": "music",
+          "status": "failed",
+          "failure_codes": [
+            "audio_fingerprint_match"
+          ]
+        },
+        {
+          "video_id": "music/010",
+          "category": "music",
+          "status": "failed",
+          "failure_codes": [
+            "audio_fingerprint_match"
+          ]
+        },
+        {
+          "video_id": "music/011",
+          "category": "music",
+          "status": "failed",
+          "failure_codes": [
+            "audio_fingerprint_match"
+          ]
+        }
+      ]
+    },
+    {
+      "case_id": "probe-pixel-perturb",
+      "kind": "solo",
+      "effects": [
+        "pixel_perturb"
+      ],
+      "params": {
+        "pixel_perturb": {
+          "pixel_perturb_strength_min": 10.0,
+          "pixel_perturb_strength_max": 10.0,
+          "pixel_perturb_probability_min": 1.0,
+          "pixel_perturb_probability_max": 1.0
+        }
+      },
+      "comparisons": 8,
+      "passed": 0,
+      "failed": 8,
+      "failure_codes": {
+        "video_fingerprint_match": 8,
+        "audio_fingerprint_match": 8
+      },
+      "candidate": false,
+      "matrix": [
+        {
+          "video_id": "voice/53_02_04",
+          "category": "voice",
+          "status": "failed",
+          "failure_codes": [
+            "audio_fingerprint_match",
+            "video_fingerprint_match"
+          ]
+        },
+        {
+          "video_id": "voice/53_02_05",
+          "category": "voice",
+          "status": "failed",
+          "failure_codes": [
+            "audio_fingerprint_match",
+            "video_fingerprint_match"
+          ]
+        },
+        {
+          "video_id": "voice/53_02_06",
+          "category": "voice",
+          "status": "failed",
+          "failure_codes": [
+            "audio_fingerprint_match",
+            "video_fingerprint_match"
+          ]
+        },
+        {
+          "video_id": "music/022",
+          "category": "music",
+          "status": "failed",
+          "failure_codes": [
+            "audio_fingerprint_match",
+            "video_fingerprint_match"
+          ]
+        },
+        {
+          "video_id": "music/023",
+          "category": "music",
+          "status": "failed",
+          "failure_codes": [
+            "audio_fingerprint_match",
+            "video_fingerprint_match"
+          ]
+        },
+        {
+          "video_id": "music/009",
+          "category": "music",
+          "status": "failed",
+          "failure_codes": [
+            "audio_fingerprint_match",
+            "video_fingerprint_match"
+          ]
+        },
+        {
+          "video_id": "music/010",
+          "category": "music",
+          "status": "failed",
+          "failure_codes": [
+            "audio_fingerprint_match",
+            "video_fingerprint_match"
+          ]
+        },
+        {
+          "video_id": "music/011",
+          "category": "music",
+          "status": "failed",
+          "failure_codes": [
+            "audio_fingerprint_match",
+            "video_fingerprint_match"
+          ]
+        }
+      ]
+    },
+    {
+      "case_id": "probe-random-zoom-jumps",
+      "kind": "solo",
+      "effects": [
+        "random_zoom_jumps"
+      ],
+      "params": {
+        "random_zoom_jumps": {
+          "random_zoom_jumps_count_min": 4,
+          "random_zoom_jumps_count_max": 4,
+          "random_zoom_jumps_factor_min": 2.0,
+          "random_zoom_jumps_factor_max": 2.0,
+          "random_zoom_jumps_duration_min": 0.2,
+          "random_zoom_jumps_duration_max": 0.2
+        }
+      },
+      "comparisons": 8,
+      "passed": 0,
+      "failed": 8,
+      "failure_codes": {
+        "video_fingerprint_match": 8,
+        "audio_fingerprint_match": 8
+      },
+      "candidate": false,
+      "matrix": [
+        {
+          "video_id": "voice/53_02_04",
+          "category": "voice",
+          "status": "failed",
+          "failure_codes": [
+            "audio_fingerprint_match",
+            "video_fingerprint_match"
+          ]
+        },
+        {
+          "video_id": "voice/53_02_05",
+          "category": "voice",
+          "status": "failed",
+          "failure_codes": [
+            "audio_fingerprint_match",
+            "video_fingerprint_match"
+          ]
+        },
+        {
+          "video_id": "voice/53_02_06",
+          "category": "voice",
+          "status": "failed",
+          "failure_codes": [
+            "audio_fingerprint_match",
+            "video_fingerprint_match"
+          ]
+        },
+        {
+          "video_id": "music/022",
+          "category": "music",
+          "status": "failed",
+          "failure_codes": [
+            "audio_fingerprint_match",
+            "video_fingerprint_match"
+          ]
+        },
+        {
+          "video_id": "music/023",
+          "category": "music",
+          "status": "failed",
+          "failure_codes": [
+            "audio_fingerprint_match",
+            "video_fingerprint_match"
+          ]
+        },
+        {
+          "video_id": "music/009",
+          "category": "music",
+          "status": "failed",
+          "failure_codes": [
+            "audio_fingerprint_match",
+            "video_fingerprint_match"
+          ]
+        },
+        {
+          "video_id": "music/010",
+          "category": "music",
+          "status": "failed",
+          "failure_codes": [
+            "audio_fingerprint_match",
+            "video_fingerprint_match"
+          ]
+        },
+        {
+          "video_id": "music/011",
+          "category": "music",
+          "status": "failed",
+          "failure_codes": [
+            "audio_fingerprint_match",
+            "video_fingerprint_match"
+          ]
+        }
+      ]
+    },
+    {
+      "case_id": "probe-rotate",
+      "kind": "solo",
+      "effects": [
+        "rotate"
+      ],
+      "params": {
+        "rotate": {
+          "rotate_min": 12.0,
+          "rotate_max": 12.0
+        }
+      },
+      "comparisons": 8,
+      "passed": 0,
+      "failed": 8,
+      "failure_codes": {
+        "video_fingerprint_match": 4,
+        "audio_fingerprint_match": 8
+      },
+      "candidate": true,
+      "matrix": [
+        {
+          "video_id": "voice/53_02_04",
+          "category": "voice",
+          "status": "failed",
+          "failure_codes": [
+            "audio_fingerprint_match",
+            "video_fingerprint_match"
+          ]
+        },
+        {
+          "video_id": "voice/53_02_05",
+          "category": "voice",
+          "status": "failed",
+          "failure_codes": [
+            "audio_fingerprint_match",
+            "video_fingerprint_match"
+          ]
+        },
+        {
+          "video_id": "voice/53_02_06",
+          "category": "voice",
+          "status": "failed",
+          "failure_codes": [
+            "audio_fingerprint_match",
+            "video_fingerprint_match"
+          ]
+        },
+        {
+          "video_id": "music/022",
+          "category": "music",
+          "status": "failed",
+          "failure_codes": [
+            "audio_fingerprint_match"
+          ]
+        },
+        {
+          "video_id": "music/023",
+          "category": "music",
+          "status": "failed",
+          "failure_codes": [
+            "audio_fingerprint_match"
+          ]
+        },
+        {
+          "video_id": "music/009",
+          "category": "music",
+          "status": "failed",
+          "failure_codes": [
+            "audio_fingerprint_match"
+          ]
+        },
+        {
+          "video_id": "music/010",
+          "category": "music",
+          "status": "failed",
+          "failure_codes": [
+            "audio_fingerprint_match",
+            "video_fingerprint_match"
+          ]
+        },
+        {
+          "video_id": "music/011",
+          "category": "music",
+          "status": "failed",
+          "failure_codes": [
+            "audio_fingerprint_match"
+          ]
+        }
+      ]
+    },
+    {
+      "case_id": "probe-rotation-wobble",
+      "kind": "solo",
+      "effects": [
+        "rotation_wobble"
+      ],
+      "params": {
+        "rotation_wobble": {
+          "rotation_wobble_depth_min": 10.0,
+          "rotation_wobble_depth_max": 10.0,
+          "rotation_wobble_duration_intensity_min": 1.0,
+          "rotation_wobble_duration_intensity_max": 1.0,
+          "rotation_wobble_gap_intensity_min": 1.0,
+          "rotation_wobble_gap_intensity_max": 1.0
+        }
+      },
+      "comparisons": 8,
+      "passed": 0,
+      "failed": 8,
+      "failure_codes": {
+        "video_fingerprint_match": 7,
+        "audio_fingerprint_match": 8
+      },
+      "candidate": true,
+      "matrix": [
+        {
+          "video_id": "voice/53_02_04",
+          "category": "voice",
+          "status": "failed",
+          "failure_codes": [
+            "audio_fingerprint_match",
+            "video_fingerprint_match"
+          ]
+        },
+        {
+          "video_id": "voice/53_02_05",
+          "category": "voice",
+          "status": "failed",
+          "failure_codes": [
+            "audio_fingerprint_match",
+            "video_fingerprint_match"
+          ]
+        },
+        {
+          "video_id": "voice/53_02_06",
+          "category": "voice",
+          "status": "failed",
+          "failure_codes": [
+            "audio_fingerprint_match",
+            "video_fingerprint_match"
+          ]
+        },
+        {
+          "video_id": "music/022",
+          "category": "music",
+          "status": "failed",
+          "failure_codes": [
+            "audio_fingerprint_match",
+            "video_fingerprint_match"
+          ]
+        },
+        {
+          "video_id": "music/023",
+          "category": "music",
+          "status": "failed",
+          "failure_codes": [
+            "audio_fingerprint_match",
+            "video_fingerprint_match"
+          ]
+        },
+        {
+          "video_id": "music/009",
+          "category": "music",
+          "status": "failed",
+          "failure_codes": [
+            "audio_fingerprint_match",
+            "video_fingerprint_match"
+          ]
+        },
+        {
+          "video_id": "music/010",
+          "category": "music",
+          "status": "failed",
+          "failure_codes": [
+            "audio_fingerprint_match",
+            "video_fingerprint_match"
+          ]
+        },
+        {
+          "video_id": "music/011",
+          "category": "music",
+          "status": "failed",
+          "failure_codes": [
+            "audio_fingerprint_match"
+          ]
+        }
+      ]
+    },
+    {
+      "case_id": "probe-time-trim",
+      "kind": "solo",
+      "effects": [
+        "time_trim"
+      ],
+      "params": {
+        "time_trim": {
+          "time_trim_enabled": true,
+          "time_trim_start_seconds_min": 2.0,
+          "time_trim_start_seconds_max": 2.0,
+          "time_trim_end_seconds_min": 2.0,
+          "time_trim_end_seconds_max": 2.0
+        }
+      },
+      "comparisons": 8,
+      "passed": 0,
+      "failed": 8,
+      "failure_codes": {
+        "video_fingerprint_match": 8,
+        "audio_fingerprint_match": 8
+      },
+      "candidate": false,
+      "matrix": [
+        {
+          "video_id": "voice/53_02_04",
+          "category": "voice",
+          "status": "failed",
+          "failure_codes": [
+            "audio_fingerprint_match",
+            "video_fingerprint_match"
+          ]
+        },
+        {
+          "video_id": "voice/53_02_05",
+          "category": "voice",
+          "status": "failed",
+          "failure_codes": [
+            "audio_fingerprint_match",
+            "video_fingerprint_match"
+          ]
+        },
+        {
+          "video_id": "voice/53_02_06",
+          "category": "voice",
+          "status": "failed",
+          "failure_codes": [
+            "audio_fingerprint_match",
+            "video_fingerprint_match"
+          ]
+        },
+        {
+          "video_id": "music/022",
+          "category": "music",
+          "status": "failed",
+          "failure_codes": [
+            "audio_fingerprint_match",
+            "video_fingerprint_match"
+          ]
+        },
+        {
+          "video_id": "music/023",
+          "category": "music",
+          "status": "failed",
+          "failure_codes": [
+            "audio_fingerprint_match",
+            "video_fingerprint_match"
+          ]
+        },
+        {
+          "video_id": "music/009",
+          "category": "music",
+          "status": "failed",
+          "failure_codes": [
+            "audio_fingerprint_match",
+            "video_fingerprint_match"
+          ]
+        },
+        {
+          "video_id": "music/010",
+          "category": "music",
+          "status": "failed",
+          "failure_codes": [
+            "audio_fingerprint_match",
+            "video_fingerprint_match"
+          ]
+        },
+        {
+          "video_id": "music/011",
+          "category": "music",
+          "status": "failed",
+          "failure_codes": [
+            "audio_fingerprint_match",
+            "video_fingerprint_match"
+          ]
+        }
+      ]
+    },
+    {
+      "case_id": "probe-vignette",
+      "kind": "solo",
+      "effects": [
+        "vignette"
+      ],
+      "params": {
+        "vignette": {
+          "vignette_probability_min": 1.0,
+          "vignette_probability_max": 1.0,
+          "vignette_strength_min": 0.5,
+          "vignette_strength_max": 0.5
+        }
+      },
+      "comparisons": 8,
+      "passed": 0,
+      "failed": 8,
+      "failure_codes": {
+        "video_fingerprint_match": 8,
+        "audio_fingerprint_match": 8
+      },
+      "candidate": false,
+      "matrix": [
+        {
+          "video_id": "voice/53_02_04",
+          "category": "voice",
+          "status": "failed",
+          "failure_codes": [
+            "audio_fingerprint_match",
+            "video_fingerprint_match"
+          ]
+        },
+        {
+          "video_id": "voice/53_02_05",
+          "category": "voice",
+          "status": "failed",
+          "failure_codes": [
+            "audio_fingerprint_match",
+            "video_fingerprint_match"
+          ]
+        },
+        {
+          "video_id": "voice/53_02_06",
+          "category": "voice",
+          "status": "failed",
+          "failure_codes": [
+            "audio_fingerprint_match",
+            "video_fingerprint_match"
+          ]
+        },
+        {
+          "video_id": "music/022",
+          "category": "music",
+          "status": "failed",
+          "failure_codes": [
+            "audio_fingerprint_match",
+            "video_fingerprint_match"
+          ]
+        },
+        {
+          "video_id": "music/023",
+          "category": "music",
+          "status": "failed",
+          "failure_codes": [
+            "audio_fingerprint_match",
+            "video_fingerprint_match"
+          ]
+        },
+        {
+          "video_id": "music/009",
+          "category": "music",
+          "status": "failed",
+          "failure_codes": [
+            "audio_fingerprint_match",
+            "video_fingerprint_match"
+          ]
+        },
+        {
+          "video_id": "music/010",
+          "category": "music",
+          "status": "failed",
+          "failure_codes": [
+            "audio_fingerprint_match",
+            "video_fingerprint_match"
+          ]
+        },
+        {
+          "video_id": "music/011",
+          "category": "music",
+          "status": "failed",
+          "failure_codes": [
+            "audio_fingerprint_match",
+            "video_fingerprint_match"
+          ]
+        }
+      ]
+    },
+    {
+      "case_id": "probe-zoom-breathing",
+      "kind": "solo",
+      "effects": [
+        "zoom_breathing"
+      ],
+      "params": {
+        "zoom_breathing": {
+          "zoom_breathing_depth_min": 12.0,
+          "zoom_breathing_depth_max": 12.0,
+          "zoom_breathing_duration_intensity_min": 1.0,
+          "zoom_breathing_duration_intensity_max": 1.0,
+          "zoom_breathing_gap_intensity_min": 1.0,
+          "zoom_breathing_gap_intensity_max": 1.0,
+          "zoom_breathing_center_x_min": 0.0,
+          "zoom_breathing_center_x_max": 0.0,
+          "zoom_breathing_center_y_min": 0.0,
+          "zoom_breathing_center_y_max": 0.0
+        }
+      },
+      "comparisons": 8,
+      "passed": 0,
+      "failed": 8,
+      "failure_codes": {
+        "video_fingerprint_match": 8,
+        "audio_fingerprint_match": 8
+      },
+      "candidate": false,
+      "matrix": [
+        {
+          "video_id": "voice/53_02_04",
+          "category": "voice",
+          "status": "failed",
+          "failure_codes": [
+            "audio_fingerprint_match",
+            "video_fingerprint_match"
+          ]
+        },
+        {
+          "video_id": "voice/53_02_05",
+          "category": "voice",
+          "status": "failed",
+          "failure_codes": [
+            "audio_fingerprint_match",
+            "video_fingerprint_match"
+          ]
+        },
+        {
+          "video_id": "voice/53_02_06",
+          "category": "voice",
+          "status": "failed",
+          "failure_codes": [
+            "audio_fingerprint_match",
+            "video_fingerprint_match"
+          ]
+        },
+        {
+          "video_id": "music/022",
+          "category": "music",
+          "status": "failed",
+          "failure_codes": [
+            "audio_fingerprint_match",
+            "video_fingerprint_match"
+          ]
+        },
+        {
+          "video_id": "music/023",
+          "category": "music",
+          "status": "failed",
+          "failure_codes": [
+            "audio_fingerprint_match",
+            "video_fingerprint_match"
+          ]
+        },
+        {
+          "video_id": "music/009",
+          "category": "music",
+          "status": "failed",
+          "failure_codes": [
+            "audio_fingerprint_match",
+            "video_fingerprint_match"
+          ]
+        },
+        {
+          "video_id": "music/010",
+          "category": "music",
+          "status": "failed",
+          "failure_codes": [
+            "audio_fingerprint_match",
+            "video_fingerprint_match"
+          ]
+        },
+        {
+          "video_id": "music/011",
+          "category": "music",
+          "status": "failed",
+          "failure_codes": [
+            "audio_fingerprint_match",
+            "video_fingerprint_match"
+          ]
+        }
+      ]
+    }
+  ],
+  "totals": {
+    "comparisons": 296,
+    "passed": 0,
+    "failed": 296,
+    "failure_codes": {
+      "video_fingerprint_match": 238,
+      "audio_fingerprint_match": 291
+    }
+  },
+  "control": {
+    "case_id": "probe-control-max-slots",
+    "runs": 8,
+    "overlay_applied_runs": 8,
+    "decision": "apply",
+    "asset_id": "cal-a",
+    "manifest_sha256": "2510557f4b81af6a812cdc18042759ac1464d4e972f76a3cd2112dc28677e3f7"
+  },
+  "overlay": {
+    "decisions": {
+      "apply": 8
+    },
+    "skip_reasons": {},
+    "asset_ids": [
+      "cal-a"
+    ],
+    "manifest_sha256": "2510557f4b81af6a812cdc18042759ac1464d4e972f76a3cd2112dc28677e3f7"
+  },
+  "external": {
+    "content_id_judge_version": "2026-12-21.1",
+    "corpus_dir": "$CORPUS_DIR",
+    "assets_dir": "$ASSETS",
+    "content_id_dir": "$CONTENT_ID_DIR",
+    "ffmpeg_dir": "$FFMPEG_DIR",
+    "uv_cache_dir": "$UV_CACHE_DIR"
+  },
+  "rerun_commands": [
+    "VIDEO_UNIQ_ENGINE_ASSET_ROOTS=$ASSETS PATH=$FFMPEG_DIR:$PATH UV_CACHE_DIR=$UV_CACHE_DIR flock $HEAVY_LOCK nice -n 10 uv run python -m video_uniq_engine.calibration sweep --manifest calibration/corpus/manifest.json --corpus-dir $CORPUS_DIR --cases calibration/cases/v0.3.0/probe.json --output-dir $OUT/probe --split tune",
+    "VIDEO_UNIQ_ENGINE_ASSET_ROOTS=$ASSETS PATH=$FFMPEG_DIR:$PATH UV_CACHE_DIR=$UV_CACHE_DIR flock $HEAVY_LOCK nice -n 10 uv run python -m video_uniq_engine.calibration sweep --manifest calibration/corpus/manifest.json --corpus-dir $CORPUS_DIR --cases calibration/cases/v0.3.0/probe-overlay.json --output-dir $OUT/probe-overlay --split tune --overlay-manifest $ASSETS/overlay-manifest.json",
+    "PATH=$FFMPEG_DIR:$PATH UV_CACHE_DIR=$UV_CACHE_DIR flock $HEAVY_LOCK nice -n 10 uv run python -m video_uniq_engine.calibration baseline --manifest calibration/corpus/manifest.json --corpus-dir $CORPUS_DIR --output-dir $OUT/probe-baseline --split tune --copies 1 --renders-dir $OUT/probe --judge-cmd \"uv run --directory $CONTENT_ID_DIR --no-sync content-id\" --timeout 120",
+    "PATH=$FFMPEG_DIR:$PATH UV_CACHE_DIR=$UV_CACHE_DIR flock $HEAVY_LOCK nice -n 10 uv run python -m video_uniq_engine.calibration baseline --manifest calibration/corpus/manifest.json --corpus-dir $CORPUS_DIR --output-dir $OUT/probe-overlay-baseline --split tune --copies 1 --renders-dir $OUT/probe-overlay --judge-cmd \"uv run --directory $CONTENT_ID_DIR --no-sync content-id\" --timeout 120"
+  ]
+}

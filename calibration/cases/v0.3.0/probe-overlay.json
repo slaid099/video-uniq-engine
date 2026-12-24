@@ -1,0 +1,117 @@
+{
+  "cases": [
+    {
+      "id": "probe-control-max-slots",
+      "effects": [
+        {
+          "name": "contrast",
+          "params": {
+            "contrast_min": 1.06,
+            "contrast_max": 1.06
+          }
+        },
+        {
+          "name": "gamma",
+          "params": {
+            "gamma_min": 1.06,
+            "gamma_max": 1.06
+          }
+        },
+        {
+          "name": "noise_grain",
+          "params": {
+            "noise_grain_probability_min": 1.0,
+            "noise_grain_probability_max": 1.0,
+            "noise_grain_min": 18,
+            "noise_grain_max": 18
+          }
+        },
+        {
+          "name": "crop_zoom",
+          "params": {
+            "crop_zoom_min": 10.0,
+            "crop_zoom_max": 10.0
+          }
+        },
+        {
+          "name": "segment_speed",
+          "params": {
+            "intensity_min": 0.04,
+            "intensity_max": 0.08,
+            "factor_min": 1.1,
+            "factor_max": 1.1,
+            "distribution": "uniform"
+          }
+        },
+        {
+          "name": "speed",
+          "params": {
+            "speed_min": 1.05,
+            "speed_max": 1.05
+          }
+        },
+        {
+          "name": "frame_repeat",
+          "params": {
+            "frame_repeat_probability_min": 0.25,
+            "frame_repeat_probability_max": 0.25
+          }
+        },
+        {
+          "name": "overlay",
+          "params": {
+            "overlay_probability_min": 1.0,
+            "overlay_probability_max": 1.0,
+            "overlay_opacity_min": 0.15,
+            "overlay_opacity_max": 0.35,
+            "overlay_scale_min": 0.8,
+            "overlay_scale_max": 1.2,
+            "overlay_position": "full",
+            "overlay_chromakey_enabled": true,
+            "overlay_chromakey_color": "0x000000",
+            "overlay_chromakey_similarity": 0.05,
+            "overlay_require_asset": true
+          }
+        },
+        {
+          "name": "audio_midrange",
+          "params": {
+            "audio_midrange_probability_min": 0.4,
+            "audio_midrange_probability_max": 0.4,
+            "audio_midrange_min": -2.0,
+            "audio_midrange_max": 2.0,
+            "audio_midrange_frequency": 1000.0,
+            "audio_midrange_q": 1.0
+          }
+        },
+        {
+          "name": "audio_echo",
+          "params": {
+            "audio_echo_probability_min": 0.3,
+            "audio_echo_probability_max": 0.3,
+            "audio_echo_delay_min": 40,
+            "audio_echo_delay_max": 80,
+            "audio_echo_decay_min": 0.02,
+            "audio_echo_decay_max": 0.05,
+            "audio_echo_in_gain": 0.5,
+            "audio_echo_out_gain": 0.8
+          }
+        },
+        {
+          "name": "encoding",
+          "params": {
+            "crf_min": 28,
+            "crf_max": 28,
+            "preset": "veryfast",
+            "audio_bitrate_min": 96,
+            "audio_bitrate_max": 96,
+            "faststart": true
+          }
+        }
+      ],
+      "attempts": [
+        0
+      ]
+    }
+  ]
+}

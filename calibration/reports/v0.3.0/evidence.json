@@ -1,0 +1,964 @@
+{
+  "version": "v0.3.0",
+  "corpus_manifest": "calibration/corpus/manifest.json",
+  "split": "tune",
+  "status": "ready",
+  "probe": {
+    "file": "calibration/reports/v0.3.0/probe.json",
+    "judge_version": "2026-12-21.1",
+    "totals": {
+      "comparisons": 296,
+      "passed": 0,
+      "failed": 296,
+      "failure_codes": {
+        "video_fingerprint_match": 238,
+        "audio_fingerprint_match": 291
+      }
+    },
+    "candidate_case_ids": [
+      "probe-aspect-ratio-fill",
+      "probe-audio-replace",
+      "probe-brightness-flicker",
+      "probe-combo-color-audio",
+      "probe-combo-geometry",
+      "probe-combo-jitter",
+      "probe-combo-particles-cuts",
+      "probe-curves",
+      "probe-pad",
+      "probe-pip-composite",
+      "probe-rotate",
+      "probe-rotation-wobble"
+    ]
+  },
+  "ladders": [
+    {
+      "family_id": "family/aspect-ratio-fill",
+      "effect": "aspect_ratio_fill",
+      "slot": "microgeometry",
+      "ladder_parameter": "target_height",
+      "values": [
+        {
+          "label": "target_height=1600",
+          "case_id": "ladder-aspect-ratio-fill-1600",
+          "effects": [
+            {
+              "name": "aspect_ratio_fill",
+              "params": {
+                "target_width": 1080,
+                "target_height": 1600,
+                "background_blur_sigma_min": 50,
+                "background_blur_sigma_max": 50,
+                "background_scale_factor_min": 3.0,
+                "background_scale_factor_max": 3.0
+              }
+            }
+          ],
+          "runs": 8,
+          "successes": 8,
+          "failures": 0
+        },
+        {
+          "label": "target_height=1400",
+          "case_id": "ladder-aspect-ratio-fill-1400",
+          "effects": [
+            {
+              "name": "aspect_ratio_fill",
+              "params": {
+                "target_width": 1080,
+                "target_height": 1400,
+                "background_blur_sigma_min": 50,
+                "background_blur_sigma_max": 50,
+                "background_scale_factor_min": 3.0,
+                "background_scale_factor_max": 3.0
+              }
+            }
+          ],
+          "runs": 8,
+          "successes": 8,
+          "failures": 0
+        },
+        {
+          "label": "target_height=1200",
+          "case_id": "ladder-aspect-ratio-fill-1200",
+          "effects": [
+            {
+              "name": "aspect_ratio_fill",
+              "params": {
+                "target_width": 1080,
+                "target_height": 1200,
+                "background_blur_sigma_min": 50,
+                "background_blur_sigma_max": 50,
+                "background_scale_factor_min": 3.0,
+                "background_scale_factor_max": 3.0
+              }
+            }
+          ],
+          "runs": 8,
+          "successes": 8,
+          "failures": 0
+        },
+        {
+          "label": "target_height=1080",
+          "case_id": "ladder-aspect-ratio-fill-1080",
+          "effects": [
+            {
+              "name": "aspect_ratio_fill",
+              "params": {
+                "target_width": 1080,
+                "target_height": 1080,
+                "background_blur_sigma_min": 50,
+                "background_blur_sigma_max": 50,
+                "background_scale_factor_min": 3.0,
+                "background_scale_factor_max": 3.0
+              }
+            }
+          ],
+          "runs": 8,
+          "successes": 8,
+          "failures": 0
+        }
+      ],
+      "runs": 32,
+      "successes": 32,
+      "failures": 0,
+      "status": "passed"
+    },
+    {
+      "family_id": "family/audio-replace",
+      "effect": "audio_replace",
+      "slot": "audio",
+      "ladder_parameter": "audio_replace_probability",
+      "values": [
+        {
+          "label": "audio_replace_probability=0.4",
+          "case_id": "ladder-audio-replace-040",
+          "effects": [
+            {
+              "name": "audio_replace",
+              "params": {
+                "audio_replace_enabled": true,
+                "audio_replace_dir": "audio",
+                "audio_replace_channel_skip_min": 0.0,
+                "audio_replace_channel_skip_max": 0.0,
+                "audio_replace_required": true,
+                "audio_replace_probability_min": 0.4,
+                "audio_replace_probability_max": 0.4
+              }
+            }
+          ],
+          "runs": 8,
+          "successes": 8,
+          "failures": 0
+        },
+        {
+          "label": "audio_replace_probability=0.6",
+          "case_id": "ladder-audio-replace-060",
+          "effects": [
+            {
+              "name": "audio_replace",
+              "params": {
+                "audio_replace_enabled": true,
+                "audio_replace_dir": "audio",
+                "audio_replace_channel_skip_min": 0.0,
+                "audio_replace_channel_skip_max": 0.0,
+                "audio_replace_required": true,
+                "audio_replace_probability_min": 0.6,
+                "audio_replace_probability_max": 0.6
+              }
+            }
+          ],
+          "runs": 8,
+          "successes": 8,
+          "failures": 0
+        },
+        {
+          "label": "audio_replace_probability=0.8",
+          "case_id": "ladder-audio-replace-080",
+          "effects": [
+            {
+              "name": "audio_replace",
+              "params": {
+                "audio_replace_enabled": true,
+                "audio_replace_dir": "audio",
+                "audio_replace_channel_skip_min": 0.0,
+                "audio_replace_channel_skip_max": 0.0,
+                "audio_replace_required": true,
+                "audio_replace_probability_min": 0.8,
+                "audio_replace_probability_max": 0.8
+              }
+            }
+          ],
+          "runs": 8,
+          "successes": 8,
+          "failures": 0
+        },
+        {
+          "label": "audio_replace_probability=1",
+          "case_id": "ladder-audio-replace-100",
+          "effects": [
+            {
+              "name": "audio_replace",
+              "params": {
+                "audio_replace_enabled": true,
+                "audio_replace_dir": "audio",
+                "audio_replace_channel_skip_min": 0.0,
+                "audio_replace_channel_skip_max": 0.0,
+                "audio_replace_required": true,
+                "audio_replace_probability_min": 1.0,
+                "audio_replace_probability_max": 1.0
+              }
+            }
+          ],
+          "runs": 8,
+          "successes": 8,
+          "failures": 0
+        }
+      ],
+      "runs": 32,
+      "successes": 32,
+      "failures": 0,
+      "status": "passed"
+    },
+    {
+      "family_id": "family/brightness-flicker",
+      "effect": "brightness_flicker",
+      "slot": "color",
+      "ladder_parameter": "brightness_flicker_amplitude",
+      "values": [
+        {
+          "label": "brightness_flicker_amplitude=0.05",
+          "case_id": "ladder-brightness-flicker-005",
+          "effects": [
+            {
+              "name": "brightness_flicker",
+              "params": {
+                "brightness_flicker_probability_min": 1.0,
+                "brightness_flicker_probability_max": 1.0,
+                "brightness_flicker_amplitude_min": 0.05,
+                "brightness_flicker_amplitude_max": 0.05
+              }
+            }
+          ],
+          "runs": 8,
+          "successes": 8,
+          "failures": 0
+        },
+        {
+          "label": "brightness_flicker_amplitude=0.15",
+          "case_id": "ladder-brightness-flicker-015",
+          "effects": [
+            {
+              "name": "brightness_flicker",
+              "params": {
+                "brightness_flicker_probability_min": 1.0,
+                "brightness_flicker_probability_max": 1.0,
+                "brightness_flicker_amplitude_min": 0.15,
+                "brightness_flicker_amplitude_max": 0.15
+              }
+            }
+          ],
+          "runs": 8,
+          "successes": 8,
+          "failures": 0
+        },
+        {
+          "label": "brightness_flicker_amplitude=0.3",
+          "case_id": "ladder-brightness-flicker-030",
+          "effects": [
+            {
+              "name": "brightness_flicker",
+              "params": {
+                "brightness_flicker_probability_min": 1.0,
+                "brightness_flicker_probability_max": 1.0,
+                "brightness_flicker_amplitude_min": 0.3,
+                "brightness_flicker_amplitude_max": 0.3
+              }
+            }
+          ],
+          "runs": 8,
+          "successes": 8,
+          "failures": 0
+        },
+        {
+          "label": "brightness_flicker_amplitude=0.5",
+          "case_id": "ladder-brightness-flicker-050",
+          "effects": [
+            {
+              "name": "brightness_flicker",
+              "params": {
+                "brightness_flicker_probability_min": 1.0,
+                "brightness_flicker_probability_max": 1.0,
+                "brightness_flicker_amplitude_min": 0.5,
+                "brightness_flicker_amplitude_max": 0.5
+              }
+            }
+          ],
+          "runs": 8,
+          "successes": 8,
+          "failures": 0
+        }
+      ],
+      "runs": 32,
+      "successes": 32,
+      "failures": 0,
+      "status": "passed"
+    },
+    {
+      "family_id": "family/curves",
+      "effect": "curves",
+      "slot": "color",
+      "ladder_parameter": "curves_probability",
+      "values": [
+        {
+          "label": "curves_probability=0.25",
+          "case_id": "ladder-curves-025",
+          "effects": [
+            {
+              "name": "curves",
+              "params": {
+                "curves_probability_min": 0.25,
+                "curves_probability_max": 0.25
+              }
+            }
+          ],
+          "runs": 8,
+          "successes": 8,
+          "failures": 0
+        },
+        {
+          "label": "curves_probability=0.5",
+          "case_id": "ladder-curves-050",
+          "effects": [
+            {
+              "name": "curves",
+              "params": {
+                "curves_probability_min": 0.5,
+                "curves_probability_max": 0.5
+              }
+            }
+          ],
+          "runs": 8,
+          "successes": 8,
+          "failures": 0
+        },
+        {
+          "label": "curves_probability=0.75",
+          "case_id": "ladder-curves-075",
+          "effects": [
+            {
+              "name": "curves",
+              "params": {
+                "curves_probability_min": 0.75,
+                "curves_probability_max": 0.75
+              }
+            }
+          ],
+          "runs": 8,
+          "successes": 8,
+          "failures": 0
+        },
+        {
+          "label": "curves_probability=1",
+          "case_id": "ladder-curves-100",
+          "effects": [
+            {
+              "name": "curves",
+              "params": {
+                "curves_probability_min": 1.0,
+                "curves_probability_max": 1.0
+              }
+            }
+          ],
+          "runs": 8,
+          "successes": 8,
+          "failures": 0
+        }
+      ],
+      "runs": 32,
+      "successes": 32,
+      "failures": 0,
+      "status": "passed"
+    },
+    {
+      "family_id": "family/pad",
+      "effect": "pad",
+      "slot": "microgeometry",
+      "ladder_parameter": "pad",
+      "values": [
+        {
+          "label": "pad=5",
+          "case_id": "ladder-pad-005",
+          "effects": [
+            {
+              "name": "pad",
+              "params": {
+                "pad_min": 5,
+                "pad_max": 5
+              }
+            }
+          ],
+          "runs": 8,
+          "successes": 8,
+          "failures": 0
+        },
+        {
+          "label": "pad=25",
+          "case_id": "ladder-pad-025",
+          "effects": [
+            {
+              "name": "pad",
+              "params": {
+                "pad_min": 25,
+                "pad_max": 25
+              }
+            }
+          ],
+          "runs": 8,
+          "successes": 8,
+          "failures": 0
+        },
+        {
+          "label": "pad=60",
+          "case_id": "ladder-pad-060",
+          "effects": [
+            {
+              "name": "pad",
+              "params": {
+                "pad_min": 60,
+                "pad_max": 60
+              }
+            }
+          ],
+          "runs": 8,
+          "successes": 8,
+          "failures": 0
+        },
+        {
+          "label": "pad=100",
+          "case_id": "ladder-pad-100",
+          "effects": [
+            {
+              "name": "pad",
+              "params": {
+                "pad_min": 100,
+                "pad_max": 100
+              }
+            }
+          ],
+          "runs": 8,
+          "successes": 8,
+          "failures": 0
+        }
+      ],
+      "runs": 32,
+      "successes": 32,
+      "failures": 0,
+      "status": "passed"
+    },
+    {
+      "family_id": "family/pip-composite",
+      "effect": "pip_composite",
+      "slot": "microgeometry",
+      "ladder_parameter": "pip_scale",
+      "values": [
+        {
+          "label": "pip_scale=0.1",
+          "case_id": "ladder-pip-composite-010",
+          "effects": [
+            {
+              "name": "pip_composite",
+              "params": {
+                "pip_dir": "backgrounds",
+                "pip_skip_min": 0.0,
+                "pip_skip_max": 0.0,
+                "pip_composite_mode": "pip",
+                "pip_composite_position": "center",
+                "pip_require_asset": true,
+                "pip_scale_min": 0.1,
+                "pip_scale_max": 0.1
+              }
+            }
+          ],
+          "runs": 8,
+          "successes": 8,
+          "failures": 0
+        },
+        {
+          "label": "pip_scale=0.4",
+          "case_id": "ladder-pip-composite-040",
+          "effects": [
+            {
+              "name": "pip_composite",
+              "params": {
+                "pip_dir": "backgrounds",
+                "pip_skip_min": 0.0,
+                "pip_skip_max": 0.0,
+                "pip_composite_mode": "pip",
+                "pip_composite_position": "center",
+                "pip_require_asset": true,
+                "pip_scale_min": 0.4,
+                "pip_scale_max": 0.4
+              }
+            }
+          ],
+          "runs": 8,
+          "successes": 8,
+          "failures": 0
+        },
+        {
+          "label": "pip_scale=0.7",
+          "case_id": "ladder-pip-composite-070",
+          "effects": [
+            {
+              "name": "pip_composite",
+              "params": {
+                "pip_dir": "backgrounds",
+                "pip_skip_min": 0.0,
+                "pip_skip_max": 0.0,
+                "pip_composite_mode": "pip",
+                "pip_composite_position": "center",
+                "pip_require_asset": true,
+                "pip_scale_min": 0.7,
+                "pip_scale_max": 0.7
+              }
+            }
+          ],
+          "runs": 8,
+          "successes": 8,
+          "failures": 0
+        },
+        {
+          "label": "pip_scale=1",
+          "case_id": "ladder-pip-composite-100",
+          "effects": [
+            {
+              "name": "pip_composite",
+              "params": {
+                "pip_dir": "backgrounds",
+                "pip_skip_min": 0.0,
+                "pip_skip_max": 0.0,
+                "pip_composite_mode": "pip",
+                "pip_composite_position": "center",
+                "pip_require_asset": true,
+                "pip_scale_min": 1.0,
+                "pip_scale_max": 1.0
+              }
+            }
+          ],
+          "runs": 8,
+          "successes": 8,
+          "failures": 0
+        }
+      ],
+      "runs": 32,
+      "successes": 32,
+      "failures": 0,
+      "status": "passed"
+    },
+    {
+      "family_id": "family/rotate",
+      "effect": "rotate",
+      "slot": "microgeometry",
+      "ladder_parameter": "rotate",
+      "values": [
+        {
+          "label": "rotate=2",
+          "case_id": "ladder-rotate-002",
+          "effects": [
+            {
+              "name": "rotate",
+              "params": {
+                "rotate_min": 2.0,
+                "rotate_max": 2.0
+              }
+            }
+          ],
+          "runs": 8,
+          "successes": 8,
+          "failures": 0
+        },
+        {
+          "label": "rotate=5",
+          "case_id": "ladder-rotate-005",
+          "effects": [
+            {
+              "name": "rotate",
+              "params": {
+                "rotate_min": 5.0,
+                "rotate_max": 5.0
+              }
+            }
+          ],
+          "runs": 8,
+          "successes": 8,
+          "failures": 0
+        },
+        {
+          "label": "rotate=8",
+          "case_id": "ladder-rotate-008",
+          "effects": [
+            {
+              "name": "rotate",
+              "params": {
+                "rotate_min": 8.0,
+                "rotate_max": 8.0
+              }
+            }
+          ],
+          "runs": 8,
+          "successes": 8,
+          "failures": 0
+        },
+        {
+          "label": "rotate=12",
+          "case_id": "ladder-rotate-012",
+          "effects": [
+            {
+              "name": "rotate",
+              "params": {
+                "rotate_min": 12.0,
+                "rotate_max": 12.0
+              }
+            }
+          ],
+          "runs": 8,
+          "successes": 8,
+          "failures": 0
+        }
+      ],
+      "runs": 32,
+      "successes": 32,
+      "failures": 0,
+      "status": "passed"
+    },
+    {
+      "family_id": "family/rotation-wobble",
+      "effect": "rotation_wobble",
+      "slot": "microgeometry",
+      "ladder_parameter": "rotation_wobble_depth",
+      "values": [
+        {
+          "label": "rotation_wobble_depth=2",
+          "case_id": "ladder-rotation-wobble-002",
+          "effects": [
+            {
+              "name": "rotation_wobble",
+              "params": {
+                "rotation_wobble_duration_intensity_min": 1.0,
+                "rotation_wobble_duration_intensity_max": 1.0,
+                "rotation_wobble_gap_intensity_min": 1.0,
+                "rotation_wobble_gap_intensity_max": 1.0,
+                "rotation_wobble_depth_min": 2.0,
+                "rotation_wobble_depth_max": 2.0
+              }
+            }
+          ],
+          "runs": 8,
+          "successes": 8,
+          "failures": 0
+        },
+        {
+          "label": "rotation_wobble_depth=4",
+          "case_id": "ladder-rotation-wobble-004",
+          "effects": [
+            {
+              "name": "rotation_wobble",
+              "params": {
+                "rotation_wobble_duration_intensity_min": 1.0,
+                "rotation_wobble_duration_intensity_max": 1.0,
+                "rotation_wobble_gap_intensity_min": 1.0,
+                "rotation_wobble_gap_intensity_max": 1.0,
+                "rotation_wobble_depth_min": 4.0,
+                "rotation_wobble_depth_max": 4.0
+              }
+            }
+          ],
+          "runs": 8,
+          "successes": 8,
+          "failures": 0
+        },
+        {
+          "label": "rotation_wobble_depth=7",
+          "case_id": "ladder-rotation-wobble-007",
+          "effects": [
+            {
+              "name": "rotation_wobble",
+              "params": {
+                "rotation_wobble_duration_intensity_min": 1.0,
+                "rotation_wobble_duration_intensity_max": 1.0,
+                "rotation_wobble_gap_intensity_min": 1.0,
+                "rotation_wobble_gap_intensity_max": 1.0,
+                "rotation_wobble_depth_min": 7.0,
+                "rotation_wobble_depth_max": 7.0
+              }
+            }
+          ],
+          "runs": 8,
+          "successes": 8,
+          "failures": 0
+        },
+        {
+          "label": "rotation_wobble_depth=10",
+          "case_id": "ladder-rotation-wobble-010",
+          "effects": [
+            {
+              "name": "rotation_wobble",
+              "params": {
+                "rotation_wobble_duration_intensity_min": 1.0,
+                "rotation_wobble_duration_intensity_max": 1.0,
+                "rotation_wobble_gap_intensity_min": 1.0,
+                "rotation_wobble_gap_intensity_max": 1.0,
+                "rotation_wobble_depth_min": 10.0,
+                "rotation_wobble_depth_max": 10.0
+              }
+            }
+          ],
+          "runs": 8,
+          "successes": 8,
+          "failures": 0
+        }
+      ],
+      "runs": 32,
+      "successes": 32,
+      "failures": 0,
+      "status": "passed"
+    }
+  ],
+  "spot_checks": [
+    {
+      "case_id": "spot-combo-color-audio",
+      "effects": [
+        "curves",
+        "colorbalance_midtones",
+        "audio_reverb",
+        "audio_noise"
+      ],
+      "videos": [
+        "voice/53_02_04",
+        "music/022"
+      ],
+      "runs": 8,
+      "successes": 8,
+      "failures": 0
+    },
+    {
+      "case_id": "spot-combo-geometry",
+      "effects": [
+        "rotate",
+        "crop",
+        "pad",
+        "aspect_ratio_fill",
+        "vignette"
+      ],
+      "videos": [
+        "voice/53_02_04",
+        "music/022"
+      ],
+      "runs": 8,
+      "successes": 8,
+      "failures": 0
+    },
+    {
+      "case_id": "spot-combo-jitter",
+      "effects": [
+        "zoom_breathing",
+        "camera_jitter",
+        "rotation_wobble",
+        "random_zoom_jumps",
+        "gate_weave",
+        "brightness_flicker"
+      ],
+      "videos": [
+        "voice/53_02_04",
+        "music/022"
+      ],
+      "runs": 8,
+      "successes": 8,
+      "failures": 0
+    },
+    {
+      "case_id": "spot-combo-particles-cuts",
+      "effects": [
+        "micro_cuts",
+        "particles",
+        "ghost_composite",
+        "pip_composite"
+      ],
+      "videos": [
+        "voice/53_02_04",
+        "music/022"
+      ],
+      "runs": 8,
+      "successes": 8,
+      "failures": 0
+    }
+  ],
+  "control": {
+    "case_id": "control-max-slots",
+    "effects": [
+      "audio_replace",
+      "pip_composite",
+      "segment_speed",
+      "contrast",
+      "gamma",
+      "curves",
+      "colorbalance_midtones",
+      "noise_grain",
+      "crop_zoom",
+      "rotate",
+      "crop",
+      "pad",
+      "aspect_ratio_fill",
+      "vignette",
+      "zoom_breathing",
+      "camera_jitter",
+      "rotation_wobble",
+      "random_zoom_jumps",
+      "gate_weave",
+      "brightness_flicker",
+      "ghost_composite",
+      "particles",
+      "overlay",
+      "audio_midrange",
+      "audio_echo",
+      "audio_reverb",
+      "audio_noise",
+      "speed",
+      "frame_repeat",
+      "encoding"
+    ],
+    "slots": [
+      "color",
+      "grain",
+      "microgeometry",
+      "overlay",
+      "audio",
+      "segment_speed",
+      "speed",
+      "frame_repeat",
+      "encoding"
+    ],
+    "runs": 8,
+    "successes": 8,
+    "failures": 0,
+    "overlay_applied_runs": 8,
+    "external_output": true,
+    "excluded": [
+      {
+        "effect": "micro_cuts",
+        "reason": "prepass_conflict_with_audio_replace"
+      }
+    ]
+  },
+  "overlay": {
+    "decisions": {
+      "apply": 8
+    },
+    "skip_reasons": {},
+    "asset_ids": [
+      "cal-a"
+    ],
+    "manifest_sha256": [
+      "2510557f4b81af6a812cdc18042759ac1464d4e972f76a3cd2112dc28677e3f7"
+    ]
+  },
+  "album": {
+    "sent": true,
+    "case_ids": [
+      "ladder-aspect-ratio-fill-1600",
+      "ladder-aspect-ratio-fill-1400",
+      "ladder-aspect-ratio-fill-1200",
+      "ladder-aspect-ratio-fill-1080",
+      "ladder-audio-replace-040",
+      "ladder-audio-replace-060",
+      "ladder-audio-replace-080",
+      "ladder-audio-replace-100",
+      "ladder-brightness-flicker-005",
+      "ladder-brightness-flicker-015",
+      "ladder-brightness-flicker-030",
+      "ladder-brightness-flicker-050",
+      "ladder-curves-025",
+      "ladder-curves-050",
+      "ladder-curves-075",
+      "ladder-curves-100",
+      "ladder-pad-005",
+      "ladder-pad-025",
+      "ladder-pad-060",
+      "ladder-pad-100",
+      "ladder-pip-composite-010",
+      "ladder-pip-composite-040",
+      "ladder-pip-composite-070",
+      "ladder-pip-composite-100",
+      "ladder-rotate-002",
+      "ladder-rotate-005",
+      "ladder-rotate-008",
+      "ladder-rotate-012",
+      "ladder-rotation-wobble-002",
+      "ladder-rotation-wobble-004",
+      "ladder-rotation-wobble-007",
+      "ladder-rotation-wobble-010",
+      "spot-combo-color-audio",
+      "spot-combo-geometry",
+      "spot-combo-jitter",
+      "spot-combo-particles-cuts",
+      "control-max-slots"
+    ],
+    "captions": [
+      "aspect_ratio_fill · family/aspect-ratio-fill · slot microgeometry · target_height=1600 · voice+music tune (8 clips) · case ladder-aspect-ratio-fill-1600 · params {\"background_blur_sigma_max\":50,\"background_blur_sigma_min\":50,\"background_scale_factor_max\":3.0,\"background_scale_factor_min\":3.0,\"target_height\":1600,\"target_width\":1080} · verdict: ок / перебор / херня — вердикт важнее метрик",
+      "aspect_ratio_fill · family/aspect-ratio-fill · slot microgeometry · target_height=1400 · voice+music tune (8 clips) · case ladder-aspect-ratio-fill-1400 · params {\"background_blur_sigma_max\":50,\"background_blur_sigma_min\":50,\"background_scale_factor_max\":3.0,\"background_scale_factor_min\":3.0,\"target_height\":1400,\"target_width\":1080} · verdict: ок / перебор / херня — вердикт важнее метрик",
+      "aspect_ratio_fill · family/aspect-ratio-fill · slot microgeometry · target_height=1200 · voice+music tune (8 clips) · case ladder-aspect-ratio-fill-1200 · params {\"background_blur_sigma_max\":50,\"background_blur_sigma_min\":50,\"background_scale_factor_max\":3.0,\"background_scale_factor_min\":3.0,\"target_height\":1200,\"target_width\":1080} · verdict: ок / перебор / херня — вердикт важнее метрик",
+      "aspect_ratio_fill · family/aspect-ratio-fill · slot microgeometry · target_height=1080 · voice+music tune (8 clips) · case ladder-aspect-ratio-fill-1080 · params {\"background_blur_sigma_max\":50,\"background_blur_sigma_min\":50,\"background_scale_factor_max\":3.0,\"background_scale_factor_min\":3.0,\"target_height\":1080,\"target_width\":1080} · verdict: ок / перебор / херня — вердикт важнее метрик",
+      "audio_replace · family/audio-replace · slot audio · audio_replace_probability=0.4 · voice+music tune (8 clips) · case ladder-audio-replace-040 · params {\"audio_replace_channel_skip_max\":0.0,\"audio_replace_channel_skip_min\":0.0,\"audio_replace_dir\":\"audio\",\"audio_replace_enabled\":true,\"audio_replace_probability_max\":0.4,\"audio_replace_probability_min\":0.4,\"audio_replace_required\":true} · verdict: ок / перебор / херня — вердикт важнее метрик",
+      "audio_replace · family/audio-replace · slot audio · audio_replace_probability=0.6 · voice+music tune (8 clips) · case ladder-audio-replace-060 · params {\"audio_replace_channel_skip_max\":0.0,\"audio_replace_channel_skip_min\":0.0,\"audio_replace_dir\":\"audio\",\"audio_replace_enabled\":true,\"audio_replace_probability_max\":0.6,\"audio_replace_probability_min\":0.6,\"audio_replace_required\":true} · verdict: ок / перебор / херня — вердикт важнее метрик",
+      "audio_replace · family/audio-replace · slot audio · audio_replace_probability=0.8 · voice+music tune (8 clips) · case ladder-audio-replace-080 · params {\"audio_replace_channel_skip_max\":0.0,\"audio_replace_channel_skip_min\":0.0,\"audio_replace_dir\":\"audio\",\"audio_replace_enabled\":true,\"audio_replace_probability_max\":0.8,\"audio_replace_probability_min\":0.8,\"audio_replace_required\":true} · verdict: ок / перебор / херня — вердикт важнее метрик",
+      "audio_replace · family/audio-replace · slot audio · audio_replace_probability=1 · voice+music tune (8 clips) · case ladder-audio-replace-100 · params {\"audio_replace_channel_skip_max\":0.0,\"audio_replace_channel_skip_min\":0.0,\"audio_replace_dir\":\"audio\",\"audio_replace_enabled\":true,\"audio_replace_probability_max\":1.0,\"audio_replace_probability_min\":1.0,\"audio_replace_required\":true} · verdict: ок / перебор / херня — вердикт важнее метрик",
+      "brightness_flicker · family/brightness-flicker · slot color · brightness_flicker_amplitude=0.05 · voice+music tune (8 clips) · case ladder-brightness-flicker-005 · params {\"brightness_flicker_amplitude_max\":0.05,\"brightness_flicker_amplitude_min\":0.05,\"brightness_flicker_probability_max\":1.0,\"brightness_flicker_probability_min\":1.0} · verdict: ок / перебор / херня — вердикт важнее метрик",
+      "brightness_flicker · family/brightness-flicker · slot color · brightness_flicker_amplitude=0.15 · voice+music tune (8 clips) · case ladder-brightness-flicker-015 · params {\"brightness_flicker_amplitude_max\":0.15,\"brightness_flicker_amplitude_min\":0.15,\"brightness_flicker_probability_max\":1.0,\"brightness_flicker_probability_min\":1.0} · verdict: ок / перебор / херня — вердикт важнее метрик",
+      "brightness_flicker · family/brightness-flicker · slot color · brightness_flicker_amplitude=0.3 · voice+music tune (8 clips) · case ladder-brightness-flicker-030 · params {\"brightness_flicker_amplitude_max\":0.3,\"brightness_flicker_amplitude_min\":0.3,\"brightness_flicker_probability_max\":1.0,\"brightness_flicker_probability_min\":1.0} · verdict: ок / перебор / херня — вердикт важнее метрик",
+      "brightness_flicker · family/brightness-flicker · slot color · brightness_flicker_amplitude=0.5 · voice+music tune (8 clips) · case ladder-brightness-flicker-050 · params {\"brightness_flicker_amplitude_max\":0.5,\"brightness_flicker_amplitude_min\":0.5,\"brightness_flicker_probability_max\":1.0,\"brightness_flicker_probability_min\":1.0} · verdict: ок / перебор / херня — вердикт важнее метрик",
+      "curves · family/curves · slot color · curves_probability=0.25 · voice+music tune (8 clips) · case ladder-curves-025 · params {\"curves_probability_max\":0.25,\"curves_probability_min\":0.25} · verdict: ок / перебор / херня — вердикт важнее метрик",
+      "curves · family/curves · slot color · curves_probability=0.5 · voice+music tune (8 clips) · case ladder-curves-050 · params {\"curves_probability_max\":0.5,\"curves_probability_min\":0.5} · verdict: ок / перебор / херня — вердикт важнее метрик",
+      "curves · family/curves · slot color · curves_probability=0.75 · voice+music tune (8 clips) · case ladder-curves-075 · params {\"curves_probability_max\":0.75,\"curves_probability_min\":0.75} · verdict: ок / перебор / херня — вердикт важнее метрик",
+      "curves · family/curves · slot color · curves_probability=1 · voice+music tune (8 clips) · case ladder-curves-100 · params {\"curves_probability_max\":1.0,\"curves_probability_min\":1.0} · verdict: ок / перебор / херня — вердикт важнее метрик",
+      "pad · family/pad · slot microgeometry · pad=5 · voice+music tune (8 clips) · case ladder-pad-005 · params {\"pad_max\":5,\"pad_min\":5} · verdict: ок / перебор / херня — вердикт важнее метрик",
+      "pad · family/pad · slot microgeometry · pad=25 · voice+music tune (8 clips) · case ladder-pad-025 · params {\"pad_max\":25,\"pad_min\":25} · verdict: ок / перебор / херня — вердикт важнее метрик",
+      "pad · family/pad · slot microgeometry · pad=60 · voice+music tune (8 clips) · case ladder-pad-060 · params {\"pad_max\":60,\"pad_min\":60} · verdict: ок / перебор / херня — вердикт важнее метрик",
+      "pad · family/pad · slot microgeometry · pad=100 · voice+music tune (8 clips) · case ladder-pad-100 · params {\"pad_max\":100,\"pad_min\":100} · verdict: ок / перебор / херня — вердикт важнее метрик",
+      "pip_composite · family/pip-composite · slot microgeometry · pip_scale=0.1 · voice+music tune (8 clips) · case ladder-pip-composite-010 · params {\"pip_composite_mode\":\"pip\",\"pip_composite_position\":\"center\",\"pip_dir\":\"backgrounds\",\"pip_require_asset\":true,\"pip_scale_max\":0.1,\"pip_scale_min\":0.1,\"pip_skip_max\":0.0,\"pip_skip_min\":0.0} · verdict: ок / перебор / херня — вердикт важнее метрик",
+      "pip_composite · family/pip-composite · slot microgeometry · pip_scale=0.4 · voice+music tune (8 clips) · case ladder-pip-composite-040 · params {\"pip_composite_mode\":\"pip\",\"pip_composite_position\":\"center\",\"pip_dir\":\"backgrounds\",\"pip_require_asset\":true,\"pip_scale_max\":0.4,\"pip_scale_min\":0.4,\"pip_skip_max\":0.0,\"pip_skip_min\":0.0} · verdict: ок / перебор / херня — вердикт важнее метрик",
+      "pip_composite · family/pip-composite · slot microgeometry · pip_scale=0.7 · voice+music tune (8 clips) · case ladder-pip-composite-070 · params {\"pip_composite_mode\":\"pip\",\"pip_composite_position\":\"center\",\"pip_dir\":\"backgrounds\",\"pip_require_asset\":true,\"pip_scale_max\":0.7,\"pip_scale_min\":0.7,\"pip_skip_max\":0.0,\"pip_skip_min\":0.0} · verdict: ок / перебор / херня — вердикт важнее метрик",
+      "pip_composite · family/pip-composite · slot microgeometry · pip_scale=1 · voice+music tune (8 clips) · case ladder-pip-composite-100 · params {\"pip_composite_mode\":\"pip\",\"pip_composite_position\":\"center\",\"pip_dir\":\"backgrounds\",\"pip_require_asset\":true,\"pip_scale_max\":1.0,\"pip_scale_min\":1.0,\"pip_skip_max\":0.0,\"pip_skip_min\":0.0} · verdict: ок / перебор / херня — вердикт важнее метрик",
+      "rotate · family/rotate · slot microgeometry · rotate=2 · voice+music tune (8 clips) · case ladder-rotate-002 · params {\"rotate_max\":2.0,\"rotate_min\":2.0} · verdict: ок / перебор / херня — вердикт важнее метрик",
+      "rotate · family/rotate · slot microgeometry · rotate=5 · voice+music tune (8 clips) · case ladder-rotate-005 · params {\"rotate_max\":5.0,\"rotate_min\":5.0} · verdict: ок / перебор / херня — вердикт важнее метрик",
+      "rotate · family/rotate · slot microgeometry · rotate=8 · voice+music tune (8 clips) · case ladder-rotate-008 · params {\"rotate_max\":8.0,\"rotate_min\":8.0} · verdict: ок / перебор / херня — вердикт важнее метрик",
+      "rotate · family/rotate · slot microgeometry · rotate=12 · voice+music tune (8 clips) · case ladder-rotate-012 · params {\"rotate_max\":12.0,\"rotate_min\":12.0} · verdict: ок / перебор / херня — вердикт важнее метрик",
+      "rotation_wobble · family/rotation-wobble · slot microgeometry · rotation_wobble_depth=2 · voice+music tune (8 clips) · case ladder-rotation-wobble-002 · params {\"rotation_wobble_depth_max\":2.0,\"rotation_wobble_depth_min\":2.0,\"rotation_wobble_duration_intensity_max\":1.0,\"rotation_wobble_duration_intensity_min\":1.0,\"rotation_wobble_gap_intensity_max\":1.0,\"rotation_wobble_gap_intensity_min\":1.0} · verdict: ок / перебор / херня — вердикт важнее метрик",
+      "rotation_wobble · family/rotation-wobble · slot microgeometry · rotation_wobble_depth=4 · voice+music tune (8 clips) · case ladder-rotation-wobble-004 · params {\"rotation_wobble_depth_max\":4.0,\"rotation_wobble_depth_min\":4.0,\"rotation_wobble_duration_intensity_max\":1.0,\"rotation_wobble_duration_intensity_min\":1.0,\"rotation_wobble_gap_intensity_max\":1.0,\"rotation_wobble_gap_intensity_min\":1.0} · verdict: ок / перебор / херня — вердикт важнее метрик",
+      "rotation_wobble · family/rotation-wobble · slot microgeometry · rotation_wobble_depth=7 · voice+music tune (8 clips) · case ladder-rotation-wobble-007 · params {\"rotation_wobble_depth_max\":7.0,\"rotation_wobble_depth_min\":7.0,\"rotation_wobble_duration_intensity_max\":1.0,\"rotation_wobble_duration_intensity_min\":1.0,\"rotation_wobble_gap_intensity_max\":1.0,\"rotation_wobble_gap_intensity_min\":1.0} · verdict: ок / перебор / херня — вердикт важнее метрик",
+      "rotation_wobble · family/rotation-wobble · slot microgeometry · rotation_wobble_depth=10 · voice+music tune (8 clips) · case ladder-rotation-wobble-010 · params {\"rotation_wobble_depth_max\":10.0,\"rotation_wobble_depth_min\":10.0,\"rotation_wobble_duration_intensity_max\":1.0,\"rotation_wobble_duration_intensity_min\":1.0,\"rotation_wobble_gap_intensity_max\":1.0,\"rotation_wobble_gap_intensity_min\":1.0} · verdict: ок / перебор / херня — вердикт важнее метрик"
+    ],
+    "spot_captions": [
+      "spot-combo-color-audio · combo max spot-check (curves, colorbalance_midtones, audio_reverb, audio_noise) · voice+music sample (voice/53_02_04, music/022) · case spot-combo-color-audio · verdict: ок / перебор / херня — вердикт важнее метрик",
+      "spot-combo-geometry · combo max spot-check (rotate, crop, pad, aspect_ratio_fill, vignette) · voice+music sample (voice/53_02_04, music/022) · case spot-combo-geometry · verdict: ок / перебор / херня — вердикт важнее метрик",
+      "spot-combo-jitter · combo max spot-check (zoom_breathing, camera_jitter, rotation_wobble, random_zoom_jumps, gate_weave, brightness_flicker) · voice+music sample (voice/53_02_04, music/022) · case spot-combo-jitter · verdict: ок / перебор / херня — вердикт важнее метрик",
+      "spot-combo-particles-cuts · combo max spot-check (micro_cuts, particles, ghost_composite, pip_composite) · voice+music sample (voice/53_02_04, music/022) · case spot-combo-particles-cuts · verdict: ок / перебор / херня — вердикт важнее метрик"
+    ],
+    "control_caption": "control-max-slots · 9 slots at max: color, grain, microgeometry, overlay, audio, segment_speed, speed, frame_repeat, encoding · strongest candidates at max: audio_replace, pip_composite, curves, colorbalance_midtones, rotate, crop, pad, aspect_ratio_fill, vignette, zoom_breathing, camera_jitter, rotation_wobble, random_zoom_jumps, gate_weave, brightness_flicker, ghost_composite, particles, audio_reverb, audio_noise · voice+music tune (8 clips) · case control-max-slots · verdict: ок / перебор / херня — вердикт важнее метрик",
+    "messages_sent": 37
+  },
+  "external": {
+    "content_id_judge_version": "2026-12-21.1",
+    "corpus_dir": "$CORPUS_DIR",
+    "assets_dir": "$ASSETS",
+    "content_id_dir": "$CONTENT_ID_DIR",
+    "ffmpeg_dir": "$FFMPEG_DIR",
+    "uv_cache_dir": "$UV_CACHE_DIR",
+    "ladders_output": "$OUT/ladders-v0.3.0",
+    "control_output": "$OUT/control-v0.3.0",
+    "contact_sheets": "$OUT/ladders-v0.3.0/contact_sheets"
+  },
+  "rerun_commands": [
+    "PATH=$FFMPEG_DIR:$PATH UV_CACHE_DIR=$UV_CACHE_DIR VIDEO_UNIQ_ENGINE_ASSET_ROOTS=$ASSETS flock $HEAVY_LOCK nice -n 10 uv run python -m video_uniq_engine.calibration sweep --manifest calibration/corpus/manifest.json --corpus-dir $CORPUS_DIR --cases calibration/cases/v0.3.0/ladders.json --output-dir $OUT/ladders-v0.3.0 --split tune",
+    "PATH=$FFMPEG_DIR:$PATH UV_CACHE_DIR=$UV_CACHE_DIR VIDEO_UNIQ_ENGINE_ASSET_ROOTS=$ASSETS flock $HEAVY_LOCK nice -n 10 uv run python -m video_uniq_engine.calibration sweep --manifest calibration/corpus/manifest.json --corpus-dir $CORPUS_DIR --cases calibration/cases/v0.3.0/control.json --output-dir $OUT/control-v0.3.0 --split tune --overlay-manifest $ASSETS/overlay-manifest.json"
+  ]
+}

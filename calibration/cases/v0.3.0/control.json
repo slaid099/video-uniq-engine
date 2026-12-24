@@ -1,0 +1,316 @@
+{
+  "cases": [
+    {
+      "id": "control-max-slots",
+      "effects": [
+        {
+          "name": "audio_replace",
+          "params": {
+            "audio_replace_enabled": true,
+            "audio_replace_dir": "audio",
+            "audio_replace_probability_min": 1.0,
+            "audio_replace_probability_max": 1.0,
+            "audio_replace_channel_skip_min": 0.0,
+            "audio_replace_channel_skip_max": 0.0,
+            "audio_replace_required": true
+          }
+        },
+        {
+          "name": "pip_composite",
+          "params": {
+            "pip_dir": "backgrounds",
+            "pip_skip_min": 0.0,
+            "pip_skip_max": 0.0,
+            "pip_scale_min": 1.0,
+            "pip_scale_max": 1.0,
+            "pip_composite_mode": "pip",
+            "pip_composite_position": "center",
+            "pip_require_asset": true
+          }
+        },
+        {
+          "name": "segment_speed",
+          "params": {
+            "intensity_min": 0.04,
+            "intensity_max": 0.08,
+            "factor_min": 1.1,
+            "factor_max": 1.1,
+            "distribution": "uniform"
+          }
+        },
+        {
+          "name": "contrast",
+          "params": {
+            "contrast_min": 1.06,
+            "contrast_max": 1.06
+          }
+        },
+        {
+          "name": "gamma",
+          "params": {
+            "gamma_min": 1.06,
+            "gamma_max": 1.06
+          }
+        },
+        {
+          "name": "curves",
+          "params": {
+            "curves_probability_min": 1.0,
+            "curves_probability_max": 1.0
+          }
+        },
+        {
+          "name": "colorbalance_midtones",
+          "params": {
+            "colorbalance_midtones_min": -1.0,
+            "colorbalance_midtones_max": 1.0
+          }
+        },
+        {
+          "name": "noise_grain",
+          "params": {
+            "noise_grain_probability_min": 1.0,
+            "noise_grain_probability_max": 1.0,
+            "noise_grain_min": 18,
+            "noise_grain_max": 18
+          }
+        },
+        {
+          "name": "crop_zoom",
+          "params": {
+            "crop_zoom_min": 10.0,
+            "crop_zoom_max": 10.0
+          }
+        },
+        {
+          "name": "rotate",
+          "params": {
+            "rotate_min": 15.0,
+            "rotate_max": 15.0
+          }
+        },
+        {
+          "name": "crop",
+          "params": {
+            "crop_min": 100,
+            "crop_max": 100
+          }
+        },
+        {
+          "name": "pad",
+          "params": {
+            "pad_min": 100,
+            "pad_max": 100
+          }
+        },
+        {
+          "name": "aspect_ratio_fill",
+          "params": {
+            "target_width": 1080,
+            "target_height": 1080,
+            "background_blur_sigma_min": 50,
+            "background_blur_sigma_max": 50,
+            "background_scale_factor_min": 3.0,
+            "background_scale_factor_max": 3.0
+          }
+        },
+        {
+          "name": "vignette",
+          "params": {
+            "vignette_probability_min": 1.0,
+            "vignette_probability_max": 1.0,
+            "vignette_strength_min": 0.5,
+            "vignette_strength_max": 0.5
+          }
+        },
+        {
+          "name": "zoom_breathing",
+          "params": {
+            "zoom_breathing_depth_min": 12.0,
+            "zoom_breathing_depth_max": 12.0,
+            "zoom_breathing_duration_intensity_min": 1.0,
+            "zoom_breathing_duration_intensity_max": 1.0,
+            "zoom_breathing_gap_intensity_min": 1.0,
+            "zoom_breathing_gap_intensity_max": 1.0,
+            "zoom_breathing_center_x_min": 0.0,
+            "zoom_breathing_center_x_max": 0.0,
+            "zoom_breathing_center_y_min": 0.0,
+            "zoom_breathing_center_y_max": 0.0
+          }
+        },
+        {
+          "name": "camera_jitter",
+          "params": {
+            "camera_jitter_amplitude_min": 2.0,
+            "camera_jitter_amplitude_max": 2.0,
+            "camera_jitter_duration_intensity_min": 0.05,
+            "camera_jitter_duration_intensity_max": 0.05,
+            "camera_jitter_gap_intensity_min": 0.1,
+            "camera_jitter_gap_intensity_max": 0.1,
+            "camera_jitter_freq_min": 6.0,
+            "camera_jitter_freq_max": 6.0
+          }
+        },
+        {
+          "name": "rotation_wobble",
+          "params": {
+            "rotation_wobble_depth_min": 10.0,
+            "rotation_wobble_depth_max": 10.0,
+            "rotation_wobble_duration_intensity_min": 1.0,
+            "rotation_wobble_duration_intensity_max": 1.0,
+            "rotation_wobble_gap_intensity_min": 1.0,
+            "rotation_wobble_gap_intensity_max": 1.0
+          }
+        },
+        {
+          "name": "random_zoom_jumps",
+          "params": {
+            "random_zoom_jumps_count_min": 4,
+            "random_zoom_jumps_count_max": 4,
+            "random_zoom_jumps_factor_min": 2.0,
+            "random_zoom_jumps_factor_max": 2.0,
+            "random_zoom_jumps_duration_min": 0.2,
+            "random_zoom_jumps_duration_max": 0.2
+          }
+        },
+        {
+          "name": "gate_weave",
+          "params": {
+            "gate_weave_amplitude_min": 1.0,
+            "gate_weave_amplitude_max": 1.0,
+            "gate_weave_probability_min": 0.5,
+            "gate_weave_probability_max": 0.5
+          }
+        },
+        {
+          "name": "brightness_flicker",
+          "params": {
+            "brightness_flicker_amplitude_min": 0.5,
+            "brightness_flicker_amplitude_max": 0.5,
+            "brightness_flicker_probability_min": 1.0,
+            "brightness_flicker_probability_max": 1.0
+          }
+        },
+        {
+          "name": "ghost_composite",
+          "params": {
+            "ghost_composite_mode": "blurred_clone",
+            "ghost_composite_skip_min": 0.0,
+            "ghost_composite_skip_max": 0.0,
+            "ghost_composite_opacity_min": 0.97,
+            "ghost_composite_opacity_max": 0.97,
+            "ghost_composite_blur_sigma_min": 500.0,
+            "ghost_composite_blur_sigma_max": 500.0
+          }
+        },
+        {
+          "name": "particles",
+          "params": {
+            "particles_enabled": true,
+            "particles_density_min": 500,
+            "particles_density_max": 500,
+            "particles_opacity_min": 1.0,
+            "particles_opacity_max": 1.0,
+            "particles_size_min": 10,
+            "particles_size_max": 10,
+            "particles_speed_min": 1.0,
+            "particles_speed_max": 1.0
+          }
+        },
+        {
+          "name": "overlay",
+          "params": {
+            "overlay_probability_min": 1.0,
+            "overlay_probability_max": 1.0,
+            "overlay_opacity_min": 0.15,
+            "overlay_opacity_max": 0.35,
+            "overlay_scale_min": 0.8,
+            "overlay_scale_max": 1.2,
+            "overlay_position": "full",
+            "overlay_chromakey_enabled": true,
+            "overlay_chromakey_color": "0x000000",
+            "overlay_chromakey_similarity": 0.05,
+            "overlay_require_asset": true
+          }
+        },
+        {
+          "name": "audio_midrange",
+          "params": {
+            "audio_midrange_probability_min": 0.4,
+            "audio_midrange_probability_max": 0.4,
+            "audio_midrange_min": -2.0,
+            "audio_midrange_max": 2.0,
+            "audio_midrange_frequency": 1000,
+            "audio_midrange_q": 1.0
+          }
+        },
+        {
+          "name": "audio_echo",
+          "params": {
+            "audio_echo_probability_min": 0.3,
+            "audio_echo_probability_max": 0.3,
+            "audio_echo_delay_min": 40,
+            "audio_echo_delay_max": 80,
+            "audio_echo_decay_min": 0.02,
+            "audio_echo_decay_max": 0.05,
+            "audio_echo_in_gain": 0.5,
+            "audio_echo_out_gain": 0.8
+          }
+        },
+        {
+          "name": "audio_reverb",
+          "params": {
+            "audio_reverb_enabled": true,
+            "audio_reverb_probability_min": 1.0,
+            "audio_reverb_probability_max": 1.0,
+            "audio_reverb_delay_min": 150,
+            "audio_reverb_delay_max": 150,
+            "audio_reverb_decay_min": 0.1,
+            "audio_reverb_decay_max": 0.1,
+            "audio_reverb_in_gain": 1.0,
+            "audio_reverb_out_gain": 1.0
+          }
+        },
+        {
+          "name": "audio_noise",
+          "params": {
+            "audio_noise_enabled": true,
+            "audio_noise_probability_min": 1.0,
+            "audio_noise_probability_max": 1.0,
+            "audio_noise_level_min": 0.1,
+            "audio_noise_level_max": 0.1,
+            "audio_noise_color": "pink"
+          }
+        },
+        {
+          "name": "speed",
+          "params": {
+            "speed_min": 1.05,
+            "speed_max": 1.05
+          }
+        },
+        {
+          "name": "frame_repeat",
+          "params": {
+            "frame_repeat_probability_min": 0.25,
+            "frame_repeat_probability_max": 0.25
+          }
+        },
+        {
+          "name": "encoding",
+          "params": {
+            "crf_min": 28,
+            "crf_max": 28,
+            "preset": "veryfast",
+            "audio_bitrate_min": 96,
+            "audio_bitrate_max": 96,
+            "faststart": true
+          }
+        }
+      ],
+      "attempts": [
+        0
+      ]
+    }
+  ]
+}

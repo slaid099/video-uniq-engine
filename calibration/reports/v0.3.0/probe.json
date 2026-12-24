@@ -20,7 +20,7 @@
       "params": {
         "aspect_ratio_fill": {
           "target_width": 1080,
-          "target_height": 1920,
+          "target_height": 1080,
           "background_blur_sigma_min": 50,
           "background_blur_sigma_max": 50,
           "background_scale_factor_min": 3.0,
@@ -31,18 +31,17 @@
       "passed": 0,
       "failed": 8,
       "failure_codes": {
-        "video_fingerprint_match": 8,
+        "video_fingerprint_match": 0,
         "audio_fingerprint_match": 8
       },
-      "candidate": false,
+      "candidate": true,
       "matrix": [
         {
           "video_id": "voice/53_02_04",
           "category": "voice",
           "status": "failed",
           "failure_codes": [
-            "audio_fingerprint_match",
-            "video_fingerprint_match"
+            "audio_fingerprint_match"
           ]
         },
         {
@@ -50,8 +49,7 @@
           "category": "voice",
           "status": "failed",
           "failure_codes": [
-            "audio_fingerprint_match",
-            "video_fingerprint_match"
+            "audio_fingerprint_match"
           ]
         },
         {
@@ -59,8 +57,7 @@
           "category": "voice",
           "status": "failed",
           "failure_codes": [
-            "audio_fingerprint_match",
-            "video_fingerprint_match"
+            "audio_fingerprint_match"
           ]
         },
         {
@@ -68,8 +65,7 @@
           "category": "music",
           "status": "failed",
           "failure_codes": [
-            "audio_fingerprint_match",
-            "video_fingerprint_match"
+            "audio_fingerprint_match"
           ]
         },
         {
@@ -77,8 +73,7 @@
           "category": "music",
           "status": "failed",
           "failure_codes": [
-            "audio_fingerprint_match",
-            "video_fingerprint_match"
+            "audio_fingerprint_match"
           ]
         },
         {
@@ -86,8 +81,7 @@
           "category": "music",
           "status": "failed",
           "failure_codes": [
-            "audio_fingerprint_match",
-            "video_fingerprint_match"
+            "audio_fingerprint_match"
           ]
         },
         {
@@ -95,8 +89,7 @@
           "category": "music",
           "status": "failed",
           "failure_codes": [
-            "audio_fingerprint_match",
-            "video_fingerprint_match"
+            "audio_fingerprint_match"
           ]
         },
         {
@@ -104,8 +97,7 @@
           "category": "music",
           "status": "failed",
           "failure_codes": [
-            "audio_fingerprint_match",
-            "video_fingerprint_match"
+            "audio_fingerprint_match"
           ]
         }
       ]
@@ -315,11 +307,11 @@
         "audio_replace": {
           "audio_replace_enabled": true,
           "audio_replace_dir": "audio",
-          "audio_replace_probability_min": 0.0,
-          "audio_replace_probability_max": 0.0,
+          "audio_replace_probability_min": 1.0,
+          "audio_replace_probability_max": 1.0,
           "audio_replace_channel_skip_min": 0.0,
           "audio_replace_channel_skip_max": 0.0,
-          "audio_replace_required": false
+          "audio_replace_required": true
         }
       },
       "comparisons": 8,
@@ -327,16 +319,15 @@
       "failed": 8,
       "failure_codes": {
         "video_fingerprint_match": 8,
-        "audio_fingerprint_match": 8
+        "audio_fingerprint_match": 3
       },
-      "candidate": false,
+      "candidate": true,
       "matrix": [
         {
           "video_id": "voice/53_02_04",
           "category": "voice",
           "status": "failed",
           "failure_codes": [
-            "audio_fingerprint_match",
             "video_fingerprint_match"
           ]
         },
@@ -354,7 +345,6 @@
           "category": "voice",
           "status": "failed",
           "failure_codes": [
-            "audio_fingerprint_match",
             "video_fingerprint_match"
           ]
         },
@@ -363,7 +353,6 @@
           "category": "music",
           "status": "failed",
           "failure_codes": [
-            "audio_fingerprint_match",
             "video_fingerprint_match"
           ]
         },
@@ -372,7 +361,6 @@
           "category": "music",
           "status": "failed",
           "failure_codes": [
-            "audio_fingerprint_match",
             "video_fingerprint_match"
           ]
         },
@@ -390,7 +378,6 @@
           "category": "music",
           "status": "failed",
           "failure_codes": [
-            "audio_fingerprint_match",
             "video_fingerprint_match"
           ]
         },
@@ -996,11 +983,11 @@
         "audio_replace": {
           "audio_replace_enabled": true,
           "audio_replace_dir": "audio",
-          "audio_replace_probability_min": 0.0,
-          "audio_replace_probability_max": 0.0,
+          "audio_replace_probability_min": 1.0,
+          "audio_replace_probability_max": 1.0,
           "audio_replace_channel_skip_min": 0.0,
           "audio_replace_channel_skip_max": 0.0,
-          "audio_replace_required": false
+          "audio_replace_required": true
         },
         "audio_reverb": {
           "audio_reverb_enabled": true,
@@ -1500,7 +1487,7 @@
         },
         "aspect_ratio_fill": {
           "target_width": 1080,
-          "target_height": 1920,
+          "target_height": 1080,
           "background_blur_sigma_min": 50,
           "background_blur_sigma_max": 50,
           "background_scale_factor_min": 3.0,
@@ -1771,25 +1758,24 @@
           "pip_scale_max": 0.1,
           "pip_composite_mode": "pip",
           "pip_composite_position": "center",
-          "pip_require_asset": false
+          "pip_require_asset": true
         }
       },
       "comparisons": 8,
       "passed": 0,
       "failed": 8,
       "failure_codes": {
-        "video_fingerprint_match": 8,
+        "video_fingerprint_match": 0,
         "audio_fingerprint_match": 8
       },
-      "candidate": false,
+      "candidate": true,
       "matrix": [
         {
           "video_id": "voice/53_02_04",
           "category": "voice",
           "status": "failed",
           "failure_codes": [
-            "audio_fingerprint_match",
-            "video_fingerprint_match"
+            "audio_fingerprint_match"
           ]
         },
         {
@@ -1797,8 +1783,7 @@
           "category": "voice",
           "status": "failed",
           "failure_codes": [
-            "audio_fingerprint_match",
-            "video_fingerprint_match"
+            "audio_fingerprint_match"
           ]
         },
         {
@@ -1806,8 +1791,7 @@
           "category": "voice",
           "status": "failed",
           "failure_codes": [
-            "audio_fingerprint_match",
-            "video_fingerprint_match"
+            "audio_fingerprint_match"
           ]
         },
         {
@@ -1815,8 +1799,7 @@
           "category": "music",
           "status": "failed",
           "failure_codes": [
-            "audio_fingerprint_match",
-            "video_fingerprint_match"
+            "audio_fingerprint_match"
           ]
         },
         {
@@ -1824,8 +1807,7 @@
           "category": "music",
           "status": "failed",
           "failure_codes": [
-            "audio_fingerprint_match",
-            "video_fingerprint_match"
+            "audio_fingerprint_match"
           ]
         },
         {
@@ -1833,8 +1815,7 @@
           "category": "music",
           "status": "failed",
           "failure_codes": [
-            "audio_fingerprint_match",
-            "video_fingerprint_match"
+            "audio_fingerprint_match"
           ]
         },
         {
@@ -1842,8 +1823,7 @@
           "category": "music",
           "status": "failed",
           "failure_codes": [
-            "audio_fingerprint_match",
-            "video_fingerprint_match"
+            "audio_fingerprint_match"
           ]
         },
         {
@@ -1851,8 +1831,7 @@
           "category": "music",
           "status": "failed",
           "failure_codes": [
-            "audio_fingerprint_match",
-            "video_fingerprint_match"
+            "audio_fingerprint_match"
           ]
         }
       ]
@@ -3123,25 +3102,24 @@
           "pip_scale_max": 0.1,
           "pip_composite_mode": "pip",
           "pip_composite_position": "center",
-          "pip_require_asset": false
+          "pip_require_asset": true
         }
       },
       "comparisons": 8,
       "passed": 0,
       "failed": 8,
       "failure_codes": {
-        "video_fingerprint_match": 8,
+        "video_fingerprint_match": 0,
         "audio_fingerprint_match": 8
       },
-      "candidate": false,
+      "candidate": true,
       "matrix": [
         {
           "video_id": "voice/53_02_04",
           "category": "voice",
           "status": "failed",
           "failure_codes": [
-            "audio_fingerprint_match",
-            "video_fingerprint_match"
+            "audio_fingerprint_match"
           ]
         },
         {
@@ -3149,8 +3127,7 @@
           "category": "voice",
           "status": "failed",
           "failure_codes": [
-            "audio_fingerprint_match",
-            "video_fingerprint_match"
+            "audio_fingerprint_match"
           ]
         },
         {
@@ -3158,8 +3135,7 @@
           "category": "voice",
           "status": "failed",
           "failure_codes": [
-            "audio_fingerprint_match",
-            "video_fingerprint_match"
+            "audio_fingerprint_match"
           ]
         },
         {
@@ -3167,8 +3143,7 @@
           "category": "music",
           "status": "failed",
           "failure_codes": [
-            "audio_fingerprint_match",
-            "video_fingerprint_match"
+            "audio_fingerprint_match"
           ]
         },
         {
@@ -3176,8 +3151,7 @@
           "category": "music",
           "status": "failed",
           "failure_codes": [
-            "audio_fingerprint_match",
-            "video_fingerprint_match"
+            "audio_fingerprint_match"
           ]
         },
         {
@@ -3185,8 +3159,7 @@
           "category": "music",
           "status": "failed",
           "failure_codes": [
-            "audio_fingerprint_match",
-            "video_fingerprint_match"
+            "audio_fingerprint_match"
           ]
         },
         {
@@ -3194,8 +3167,7 @@
           "category": "music",
           "status": "failed",
           "failure_codes": [
-            "audio_fingerprint_match",
-            "video_fingerprint_match"
+            "audio_fingerprint_match"
           ]
         },
         {
@@ -3203,8 +3175,7 @@
           "category": "music",
           "status": "failed",
           "failure_codes": [
-            "audio_fingerprint_match",
-            "video_fingerprint_match"
+            "audio_fingerprint_match"
           ]
         }
       ]
@@ -3898,8 +3869,8 @@
     "passed": 0,
     "failed": 296,
     "failure_codes": {
-      "video_fingerprint_match": 262,
-      "audio_fingerprint_match": 296
+      "video_fingerprint_match": 238,
+      "audio_fingerprint_match": 291
     }
   },
   "control": {
@@ -3929,8 +3900,8 @@
     "uv_cache_dir": "$UV_CACHE_DIR"
   },
   "rerun_commands": [
-    "PATH=$FFMPEG_DIR:$PATH UV_CACHE_DIR=$UV_CACHE_DIR flock $HEAVY_LOCK nice -n 10 uv run python -m video_uniq_engine.calibration sweep --manifest calibration/corpus/manifest.json --corpus-dir $CORPUS_DIR --cases calibration/cases/v0.3.0/probe.json --output-dir $OUT/probe --split tune",
-    "PATH=$FFMPEG_DIR:$PATH UV_CACHE_DIR=$UV_CACHE_DIR flock $HEAVY_LOCK nice -n 10 uv run python -m video_uniq_engine.calibration sweep --manifest calibration/corpus/manifest.json --corpus-dir $CORPUS_DIR --cases calibration/cases/v0.3.0/probe-overlay.json --output-dir $OUT/probe-overlay --split tune --overlay-manifest $ASSETS/overlay-manifest.json  # VIDEO_UNIQ_ENGINE_ASSET_ROOTS=$ASSETS",
+    "VIDEO_UNIQ_ENGINE_ASSET_ROOTS=$ASSETS PATH=$FFMPEG_DIR:$PATH UV_CACHE_DIR=$UV_CACHE_DIR flock $HEAVY_LOCK nice -n 10 uv run python -m video_uniq_engine.calibration sweep --manifest calibration/corpus/manifest.json --corpus-dir $CORPUS_DIR --cases calibration/cases/v0.3.0/probe.json --output-dir $OUT/probe --split tune",
+    "VIDEO_UNIQ_ENGINE_ASSET_ROOTS=$ASSETS PATH=$FFMPEG_DIR:$PATH UV_CACHE_DIR=$UV_CACHE_DIR flock $HEAVY_LOCK nice -n 10 uv run python -m video_uniq_engine.calibration sweep --manifest calibration/corpus/manifest.json --corpus-dir $CORPUS_DIR --cases calibration/cases/v0.3.0/probe-overlay.json --output-dir $OUT/probe-overlay --split tune --overlay-manifest $ASSETS/overlay-manifest.json",
     "PATH=$FFMPEG_DIR:$PATH UV_CACHE_DIR=$UV_CACHE_DIR flock $HEAVY_LOCK nice -n 10 uv run python -m video_uniq_engine.calibration baseline --manifest calibration/corpus/manifest.json --corpus-dir $CORPUS_DIR --output-dir $OUT/probe-baseline --split tune --copies 1 --renders-dir $OUT/probe --judge-cmd \"uv run --directory $CONTENT_ID_DIR --no-sync content-id\" --timeout 120",
     "PATH=$FFMPEG_DIR:$PATH UV_CACHE_DIR=$UV_CACHE_DIR flock $HEAVY_LOCK nice -n 10 uv run python -m video_uniq_engine.calibration baseline --manifest calibration/corpus/manifest.json --corpus-dir $CORPUS_DIR --output-dir $OUT/probe-overlay-baseline --split tune --copies 1 --renders-dir $OUT/probe-overlay --judge-cmd \"uv run --directory $CONTENT_ID_DIR --no-sync content-id\" --timeout 120"
   ]

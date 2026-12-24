@@ -92,7 +92,7 @@
             "pip_scale_max": 0.1,
             "pip_composite_mode": "pip",
             "pip_composite_position": "center",
-            "pip_require_asset": false
+            "pip_require_asset": true
           }
         }
       ],
@@ -152,7 +152,7 @@
           "name": "aspect_ratio_fill",
           "params": {
             "target_width": 1080,
-            "target_height": 1920,
+            "target_height": 1080,
             "background_blur_sigma_min": 50,
             "background_blur_sigma_max": 50,
             "background_scale_factor_min": 3.0,
@@ -359,11 +359,11 @@
           "params": {
             "audio_replace_enabled": true,
             "audio_replace_dir": "audio",
-            "audio_replace_probability_min": 0.0,
-            "audio_replace_probability_max": 0.0,
+            "audio_replace_probability_min": 1.0,
+            "audio_replace_probability_max": 1.0,
             "audio_replace_channel_skip_min": 0.0,
             "audio_replace_channel_skip_max": 0.0,
-            "audio_replace_required": false
+            "audio_replace_required": true
           }
         }
       ],
@@ -583,7 +583,7 @@
           "name": "aspect_ratio_fill",
           "params": {
             "target_width": 1080,
-            "target_height": 1920,
+            "target_height": 1080,
             "background_blur_sigma_min": 50,
             "background_blur_sigma_max": 50,
             "background_scale_factor_min": 3.0,
@@ -729,7 +729,7 @@
             "pip_scale_max": 0.1,
             "pip_composite_mode": "pip",
             "pip_composite_position": "center",
-            "pip_require_asset": false
+            "pip_require_asset": true
           }
         }
       ],
@@ -777,11 +777,11 @@
           "params": {
             "audio_replace_enabled": true,
             "audio_replace_dir": "audio",
-            "audio_replace_probability_min": 0.0,
-            "audio_replace_probability_max": 0.0,
+            "audio_replace_probability_min": 1.0,
+            "audio_replace_probability_max": 1.0,
             "audio_replace_channel_skip_min": 0.0,
             "audio_replace_channel_skip_max": 0.0,
-            "audio_replace_required": false
+            "audio_replace_required": true
           }
         },
         {

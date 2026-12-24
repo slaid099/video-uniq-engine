@@ -172,6 +172,32 @@ def test_control_case_uses_all_nine_slots_at_maximum() -> None:
     )
 
 
+def test_asset_backed_and_geometry_cases_are_effective() -> None:
+    """Asset effects must run with required pools and aspect fill must resize."""
+    cases = {case["id"]: case for case in _case_document("probe.json")["cases"]}
+
+    def params(case_id: str, effect: str) -> dict[str, Any]:
+        return next(
+            entry["params"] for entry in cases[case_id]["effects"] if entry["name"] == effect
+        )
+
+    for case_id in ("probe-audio-replace", "probe-combo-audio-replace"):
+        audio = params(case_id, "audio_replace")
+        assert audio["audio_replace_probability_min"] == 1.0
+        assert audio["audio_replace_probability_max"] == 1.0
+        assert audio["audio_replace_required"] is True
+        assert audio["audio_replace_channel_skip_min"] == 0.0
+        assert audio["audio_replace_channel_skip_max"] == 0.0
+
+    for case_id in ("probe-pip-composite", "probe-combo-particles-cuts"):
+        assert params(case_id, "pip_composite")["pip_require_asset"] is True
+
+    for case_id in ("probe-aspect-ratio-fill", "probe-combo-geometry"):
+        fill = params(case_id, "aspect_ratio_fill")
+        assert (fill["target_width"], fill["target_height"]) == (1080, 1080)
+        assert fill["target_width"] * 1920 != fill["target_height"] * 1080
+
+
 def test_probe_report_matrix_and_totals_are_consistent() -> None:
     """The committed matrix covers every case/video pair with allowed codes only."""
     report = _report()
@@ -264,6 +290,8 @@ def test_probe_report_control_overlay_and_external_facts() -> None:
     assert len(commands) == 4
     assert sum("calibration sweep" in command for command in commands) == 2
     assert sum("calibration baseline" in command for command in commands) == 2
+    sweep_commands = [command for command in commands if "calibration sweep" in command]
+    assert all("VIDEO_UNIQ_ENGINE_ASSET_ROOTS=$ASSETS" in command for command in sweep_commands)
     assert all("$" in command for command in commands)
 
 

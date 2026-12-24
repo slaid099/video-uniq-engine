@@ -7,16 +7,16 @@
 - Comparisons: 296
 - Passed: 0
 - Failed: 296
-- Candidate cases: 8
+- Candidate cases: 12
 
 ## Cases
 
 | case | kind | comparisons | passed | failed | video_fingerprint_match | audio_fingerprint_match | candidate |
 | --- | --- | ---: | ---: | ---: | ---: | ---: | --- |
-| `probe-aspect-ratio-fill` | solo | 8 | 0 | 8 | 8 | 8 | false |
+| `probe-aspect-ratio-fill` | solo | 8 | 0 | 8 | 0 | 8 | true |
 | `probe-audio-noise` | solo | 8 | 0 | 8 | 8 | 8 | false |
 | `probe-audio-phaser` | solo | 8 | 0 | 8 | 8 | 8 | false |
-| `probe-audio-replace` | solo | 8 | 0 | 8 | 8 | 8 | false |
+| `probe-audio-replace` | solo | 8 | 0 | 8 | 8 | 3 | true |
 | `probe-audio-reverb` | solo | 8 | 0 | 8 | 8 | 8 | false |
 | `probe-audio-stereo-swap` | solo | 8 | 0 | 8 | 8 | 8 | false |
 | `probe-brightness-flicker` | solo | 8 | 0 | 8 | 0 | 8 | true |
@@ -29,7 +29,7 @@
 | `probe-combo-dct-strong` | combo | 8 | 0 | 8 | 8 | 8 | false |
 | `probe-combo-geometry` | combo | 8 | 0 | 8 | 0 | 8 | true |
 | `probe-combo-jitter` | combo | 8 | 0 | 8 | 0 | 8 | true |
-| `probe-combo-particles-cuts` | combo | 8 | 0 | 8 | 8 | 8 | false |
+| `probe-combo-particles-cuts` | combo | 8 | 0 | 8 | 0 | 8 | true |
 | `probe-combo-trim` | combo | 8 | 0 | 8 | 8 | 8 | false |
 | `probe-control-max-slots` | control | 8 | 0 | 8 | 8 | 8 | false |
 | `probe-crop` | solo | 8 | 0 | 8 | 8 | 8 | false |
@@ -42,7 +42,7 @@
 | `probe-micro-cuts` | solo | 8 | 0 | 8 | 8 | 8 | false |
 | `probe-pad` | solo | 8 | 0 | 8 | 7 | 8 | true |
 | `probe-particles` | solo | 8 | 0 | 8 | 8 | 8 | false |
-| `probe-pip-composite` | solo | 8 | 0 | 8 | 8 | 8 | false |
+| `probe-pip-composite` | solo | 8 | 0 | 8 | 0 | 8 | true |
 | `probe-pixel-perturb` | solo | 8 | 0 | 8 | 8 | 8 | false |
 | `probe-random-zoom-jumps` | solo | 8 | 0 | 8 | 8 | 8 | false |
 | `probe-rotate` | solo | 8 | 0 | 8 | 4 | 8 | true |
@@ -73,8 +73,8 @@
 ## Rerun commands
 
 ```bash
-PATH=$FFMPEG_DIR:$PATH UV_CACHE_DIR=$UV_CACHE_DIR flock $HEAVY_LOCK nice -n 10 uv run python -m video_uniq_engine.calibration sweep --manifest calibration/corpus/manifest.json --corpus-dir $CORPUS_DIR --cases calibration/cases/v0.3.0/probe.json --output-dir $OUT/probe --split tune
-PATH=$FFMPEG_DIR:$PATH UV_CACHE_DIR=$UV_CACHE_DIR flock $HEAVY_LOCK nice -n 10 uv run python -m video_uniq_engine.calibration sweep --manifest calibration/corpus/manifest.json --corpus-dir $CORPUS_DIR --cases calibration/cases/v0.3.0/probe-overlay.json --output-dir $OUT/probe-overlay --split tune --overlay-manifest $ASSETS/overlay-manifest.json  # VIDEO_UNIQ_ENGINE_ASSET_ROOTS=$ASSETS
+VIDEO_UNIQ_ENGINE_ASSET_ROOTS=$ASSETS PATH=$FFMPEG_DIR:$PATH UV_CACHE_DIR=$UV_CACHE_DIR flock $HEAVY_LOCK nice -n 10 uv run python -m video_uniq_engine.calibration sweep --manifest calibration/corpus/manifest.json --corpus-dir $CORPUS_DIR --cases calibration/cases/v0.3.0/probe.json --output-dir $OUT/probe --split tune
+VIDEO_UNIQ_ENGINE_ASSET_ROOTS=$ASSETS PATH=$FFMPEG_DIR:$PATH UV_CACHE_DIR=$UV_CACHE_DIR flock $HEAVY_LOCK nice -n 10 uv run python -m video_uniq_engine.calibration sweep --manifest calibration/corpus/manifest.json --corpus-dir $CORPUS_DIR --cases calibration/cases/v0.3.0/probe-overlay.json --output-dir $OUT/probe-overlay --split tune --overlay-manifest $ASSETS/overlay-manifest.json
 PATH=$FFMPEG_DIR:$PATH UV_CACHE_DIR=$UV_CACHE_DIR flock $HEAVY_LOCK nice -n 10 uv run python -m video_uniq_engine.calibration baseline --manifest calibration/corpus/manifest.json --corpus-dir $CORPUS_DIR --output-dir $OUT/probe-baseline --split tune --copies 1 --renders-dir $OUT/probe --judge-cmd "uv run --directory $CONTENT_ID_DIR --no-sync content-id" --timeout 120
 PATH=$FFMPEG_DIR:$PATH UV_CACHE_DIR=$UV_CACHE_DIR flock $HEAVY_LOCK nice -n 10 uv run python -m video_uniq_engine.calibration baseline --manifest calibration/corpus/manifest.json --corpus-dir $CORPUS_DIR --output-dir $OUT/probe-overlay-baseline --split tune --copies 1 --renders-dir $OUT/probe-overlay --judge-cmd "uv run --directory $CONTENT_ID_DIR --no-sync content-id" --timeout 120
 ```

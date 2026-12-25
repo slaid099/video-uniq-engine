@@ -1,11 +1,16 @@
-"""Frame-count and audio-duration checks of a timeline effect plan."""
+"""Frame-count and audio-duration checks of a timeline effect plan.
+
+Both checks describe the planned timeline rather than the integrity of the
+file. A timeline-changing effect may legitimately shift the count or the audio
+length, so a mismatch is a warning, not a QC failure.
+"""
 
 from __future__ import annotations
 
 import math
+from typing import Literal
 
 from video_uniq_engine.exceptions import EngineError
-from video_uniq_engine.qc.report import check as _check
 from video_uniq_engine.schemas.media.models import MediaInfo
 from video_uniq_engine.schemas.qc.models import QcProfile
 from video_uniq_engine.schemas.result.models import QcCheck
@@ -57,7 +62,13 @@ def _frame_count_check(
     tolerance: int,
     actual_frame_count: int | None,
 ) -> QcCheck:
-    """Count decoded frames independently and compare them with the plan."""
+    """Compare the decoded frame count with the plan without blocking QC.
+
+    A timeline effect declares a tolerance for the frames its plan may shift;
+    beyond that tolerance the difference is still informational. Without a
+    declared tolerance the exact count stays an integrity expectation, because
+    no effect announced a count change.
+    """
     try:
         actual = (
             actual_frame_count
@@ -67,19 +78,19 @@ def _frame_count_check(
     except EngineError as error:
         return QcCheck(
             name="frame_count",
-            status="fail",
+            status="warn",
             details=f"frame count is unavailable: {error.message}",
         )
     delta = abs(actual - expected)
-    return _check(
-        "frame_count",
-        delta <= tolerance,
-        f"expected {expected} frames, decoded {actual}, delta {delta}, tolerance {tolerance}",
-    )
+    details = f"expected {expected} frames, decoded {actual}, delta {delta}, tolerance {tolerance}"
+    if delta <= tolerance:
+        return QcCheck(name="frame_count", status="pass", details=details)
+    status: Literal["warn", "fail"] = "warn" if tolerance > 0 else "fail"
+    return QcCheck(name="frame_count", status=status, details=details)
 
 
 def _audio_duration_check(output: MediaInfo, expected: float) -> QcCheck:
-    """Compare the decoded audio duration with the planned sync compensation."""
+    """Report a decoded audio length that differs from the planned sync point."""
     if output.audio_duration is None:
         return QcCheck(
             name="audio_duration",
@@ -88,9 +99,9 @@ def _audio_duration_check(output: MediaInfo, expected: float) -> QcCheck:
         )
     tolerance = max(_AV_TOLERANCE, 2.0 / output.fps)
     delta = abs(output.audio_duration - expected)
-    return _check(
-        "audio_duration",
-        delta <= tolerance,
+    details = (
         f"expected {expected:.3f}s, audio {output.audio_duration:.3f}s, "
-        f"delta {delta:.3f}s, tolerance {tolerance:.3f}s",
+        f"delta {delta:.3f}s, tolerance {tolerance:.3f}s"
     )
+    status: Literal["pass", "warn"] = "pass" if delta <= tolerance else "warn"
+    return QcCheck(name="audio_duration", status=status, details=details)

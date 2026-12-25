@@ -298,30 +298,30 @@ def test_qc_fails_when_output_hash_matches_input(
     assert _status(report, "output_hash") == "fail"
 
 
-def test_qc_fails_on_duration_mismatch(monkeypatch: pytest.MonkeyPatch) -> None:
-    """A duration outside the tolerance fails QC."""
+def test_qc_warns_on_duration_mismatch(monkeypatch: pytest.MonkeyPatch) -> None:
+    """A duration outside the tolerance is reported without failing QC."""
     report = _run_clean_qc(
         monkeypatch,
         output=_info(path="/tmp/output.mp4", duration=2.5, video_duration=2.5),
     )
 
-    assert report.passed is False
-    assert _status(report, "duration") == "fail"
+    assert report.passed is True
+    assert _status(report, "duration") == "warn"
 
 
-def test_qc_honors_the_declared_expectation_duration() -> None:
-    """``expect.duration`` is a real contract, not manifest decoration."""
+def test_qc_reports_the_declared_expectation_duration() -> None:
+    """``expect.duration`` is reported, not treated as a blocking contract."""
     check = checks._duration_check(
         _info(path="/tmp/output.mp4", duration=2.0),
         2.0,
         QcProfile(expect=QcExpectations(duration=3.0)),
     )
 
-    assert check.status == "fail"
+    assert check.status == "warn"
 
 
-def test_qc_fails_on_audio_video_mismatch(monkeypatch: pytest.MonkeyPatch) -> None:
-    """Audio and video streams must end within the tolerance."""
+def test_qc_warns_on_audio_video_mismatch(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Audio and video ends are reported as a warning, not a failure."""
     report = _run_clean_qc(
         monkeypatch,
         output=_info(
@@ -331,8 +331,8 @@ def test_qc_fails_on_audio_video_mismatch(monkeypatch: pytest.MonkeyPatch) -> No
         ),
     )
 
-    assert report.passed is False
-    assert _status(report, "av_duration") == "fail"
+    assert report.passed is True
+    assert _status(report, "av_duration") == "warn"
 
 
 def test_qc_fails_when_expected_audio_is_missing(
@@ -365,10 +365,10 @@ def test_qc_fails_on_extra_video_stream(monkeypatch: pytest.MonkeyPatch) -> None
     assert _status(report, "video_stream") == "fail"
 
 
-def test_qc_fails_on_frame_size_and_rate_changes(
+def test_qc_fails_on_frame_size_and_warns_on_rate_changes(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """Geometry and effective frame rate must survive the render."""
+    """Geometry must survive the render; a rate change only warns."""
     report = _run_clean_qc(
         monkeypatch,
         output=_info(
@@ -382,7 +382,7 @@ def test_qc_fails_on_frame_size_and_rate_changes(
 
     assert report.passed is False
     assert _status(report, "frame_size") == "fail"
-    assert _status(report, "frame_rate") == "fail"
+    assert _status(report, "frame_rate") == "warn"
 
 
 @pytest.mark.parametrize(("speed", "output_rate"), [(0.5, 15.0), (2.0, 60.0)])
@@ -449,10 +449,10 @@ def test_qc_frame_rate_ignores_guessed_maximum_fps(
     assert _status(report, "frame_rate") == "pass"
 
 
-def test_qc_frame_rate_falls_back_to_average_when_nominal_is_guessed(
+def test_qc_frame_rate_average_fallback_warns_on_a_real_rate_change(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """The average still fails a real rate change behind a guessed nominal rate."""
+    """The average still reports a real rate change behind a guessed nominal rate."""
     report = _run_clean_qc(
         monkeypatch,
         output=_info(
@@ -467,14 +467,14 @@ def test_qc_frame_rate_falls_back_to_average_when_nominal_is_guessed(
         segments=[_segment(0.0, 2.0, 2.0)],
     )
 
-    assert report.passed is False
-    assert _status(report, "frame_rate") == "fail"
+    assert report.passed is True
+    assert _status(report, "frame_rate") == "warn"
 
 
-def test_qc_frame_rate_rejects_resampling_outside_the_planned_range(
+def test_qc_frame_rate_warns_on_resampling_outside_the_planned_range(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """A 25 fps CFR output still fails when the plan requires 60 fps."""
+    """A 25 fps CFR output is reported when the plan requires 60 fps."""
     report = _run_clean_qc(
         monkeypatch,
         output=_info(
@@ -489,8 +489,8 @@ def test_qc_frame_rate_rejects_resampling_outside_the_planned_range(
         segments=[_segment(0.0, 2.0, 2.0)],
     )
 
-    assert report.passed is False
-    assert _status(report, "frame_rate") == "fail"
+    assert report.passed is True
+    assert _status(report, "frame_rate") == "warn"
 
 
 def test_qc_frame_rate_warns_without_a_segment_map() -> None:

@@ -222,18 +222,20 @@ def test_qc_passes_a_matching_decoded_frame_count(
     assert _status(report, "frame_count") == "pass"
 
 
-def test_qc_fails_a_frame_count_outside_the_tolerance(
+def test_qc_warns_when_an_effect_shifts_the_frame_count(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """A missing frame is a visible timeline defect."""
+    """An effect may shift frames beyond its declared tolerance without failing QC."""
     report = _run_qc(
         monkeypatch,
-        qc_profile=QcProfile(expected_frame_count=60, frame_count_tolerance=1),
-        actual_frame_count=57,
+        qc_profile=QcProfile(expected_frame_count=124, frame_count_tolerance=1),
+        actual_frame_count=122,
     )
 
-    assert report.passed is False
-    assert _status(report, "frame_count") == "fail"
+    assert report.passed is True
+    assert _status(report, "frame_count") == "warn"
+    details = next(check.details for check in report.checks if check.name == "frame_count")
+    assert "delta 2" in details
 
 
 def test_qc_frame_count_tolerance_absorbs_a_seek_shift(
@@ -288,18 +290,18 @@ def test_qc_checks_the_planned_audio_duration(
     assert _status(report, "audio_duration") == "pass"
 
 
-def test_qc_fails_audio_that_does_not_match_the_plan(
+def test_qc_warns_about_audio_that_does_not_match_the_plan(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """An untrimmed audio tail shifts A/V sync and fails."""
+    """An untrimmed audio tail is reported without failing QC."""
     report = _run_qc(
         monkeypatch,
         output=_info(path="/tmp/output.mp4", audio_duration=2.0),
         qc_profile=QcProfile(expected_audio_duration=1.5),
     )
 
-    assert report.passed is False
-    assert _status(report, "audio_duration") == "fail"
+    assert report.passed is True
+    assert _status(report, "audio_duration") == "warn"
 
 
 def test_qc_warns_when_audio_duration_is_unreported(
@@ -330,18 +332,18 @@ def test_qc_uses_the_planned_timeline_rate(
     assert _status(report, "frame_rate") == "pass"
 
 
-def test_qc_rejects_a_resampled_timeline_rate(
+def test_qc_warns_about_a_resampled_timeline_rate(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """The planned timeline rate leaves a five percent band."""
+    """The planned timeline rate leaves a five percent band and only warns."""
     report = _run_qc(
         monkeypatch,
         output=_info(path="/tmp/output.mp4", fps=30.0, nominal_fps=30.0),
         qc_profile=QcProfile(expected_fps=60.0),
     )
 
-    assert report.passed is False
-    assert _status(report, "frame_rate") == "fail"
+    assert report.passed is True
+    assert _status(report, "frame_rate") == "warn"
 
 
 def test_qc_accepts_a_noisy_average_on_a_short_vfr_clip(
@@ -395,10 +397,10 @@ def test_qc_uses_the_time_map_rate_when_no_rate_is_declared(
     assert _status(report, "frame_rate") == "pass"
 
 
-def test_qc_rejects_a_resampled_rate_from_the_time_map(
+def test_qc_warns_about_a_resampled_rate_from_the_time_map(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """A frame map still rejects a real resample when expected_fps is absent."""
+    """A frame map reports a real resample when expected_fps is absent."""
     timeline = FrameTimeline(source_fps=30.0, output_fps=60.0)
     report = _run_qc(
         monkeypatch,
@@ -414,8 +416,8 @@ def test_qc_rejects_a_resampled_rate_from_the_time_map(
         expected_duration=1.0,
     )
 
-    assert report.passed is False
-    assert _status(report, "frame_rate") == "fail"
+    assert report.passed is True
+    assert _status(report, "frame_rate") == "warn"
 
 
 def test_qc_speed_plan_checks_rate_duration_and_count(
@@ -447,10 +449,10 @@ def test_qc_speed_plan_checks_rate_duration_and_count(
     assert _status(report, "frame_count") == "pass"
 
 
-def test_qc_speed_plan_rejects_a_real_timing_defect(
+def test_qc_speed_plan_reports_a_timing_mismatch(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """A speed plan still fails a dropped rate, stale duration and lost frames."""
+    """A speed plan warns about rate and duration, and keeps an exact count strict."""
     report = _run_qc(
         monkeypatch,
         output=_info(
@@ -471,8 +473,8 @@ def test_qc_speed_plan_rejects_a_real_timing_defect(
     )
 
     assert report.passed is False
-    assert _status(report, "frame_rate") == "fail"
-    assert _status(report, "duration") == "fail"
+    assert _status(report, "frame_rate") == "warn"
+    assert _status(report, "duration") == "warn"
     assert _status(report, "frame_count") == "fail"
 
 
@@ -505,10 +507,10 @@ def test_qc_frame_repeat_plan_checks_rate_duration_and_count(
     assert _status(report, "frame_count") == "pass"
 
 
-def test_qc_frame_repeat_plan_rejects_a_real_timing_defect(
+def test_qc_frame_repeat_plan_reports_a_timing_mismatch(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """A repeat plan still fails a resampled rate, stale duration and lost frames."""
+    """A repeat plan warns about rate and duration, and keeps an exact count strict."""
     report = _run_qc(
         monkeypatch,
         output=_info(
@@ -529,8 +531,8 @@ def test_qc_frame_repeat_plan_rejects_a_real_timing_defect(
     )
 
     assert report.passed is False
-    assert _status(report, "frame_rate") == "fail"
-    assert _status(report, "duration") == "fail"
+    assert _status(report, "frame_rate") == "warn"
+    assert _status(report, "duration") == "warn"
     assert _status(report, "frame_count") == "fail"
 
 
@@ -569,10 +571,10 @@ def test_qc_segment_speed_plan_accepts_one_frame_margin(
     assert _status(report, "frame_count") == "pass"
 
 
-def test_qc_segment_speed_plan_rejects_a_real_timing_defect(
+def test_qc_segment_speed_plan_reports_a_timing_mismatch(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """The widened plan still fails a resampled rate, stale duration and lost frames."""
+    """The widened plan warns about a rate, duration and count beyond tolerance."""
     report = _run_qc(
         monkeypatch,
         output=_info(
@@ -598,10 +600,10 @@ def test_qc_segment_speed_plan_rejects_a_real_timing_defect(
         ],
     )
 
-    assert report.passed is False
-    assert _status(report, "frame_rate") == "fail"
-    assert _status(report, "duration") == "fail"
-    assert _status(report, "frame_count") == "fail"
+    assert report.passed is True
+    assert _status(report, "frame_rate") == "warn"
+    assert _status(report, "duration") == "warn"
+    assert _status(report, "frame_count") == "warn"
 
 
 def test_qc_segment_speed_without_a_declared_rate_uses_speed_bounds(

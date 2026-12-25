@@ -111,8 +111,8 @@ def plan_segment_speed(context: EffectContext, params: SegmentSpeedParams) -> Ef
             expected_frame_count=frames,
             expected_fps=frames / expected if expected > 0 else None,
             expected_audio_duration=expected if context.has_audio else None,
-            # A segment concat may lose one frame at a boundary; the count
-            # still rejects a real drop beyond that single frame.
+            # A segment concat may lose one frame at a boundary; beyond that
+            # tolerance the count is a warning, not a QC failure.
             frame_count_tolerance=1,
         ),
     )

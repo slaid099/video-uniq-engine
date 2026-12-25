@@ -145,6 +145,8 @@ def _run(
     output: Path | None = None,
     category: str | None = None,
     split: str | None = None,
+    video_id: str | None = None,
+    contact_sheets: bool = True,
     overlay_manifest: Path | None = None,
     renderer: Any = _good_renderer,
     measurer: Any = _good_measure,
@@ -161,6 +163,8 @@ def _run(
         target,
         category=category,
         split=split,
+        video_id=video_id,
+        contact_sheets=contact_sheets,
         overlay_manifest=overlay_manifest,
         renderer=renderer,
         measurer=measurer,
@@ -297,6 +301,99 @@ def test_sweep_filters_split_and_intersects_category(tmp_path: Path) -> None:
     assert [item["video_id"] for item in report["items"]] == ["voice/held"]
 
 
+def test_sweep_video_id_selects_one_clip_and_skips_contact_sheets(tmp_path: Path) -> None:
+    """An exact video id narrows the sweep to one clip without contact sheets."""
+    manifest = _manifest(tmp_path, [("voice", "good.mp4"), ("voice", "other.mp4")])
+    seen: list[str] = []
+
+    def recording_renderer(request: RenderRequest) -> int:
+        seen.append(request.input.name)
+        return _good_renderer(request)
+
+    def unexpected_sheet(*args: Any, **kwargs: Any) -> dict[str, Any]:
+        raise AssertionError("contact sheets must not be built")
+
+    report = _run(
+        tmp_path,
+        manifest,
+        [_case()],
+        video_id="voice/good",
+        contact_sheets=False,
+        renderer=recording_renderer,
+        sheet_builder=unexpected_sheet,
+    )
+
+    assert seen == ["good.mp4"]
+    assert report["ok"] is True
+    assert report["totals"] == {"runs": 1, "successes": 1, "failures": 0}
+    assert report["filters"] == {"category": None, "split": None}
+    assert report["corpus"]["selected_entries"] == 1
+    assert report["contact_sheets"] == []
+    assert [item["video_id"] for item in report["items"]] == ["voice/good"]
+    assert report["items"][0]["contact_sheet"] is None
+    assert not (tmp_path / "output" / "contact_sheets").exists()
+
+
+def test_sweep_video_id_unknown_or_empty_selection_is_a_video_id_error(
+    tmp_path: Path,
+) -> None:
+    """An unknown or filtered-out video id fails before any output is created."""
+    manifest = _manifest(tmp_path, [("voice", "good.mp4")])
+
+    with pytest.raises(EngineError) as unknown:
+        _run(tmp_path, manifest, [_case()], video_id="voice/missing")
+    assert unknown.value.code == "video_id_not_found"
+    assert not (tmp_path / "output").exists()
+
+    with pytest.raises(EngineError) as filtered:
+        _run(tmp_path, manifest, [_case()], split="heldout", video_id="voice/good")
+    assert filtered.value.code == "video_id_not_found"
+    assert not (tmp_path / "output").exists()
+
+
+def test_sweep_cli_video_id_errors_exit_two(
+    tmp_path: Path,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    """The CLI returns exit 2 for unknown and filtered-out video ids."""
+    manifest = _manifest(tmp_path, [("voice", "video.mp4")])
+    manifest_path = tmp_path / "manifest.json"
+    manifest_path.write_text(manifest.model_dump_json(), encoding="utf-8")
+    cases_path = tmp_path / "cases.json"
+    cases_path.write_text(
+        json.dumps({"cases": [_case().model_dump(mode="json")]}),
+        encoding="utf-8",
+    )
+    output = tmp_path / "cli-video-out"
+
+    def run_cli(*extra: str) -> tuple[int, dict[str, Any]]:
+        code = calibration_main(
+            [
+                "sweep",
+                "--manifest",
+                str(manifest_path),
+                "--corpus-dir",
+                str(tmp_path / "corpus"),
+                "--cases",
+                str(cases_path),
+                "--output-dir",
+                str(output),
+                *extra,
+            ]
+        )
+        return code, json.loads(capsys.readouterr().out)
+
+    code, payload = run_cli("--video-id", "voice/missing")
+    assert code == 2
+    assert payload["error"]["code"] == "video_id_not_found"
+    assert not output.exists()
+
+    code, payload = run_cli("--split", "heldout", "--video-id", "voice/video")
+    assert code == 2
+    assert payload["error"]["code"] == "video_id_not_found"
+    assert not output.exists()
+
+
 def test_sweep_cli_passes_split_filter(
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
@@ -331,6 +428,9 @@ def test_sweep_cli_passes_split_filter(
             str(tmp_path / "cli-out"),
             "--split",
             "heldout",
+            "--video-id",
+            "voice/video",
+            "--no-contact-sheets",
         ]
     )
 
@@ -338,6 +438,8 @@ def test_sweep_cli_passes_split_filter(
     assert code == 1
     assert payload["error"]["code"] == "stop"
     assert captured["split"] == "heldout"
+    assert captured["video_id"] == "voice/video"
+    assert captured["contact_sheets"] is False
 
 
 def test_sweep_passes_absolute_overlay_manifest_to_render_request(

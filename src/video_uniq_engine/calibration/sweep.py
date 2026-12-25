@@ -45,6 +45,8 @@ def run_sweep(
     *,
     category: str | None = None,
     split: str | None = None,
+    video_id: str | None = None,
+    contact_sheets: bool = True,
     overlay_manifest: Path | None = None,
     renderer: _Renderer = run_render_request,
     measurer: _Measurer = measure_artifacts,
@@ -63,6 +65,9 @@ def run_sweep(
         cases: Validated case recipes.
         output_dir: New or empty destination directory for all stand outputs.
         category: Optional category filter, ``voice`` or ``music``.
+        split: Optional corpus split filter, ``tune`` or ``heldout``.
+        video_id: Optional exact corpus entry id filter.
+        contact_sheets: Build contact sheets and write their index when true.
         renderer: Production render entry point seam used by tests.
         measurer: Artifact-measurement seam used by tests.
         sheet_builder: Contact-sheet seam used by tests.
@@ -74,11 +79,11 @@ def run_sweep(
     Raises:
         EngineError: Preflight, validation, output-directory, or write failure.
     """
+    entries = _select_entries(manifest, category, split=split, video_id=video_id)
     preflight()
-    entries = _select_entries(manifest, category, split=split)
     ordered_cases = sorted(cases, key=lambda item: item.id)
     profiles = {case.id: build_case_profile(case) for case in ordered_cases}
-    output_root = _prepare_output_dir(output_dir)
+    output_root = _prepare_output_dir(output_dir, contact_sheets=contact_sheets)
     for profile in profiles.values():
         register_profile(profile)
     items, failures, sheets = _run_matrix(
@@ -88,11 +93,13 @@ def run_sweep(
         corpus_dir.resolve(),
         output_root,
         overlay_manifest=(overlay_manifest.resolve() if overlay_manifest is not None else None),
+        contact_sheets=contact_sheets,
         renderer=renderer,
         measurer=measurer,
         sheet_builder=sheet_builder,
     )
-    _write_sheet_index(output_root, sheets)
+    if contact_sheets:
+        _write_sheet_index(output_root, sheets)
     report = build_report(
         manifest_entry_count=len(manifest.entries),
         selected_entry_count=len(entries),
@@ -111,6 +118,7 @@ def _select_entries(
     manifest: CorpusManifest,
     category: str | None,
     split: str | None = None,
+    video_id: str | None = None,
 ) -> list[CorpusEntry]:
     """Select manifest entries in deterministic category/path order."""
     entries = sorted(
@@ -118,10 +126,19 @@ def _select_entries(
         key=lambda entry: (0 if entry.category == "voice" else 1, entry.path),
     )
     entries = [entry for entry in entries if category is None or entry.category == category]
-    return [entry for entry in entries if split is None or entry.split == split]
+    entries = [entry for entry in entries if split is None or entry.split == split]
+    if video_id is None:
+        return entries
+    selected = [entry for entry in entries if entry.id == video_id]
+    if not selected:
+        raise EngineError(
+            "video_id_not_found",
+            f"no corpus entry matches video id under the selected filters: {video_id}",
+        )
+    return selected
 
 
-def _prepare_output_dir(path: Path) -> Path:
+def _prepare_output_dir(path: Path, *, contact_sheets: bool = True) -> Path:
     """Create a new output directory or accept an existing empty one only."""
     target = path.resolve()
     if target.exists():
@@ -143,7 +160,8 @@ def _prepare_output_dir(path: Path) -> Path:
                 "output_dir_invalid",
                 f"cannot create output directory: {exc.strerror or exc}",
             ) from exc
-    for name in ("contact_sheets", "failures"):
+    directories = ("failures", "contact_sheets") if contact_sheets else ("failures",)
+    for name in directories:
         (target / name).mkdir(exist_ok=True)
     return target
 
@@ -156,6 +174,7 @@ def _run_matrix(
     output_root: Path,
     *,
     overlay_manifest: Path | None = None,
+    contact_sheets: bool = True,
     renderer: _Renderer,
     measurer: _Measurer,
     sheet_builder: _SheetBuilder,
@@ -176,13 +195,15 @@ def _run_matrix(
                     corpus_dir,
                     output_root,
                     overlay_manifest=overlay_manifest,
+                    contact_sheets=contact_sheets,
                     renderer=renderer,
                     measurer=measurer,
                     sheet_builder=sheet_builder,
                 )
                 if "item" in outcome:
                     items.append(outcome["item"])
-                    sheets.append(outcome["sheet"])
+                    if outcome["sheet"] is not None:
+                        sheets.append(outcome["sheet"])
                 else:
                     failures.append(outcome["failure"])
     return items, failures, sheets

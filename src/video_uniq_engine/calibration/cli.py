@@ -64,6 +64,16 @@ def _add_sweep_parser(subparsers: argparse._SubParsersAction[argparse.ArgumentPa
         help="optional corpus split filter",
     )
     sweep.add_argument(
+        "--video-id",
+        default=None,
+        help="optional exact corpus entry id filter",
+    )
+    sweep.add_argument(
+        "--no-contact-sheets",
+        action="store_true",
+        help="skip contact sheet rendering and leave the report field empty",
+    )
+    sweep.add_argument(
         "--overlay-manifest",
         type=Path,
         default=None,
@@ -194,11 +204,13 @@ def _run_sweep(args: argparse.Namespace) -> int:
             args.output_dir,
             category=args.category,
             split=args.split,
+            video_id=args.video_id,
+            contact_sheets=not args.no_contact_sheets,
             overlay_manifest=args.overlay_manifest,
         )
     except EngineError as exc:
         _write_json({"ok": False, "error": {"code": exc.code, "message": exc.message}})
-        return 1
+        return 2 if exc.code == "video_id_not_found" else 1
     output_root = args.output_dir.resolve()
     summary: dict[str, Any] = {
         "ok": report["ok"],

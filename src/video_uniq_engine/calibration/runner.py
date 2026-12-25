@@ -60,8 +60,7 @@ def run_combination(
 
     Render, measurement and contact-sheet stages are independent seams. Any
     engine or unexpected exception is recorded as a failure with rerun
-    evidence instead of aborting the sweep. Contact sheets are skipped when
-    ``contact_sheets`` is false.
+    evidence instead of aborting the sweep.
     """
     context = _prepare_combination(case, entry, attempt, profile, corpus_dir, output_root)
     request = RenderRequest(
@@ -270,9 +269,7 @@ def _success_item(
         "output": context.output_rel,
         "result": context.result_rel,
         "contact_sheet": (
-            {"png": sheet_entry["png"], "map": sheet_entry["map"]}
-            if sheet_entry is not None
-            else None
+            {"png": sheet_entry["png"], "map": sheet_entry["map"]} if sheet_entry else None
         ),
         "metrics": metrics,
     }

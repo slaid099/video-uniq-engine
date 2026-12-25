@@ -267,8 +267,8 @@
             "pip_dir": "backgrounds",
             "pip_skip_min": 0.0,
             "pip_skip_max": 0.0,
-            "pip_scale_min": 1.0,
-            "pip_scale_max": 1.0,
+            "pip_scale_min": 0.85,
+            "pip_scale_max": 0.85,
             "pip_composite_mode": "pip",
             "pip_composite_position": "center",
             "pip_require_asset": true

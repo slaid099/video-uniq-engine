@@ -142,6 +142,8 @@ def test_ladders_are_solo_probe_candidates_with_three_fixed_endpoints() -> None:
             assert values[0] > values[1] > values[2], effect_name
         else:
             assert values[0] < values[1] < values[2], effect_name
+        if effect_name == "pip_composite":
+            assert values[0] < 1.0
 
 
 def test_evidence_declares_one_review_clip_and_the_three_value_ladders() -> None:
@@ -226,18 +228,32 @@ def test_album_batches_match_visible_values_and_carry_the_verdict_format() -> No
     if evidence["status"] == "no_candidates":
         return
     ladders = {ladder["effect"]: ladder for ladder in evidence["ladders"]}
+    valid_effects = {effect for effect, ladder in ladders.items() if ladder["status"] == "passed"}
+    rejected_effects = {
+        effect for effect, ladder in ladders.items() if ladder["status"] == "rejected"
+    }
+    assert rejected_effects
+    assert {"audio_replace", "curves"} <= rejected_effects
+    assert rejected_effects == {entry["effect"] for entry in evidence["rejected_effects"]}
+    for effect in rejected_effects:
+        assert all(
+            value["screen_check"] == "rejected" and value["reject_reason"]
+            for value in ladders[effect]["values"]
+        )
     album = evidence["album"]
     assert album["sent"] is True
     assert album["batches"]
     assert len(album["captions"]) == len(album["batches"])
     assert all(batch["sent"] is True for batch in album["batches"])
-    assert {batch["effect"] for batch in album["batches"]} == set(ladders)
+    assert {batch["effect"] for batch in album["batches"]} == valid_effects
+    assert not {batch["effect"] for batch in album["batches"]} & rejected_effects
 
     seen: set[str] = set()
     sent_values = 0
     for batch in album["batches"]:
         effect = batch["effect"]
         ladder = ladders[effect]
+        assert ladder["status"] == "passed"
         visible = {
             value["case_id"] for value in ladder["values"] if value["screen_check"] == "passed"
         }

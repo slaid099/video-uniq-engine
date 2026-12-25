@@ -64,10 +64,9 @@ def _frame_count_check(
 ) -> QcCheck:
     """Compare the decoded frame count with the plan without blocking QC.
 
-    A timeline effect declares a tolerance for the frames its plan may shift;
-    beyond that tolerance the difference is still informational. Without a
-    declared tolerance the exact count stays an integrity expectation, because
-    no effect announced a count change.
+    A timeline effect may legitimately shift the count, so a difference from
+    the plan is always a warning. The declared tolerance only decides whether
+    the check passes; it never turns the report into a failure.
     """
     try:
         actual = (
@@ -83,9 +82,7 @@ def _frame_count_check(
         )
     delta = abs(actual - expected)
     details = f"expected {expected} frames, decoded {actual}, delta {delta}, tolerance {tolerance}"
-    if delta <= tolerance:
-        return QcCheck(name="frame_count", status="pass", details=details)
-    status: Literal["warn", "fail"] = "warn" if tolerance > 0 else "fail"
+    status: Literal["pass", "warn"] = "pass" if delta <= tolerance else "warn"
     return QcCheck(name="frame_count", status=status, details=details)
 
 

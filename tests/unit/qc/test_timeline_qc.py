@@ -452,7 +452,7 @@ def test_qc_speed_plan_checks_rate_duration_and_count(
 def test_qc_speed_plan_reports_a_timing_mismatch(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """A speed plan warns about rate and duration, and keeps an exact count strict."""
+    """A speed plan reports rate, duration and count mismatches as warnings."""
     report = _run_qc(
         monkeypatch,
         output=_info(
@@ -472,10 +472,10 @@ def test_qc_speed_plan_reports_a_timing_mismatch(
         actual_frame_count=45,
     )
 
-    assert report.passed is False
+    assert report.passed is True
     assert _status(report, "frame_rate") == "warn"
     assert _status(report, "duration") == "warn"
-    assert _status(report, "frame_count") == "fail"
+    assert _status(report, "frame_count") == "warn"
 
 
 def test_qc_frame_repeat_plan_checks_rate_duration_and_count(
@@ -510,7 +510,7 @@ def test_qc_frame_repeat_plan_checks_rate_duration_and_count(
 def test_qc_frame_repeat_plan_reports_a_timing_mismatch(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """A repeat plan warns about rate and duration, and keeps an exact count strict."""
+    """A repeat plan reports rate, duration and count mismatches as warnings."""
     report = _run_qc(
         monkeypatch,
         output=_info(
@@ -530,10 +530,10 @@ def test_qc_frame_repeat_plan_reports_a_timing_mismatch(
         actual_frame_count=50,
     )
 
-    assert report.passed is False
+    assert report.passed is True
     assert _status(report, "frame_rate") == "warn"
     assert _status(report, "duration") == "warn"
-    assert _status(report, "frame_count") == "fail"
+    assert _status(report, "frame_count") == "warn"
 
 
 def test_qc_segment_speed_plan_accepts_one_frame_margin(

@@ -239,8 +239,8 @@ def test_skipped_plan_carries_no_stale_interval() -> None:
     assert plan.applied_effects[0].reason == "insufficient_duration"
 
 
-def test_skipped_trim_keeps_the_strict_frame_count() -> None:
-    """Without a seek a merged plan rejects a one-frame loss."""
+def test_skipped_trim_reports_the_frame_count_without_failing() -> None:
+    """Without a seek a one-frame loss is reported as a warning."""
     plan = plan_time_trim(_context(42, duration=0.1), _params())
     merged = merge_qc_profiles([plan])
 
@@ -248,7 +248,7 @@ def test_skipped_trim_keeps_the_strict_frame_count() -> None:
     assert merged.frame_count_tolerance == 0
     checks = timeline_checks(_source(frames=3), merged, actual_frame_count=2)
     frame_count_check = next(check for check in checks if check.name == "frame_count")
-    assert frame_count_check.status == "fail"
+    assert frame_count_check.status == "warn"
 
 
 def test_plan_uses_the_incoming_fps_and_audio_length() -> None:

@@ -16,9 +16,15 @@ from video_uniq_engine.schemas.qc.models import QcProfile
 from video_uniq_engine.schemas.result.models import QcCheck
 from video_uniq_engine.utils.ffmpeg import count_video_frames
 
-__all__ = ["planned_duration_changed", "timeline_checks"]
+__all__ = ["advisory_check", "planned_duration_changed", "timeline_checks"]
 
 _AV_TOLERANCE = 0.20
+
+
+def advisory_check(name: str, ok: bool, details: str) -> QcCheck:
+    """Build a timeline check whose mismatch is reported but never blocks."""
+    status: Literal["pass", "warn"] = "pass" if ok else "warn"
+    return QcCheck(name=name, status=status, details=details)
 
 
 def planned_duration_changed(source: MediaInfo, profile: QcProfile) -> bool:
@@ -82,8 +88,7 @@ def _frame_count_check(
         )
     delta = abs(actual - expected)
     details = f"expected {expected} frames, decoded {actual}, delta {delta}, tolerance {tolerance}"
-    status: Literal["pass", "warn"] = "pass" if delta <= tolerance else "warn"
-    return QcCheck(name="frame_count", status=status, details=details)
+    return advisory_check("frame_count", delta <= tolerance, details)
 
 
 def _audio_duration_check(output: MediaInfo, expected: float) -> QcCheck:
@@ -100,5 +105,4 @@ def _audio_duration_check(output: MediaInfo, expected: float) -> QcCheck:
         f"expected {expected:.3f}s, audio {output.audio_duration:.3f}s, "
         f"delta {delta:.3f}s, tolerance {tolerance:.3f}s"
     )
-    status: Literal["pass", "warn"] = "pass" if delta <= tolerance else "warn"
-    return QcCheck(name="audio_duration", status=status, details=details)
+    return advisory_check("audio_duration", delta <= tolerance, details)

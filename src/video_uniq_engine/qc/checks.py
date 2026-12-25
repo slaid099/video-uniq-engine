@@ -15,7 +15,7 @@ from video_uniq_engine.qc.expectations import (
 )
 from video_uniq_engine.qc.metric_checks import metric_checks
 from video_uniq_engine.qc.report import check as _check
-from video_uniq_engine.qc.timeline import timeline_checks
+from video_uniq_engine.qc.timeline import advisory_check, timeline_checks
 from video_uniq_engine.qc.timeline_frames import output_rate
 from video_uniq_engine.qc.uniform import uniform_frame_check
 from video_uniq_engine.schemas.media.models import MediaInfo
@@ -28,11 +28,6 @@ __all__ = ["run_qc"]
 _DURATION_TOLERANCE = 0.15
 _AV_TOLERANCE = 0.20
 _FPS_TOLERANCE = 0.05
-
-
-def _advisory(name: str, ok: bool, details: str) -> QcCheck:
-    """Build a timeline check whose mismatch is reported but never blocks."""
-    return QcCheck(name=name, status="pass" if ok else "warn", details=details)
 
 
 def run_qc(
@@ -209,9 +204,6 @@ def _frame_rate_check(
     checked first, but FFmpeg 8 guesses ``r_frame_rate`` as 1000000 fps for VFR
     output without audio, so the measured average replaces a value that cannot
     belong here.
-
-    The rate describes the planned timeline, not the integrity of the file, so
-    a mismatch is a warning and never fails the report.
     """
     planned_rate = None if qc_profile is None else output_rate(qc_profile)
     if planned_rate is not None:
@@ -230,7 +222,7 @@ def _frame_rate_check(
     # The average is too noisy for very short clips to be the default.
     rate = output.fps if output.nominal_fps > fastest * 4.0 else output.nominal_fps
     planned = slowest - tolerance <= rate <= fastest + tolerance
-    return _advisory(
+    return advisory_check(
         "frame_rate",
         planned,
         f"planned {slowest:.6f}..{fastest:.6f} fps, output {rate:.6f} fps "
@@ -249,7 +241,7 @@ def _planned_frame_rate_check(output: MediaInfo, expected: float) -> QcCheck:
     nominal = output.nominal_fps
     average = output.fps
     within = abs(nominal - expected) <= tolerance or abs(average - expected) <= tolerance
-    return _advisory(
+    return advisory_check(
         "frame_rate",
         within,
         f"expected {expected:.6f} fps, output nominal {nominal:.6f} fps, "
@@ -262,18 +254,13 @@ def _duration_check(
     expected_duration: float,
     qc_profile: QcProfile | None = None,
 ) -> QcCheck:
-    """Report an output length that differs from the declared or plan contract.
-
-    Effects such as ``speed``, ``segment_speed`` and ``time_trim`` change the
-    length by design; a mismatch therefore stays informational and never
-    fails the report.
-    """
+    """Report the output length against the declared or plan contract."""
     declared = declared_duration(qc_profile)
     expected = expected_duration if declared is None else declared
     origin = "plan" if declared is None else "expect"
     tolerance = max(_DURATION_TOLERANCE, 2.0 / output.fps)
     delta = abs(output.duration - expected)
-    return _advisory(
+    return advisory_check(
         "duration",
         delta <= tolerance,
         f"expected {expected:.3f}s ({origin}), output {output.duration:.3f}s, "
@@ -282,11 +269,7 @@ def _duration_check(
 
 
 def _av_duration_check(output: MediaInfo) -> QcCheck:
-    """Report how far the audio and video streams end from each other.
-
-    A length change by a timeline effect moves one end of the pair; the
-    distance stays informational for the same reason as ``duration``.
-    """
+    """Report the distance between the audio and video stream ends."""
     if not output.has_audio:
         return QcCheck(name="av_duration", status="warn", details="no audio stream to compare")
     if output.video_duration is None or output.audio_duration is None:
@@ -297,7 +280,7 @@ def _av_duration_check(output: MediaInfo) -> QcCheck:
         )
     tolerance = max(_AV_TOLERANCE, 2.0 / output.fps)
     delta = abs(output.video_duration - output.audio_duration)
-    return _advisory(
+    return advisory_check(
         "av_duration",
         delta <= tolerance,
         f"video {output.video_duration:.3f}s, audio {output.audio_duration:.3f}s, "

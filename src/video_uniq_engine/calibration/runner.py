@@ -51,6 +51,7 @@ def run_combination(
     output_root: Path,
     *,
     overlay_manifest: Path | None = None,
+    contact_sheets: bool = True,
     renderer: _Renderer,
     measurer: _Measurer,
     sheet_builder: _SheetBuilder,
@@ -78,10 +79,12 @@ def run_combination(
     metrics, failure = _measure_step(measurer, context)
     if failure is not None:
         return {"failure": _save_failure(context, failure)}
-    sheet_entry, failure = _sheet_step(sheet_builder, context)
-    if failure is not None:
-        return {"failure": _save_failure(context, failure)}
-    assert metrics is not None and sheet_entry is not None
+    sheet_entry: dict[str, Any] | None = None
+    if contact_sheets:
+        sheet_entry, failure = _sheet_step(sheet_builder, context)
+        if failure is not None:
+            return {"failure": _save_failure(context, failure)}
+    assert metrics is not None
     item = _success_item(context, payload, metrics, sheet_entry)
     return {"item": item, "sheet": sheet_entry}
 
@@ -250,7 +253,7 @@ def _success_item(
     context: _Combination,
     payload: dict[str, Any] | None,
     metrics: dict[str, Any],
-    sheet_entry: dict[str, Any],
+    sheet_entry: dict[str, Any] | None,
 ) -> dict[str, Any]:
     """Assemble the deterministic report item of one successful combination."""
     entry = context.entry
@@ -265,7 +268,9 @@ def _success_item(
         "seed": payload.get("seed") if isinstance(payload, dict) else None,
         "output": context.output_rel,
         "result": context.result_rel,
-        "contact_sheet": {"png": sheet_entry["png"], "map": sheet_entry["map"]},
+        "contact_sheet": (
+            {"png": sheet_entry["png"], "map": sheet_entry["map"]} if sheet_entry else None
+        ),
         "metrics": metrics,
     }
 

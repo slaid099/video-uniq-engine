@@ -1,0 +1,543 @@
+{
+  "version": "v0.3.0",
+  "corpus_manifest": "calibration/corpus/manifest.json",
+  "split": "tune",
+  "review_clip": "voice/53_02_04",
+  "status": "ready",
+  "probe": {
+    "path": "calibration/reports/v0.3.0/probe.json",
+    "judge_version": "2026-12-21.1",
+    "totals": {
+      "comparisons": 296,
+      "passed": 0,
+      "failed": 296,
+      "failure_codes": {
+        "video_fingerprint_match": 238,
+        "audio_fingerprint_match": 291
+      }
+    },
+    "solo_candidate_case_ids": [
+      "probe-aspect-ratio-fill",
+      "probe-audio-replace",
+      "probe-brightness-flicker",
+      "probe-curves",
+      "probe-pad",
+      "probe-pip-composite",
+      "probe-rotate",
+      "probe-rotation-wobble"
+    ],
+    "candidate_case_ids": [
+      "probe-aspect-ratio-fill",
+      "probe-audio-replace",
+      "probe-brightness-flicker",
+      "probe-curves",
+      "probe-pad",
+      "probe-pip-composite",
+      "probe-rotate",
+      "probe-rotation-wobble"
+    ]
+  },
+  "ladders": [
+    {
+      "family_id": "ladder-aspect-ratio-fill",
+      "effect": "aspect_ratio_fill",
+      "slot": "microgeometry",
+      "ladder_parameter": "target_height",
+      "review_clip": "voice/53_02_04",
+      "values": [
+        {
+          "label": "weak",
+          "case_id": "ladder-aspect-ratio-fill-weak",
+          "effects": [
+            "aspect_ratio_fill"
+          ],
+          "value": 1600,
+          "runs": 1,
+          "successes": 1,
+          "failures": 0,
+          "screen_check": "passed"
+        },
+        {
+          "label": "medium",
+          "case_id": "ladder-aspect-ratio-fill-medium",
+          "effects": [
+            "aspect_ratio_fill"
+          ],
+          "value": 1300,
+          "runs": 1,
+          "successes": 1,
+          "failures": 0,
+          "screen_check": "passed"
+        },
+        {
+          "label": "strong",
+          "case_id": "ladder-aspect-ratio-fill-strong",
+          "effects": [
+            "aspect_ratio_fill"
+          ],
+          "value": 1080,
+          "runs": 1,
+          "successes": 1,
+          "failures": 0,
+          "screen_check": "passed"
+        }
+      ],
+      "runs": 3,
+      "successes": 3,
+      "failures": 0,
+      "status": "passed",
+      "probe_case_id": "probe-aspect-ratio-fill"
+    },
+    {
+      "family_id": "ladder-audio-replace",
+      "effect": "audio_replace",
+      "slot": "audio",
+      "ladder_parameter": "audio_replace_probability",
+      "review_clip": "voice/53_02_04",
+      "values": [
+        {
+          "label": "weak",
+          "case_id": "ladder-audio-replace-weak",
+          "effects": [
+            "audio_replace"
+          ],
+          "value": 0.4,
+          "runs": 1,
+          "successes": 1,
+          "failures": 0,
+          "screen_check": "rejected",
+          "reject_reason": "effect_skipped: probability_skip; probability only gates application, no strength parameter"
+        },
+        {
+          "label": "medium",
+          "case_id": "ladder-audio-replace-medium",
+          "effects": [
+            "audio_replace"
+          ],
+          "value": 0.7,
+          "runs": 1,
+          "successes": 1,
+          "failures": 0,
+          "screen_check": "rejected",
+          "reject_reason": "effect_rejected: probability only gates application, no strength parameter"
+        },
+        {
+          "label": "strong",
+          "case_id": "ladder-audio-replace-strong",
+          "effects": [
+            "audio_replace"
+          ],
+          "value": 1.0,
+          "runs": 1,
+          "successes": 1,
+          "failures": 0,
+          "screen_check": "rejected",
+          "reject_reason": "effect_rejected: probability only gates application, no strength parameter"
+        }
+      ],
+      "runs": 3,
+      "successes": 3,
+      "failures": 0,
+      "status": "rejected",
+      "probe_case_id": "probe-audio-replace"
+    },
+    {
+      "family_id": "ladder-brightness-flicker",
+      "effect": "brightness_flicker",
+      "slot": "color",
+      "ladder_parameter": "brightness_flicker_amplitude",
+      "review_clip": "voice/53_02_04",
+      "values": [
+        {
+          "label": "weak",
+          "case_id": "ladder-brightness-flicker-weak",
+          "effects": [
+            "brightness_flicker"
+          ],
+          "value": 0.05,
+          "runs": 1,
+          "successes": 1,
+          "failures": 0,
+          "screen_check": "passed"
+        },
+        {
+          "label": "medium",
+          "case_id": "ladder-brightness-flicker-medium",
+          "effects": [
+            "brightness_flicker"
+          ],
+          "value": 0.2,
+          "runs": 1,
+          "successes": 1,
+          "failures": 0,
+          "screen_check": "passed"
+        },
+        {
+          "label": "strong",
+          "case_id": "ladder-brightness-flicker-strong",
+          "effects": [
+            "brightness_flicker"
+          ],
+          "value": 0.5,
+          "runs": 1,
+          "successes": 1,
+          "failures": 0,
+          "screen_check": "passed"
+        }
+      ],
+      "runs": 3,
+      "successes": 3,
+      "failures": 0,
+      "status": "passed",
+      "probe_case_id": "probe-brightness-flicker"
+    },
+    {
+      "family_id": "ladder-curves",
+      "effect": "curves",
+      "slot": "color",
+      "ladder_parameter": "curves_probability",
+      "review_clip": "voice/53_02_04",
+      "values": [
+        {
+          "label": "weak",
+          "case_id": "ladder-curves-weak",
+          "effects": [
+            "curves"
+          ],
+          "value": 0.25,
+          "runs": 1,
+          "successes": 1,
+          "failures": 0,
+          "screen_check": "rejected",
+          "reject_reason": "effect_skipped: curves_probability_skip; probability only gates application, no strength parameter"
+        },
+        {
+          "label": "medium",
+          "case_id": "ladder-curves-medium",
+          "effects": [
+            "curves"
+          ],
+          "value": 0.6,
+          "runs": 1,
+          "successes": 1,
+          "failures": 0,
+          "screen_check": "rejected",
+          "reject_reason": "effect_skipped: curves_probability_skip; probability only gates application, no strength parameter"
+        },
+        {
+          "label": "strong",
+          "case_id": "ladder-curves-strong",
+          "effects": [
+            "curves"
+          ],
+          "value": 1.0,
+          "runs": 1,
+          "successes": 1,
+          "failures": 0,
+          "screen_check": "rejected",
+          "reject_reason": "effect_rejected: probability only gates application, no strength parameter"
+        }
+      ],
+      "runs": 3,
+      "successes": 3,
+      "failures": 0,
+      "status": "rejected",
+      "probe_case_id": "probe-curves"
+    },
+    {
+      "family_id": "ladder-pad",
+      "effect": "pad",
+      "slot": "microgeometry",
+      "ladder_parameter": "pad",
+      "review_clip": "voice/53_02_04",
+      "values": [
+        {
+          "label": "weak",
+          "case_id": "ladder-pad-weak",
+          "effects": [
+            "pad"
+          ],
+          "value": 5,
+          "runs": 1,
+          "successes": 1,
+          "failures": 0,
+          "screen_check": "passed"
+        },
+        {
+          "label": "medium",
+          "case_id": "ladder-pad-medium",
+          "effects": [
+            "pad"
+          ],
+          "value": 40,
+          "runs": 1,
+          "successes": 1,
+          "failures": 0,
+          "screen_check": "passed"
+        },
+        {
+          "label": "strong",
+          "case_id": "ladder-pad-strong",
+          "effects": [
+            "pad"
+          ],
+          "value": 100,
+          "runs": 1,
+          "successes": 1,
+          "failures": 0,
+          "screen_check": "passed"
+        }
+      ],
+      "runs": 3,
+      "successes": 3,
+      "failures": 0,
+      "status": "passed",
+      "probe_case_id": "probe-pad"
+    },
+    {
+      "family_id": "ladder-pip-composite",
+      "effect": "pip_composite",
+      "slot": "overlay",
+      "ladder_parameter": "pip_scale",
+      "review_clip": "voice/53_02_04",
+      "values": [
+        {
+          "label": "weak",
+          "case_id": "ladder-pip-composite-weak",
+          "effects": [
+            "pip_composite"
+          ],
+          "value": 0.85,
+          "runs": 1,
+          "successes": 1,
+          "failures": 0,
+          "screen_check": "passed"
+        },
+        {
+          "label": "medium",
+          "case_id": "ladder-pip-composite-medium",
+          "effects": [
+            "pip_composite"
+          ],
+          "value": 0.55,
+          "runs": 1,
+          "successes": 1,
+          "failures": 0,
+          "screen_check": "passed"
+        },
+        {
+          "label": "strong",
+          "case_id": "ladder-pip-composite-strong",
+          "effects": [
+            "pip_composite"
+          ],
+          "value": 0.1,
+          "runs": 1,
+          "successes": 1,
+          "failures": 0,
+          "screen_check": "passed"
+        }
+      ],
+      "runs": 3,
+      "successes": 3,
+      "failures": 0,
+      "status": "passed",
+      "probe_case_id": "probe-pip-composite"
+    },
+    {
+      "family_id": "ladder-rotate",
+      "effect": "rotate",
+      "slot": "microgeometry",
+      "ladder_parameter": "rotate",
+      "review_clip": "voice/53_02_04",
+      "values": [
+        {
+          "label": "weak",
+          "case_id": "ladder-rotate-weak",
+          "effects": [
+            "rotate"
+          ],
+          "value": 2.0,
+          "runs": 1,
+          "successes": 1,
+          "failures": 0,
+          "screen_check": "passed"
+        },
+        {
+          "label": "medium",
+          "case_id": "ladder-rotate-medium",
+          "effects": [
+            "rotate"
+          ],
+          "value": 6.0,
+          "runs": 1,
+          "successes": 1,
+          "failures": 0,
+          "screen_check": "passed"
+        },
+        {
+          "label": "strong",
+          "case_id": "ladder-rotate-strong",
+          "effects": [
+            "rotate"
+          ],
+          "value": 12.0,
+          "runs": 1,
+          "successes": 1,
+          "failures": 0,
+          "screen_check": "passed"
+        }
+      ],
+      "runs": 3,
+      "successes": 3,
+      "failures": 0,
+      "status": "passed",
+      "probe_case_id": "probe-rotate"
+    },
+    {
+      "family_id": "ladder-rotation-wobble",
+      "effect": "rotation_wobble",
+      "slot": "microgeometry",
+      "ladder_parameter": "rotation_wobble_depth",
+      "review_clip": "voice/53_02_04",
+      "values": [
+        {
+          "label": "weak",
+          "case_id": "ladder-rotation-wobble-weak",
+          "effects": [
+            "rotation_wobble"
+          ],
+          "value": 2.0,
+          "runs": 1,
+          "successes": 1,
+          "failures": 0,
+          "screen_check": "passed"
+        },
+        {
+          "label": "medium",
+          "case_id": "ladder-rotation-wobble-medium",
+          "effects": [
+            "rotation_wobble"
+          ],
+          "value": 5.0,
+          "runs": 1,
+          "successes": 1,
+          "failures": 0,
+          "screen_check": "passed"
+        },
+        {
+          "label": "strong",
+          "case_id": "ladder-rotation-wobble-strong",
+          "effects": [
+            "rotation_wobble"
+          ],
+          "value": 10.0,
+          "runs": 1,
+          "successes": 1,
+          "failures": 0,
+          "screen_check": "passed"
+        }
+      ],
+      "runs": 3,
+      "successes": 3,
+      "failures": 0,
+      "status": "passed",
+      "probe_case_id": "probe-rotation-wobble"
+    }
+  ],
+  "rejected_effects": [
+    {
+      "effect": "audio_replace",
+      "case_id": "ladder-audio-replace-weak",
+      "reason": "probability only gates application (skipped values); no strength parameter for a weak/medium/strong ladder"
+    },
+    {
+      "effect": "curves",
+      "case_id": "ladder-curves-weak",
+      "reason": "probability only gates application (skipped values); no strength parameter for a weak/medium/strong ladder"
+    }
+  ],
+  "album": {
+    "sent": true,
+    "batches": [
+      {
+        "effect": "aspect_ratio_fill",
+        "case_ids": [
+          "ladder-aspect-ratio-fill-weak",
+          "ladder-aspect-ratio-fill-medium",
+          "ladder-aspect-ratio-fill-strong"
+        ],
+        "caption": "Лестница aspect_ratio_fill (семейство ladder-aspect-ratio-fill), слот microgeometry. review_clip: voice/53_02_04. Значения: weak — ladder-aspect-ratio-fill-weak, target_height=1600. medium — ladder-aspect-ratio-fill-medium, target_height=1300. strong — ladder-aspect-ratio-fill-strong, target_height=1080. Ключевые параметры: target_height weak/medium/strong; target_width=1080, background_scale_factor=3.0. Формат вердикта: ок / перебор / херня. Вердикт важнее метрик: сильнейшее принятое значение задаёт диапазон, «перебор» исключает это значение и более сильные.",
+        "sent": true
+      },
+      {
+        "effect": "brightness_flicker",
+        "case_ids": [
+          "ladder-brightness-flicker-weak",
+          "ladder-brightness-flicker-medium",
+          "ladder-brightness-flicker-strong"
+        ],
+        "caption": "Лестница brightness_flicker (семейство ladder-brightness-flicker), слот color. review_clip: voice/53_02_04. Значения: weak — ladder-brightness-flicker-weak, brightness_flicker_amplitude=0.05. medium — ladder-brightness-flicker-medium, brightness_flicker_amplitude=0.2. strong — ladder-brightness-flicker-strong, brightness_flicker_amplitude=0.5. Ключевые параметры: brightness_flicker_amplitude weak/medium/strong; probability=1.0. Формат вердикта: ок / перебор / херня. Вердикт важнее метрик: сильнейшее принятое значение задаёт диапазон, «перебор» исключает это значение и более сильные.",
+        "sent": true
+      },
+      {
+        "effect": "pad",
+        "case_ids": [
+          "ladder-pad-weak",
+          "ladder-pad-medium",
+          "ladder-pad-strong"
+        ],
+        "caption": "Лестница pad (семейство ladder-pad), слот microgeometry. review_clip: voice/53_02_04. Значения: weak — ladder-pad-weak, pad=5. medium — ladder-pad-medium, pad=40. strong — ladder-pad-strong, pad=100. Ключевой параметр: pad weak/medium/strong. Формат вердикта: ок / перебор / херня. Вердикт важнее метрик: сильнейшее принятое значение задаёт диапазон, «перебор» исключает это значение и более сильные.",
+        "sent": true
+      },
+      {
+        "effect": "pip_composite",
+        "case_ids": [
+          "ladder-pip-composite-weak",
+          "ladder-pip-composite-medium",
+          "ladder-pip-composite-strong"
+        ],
+        "caption": "Лестница pip_composite (семейство ladder-pip-composite), слот overlay. review_clip: voice/53_02_04. Значения: weak — ladder-pip-composite-weak, pip_scale=0.85. medium — ladder-pip-composite-medium, pip_scale=0.55. strong — ladder-pip-composite-strong, pip_scale=0.1. Ключевые параметры: pip_scale weak/medium/strong; position=center, mode=pip, require_asset=true. Формат вердикта: ок / перебор / херня. Вердикт важнее метрик: сильнейшее принятое значение задаёт диапазон, «перебор» исключает это значение и более сильные.",
+        "sent": true
+      },
+      {
+        "effect": "rotate",
+        "case_ids": [
+          "ladder-rotate-weak",
+          "ladder-rotate-medium",
+          "ladder-rotate-strong"
+        ],
+        "caption": "Лестница rotate (семейство ladder-rotate), слот microgeometry. review_clip: voice/53_02_04. Значения: weak — ladder-rotate-weak, rotate=2.0. medium — ladder-rotate-medium, rotate=6.0. strong — ladder-rotate-strong, rotate=12.0. Ключевой параметр: rotate weak/medium/strong. Формат вердикта: ок / перебор / херня. Вердикт важнее метрик: сильнейшее принятое значение задаёт диапазон, «перебор» исключает это значение и более сильные.",
+        "sent": true
+      },
+      {
+        "effect": "rotation_wobble",
+        "case_ids": [
+          "ladder-rotation-wobble-weak",
+          "ladder-rotation-wobble-medium",
+          "ladder-rotation-wobble-strong"
+        ],
+        "caption": "Лестница rotation_wobble (семейство ladder-rotation-wobble), слот microgeometry. review_clip: voice/53_02_04. Значения: weak — ladder-rotation-wobble-weak, rotation_wobble_depth=2.0. medium — ladder-rotation-wobble-medium, rotation_wobble_depth=5.0. strong — ladder-rotation-wobble-strong, rotation_wobble_depth=10.0. Ключевые параметры: rotation_wobble_depth weak/medium/strong; duration_intensity=1.0, gap_intensity=1.0. Формат вердикта: ок / перебор / херня. Вердикт важнее метрик: сильнейшее принятое значение задаёт диапазон, «перебор» исключает это значение и более сильные.",
+        "sent": true
+      }
+    ],
+    "captions": [
+      "Лестница aspect_ratio_fill (семейство ladder-aspect-ratio-fill), слот microgeometry. review_clip: voice/53_02_04. Значения: weak — ladder-aspect-ratio-fill-weak, target_height=1600. medium — ladder-aspect-ratio-fill-medium, target_height=1300. strong — ladder-aspect-ratio-fill-strong, target_height=1080. Ключевые параметры: target_height weak/medium/strong; target_width=1080, background_scale_factor=3.0. Формат вердикта: ок / перебор / херня. Вердикт важнее метрик: сильнейшее принятое значение задаёт диапазон, «перебор» исключает это значение и более сильные.",
+      "Лестница brightness_flicker (семейство ladder-brightness-flicker), слот color. review_clip: voice/53_02_04. Значения: weak — ladder-brightness-flicker-weak, brightness_flicker_amplitude=0.05. medium — ladder-brightness-flicker-medium, brightness_flicker_amplitude=0.2. strong — ladder-brightness-flicker-strong, brightness_flicker_amplitude=0.5. Ключевые параметры: brightness_flicker_amplitude weak/medium/strong; probability=1.0. Формат вердикта: ок / перебор / херня. Вердикт важнее метрик: сильнейшее принятое значение задаёт диапазон, «перебор» исключает это значение и более сильные.",
+      "Лестница pad (семейство ladder-pad), слот microgeometry. review_clip: voice/53_02_04. Значения: weak — ladder-pad-weak, pad=5. medium — ladder-pad-medium, pad=40. strong — ladder-pad-strong, pad=100. Ключевой параметр: pad weak/medium/strong. Формат вердикта: ок / перебор / херня. Вердикт важнее метрик: сильнейшее принятое значение задаёт диапазон, «перебор» исключает это значение и более сильные.",
+      "Лестница pip_composite (семейство ladder-pip-composite), слот overlay. review_clip: voice/53_02_04. Значения: weak — ladder-pip-composite-weak, pip_scale=0.85. medium — ladder-pip-composite-medium, pip_scale=0.55. strong — ladder-pip-composite-strong, pip_scale=0.1. Ключевые параметры: pip_scale weak/medium/strong; position=center, mode=pip, require_asset=true. Формат вердикта: ок / перебор / херня. Вердикт важнее метрик: сильнейшее принятое значение задаёт диапазон, «перебор» исключает это значение и более сильные.",
+      "Лестница rotate (семейство ladder-rotate), слот microgeometry. review_clip: voice/53_02_04. Значения: weak — ladder-rotate-weak, rotate=2.0. medium — ladder-rotate-medium, rotate=6.0. strong — ladder-rotate-strong, rotate=12.0. Ключевой параметр: rotate weak/medium/strong. Формат вердикта: ок / перебор / херня. Вердикт важнее метрик: сильнейшее принятое значение задаёт диапазон, «перебор» исключает это значение и более сильные.",
+      "Лестница rotation_wobble (семейство ladder-rotation-wobble), слот microgeometry. review_clip: voice/53_02_04. Значения: weak — ladder-rotation-wobble-weak, rotation_wobble_depth=2.0. medium — ladder-rotation-wobble-medium, rotation_wobble_depth=5.0. strong — ladder-rotation-wobble-strong, rotation_wobble_depth=10.0. Ключевые параметры: rotation_wobble_depth weak/medium/strong; duration_intensity=1.0, gap_intensity=1.0. Формат вердикта: ок / перебор / херня. Вердикт важнее метрик: сильнейшее принятое значение задаёт диапазон, «перебор» исключает это значение и более сильные."
+    ]
+  },
+  "external": {
+    "content_id_judge_version": "2026-12-21.1",
+    "sweep_output_dir": "<external-sweep-output-dir>",
+    "telegram_media": "<telegram-album-batches>",
+    "telegram_sender": "<telegram-send-script>"
+  },
+  "rerun_commands": [
+    "uv run python -m video_uniq_engine.calibration sweep --manifest calibration/corpus/manifest.json --corpus-dir <corpus-dir> --cases calibration/cases/v0.3.0/ladders.json --output-dir <external-output-dir> --split tune --video-id voice/53_02_04 --no-contact-sheets",
+    "uv run pytest tests/unit/calibration/test_v030_evidence.py -q --no-cov"
+  ]
+}

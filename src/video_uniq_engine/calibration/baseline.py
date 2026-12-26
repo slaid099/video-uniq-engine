@@ -18,8 +18,8 @@ from video_uniq_engine.calibration.baseline_common import (
 )
 from video_uniq_engine.calibration.baseline_compare import build_comparisons, compare_pair
 from video_uniq_engine.calibration.baseline_judge import parse_judge_command, run_judge
-from video_uniq_engine.calibration.baseline_loader import load_renders
-from video_uniq_engine.calibration.baseline_renderer import render_copies
+from video_uniq_engine.calibration.baseline_loader import validate_output_cap
+from video_uniq_engine.calibration.baseline_renderer import load_artifacts
 from video_uniq_engine.calibration.baseline_report import (
     baseline_markdown,
     build_report,
@@ -56,53 +56,6 @@ def _validate_options(copies: int, timeout_s: float, judge_cmd: str) -> list[str
         return parse_judge_command(judge_cmd)
     except ValueError as exc:
         raise EngineError("invalid_judge_cmd", str(exc)) from exc
-
-
-def _load_artifacts(
-    manifest: CorpusManifest,
-    corpus_dir: Path,
-    entries: Sequence[CorpusEntry],
-    selected_profiles: Sequence[str],
-    output_root: Path,
-    *,
-    copies: int,
-    renders_dir: Path | None,
-    explicit_profiles: bool,
-    renderer: Callable[[RenderRequest], Any] | None,
-    overlay_manifest: Path | None = None,
-) -> RendersResult:
-    """Produce artifacts from render mode or load them from renders-dir."""
-    if renders_dir is not None:
-        return load_renders(
-            renders_dir,
-            manifest.entries,
-            entries,
-            selected_profiles,
-            copies,
-            explicit_profiles=explicit_profiles,
-        )
-    effective_renderer: Callable[[RenderRequest], Any]
-    if renderer is not None:
-        effective_renderer = renderer
-    else:
-        from video_uniq_engine.render.service import run_render_request
-
-        effective_renderer = run_render_request
-    artifacts, errors = render_copies(
-        entries,
-        corpus_dir,
-        selected_profiles,
-        copies,
-        output_root,
-        effective_renderer,
-        overlay_manifest=overlay_manifest,
-    )
-    return RendersResult(
-        artifacts=artifacts,
-        errors=errors,
-        effective_profiles=list(selected_profiles),
-        sweep_mode=False,
-    )
 
 
 def _judge_targets(
@@ -149,6 +102,7 @@ class _Prepared:
     category: str | None
     split: str | None
     overlay_manifest: Path | None = None
+    max_output_bytes: int | None = None
 
 
 def _finish_run(
@@ -210,8 +164,10 @@ def _prepare_run(
     category: str | None,
     split: str | None = None,
     overlay_manifest: Path | None = None,
+    max_output_bytes: int | None = None,
 ) -> _Prepared:
     """Validate options, inputs and output directory before rendering."""
+    explicit_max = validate_output_cap(max_output_bytes)
     selected_profiles = resolve_profiles(profiles, approvals_path)
     entries = select_entries(manifest, corpus_dir, category, split=split)
     if renders_dir is not None and output_dir.resolve().is_relative_to(renders_dir.resolve()):
@@ -229,7 +185,19 @@ def _prepare_run(
         category=category,
         split=split,
         overlay_manifest=(overlay_manifest.resolve() if overlay_manifest is not None else None),
+        max_output_bytes=explicit_max,
     )
+
+
+def _resolve_renderer(
+    renderer: Callable[[RenderRequest], Any] | None,
+) -> Callable[[RenderRequest], Any]:
+    """Resolve the production renderer when a caller passes no seam."""
+    if renderer is not None:
+        return renderer
+    from video_uniq_engine.render.service import run_render_request
+
+    return run_render_request
 
 
 def _load_and_judge(
@@ -240,7 +208,7 @@ def _load_and_judge(
     judge: Callable[..., JudgeOutcome],
 ) -> tuple[RendersResult, list[dict[str, Any]]]:
     """Load or render artifacts and judge every resulting comparison."""
-    loaded = _load_artifacts(
+    loaded = load_artifacts(
         manifest,
         corpus_dir,
         prepared.entries,
@@ -249,8 +217,9 @@ def _load_and_judge(
         copies=prepared.copies,
         renders_dir=prepared.renders_dir,
         explicit_profiles=prepared.explicit_profiles,
-        renderer=renderer,
+        renderer=_resolve_renderer(renderer),
         overlay_manifest=prepared.overlay_manifest,
+        max_output_bytes=prepared.max_output_bytes,
     )
     targets = build_comparisons(loaded.artifacts)
     items = _judge_targets(
@@ -278,6 +247,7 @@ def run_baseline(
     category: str | None = None,
     split: str | None = None,
     overlay_manifest: Path | None = None,
+    max_output_bytes: int | None = None,
     renderer: Callable[[RenderRequest], Any] | None = None,
     judge: Callable[..., JudgeOutcome] = run_judge,
 ) -> dict[str, Any]:
@@ -295,6 +265,7 @@ def run_baseline(
         category=category,
         split=split,
         overlay_manifest=overlay_manifest,
+        max_output_bytes=max_output_bytes,
     )
     loaded, items = _load_and_judge(manifest, corpus_dir, prepared, renderer, judge)
     return _finish_run(prepared, loaded, items)

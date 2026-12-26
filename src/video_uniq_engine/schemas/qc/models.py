@@ -3,20 +3,157 @@
 from __future__ import annotations
 
 import math
-from typing import Literal, Self
+from typing import Literal, Self, TypeGuard
 
 from pydantic import Field, model_validator
 
 from video_uniq_engine.schemas.common.models import StrictModel
 
 __all__ = [
+    "CAP_HIT_RATIO",
+    "DEFAULT_MAX_OUTPUT_BYTES",
+    "MAX_SIZE_RATIO",
     "FrameTimeline",
     "Geometry",
     "OutputColor",
     "QcExpectations",
     "QcProfile",
     "SolidWindow",
+    "is_positive_int",
+    "output_size_facts",
+    "output_size_limit",
+    "output_size_verdict",
+    "size_details",
+    "validated_max_output_bytes",
 ]
+
+DEFAULT_MAX_OUTPUT_BYTES = 50_000_000
+"""External output cap used when a caller passes no explicit limit."""
+
+MAX_SIZE_RATIO = 2
+"""Internal policy multiplier: a copy may not reach twice its source size."""
+
+CAP_HIT_RATIO = 0.95
+"""Share of the limit at which a report flags that the cap was nearly hit."""
+
+
+def is_positive_int(value: object) -> TypeGuard[int]:
+    """Return whether a value is a real positive integer, never a bool."""
+    return isinstance(value, int) and not isinstance(value, bool) and value > 0
+
+
+def output_size_limit(max_output_bytes: int, source_size_bytes: int) -> int:
+    """Return ``min(max_output_bytes, 2 * source_size_bytes)``.
+
+    ``max_output_bytes`` is the external byte cap; the doubled source size is
+    the internal policy that keeps a copy close to its own source. Both inputs
+    must be positive integers, so an unreadable value fails instead of passing.
+    """
+    if not is_positive_int(max_output_bytes):
+        raise ValueError("max_output_bytes must be a positive integer")
+    if not is_positive_int(source_size_bytes):
+        raise ValueError("source_size_bytes must be a positive integer")
+    return min(max_output_bytes, MAX_SIZE_RATIO * source_size_bytes)
+
+
+def output_size_facts(
+    *,
+    actual_size_bytes: int | None,
+    source_size_bytes: int | None,
+    max_output_bytes: int,
+    max_output_bytes_source: str,
+) -> dict[str, int | float | bool | str | None]:
+    """Return the measured size facts shared by QC, errors and reports.
+
+    The limit is reported only when both the cap and the source size are
+    readable; a missing value never hides an unreadable size. The cap-hit flag
+    marks a size at or above 95 percent of the limit and is not a failure.
+    """
+    limit = (
+        output_size_limit(max_output_bytes, source_size_bytes)
+        if is_positive_int(max_output_bytes) and is_positive_int(source_size_bytes)
+        else None
+    )
+    measured = (
+        actual_size_bytes
+        if isinstance(actual_size_bytes, int) and not isinstance(actual_size_bytes, bool)
+        else None
+    )
+    ratio = (
+        measured / source_size_bytes
+        if measured is not None
+        and measured > 0
+        and isinstance(source_size_bytes, int)
+        and not isinstance(source_size_bytes, bool)
+        and source_size_bytes > 0
+        else None
+    )
+    cap_hit = (
+        limit is not None
+        and measured is not None
+        and measured >= 0
+        and measured * 100 >= CAP_HIT_RATIO * 100 * limit
+    )
+    return {
+        "actual_size_bytes": actual_size_bytes,
+        "source_size_bytes": source_size_bytes,
+        "max_output_bytes": max_output_bytes,
+        "max_output_bytes_source": max_output_bytes_source,
+        "limit_bytes": limit,
+        "ratio_to_source": ratio,
+        "cap_hit": cap_hit,
+    }
+
+
+def size_details(facts: dict[str, int | float | bool | str | None]) -> str:
+    """Format the measured size facts into one human-readable line."""
+    ratio = facts["ratio_to_source"]
+    ratio_text = "unknown" if ratio is None else f"{ratio:.3f}x"
+    return (
+        f"actual {facts['actual_size_bytes']} B, source {facts['source_size_bytes']} B, "
+        f"max {facts['max_output_bytes']} B ({facts['max_output_bytes_source']}), "
+        f"limit {facts['limit_bytes']} B, ratio {ratio_text}, "
+        f"cap_hit {facts['cap_hit']}"
+    )
+
+
+def output_size_verdict(
+    *,
+    actual_size_bytes: int | None,
+    source_size_bytes: int | None,
+    max_output_bytes: int,
+    max_output_bytes_source: str,
+) -> tuple[dict[str, int | float | bool | str | None], str | None]:
+    """Return the measured facts and the size failure code, or ``None``.
+
+    Only a strictly smaller file passes. An unreadable actual or source size
+    fails closed with ``output_size_unreadable``; a size at or above the limit
+    fails with ``output_too_large``.
+    """
+    facts = output_size_facts(
+        actual_size_bytes=actual_size_bytes,
+        source_size_bytes=source_size_bytes,
+        max_output_bytes=max_output_bytes,
+        max_output_bytes_source=max_output_bytes_source,
+    )
+    limit = facts["limit_bytes"]
+    actual = facts["actual_size_bytes"]
+    if not is_positive_int(limit) or not is_positive_int(actual):
+        return facts, "output_size_unreadable"
+    return facts, None if actual < limit else "output_too_large"
+
+
+def validated_max_output_bytes(value: object) -> int | None:
+    """Return ``None`` or a validated explicit cap, raising on invalid input.
+
+    A caller that passes no cap keeps the engine default. Any other value must
+    be a positive integer; there is deliberately no upper bound.
+    """
+    if value is None:
+        return None
+    if not is_positive_int(value):
+        raise ValueError("max_output_bytes must be a positive integer")
+    return value
 
 
 class Geometry(StrictModel):

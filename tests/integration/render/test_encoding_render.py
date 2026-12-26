@@ -15,7 +15,9 @@ from tests.integration.render.wave_helpers import (
     render,
 )
 
+from video_uniq_engine.cli import main as cli_main
 from video_uniq_engine.effects.config import ASSET_ROOTS_ENV
+from video_uniq_engine.render import ffmpeg_cmd
 from video_uniq_engine.utils.ffmpeg import probe_media
 
 pytestmark = pytest.mark.integration
@@ -109,7 +111,7 @@ def test_encoding_parameters_change_output_and_pass_qc(
     fast = register_effect(
         monkeypatch,
         "encoding",
-        _fixed_params(crf=0, preset="ultrafast", bitrate=320, faststart=True),
+        _fixed_params(crf=18, preset="ultrafast", bitrate=320, faststart=True),
         profile_id="test/encoding-fast",
     )
     slow = register_effect(
@@ -134,7 +136,7 @@ def test_encoding_parameters_change_output_and_pass_qc(
     assert slow_payload["qc"]["passed"] is True
     assert fast_payload["filter_complex"] == _PASSTHROUGH
     assert slow_payload["filter_complex"] == _PASSTHROUGH
-    assert _assert_encoding_entry(fast_payload)["params"]["crf"] == 0
+    assert _assert_encoding_entry(fast_payload)["params"]["crf"] == 18
     assert _assert_encoding_entry(slow_payload)["params"]["crf"] == 51
     assert fast_output.stat().st_size > slow_output.stat().st_size
     assert _audio_bit_rate(ffmpeg_path, fast_output) > _audio_bit_rate(ffmpeg_path, slow_output)
@@ -284,3 +286,96 @@ def test_encoding_with_audio_replace_keeps_prepass_and_final_bitrate(
     low, high = outputs
     assert probe_media(high[0]).has_audio is True
     assert _audio_bit_rate(ffmpeg_path, high[0]) > _audio_bit_rate(ffmpeg_path, low[0])
+
+
+def test_render_uses_vbv_and_reports_the_size_gate(
+    synthetic_source: Path,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """A real render carries VBV flags and stays below twice its source."""
+    profile = register_effect(
+        monkeypatch,
+        "encoding",
+        _fixed_params(crf=23, preset="veryfast", bitrate=128, faststart=True),
+        profile_id="test/encoding-size-gate",
+    )
+    output = tmp_path / "gated.mp4"
+    result = tmp_path / "gated.json"
+    commands: list[list[str]] = []
+    original = ffmpeg_cmd.run_ffmpeg
+
+    def recording(args: list[str], **kwargs: Any) -> subprocess.CompletedProcess[bytes]:
+        commands.append(list(args))
+        return original(args, **kwargs)
+
+    monkeypatch.setattr(ffmpeg_cmd, "run_ffmpeg", recording)
+
+    assert render(synthetic_source, output, result, profile) == 0
+    payload = read_result(result)
+    source_size = synthetic_source.stat().st_size
+    actual_size = output.stat().st_size
+
+    assert payload["qc"]["passed"] is True
+    size_check = next(check for check in payload["qc"]["checks"] if check["name"] == "output_size")
+    assert size_check["status"] == "pass"
+    assert size_check["metrics"]["actual_size_bytes"] == actual_size
+    assert size_check["metrics"]["source_size_bytes"] == source_size
+    assert size_check["metrics"]["limit_bytes"] == 2 * source_size
+    assert actual_size < 2 * source_size
+
+    main_args = commands[-1]
+    assert "-maxrate" in main_args
+    assert "-bufsize" in main_args
+    crf_index = main_args.index("-crf")
+    assert main_args[crf_index + 2] == "-maxrate"
+    assert main_args[crf_index + 4] == "-bufsize"
+    assert main_args.index("-pix_fmt") > main_args.index("-bufsize")
+
+
+def test_oversize_output_is_rejected_and_deleted(
+    synthetic_source: Path,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """A cap below the real output rejects the file with the size code."""
+    profile = register_effect(
+        monkeypatch,
+        "encoding",
+        _fixed_params(crf=23, preset="veryfast", bitrate=128, faststart=True),
+        profile_id="test/encoding-oversize",
+    )
+    output = tmp_path / "oversize.mp4"
+    result = tmp_path / "oversize.json"
+
+    code = cli_main(
+        [
+            "render",
+            "--input",
+            str(synthetic_source),
+            "--output",
+            str(output),
+            "--profile",
+            profile.id,
+            "--copy-index",
+            "0",
+            "--attempt",
+            "1",
+            "--max-output-bytes",
+            "1000",
+            "--result",
+            str(result),
+        ]
+    )
+    payload = read_result(result)
+
+    assert code == 1
+    assert payload["status"] == "failed"
+    assert payload["error"]["code"] == "output_too_large"
+    assert payload["error"]["step"] == "qc"
+    assert payload["error"]["retryable"] is False
+    assert "actual " in payload["error"]["message"]
+    assert "limit 1000 B" in payload["error"]["message"]
+    assert payload["qc"]["passed"] is False
+    assert not output.exists()
+    assert list(tmp_path.glob(".*.tmp.mp4")) == []

@@ -9,7 +9,9 @@ from typing import Any
 import pytest
 
 from video_uniq_engine.cli import main
+from video_uniq_engine.exceptions import EngineError
 from video_uniq_engine.render.profiles import UNIQ_SEGMENT_SPEED_V1_ID
+from video_uniq_engine.render.validate import load_request
 from video_uniq_engine.schemas.job.models import RenderRequest
 
 
@@ -63,6 +65,8 @@ def test_production_render_parses_only_contract_arguments(
     assert request.attempt == 1
     assert request.result == result
     assert request.seed is None
+    assert request.max_output_bytes == 50_000_000
+    assert request.max_output_bytes_source == "default"
     assert set(request.model_dump()) == {
         "schema_version",
         "input",
@@ -73,6 +77,7 @@ def test_production_render_parses_only_contract_arguments(
         "result",
         "seed",
         "overlay_manifest",
+        "max_output_bytes",
     }
     assert request.overlay_manifest is None
 
@@ -339,3 +344,196 @@ def test_dry_run_failure_prints_stderr_without_writing_files(
     assert captured.err.startswith("video-uniq-engine: input_not_found: ")
     assert not output.exists()
     assert not result.exists()
+
+
+def test_production_render_accepts_an_explicit_output_cap(
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+) -> None:
+    """An explicit cap reaches the typed request and is marked external."""
+    calls: list[RenderRequest] = []
+
+    def fake_run(request: RenderRequest) -> int:
+        calls.append(request)
+        return 0
+
+    monkeypatch.setattr("video_uniq_engine.cli.run_render_request", fake_run)
+    code = main(
+        [
+            "render",
+            "--input",
+            str(tmp_path / "input.mp4"),
+            "--output",
+            str(tmp_path / "output.mp4"),
+            "--profile",
+            "test/profile",
+            "--copy-index",
+            "0",
+            "--attempt",
+            "0",
+            "--max-output-bytes",
+            "1234567",
+            "--result",
+            str(tmp_path / "result.json"),
+        ]
+    )
+
+    assert code == 0
+    assert calls[0].max_output_bytes == 1_234_567
+    assert calls[0].max_output_bytes_source == "external"
+
+
+@pytest.mark.parametrize("value", ["1.5", "abc", ""])
+def test_non_integer_max_output_bytes_is_an_argparse_error(
+    value: str,
+    tmp_path: Path,
+) -> None:
+    """A non-integer cap fails as a usage error before any request exists."""
+    result = tmp_path / "result.json"
+
+    with pytest.raises(SystemExit) as excinfo:
+        main(
+            [
+                "render",
+                "--input",
+                str(tmp_path / "input.mp4"),
+                "--output",
+                str(tmp_path / "output.mp4"),
+                "--profile",
+                "test/profile",
+                "--copy-index",
+                "0",
+                "--attempt",
+                "0",
+                "--max-output-bytes",
+                value,
+                "--result",
+                str(result),
+            ]
+        )
+
+    assert excinfo.value.code == 2
+    assert not result.exists()
+
+
+@pytest.mark.parametrize("value", ["0", "-1"])
+def test_non_positive_max_output_bytes_writes_permanent_failure(
+    value: str,
+    tmp_path: Path,
+) -> None:
+    """A non-positive cap is rejected at validation, never replaced by default."""
+    result = tmp_path / "result.json"
+
+    code = main(
+        [
+            "render",
+            "--input",
+            str(tmp_path / "input.mp4"),
+            "--output",
+            str(tmp_path / "output.mp4"),
+            "--profile",
+            "test/profile",
+            "--copy-index",
+            "0",
+            "--attempt",
+            "0",
+            "--max-output-bytes",
+            value,
+            "--result",
+            str(result),
+        ]
+    )
+    payload = _result(result)
+
+    assert code == 1
+    assert payload["status"] == "failed"
+    assert payload["error"]["code"] == "invalid_job"
+    assert payload["error"]["step"] == "validate"
+    assert payload["error"]["retryable"] is False
+
+
+def test_job_mode_rejects_max_output_bytes(tmp_path: Path) -> None:
+    """The legacy job mode cannot bypass the engine-owned size policy."""
+    result = tmp_path / "result.json"
+
+    code = main(
+        [
+            "render",
+            "--job",
+            str(tmp_path / "job.json"),
+            "--max-output-bytes",
+            "1000",
+            "--result",
+            str(result),
+        ]
+    )
+    payload = _result(result)
+
+    assert code == 1
+    assert payload["error"]["code"] == "invalid_job"
+    assert payload["error"]["step"] == "validate"
+
+
+@pytest.mark.parametrize("value", [None, 0, -1, 1.5, True, "1000", [], {}])
+def test_render_request_rejects_invalid_max_output_bytes(
+    value: object,
+    tmp_path: Path,
+) -> None:
+    """Every invalid cap is a permanent validation failure, never a fallback."""
+    payload = {
+        "schema_version": 2,
+        "input": str(tmp_path / "input.mp4"),
+        "output": str(tmp_path / "output.mp4"),
+        "profile": "test/profile",
+        "copy_index": 0,
+        "attempt": 0,
+        "result": str(tmp_path / "result.json"),
+        "max_output_bytes": value,
+    }
+
+    with pytest.raises(EngineError) as excinfo:
+        load_request(payload)
+
+    assert excinfo.value.code == "invalid_job"
+    assert excinfo.value.step == "validate"
+
+
+def test_render_request_marks_an_explicit_default_cap_external(tmp_path: Path) -> None:
+    """A cap equal to the default is still explicit; omission stays default."""
+    explicit = RenderRequest(
+        input=tmp_path / "input.mp4",
+        output=tmp_path / "output.mp4",
+        profile="test/profile",
+        copy_index=0,
+        attempt=0,
+        result=tmp_path / "result.json",
+        max_output_bytes=50_000_000,
+    )
+    omitted = RenderRequest(
+        input=tmp_path / "input.mp4",
+        output=tmp_path / "output.mp4",
+        profile="test/profile",
+        copy_index=0,
+        attempt=0,
+        result=tmp_path / "result.json",
+    )
+
+    assert explicit.max_output_bytes_source == "external"
+    assert omitted.max_output_bytes_source == "default"
+    assert omitted.max_output_bytes == 50_000_000
+
+
+def test_render_request_accepts_a_cap_above_two_hundred_megabytes(tmp_path: Path) -> None:
+    """The engine validates only positivity; it knows no platform ceiling."""
+    request = RenderRequest(
+        input=tmp_path / "input.mp4",
+        output=tmp_path / "output.mp4",
+        profile="test/profile",
+        copy_index=0,
+        attempt=0,
+        result=tmp_path / "result.json",
+        max_output_bytes=500_000_000,
+    )
+
+    assert request.max_output_bytes == 500_000_000
+    assert request.max_output_bytes_source == "external"

@@ -189,3 +189,92 @@ def test_cli_rejects_non_finite_timeout(
     assert summary["ok"] is False
     assert summary["error"]["code"] == "invalid_timeout"
     assert not (tmp_path / "out").exists()
+
+
+@pytest.mark.parametrize("cap", [0, -1])
+def test_invalid_max_output_bytes_fails_before_render(cap: int, tmp_path: Path) -> None:
+    """A non-positive cap is rejected, never replaced by the default."""
+    corpus_manifest = manifest(tmp_path, [("voice", "clip.mp4")])
+
+    error = _expect_error(
+        "invalid_max_output_bytes",
+        lambda: run_baseline(
+            corpus_manifest,
+            tmp_path / "corpus",
+            tmp_path / "out",
+            approvals_path=approvals(tmp_path, ["calib/audio-1"]),
+            max_output_bytes=cap,
+            renderer=renderer,
+            judge=_passing_judge,
+        ),
+    )
+
+    assert "positive integer" in error.message
+    assert not (tmp_path / "out").exists()
+
+
+@pytest.mark.parametrize("command", ["baseline", "sweep"])
+def test_calibration_cli_rejects_non_integer_max_output_bytes(
+    command: str,
+    tmp_path: Path,
+) -> None:
+    """Argparse rejects a non-integer cap for both calibration commands."""
+    argv = [
+        command,
+        "--manifest",
+        str(tmp_path / "manifest.json"),
+        "--corpus-dir",
+        str(tmp_path / "corpus"),
+        "--output-dir",
+        str(tmp_path / "out"),
+    ]
+    if command == "sweep":
+        argv.extend(["--cases", str(tmp_path / "cases.json")])
+
+    with pytest.raises(SystemExit) as excinfo:
+        calibration_main([*argv, "--max-output-bytes", "1.5"])
+
+    assert excinfo.value.code == 2
+
+
+@pytest.mark.parametrize("command", ["baseline", "sweep"])
+def test_calibration_cli_passes_max_output_bytes(
+    command: str,
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+) -> None:
+    """A valid cap is parsed as an integer and forwarded to the runner."""
+    seen: dict[str, Any] = {}
+    report = {"ok": True, "totals": {}}
+
+    def fake_baseline(*args: Any, **kwargs: Any) -> dict[str, Any]:
+        seen.update(kwargs)
+        return report
+
+    def fake_sweep(*args: Any, **kwargs: Any) -> dict[str, Any]:
+        seen.update(kwargs)
+        return report
+
+    monkeypatch.setattr("video_uniq_engine.calibration.cli.load_manifest", lambda path: object())
+    monkeypatch.setattr(
+        "video_uniq_engine.calibration.cli.load_cases",
+        lambda path: [],
+    )
+    monkeypatch.setattr("video_uniq_engine.calibration.cli.run_baseline", fake_baseline)
+    monkeypatch.setattr("video_uniq_engine.calibration.cli.run_sweep", fake_sweep)
+    argv = [
+        command,
+        "--manifest",
+        str(tmp_path / "manifest.json"),
+        "--corpus-dir",
+        str(tmp_path / "corpus"),
+        "--output-dir",
+        str(tmp_path / "out"),
+    ]
+    if command == "sweep":
+        argv.extend(["--cases", str(tmp_path / "cases.json")])
+
+    code = calibration_main([*argv, "--max-output-bytes", "1234"])
+
+    assert code == 0
+    assert seen["max_output_bytes"] == 1234

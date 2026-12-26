@@ -49,7 +49,7 @@ def approvals(tmp_path: Path, ids: list[str], name: str = "approvals.json") -> P
 
 def renderer(request: RenderRequest) -> int:
     """Fake renderer writing a completed result with QC and timings."""
-    request.output.write_bytes(f"rendered:{request.output.name}".encode())
+    request.output.write_bytes(b"ok")
     request.result.write_text(
         json.dumps(
             {

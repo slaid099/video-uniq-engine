@@ -13,21 +13,42 @@ from video_uniq_engine.calibration.baseline_common import (
     guard_from_result,
     timings_from_result,
 )
+from video_uniq_engine.calibration.baseline_loader import (
+    file_size,
+    load_renders,
+    validate_output_cap,
+)
+from video_uniq_engine.calibration.evidence import failure_info
 from video_uniq_engine.exceptions import EngineError
-from video_uniq_engine.schemas.calibration.models import CopyArtifact, CorpusEntry
+from video_uniq_engine.schemas.calibration.models import (
+    CopyArtifact,
+    CorpusEntry,
+    CorpusManifest,
+    RendersResult,
+)
 from video_uniq_engine.schemas.job.models import RenderRequest
+from video_uniq_engine.schemas.qc.models import (
+    DEFAULT_MAX_OUTPUT_BYTES,
+    output_size_verdict,
+    size_details,
+)
 
-__all__ = ["render_copies"]
+__all__ = [
+    "load_artifacts",
+    "read_result",
+    "render_copies",
+    "render_failure_info",
+    "size_rejection",
+]
 
 
-def _read_result_record(result_path: Path) -> Any:
-    """Read the renderer's JSON result when present."""
-    if not result_path.is_file():
-        return None
+def read_result(path: Path) -> dict[str, Any] | None:
+    """Read a render result JSON document, returning ``None`` when unreadable."""
     try:
-        return json.loads(result_path.read_text(encoding="utf-8"))
+        payload = json.loads(path.read_text(encoding="utf-8"))
     except (OSError, UnicodeDecodeError, json.JSONDecodeError, ValueError):
         return None
+    return payload if isinstance(payload, dict) else None
 
 
 def _render_failure(returncode: int, record: Any, output_path: Path) -> tuple[str, str] | None:
@@ -59,6 +80,20 @@ def _render_failure(returncode: int, record: Any, output_path: Path) -> tuple[st
     return "render_failed", f"renderer exited with code {returncode}"
 
 
+def render_failure_info(payload: dict[str, Any] | None, returncode: int) -> dict[str, Any]:
+    """Extract the engine error from a failed or unreadable render result."""
+    error = payload.get("error") if isinstance(payload, dict) else None
+    if isinstance(error, dict):
+        code = str(error.get("code") or "render_failed")
+        message = str(error.get("message") or "render failed")
+        return failure_info(code, message, payload=payload)
+    return failure_info(
+        "render_failed",
+        f"renderer exited with {returncode} without a completed result",
+        payload=payload,
+    )
+
+
 def _execute_render(
     request: RenderRequest,
     output_path: Path,
@@ -77,7 +112,7 @@ def _execute_render(
         failure = ("internal_error", f"{type(exc).__name__}: {exc}")
         returncode = 1
     elapsed = round((time.perf_counter() - started) * 1000.0, 3)
-    record = _read_result_record(result_path)
+    record = read_result(result_path)
     if failure is None:
         failure = _render_failure(returncode, record, output_path)
     return record, elapsed, failure
@@ -109,6 +144,7 @@ def _render_one(
     output_root: Path,
     renderer: Callable[[RenderRequest], Any],
     overlay_manifest: Path | None = None,
+    max_output_bytes: int | None = None,
 ) -> tuple[CopyArtifact | None, dict[str, Any] | None]:
     """Render one copy and return its artifact or error record."""
     stem = artifact_name(entry.id, profile_id, copy_index, 0)
@@ -116,18 +152,26 @@ def _render_one(
     result_path = output_root / "results" / f"{stem}.json"
     output_path.parent.mkdir(parents=True, exist_ok=True)
     result_path.parent.mkdir(parents=True, exist_ok=True)
-    request = RenderRequest(
-        profile=profile_id,
-        input=original,
-        output=output_path,
-        result=result_path,
-        copy_index=copy_index,
-        attempt=0,
-        overlay_manifest=overlay_manifest,
-    )
+    payload: dict[str, Any] = {
+        "profile": profile_id,
+        "input": original,
+        "output": output_path,
+        "result": result_path,
+        "copy_index": copy_index,
+        "attempt": 0,
+        "overlay_manifest": overlay_manifest,
+    }
+    if max_output_bytes is not None:
+        payload["max_output_bytes"] = max_output_bytes
+    request = RenderRequest(**payload)
     record, elapsed, failure = _execute_render(request, output_path, result_path, renderer)
     if failure is not None:
         return None, _error_entry(entry, profile_id, copy_index, failure)
+    cap = DEFAULT_MAX_OUTPUT_BYTES if max_output_bytes is None else max_output_bytes
+    source = "default" if max_output_bytes is None else "external"
+    oversize = size_rejection(output_path, file_size(original), cap, source)
+    if oversize is not None:
+        return None, _error_entry(entry, profile_id, copy_index, oversize)
     timings = timings_from_result(record)
     timings.setdefault("total", elapsed)
     artifact = CopyArtifact(
@@ -152,8 +196,10 @@ def render_copies(
     output_root: Path,
     renderer: Callable[[RenderRequest], Any],
     overlay_manifest: Path | None = None,
+    max_output_bytes: int | None = None,
 ) -> tuple[list[CopyArtifact], list[dict[str, Any]]]:
     """Render every selected video/profile/copy combination."""
+    explicit = validate_output_cap(max_output_bytes)
     artifacts: list[CopyArtifact] = []
     errors: list[dict[str, Any]] = []
     for entry in entries:
@@ -168,9 +214,85 @@ def render_copies(
                     output_root,
                     renderer,
                     overlay_manifest=overlay_manifest,
+                    max_output_bytes=explicit,
                 )
                 if artifact is not None:
                     artifacts.append(artifact)
                 if error is not None:
                     errors.append(error)
     return artifacts, errors
+
+
+def size_rejection(
+    output_path: Path,
+    source_size_bytes: int | None,
+    max_output_bytes: int,
+    max_output_bytes_source: str,
+) -> tuple[str, str] | None:
+    """Reject a rendered file at or above ``min(M, 2 * S)``.
+
+    A rejected file is deleted so a caller can never pick it up later. The
+    message carries the actual size, source size, cap, limit, ratio and cap
+    source so the failure is self-explaining.
+    """
+    facts, code = output_size_verdict(
+        actual_size_bytes=file_size(output_path),
+        source_size_bytes=source_size_bytes,
+        max_output_bytes=max_output_bytes,
+        max_output_bytes_source=max_output_bytes_source,
+    )
+    if code is None:
+        return None
+    _discard(output_path)
+    return code, size_details(facts)
+
+
+def _discard(path: Path) -> None:
+    """Delete a rejected output without masking the size failure."""
+    try:
+        path.unlink(missing_ok=True)
+    except OSError:
+        return
+
+
+def load_artifacts(
+    manifest: CorpusManifest,
+    corpus_dir: Path,
+    entries: Sequence[CorpusEntry],
+    selected_profiles: Sequence[str],
+    output_root: Path,
+    *,
+    copies: int,
+    renders_dir: Path | None,
+    explicit_profiles: bool,
+    renderer: Callable[[RenderRequest], Any],
+    overlay_manifest: Path | None = None,
+    max_output_bytes: int | None = None,
+) -> RendersResult:
+    """Produce artifacts from render mode or load them from renders-dir."""
+    if renders_dir is not None:
+        return load_renders(
+            renders_dir,
+            manifest.entries,
+            entries,
+            selected_profiles,
+            copies,
+            explicit_profiles=explicit_profiles,
+            max_output_bytes=max_output_bytes,
+        )
+    artifacts, errors = render_copies(
+        entries,
+        corpus_dir,
+        selected_profiles,
+        copies,
+        output_root,
+        renderer,
+        overlay_manifest=overlay_manifest,
+        max_output_bytes=max_output_bytes,
+    )
+    return RendersResult(
+        artifacts=artifacts,
+        errors=errors,
+        effective_profiles=list(selected_profiles),
+        sweep_mode=False,
+    )

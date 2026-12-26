@@ -17,7 +17,7 @@ from video_uniq_engine.render.passport import (
 from video_uniq_engine.render.profiles import Profile
 from video_uniq_engine.schemas.job.models import Job, RenderRequest
 from video_uniq_engine.schemas.media.models import MediaInfo
-from video_uniq_engine.schemas.qc.models import QcProfile
+from video_uniq_engine.schemas.qc.models import DEFAULT_MAX_OUTPUT_BYTES, QcProfile
 from video_uniq_engine.schemas.result.models import (
     AppliedEffect,
     ErrorInfo,
@@ -78,6 +78,8 @@ class _RunContext:
     time_map_digest: str | None = None
     source_sha256: str | None = None
     output_sha256: str | None = None
+    max_output_bytes: int = DEFAULT_MAX_OUTPUT_BYTES
+    max_output_bytes_source: str = "default"
     duration_after: float | None = None
     qc: QcReport | None = None
     qc_profile: QcProfile | None = None
@@ -124,6 +126,11 @@ class _RunContext:
                 seed=seed,
                 overlay_manifest=(
                     str(request.overlay_manifest) if request.overlay_manifest is not None else None
+                ),
+                max_output_bytes=(
+                    request.max_output_bytes
+                    if request.max_output_bytes_source == "external"
+                    else None
                 ),
             )
         if self.job is not None and self.job_path is not None:

@@ -13,13 +13,15 @@ from video_uniq_engine.exceptions import EngineError
 from video_uniq_engine.qc import checks, frames, metrics
 from video_uniq_engine.schemas.media.models import MediaInfo
 from video_uniq_engine.schemas.qc.models import (
+    DEFAULT_MAX_OUTPUT_BYTES,
     Geometry,
     OutputColor,
     QcExpectations,
     QcProfile,
     SolidWindow,
+    output_size_limit,
 )
-from video_uniq_engine.schemas.result.models import QcReport, Segment
+from video_uniq_engine.schemas.result.models import QcCheck, QcReport, Segment
 from video_uniq_engine.utils import ffmpeg
 
 
@@ -39,6 +41,7 @@ def _info(
     pix_fmt: str | None = None,
     color_range: str | None = None,
     colorspace: str | None = None,
+    size_bytes: int | None = 1000,
 ) -> MediaInfo:
     """Build media info with sensible QC defaults."""
     return MediaInfo(
@@ -56,6 +59,7 @@ def _info(
         pix_fmt=pix_fmt,
         color_range=color_range,
         colorspace=colorspace,
+        size_bytes=size_bytes,
     )
 
 
@@ -247,6 +251,8 @@ def _run_clean_qc(
     expected_duration: float = 2.0,
     segments: list[Segment] | None = None,
     qc_profile: QcProfile | None = None,
+    max_output_bytes: int = DEFAULT_MAX_OUTPUT_BYTES,
+    max_output_bytes_source: str = "default",
 ) -> QcReport:
     """Run QC with deterministic frame samples and successful decodes."""
     source_info = source or _info(path="/tmp/source.mp4")
@@ -269,6 +275,8 @@ def _run_clean_qc(
         input_sha256=input_sha256,
         output_sha256=output_sha256,
         qc_profile=qc_profile,
+        max_output_bytes=max_output_bytes,
+        max_output_bytes_source=max_output_bytes_source,
     )
 
 
@@ -806,3 +814,218 @@ def test_color_adjusted_profile_still_detects_new_black_runs(
 
     assert report.passed is False
     assert _status(report, "uniform_frames") == "fail"
+
+
+_SOURCE_SIZE = 3_782_355
+_LIMIT = 2 * _SOURCE_SIZE
+
+
+def _size_check(report: QcReport) -> QcCheck:
+    """Return the output_size check of a report."""
+    return next(check for check in report.checks if check.name == "output_size")
+
+
+def test_output_size_accepts_one_byte_below_the_doubled_source(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """The strict gate passes at 2S-1 and still reports a near-cap size."""
+    report = _run_clean_qc(
+        monkeypatch,
+        source=_info(path="/tmp/source.mp4", size_bytes=_SOURCE_SIZE),
+        output=_info(path="/tmp/output.mp4", size_bytes=_LIMIT - 1),
+    )
+
+    check = _size_check(report)
+    assert check.status == "pass"
+    assert check.reason is None
+    assert report.passed is True
+    assert check.metrics["limit_bytes"] == _LIMIT
+    assert check.metrics["cap_hit"] is True
+
+
+def test_output_size_fails_at_exactly_the_limit(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """A size equal to the limit is a failure, never a pass."""
+    report = _run_clean_qc(
+        monkeypatch,
+        source=_info(path="/tmp/source.mp4", size_bytes=_SOURCE_SIZE),
+        output=_info(path="/tmp/output.mp4", size_bytes=_LIMIT),
+    )
+
+    check = _size_check(report)
+    assert check.status == "fail"
+    assert check.reason == "output_too_large"
+    assert report.passed is False
+
+
+def test_explicit_cap_below_the_doubled_source_cuts_by_the_cap(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """``M < 2S`` bounds the limit by M at both sides of the boundary."""
+    source = _info(path="/tmp/source.mp4", size_bytes=_SOURCE_SIZE)
+    cap = 1_000_000
+    below = _run_clean_qc(
+        monkeypatch,
+        source=source,
+        output=_info(path="/tmp/output.mp4", size_bytes=cap - 1),
+        max_output_bytes=cap,
+        max_output_bytes_source="external",
+    )
+    at_limit = _run_clean_qc(
+        monkeypatch,
+        source=source,
+        output=_info(path="/tmp/output.mp4", size_bytes=cap),
+        max_output_bytes=cap,
+        max_output_bytes_source="external",
+    )
+
+    assert _size_check(below).status == "pass"
+    assert _size_check(below).metrics["limit_bytes"] == cap
+    assert _size_check(at_limit).status == "fail"
+    assert _size_check(at_limit).reason == "output_too_large"
+
+
+def test_default_cap_is_fifty_megabytes_with_default_source(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Without an explicit cap the report names the engine default."""
+    report = _run_clean_qc(
+        monkeypatch,
+        source=_info(path="/tmp/source.mp4", size_bytes=1000),
+        output=_info(path="/tmp/output.mp4", size_bytes=1500),
+    )
+
+    check = _size_check(report)
+    assert check.status == "pass"
+    assert check.metrics["max_output_bytes"] == DEFAULT_MAX_OUTPUT_BYTES
+    assert check.metrics["max_output_bytes_source"] == "default"
+    assert check.metrics["limit_bytes"] == 2000
+
+
+def test_explicit_cap_equal_to_the_default_is_external(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """An explicitly passed default value keeps the external source."""
+    report = _run_clean_qc(
+        monkeypatch,
+        source=_info(path="/tmp/source.mp4", size_bytes=1000),
+        output=_info(path="/tmp/output.mp4", size_bytes=1500),
+        max_output_bytes=DEFAULT_MAX_OUTPUT_BYTES,
+        max_output_bytes_source="external",
+    )
+
+    check = _size_check(report)
+    assert check.status == "pass"
+    assert check.metrics["max_output_bytes_source"] == "external"
+
+
+def test_cap_above_two_hundred_megabytes_is_accepted(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """The engine keeps no upper bound on the external cap."""
+    report = _run_clean_qc(
+        monkeypatch,
+        source=_info(path="/tmp/source.mp4", size_bytes=1_000_000),
+        output=_info(path="/tmp/output.mp4", size_bytes=1_999_999),
+        max_output_bytes=500_000_000,
+        max_output_bytes_source="external",
+    )
+
+    check = _size_check(report)
+    assert check.status == "pass"
+    assert check.metrics["max_output_bytes"] == 500_000_000
+    assert check.metrics["limit_bytes"] == 2_000_000
+
+
+@pytest.mark.parametrize("size", [None, 0, -1])
+def test_unreadable_output_size_fails_closed(
+    size: int | None,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """A missing or non-positive output size can never pass."""
+    report = _run_clean_qc(
+        monkeypatch,
+        source=_info(path="/tmp/source.mp4", size_bytes=1000),
+        output=_info(path="/tmp/output.mp4", size_bytes=size),
+    )
+
+    check = _size_check(report)
+    assert check.status == "fail"
+    assert check.reason == "output_size_unreadable"
+    assert check.metrics["actual_size_bytes"] == size
+    assert check.metrics["cap_hit"] is False
+
+
+@pytest.mark.parametrize("size", [None, 0, -1])
+def test_unreadable_source_size_fails_closed(
+    size: int | None,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """An unreadable source size fails instead of falling back to the cap."""
+    report = _run_clean_qc(
+        monkeypatch,
+        source=_info(path="/tmp/source.mp4", size_bytes=size),
+        output=_info(path="/tmp/output.mp4", size_bytes=1000),
+    )
+
+    check = _size_check(report)
+    assert check.status == "fail"
+    assert check.reason == "output_size_unreadable"
+    assert check.metrics["limit_bytes"] is None
+
+
+def test_cap_hit_boundary_is_inclusive(monkeypatch: pytest.MonkeyPatch) -> None:
+    """95 percent of the limit flags the cap; one byte less does not."""
+    source = _info(path="/tmp/source.mp4", size_bytes=_SOURCE_SIZE)
+    at_edge = _run_clean_qc(
+        monkeypatch,
+        source=source,
+        output=_info(path="/tmp/output.mp4", size_bytes=7_186_475),
+    )
+    below_edge = _run_clean_qc(
+        monkeypatch,
+        source=source,
+        output=_info(path="/tmp/output.mp4", size_bytes=7_186_474),
+    )
+
+    assert _size_check(at_edge).metrics["cap_hit"] is True
+    assert _size_check(at_edge).status == "pass"
+    assert _size_check(below_edge).metrics["cap_hit"] is False
+    assert _size_check(below_edge).status == "pass"
+
+
+def test_output_size_metrics_name_the_ratio_to_the_source(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """The report carries every measured size fact, not only a verdict."""
+    report = _run_clean_qc(
+        monkeypatch,
+        source=_info(path="/tmp/source.mp4", size_bytes=1000),
+        output=_info(path="/tmp/output.mp4", size_bytes=1000),
+    )
+
+    check = _size_check(report)
+    assert check.metrics == {
+        "actual_size_bytes": 1000,
+        "source_size_bytes": 1000,
+        "max_output_bytes": DEFAULT_MAX_OUTPUT_BYTES,
+        "max_output_bytes_source": "default",
+        "limit_bytes": 2000,
+        "ratio_to_source": 1.0,
+        "cap_hit": False,
+    }
+
+
+@pytest.mark.parametrize("value", [0, -1, None, "1000", 1.5, True])
+def test_output_size_limit_rejects_invalid_caps(value: object) -> None:
+    """Every non-positive or non-integer cap raises instead of defaulting."""
+    with pytest.raises(ValueError):
+        output_size_limit(value, 1000)  # type: ignore[arg-type]
+
+
+@pytest.mark.parametrize("value", [0, -1, None, "1000", 1.5, True])
+def test_output_size_limit_rejects_invalid_source_sizes(value: object) -> None:
+    """An unreadable source size raises instead of producing a limit."""
+    with pytest.raises(ValueError):
+        output_size_limit(50_000_000, value)  # type: ignore[arg-type]

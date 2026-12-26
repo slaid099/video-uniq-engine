@@ -23,6 +23,7 @@ def media_info(
     height: int = 240,
     fps: float = 30.0,
     audio_streams: int = 1,
+    size_bytes: int | None = 1_000_000,
 ) -> MediaInfo:
     """Build media info for a mocked probe."""
     return MediaInfo(
@@ -37,6 +38,7 @@ def media_info(
         video_streams=1,
         audio_streams=audio_streams,
         other_streams=0,
+        size_bytes=size_bytes,
     )
 
 
@@ -87,14 +89,18 @@ def request(
     attempt: int = 1,
     seed: int | None = None,
     stem: str = "attempt",
+    max_output_bytes: int | None = None,
 ) -> RenderRequest:
     """Build a production request with absolute temporary paths."""
-    return RenderRequest(
-        input=source,
-        output=tmp_path / f"{stem}.mp4",
-        profile=profile,
-        copy_index=copy_index,
-        attempt=attempt,
-        result=tmp_path / f"{stem}.json",
-        seed=seed,
-    )
+    payload: dict[str, Any] = {
+        "input": source,
+        "output": tmp_path / f"{stem}.mp4",
+        "profile": profile,
+        "copy_index": copy_index,
+        "attempt": attempt,
+        "result": tmp_path / f"{stem}.json",
+        "seed": seed,
+    }
+    if max_output_bytes is not None:
+        payload["max_output_bytes"] = max_output_bytes
+    return RenderRequest(**payload)

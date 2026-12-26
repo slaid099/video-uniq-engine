@@ -347,3 +347,109 @@ def test_baseline_cli_passes_overlay_manifest(
     assert code == 1
     assert payload["error"]["code"] == "stop"
     assert captured["overlay_manifest"] == overlay
+
+
+def test_render_mode_deletes_an_oversize_output_and_fails(tmp_path: Path) -> None:
+    """A render above ``min(M, 2*S)`` leaves no artifact and fails the run."""
+    corpus_manifest = manifest(tmp_path, [("voice", "clip.mp4")])
+
+    def heavy_renderer(request: Any) -> int:
+        request.output.write_bytes(b"x" * 100)
+        request.result.write_text(
+            json.dumps({"status": "completed", "timings_ms": {"total": 1}}),
+            encoding="utf-8",
+        )
+        return 0
+
+    report = run_baseline(
+        corpus_manifest,
+        tmp_path / "corpus",
+        tmp_path / "out",
+        approvals_path=approvals(tmp_path, ["calib/audio-1"]),
+        copies=1,
+        renderer=heavy_renderer,
+        judge=_passing_judge,
+    )
+
+    assert report["ok"] is False
+    assert report["totals"]["render_errors"] == 1
+    error = report["errors"][0]
+    assert error["stage"] == "render"
+    assert error["video_id"] == "voice/clip"
+    assert error["attempt"] == 0
+    assert error["code"] == "output_too_large"
+    assert "actual 100 B" in error["message"]
+    assert "limit 40 B" in error["message"]
+    assert list((tmp_path / "out" / "outputs").rglob("*.mp4")) == []
+
+
+def test_render_mode_forwards_only_an_explicit_cap(tmp_path: Path) -> None:
+    """The default cap stays implicit; an explicit one reaches every request."""
+    corpus_manifest = manifest(tmp_path, [("voice", "clip.mp4")])
+    seen: list[Any] = []
+
+    def recording(request: Any) -> int:
+        seen.append(request)
+        return renderer(request)
+
+    run_baseline(
+        corpus_manifest,
+        tmp_path / "corpus",
+        tmp_path / "out-default",
+        approvals_path=approvals(tmp_path, ["calib/audio-1"]),
+        copies=1,
+        renderer=recording,
+        judge=_passing_judge,
+    )
+    run_baseline(
+        corpus_manifest,
+        tmp_path / "corpus",
+        tmp_path / "out-explicit",
+        approvals_path=approvals(tmp_path, ["calib/audio-1"]),
+        copies=1,
+        max_output_bytes=5000,
+        renderer=recording,
+        judge=_passing_judge,
+    )
+
+    assert seen[0].max_output_bytes_source == "default"
+    assert "max_output_bytes" not in seen[0].model_fields_set
+    assert seen[1].max_output_bytes == 5000
+    assert seen[1].max_output_bytes_source == "external"
+
+
+def test_renders_dir_keeps_oversize_files_and_excludes_them(tmp_path: Path) -> None:
+    """The read-only renders loader excludes an oversize artifact without deleting it."""
+    corpus_manifest = manifest(tmp_path, [("voice", "clip.mp4")])
+    renders = tmp_path / "renders"
+    renders.mkdir()
+    profile = "calibration/smoke-noise-grain-abc123"
+    item = _sweep_item(renders, "voice/clip", profile, 0)
+    report_payload = {
+        "ok": True,
+        "items": [item],
+        "failures": [],
+        "cases": [{"id": "smoke-noise-grain"}],
+    }
+    (renders / "report.json").write_text(json.dumps(report_payload), encoding="utf-8")
+    output_path = next((renders / "outputs").glob("*.mp4"))
+    output_path.write_bytes(b"x" * 1000)
+
+    report = run_baseline(
+        corpus_manifest,
+        tmp_path / "corpus",
+        tmp_path / "out",
+        approvals_path=approvals(tmp_path, [profile]),
+        copies=1,
+        renders_dir=renders,
+        judge=_passing_judge,
+    )
+
+    assert output_path.exists()
+    assert output_path.read_bytes() == b"x" * 1000
+    assert report["ok"] is False
+    size_error = next(error for error in report["errors"] if error["code"] == "output_too_large")
+    assert size_error["stage"] == "renders"
+    assert size_error["attempt"] == 0
+    assert "actual 1000 B" in size_error["message"]
+    assert report["items"] == []

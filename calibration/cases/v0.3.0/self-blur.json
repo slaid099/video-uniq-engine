@@ -1,0 +1,67 @@
+{
+  "cases": [
+    {
+      "id": "self-blur-weak-1",
+      "effects": [
+        {
+          "name": "pip_composite",
+          "params": {
+            "pip_composite_mode": "self_blur",
+            "pip_self_blur_scale_min": 0.85,
+            "pip_self_blur_scale_max": 0.85,
+            "pip_self_blur_zoom_min": 1.1,
+            "pip_self_blur_zoom_max": 1.3,
+            "pip_self_blur_blur_sigma_min": 30.0,
+            "pip_self_blur_blur_sigma_max": 50.0,
+            "pip_require_asset": false
+          }
+        }
+      ],
+      "attempts": [
+        0
+      ]
+    },
+    {
+      "id": "self-blur-weak-2",
+      "effects": [
+        {
+          "name": "pip_composite",
+          "params": {
+            "pip_composite_mode": "self_blur",
+            "pip_self_blur_scale_min": 0.85,
+            "pip_self_blur_scale_max": 0.85,
+            "pip_self_blur_zoom_min": 1.1,
+            "pip_self_blur_zoom_max": 1.3,
+            "pip_self_blur_blur_sigma_min": 30.0,
+            "pip_self_blur_blur_sigma_max": 50.0,
+            "pip_require_asset": false
+          }
+        }
+      ],
+      "attempts": [
+        0
+      ]
+    },
+    {
+      "id": "self-blur-weak-3",
+      "effects": [
+        {
+          "name": "pip_composite",
+          "params": {
+            "pip_composite_mode": "self_blur",
+            "pip_self_blur_scale_min": 0.85,
+            "pip_self_blur_scale_max": 0.85,
+            "pip_self_blur_zoom_min": 1.1,
+            "pip_self_blur_zoom_max": 1.3,
+            "pip_self_blur_blur_sigma_min": 30.0,
+            "pip_self_blur_blur_sigma_max": 50.0,
+            "pip_require_asset": false
+          }
+        }
+      ],
+      "attempts": [
+        0
+      ]
+    }
+  ]
+}

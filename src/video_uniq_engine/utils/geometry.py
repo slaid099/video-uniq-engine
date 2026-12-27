@@ -7,6 +7,7 @@ import math
 __all__ = [
     "MIN_CROP_DIM",
     "ceil_even",
+    "clamp_blur_radius",
     "clamp_crop_expr",
     "even_dimension",
     "even_size",
@@ -38,6 +39,22 @@ def clamp_crop_expr(target_dim: int, *, shrink: int = 0, axis: str = "w") -> str
     if shrink > 0:
         return f"max({_MIN_CROP_DIM},min({runtime}-{shrink},{inner}))"
     return f"max({_MIN_CROP_DIM},min({runtime},{target_dim}))"
+
+
+def clamp_blur_radius(width: int, height: int, radius: float) -> float:
+    """Clamp one blur radius or sigma to the smaller frame side.
+
+    ``(min(width, height) - 1) // 2`` is the largest radius that still reads
+    real pixels inside the frame. A non-positive frame dimension and a
+    negative or non-finite radius clamp to zero, so FFmpeg never rejects a
+    tiny frame or an oversized planned blur.
+    """
+    if width <= 0 or height <= 0:
+        return 0.0
+    limit = max(0, (min(width, height) - 1) // 2)
+    if not math.isfinite(radius) or radius < 0.0:
+        return 0.0
+    return min(float(radius), float(limit))
 
 
 def even_dimension(value: int) -> int:

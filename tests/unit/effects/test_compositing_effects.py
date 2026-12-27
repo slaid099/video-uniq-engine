@@ -3,8 +3,9 @@
 from __future__ import annotations
 
 import random
+import re
 from pathlib import Path
-from typing import Any
+from typing import Any, get_args
 
 import pytest
 from pydantic import ValidationError
@@ -22,10 +23,12 @@ from video_uniq_engine.effects.params import SEED_OFFSETS
 from video_uniq_engine.effects.pip_composite import plan_pip_composite
 from video_uniq_engine.effects.plan import EffectContext
 from video_uniq_engine.exceptions import EngineError
+from video_uniq_engine.render.seed import derive_seed
 from video_uniq_engine.schemas.effect.compositing_params import (
     GhostCompositeParams,
     OverlayParams,
     PipCompositeParams,
+    PipMode,
 )
 from video_uniq_engine.schemas.effect.models import AssetInput, EffectPlan
 from video_uniq_engine.schemas.media.models import MediaInfo
@@ -1061,6 +1064,173 @@ def test_pip_required_background_fails_preflight(monkeypatch: pytest.MonkeyPatch
         plan_pip_composite(_context(), params)
 
     assert excinfo.value.code == "asset_required"
+
+
+def test_pip_mode_includes_self_blur_without_changing_the_default_pool() -> None:
+    """SELF-BLUR is opt-in, so the default pool keeps the asset RNG order."""
+    params = PipCompositeParams()
+
+    assert get_args(PipMode) == ("pip", "split_screen", "self_blur")
+    assert params.pip_mode_pool == ("pip", "split_screen")
+    assert params.pip_self_blur_zoom_min == 1.10
+    assert params.pip_self_blur_zoom_max == 1.30
+    assert params.pip_self_blur_blur_sigma_min == 30.0
+    assert params.pip_self_blur_blur_sigma_max == 50.0
+    assert params.pip_self_blur_scale_min == 0.85
+    assert params.pip_self_blur_scale_max == 0.85
+
+
+@pytest.mark.parametrize(
+    "updates",
+    [
+        {"pip_self_blur_zoom_min": 0.99},
+        {"pip_self_blur_zoom_max": 3.01},
+        {"pip_self_blur_blur_sigma_min": -0.01},
+        {"pip_self_blur_blur_sigma_max": 500.01},
+        {"pip_self_blur_scale_min": 0.84},
+        {"pip_self_blur_scale_max": 1.01},
+        {"pip_self_blur_zoom_min": 1.4, "pip_self_blur_zoom_max": 1.2},
+        {"pip_self_blur_blur_sigma_min": 60.0, "pip_self_blur_blur_sigma_max": 40.0},
+        {"pip_self_blur_scale_min": 0.9, "pip_self_blur_scale_max": 0.86},
+        {"pip_self_blur_zoom_min": float("nan")},
+        {"pip_self_blur_blur_sigma_max": float("inf")},
+        {"pip_self_blur_scale_min": float("-inf")},
+    ],
+)
+def test_pip_self_blur_rejects_invalid_ranges(updates: dict[str, float]) -> None:
+    """Bounds, inverted ranges and non-finite values fail at validation."""
+    with pytest.raises(ValidationError):
+        PipCompositeParams(**updates)
+
+
+def test_pip_self_blur_uses_the_same_clip_without_assets(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """SELF-BLUR ignores skip, scale, position and asset requirements."""
+    monkeypatch.delenv(ASSET_ROOTS_ENV, raising=False)
+    monkeypatch.setattr(
+        "video_uniq_engine.effects.pip_composite.background_choice",
+        lambda *args, **kwargs: pytest.fail("self_blur must not choose an asset"),
+    )
+    params = PipCompositeParams(
+        pip_composite_mode="self_blur",
+        pip_dir="missing-backgrounds",
+        pip_skip_min=1.0,
+        pip_skip_max=1.0,
+        pip_scale_min=0.2,
+        pip_scale_max=0.2,
+        pip_composite_position="top_left",
+        pip_require_asset=True,
+    )
+
+    plan = plan_pip_composite(_context(width=1080, height=1920), params)
+
+    graph = plan.filter_complex or ""
+    assert graph.startswith("[vin]split=2[bgsrc][fgsrc]")
+    assert "scale=" in graph and "force_original_aspect_ratio=increase" in graph
+    assert "crop=1080:1920" in graph
+    blur = re.search(r"gblur=sigma=([0-9.]+)", graph)
+    assert blur is not None
+    assert 30.0 <= float(blur.group(1)) <= 50.0
+    assert "scale=918:1632:flags=bicubic" in graph
+    assert "overlay=(main_w-overlay_w)/2:(main_h-overlay_h)/2" in graph
+    assert graph.endswith("format=yuv420p[vout2]")
+    assert "[1:v]" not in graph
+    assert compose_filter((plan,), has_audio=True).count("[vout]") == 1
+    assert "[vout2]" not in compose_filter((plan,), has_audio=True)
+    assert plan.extra_inputs == ()
+    assert plan.expected_duration == 2.0
+    assert plan.qc_profile.temporal_mapping == "identity"
+    assert plan.qc_profile.audio == "preserve"
+    assert plan.qc_profile.output_color is not None
+    assert plan.qc_profile.expected_geometry is not None
+    assert (plan.qc_profile.expected_geometry.width, plan.qc_profile.expected_geometry.height) == (
+        1080,
+        1920,
+    )
+
+    entry = plan.applied_effects[0]
+    assert entry.applied is True and entry.reason is None
+    assert set(entry.params) == {"mode", "zoom", "blur_sigma", "scale", "geometry"}
+    assert entry.params["mode"] == "self_blur"
+    assert 1.10 <= entry.params["zoom"] <= 1.30
+    assert 30.0 <= entry.params["blur_sigma"] <= 50.0
+    assert entry.params["scale"] == 0.85
+    assert entry.params["geometry"] == [1080, 1920]
+
+
+def test_pip_self_blur_can_be_drawn_from_an_explicit_pool() -> None:
+    """An explicit pool that only contains self_blur selects the source mode."""
+    params = PipCompositeParams(pip_mode_pool=("self_blur",))
+
+    plan = plan_pip_composite(_context(), params)
+
+    assert plan.applied_effects[0].params["mode"] == "self_blur"
+    assert plan.extra_inputs == ()
+
+
+def test_pip_self_blur_clamps_blur_on_a_tiny_frame() -> None:
+    """A tiny frame keeps the blur radius inside the smaller side."""
+    params = PipCompositeParams(pip_composite_mode="self_blur")
+
+    plan = plan_pip_composite(_context(width=4, height=4), params)
+
+    graph = plan.filter_complex or ""
+    assert "gblur=sigma=1.000000" in graph
+    assert "scale=2:2:flags=bicubic" in graph
+    assert "format=yuv420p[vout2]" in graph
+
+
+def test_pip_self_blur_allows_scale_above_the_floor() -> None:
+    """The schema accepts a stronger foreground up to a full frame."""
+    params = PipCompositeParams(
+        pip_composite_mode="self_blur",
+        pip_self_blur_scale_min=0.9,
+        pip_self_blur_scale_max=0.9,
+    )
+
+    plan = plan_pip_composite(_context(width=1080, height=1920), params)
+
+    assert plan.applied_effects[0].params["scale"] == 0.9
+    assert "scale=972:1728:flags=bicubic" in (plan.filter_complex or "")
+
+
+def test_pip_self_blur_normalizes_an_odd_frame() -> None:
+    """An odd source is normalized to its even geometry without a new format."""
+    params = PipCompositeParams(pip_composite_mode="self_blur")
+
+    plan = plan_pip_composite(_context(width=321, height=241), params)
+
+    graph = plan.filter_complex or ""
+    assert plan.applied_effects[0].params["geometry"] == [320, 240]
+    assert "crop=320:240" in graph
+    assert "scale=272:204:flags=bicubic" in graph
+
+
+def _derived_context(*, copy_index: int, attempt: int) -> EffectContext:
+    """Build a 1080x1920 context from the production seed derivation."""
+    seed = derive_seed("a" * 64, "calibration/self-blur", "recipe-v1", copy_index, attempt)
+    return _context(seed=seed, width=1080, height=1920)
+
+
+def test_pip_self_blur_follows_seed_copy_and_attempt() -> None:
+    """Equal tuples replay the graph; another copy or attempt redraws it."""
+    params = PipCompositeParams(pip_composite_mode="self_blur")
+    first = plan_pip_composite(_derived_context(copy_index=0, attempt=1), params)
+    replay = plan_pip_composite(_derived_context(copy_index=0, attempt=1), params)
+    other_copy = plan_pip_composite(_derived_context(copy_index=1, attempt=1), params)
+    other_attempt = plan_pip_composite(_derived_context(copy_index=0, attempt=2), params)
+
+    assert first.filter_complex == replay.filter_complex
+    assert first.applied_effects[0].params == replay.applied_effects[0].params
+    first_params = first.applied_effects[0].params
+    for other in (other_copy, other_attempt):
+        other_params = other.applied_effects[0].params
+        assert (other_params["zoom"], other_params["blur_sigma"]) != (
+            first_params["zoom"],
+            first_params["blur_sigma"],
+        )
+        assert other_params["geometry"] == [1080, 1920]
 
 
 def _plan(graph: str | None, inputs: tuple[AssetInput, ...] = ()) -> EffectPlan:

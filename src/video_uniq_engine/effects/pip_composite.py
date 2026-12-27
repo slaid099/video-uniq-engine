@@ -5,6 +5,10 @@ video from a root-bounded pool is looped by the render command and scaled to
 the main geometry; the main video becomes either a smaller inset or one half
 of a split screen. Every graph ends with an explicit trim to the main duration
 and a PTS reset, so no implicit ``-shortest`` is needed.
+
+The module also renders the source-derived ``self_blur`` mode: the same clip is
+split into a zoomed and heavily blurred cover background and a scaled sharp
+foreground, so no external asset or asset manifest is required.
 """
 
 from __future__ import annotations
@@ -32,7 +36,12 @@ from video_uniq_engine.schemas.effect.compositing_params import (
 from video_uniq_engine.schemas.effect.models import AssetInput
 from video_uniq_engine.schemas.qc.models import Geometry
 from video_uniq_engine.schemas.result.models import AppliedEffect
-from video_uniq_engine.utils.geometry import even_dimension, even_size
+from video_uniq_engine.utils.geometry import (
+    ceil_even,
+    clamp_blur_radius,
+    even_dimension,
+    even_size,
+)
 
 __all__ = ["PIP_POSITIONS", "SEED_PIP_COMPOSITE", "plan_pip_composite"]
 
@@ -53,6 +62,8 @@ def plan_pip_composite(
     """Plan one background composition with a deterministic mode and asset."""
     rng = effect_rng(context.seed, "pip_composite")
     mode, position, orientation = _resolve_mode(params, rng)
+    if mode == "self_blur":
+        return _self_blur_plan(context, params, rng)
     skip_probability = rng.uniform(params.pip_skip_min, params.pip_skip_max)
     roll = rng.random()
     skip_manifest = {
@@ -98,6 +109,8 @@ def _resolve_mode(
         mode = params.pip_composite_mode
     position: PipPosition | None = None
     orientation: SplitOrientation | None = None
+    if mode == "self_blur":
+        return mode, position, orientation
     if mode == "pip":
         if params.pip_composite_position is None:
             position = rng.choice(params.pip_position_pool)
@@ -157,6 +170,66 @@ def _asset_manifest(asset: AssetRecord) -> dict[str, Any]:
         "height": asset.info.height,
         "pix_fmt": asset.pix_fmt,
     }
+
+
+def _self_blur_plan(
+    context: EffectContext,
+    params: PipCompositeParams,
+    rng: Random,
+) -> EffectPlan:
+    """Build a SELF-BLUR stage from the clip itself without any asset input.
+
+    The draw order is fixed to ``zoom``, ``blur_sigma`` and ``scale`` so the
+    same seed, copy index and attempt always produce the same graph. Skip,
+    scale, position and orientation pools are deliberately not consumed: the
+    mode always applies and only the range fields shape its strength.
+    """
+    geometry = source_geometry(context)
+    zoom = rng.uniform(params.pip_self_blur_zoom_min, params.pip_self_blur_zoom_max)
+    blur_sigma = rng.uniform(
+        params.pip_self_blur_blur_sigma_min,
+        params.pip_self_blur_blur_sigma_max,
+    )
+    scale = rng.uniform(params.pip_self_blur_scale_min, params.pip_self_blur_scale_max)
+    graph = _self_blur_graph(geometry, zoom=zoom, blur_sigma=blur_sigma, scale=scale)
+    entry = AppliedEffect(
+        name="pip_composite",
+        params={
+            "mode": "self_blur",
+            "zoom": round(zoom, 6),
+            "blur_sigma": round(blur_sigma, 6),
+            "scale": round(scale, 6),
+            "geometry": [geometry.width, geometry.height],
+        },
+        applied=True,
+    )
+    return composite_plan(context, graph, geometry, (entry,))
+
+
+def _self_blur_graph(
+    geometry: Geometry,
+    *,
+    zoom: float,
+    blur_sigma: float,
+    scale: float,
+) -> str:
+    """Build the split background and sharp inset graph ending in ``[vout2]``."""
+    width, height = geometry.width, geometry.height
+    bg_w = ceil_even(max(width + 2, round(width * zoom)))
+    bg_h = ceil_even(max(height + 2, round(height * zoom)))
+    fg_w, fg_h = even_size(
+        max(2, round(width * scale)),
+        max(2, round(height * scale)),
+    )
+    sigma = clamp_blur_radius(width, height, blur_sigma)
+    return (
+        f"[vin]split=2[bgsrc][fgsrc];"
+        f"[bgsrc]scale={bg_w}:{bg_h}:force_original_aspect_ratio=increase,"
+        f"crop={width}:{height},gblur=sigma={sigma:.6f}[bg];"
+        f"[fgsrc]scale={fg_w}:{fg_h}:flags=bicubic,setsar=1[fg];"
+        f"[bg][fg]overlay=(main_w-overlay_w)/2:(main_h-overlay_h)/2,"
+        f"format=yuv420p[vout2]"
+    )
 
 
 def _graph(

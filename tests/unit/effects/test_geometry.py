@@ -26,6 +26,7 @@ from video_uniq_engine.schemas.media.models import MediaInfo
 from video_uniq_engine.utils.geometry import (
     MIN_CROP_DIM,
     ceil_even,
+    clamp_blur_radius,
     clamp_crop_expr,
     even_dimension,
     even_size,
@@ -241,6 +242,29 @@ def test_aspect_on_a_tiny_target_has_a_safe_blur_radius() -> None:
 
     assert plan.filter_complex is not None
     assert "boxblur=luma_radius=1:" in plan.filter_complex
+
+
+@pytest.mark.parametrize(
+    ("width", "height", "radius", "expected"),
+    [
+        (1080, 1920, 50.0, 50.0),
+        (4, 4, 50.0, 1.0),
+        (2, 2, 50.0, 0.0),
+        (320, 240, 0.0, 0.0),
+        (320, 240, -5.0, 0.0),
+        (320, 240, float("inf"), 0.0),
+        (320, 240, float("nan"), 0.0),
+        (0, 240, 50.0, 0.0),
+    ],
+)
+def test_clamp_blur_radius_keeps_the_smaller_frame_side(
+    width: int,
+    height: int,
+    radius: float,
+    expected: float,
+) -> None:
+    """A safe blur never exceeds ``(min(w, h) - 1) // 2`` nor goes negative."""
+    assert clamp_blur_radius(width, height, radius) == expected
 
 
 @pytest.mark.parametrize(

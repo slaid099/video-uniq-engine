@@ -10,6 +10,7 @@ from video_uniq_engine.qc.checks import run_qc
 from video_uniq_engine.render.context import _RunContext, elapsed_ms
 from video_uniq_engine.render.publish import publish_exclusive, sha256_file
 from video_uniq_engine.schemas.media.models import MediaInfo
+from video_uniq_engine.schemas.result.models import QcReport
 from video_uniq_engine.utils.ffmpeg import count_video_frames, probe_media
 
 __all__ = ["run_qc_stage"]
@@ -35,6 +36,8 @@ def run_qc_stage(context: _RunContext, temporary: Path, output_path: Path) -> No
         output_sha256=rendered_sha256,
         qc_profile=context.qc_profile,
         actual_frame_count=actual_frames,
+        max_output_bytes=context.max_output_bytes,
+        max_output_bytes_source=context.max_output_bytes_source,
     )
     context.qc = report
     context.duration_after = rendered.duration
@@ -46,6 +49,7 @@ def run_qc_stage(context: _RunContext, temporary: Path, output_path: Path) -> No
     context.actual_audio_channel_layout = rendered.audio_channel_layout
     context.qc_ms = elapsed_ms(qc_started)
     if not report.passed:
+        _raise_size_failure(report)
         failed = ", ".join(check.name for check in report.checks if check.status == "fail")
         raise EngineError("qc_failed", f"quality control failed: {failed}", "qc")
     context.stage = "publish"
@@ -58,6 +62,13 @@ def run_qc_stage(context: _RunContext, temporary: Path, output_path: Path) -> No
     )
     context.output_sha256 = rendered_sha256
     context.output_published = True
+
+
+def _raise_size_failure(report: QcReport) -> None:
+    """Raise the dedicated output-size failure before the generic QC failure."""
+    for check in report.checks:
+        if check.name == "output_size" and check.status == "fail":
+            raise EngineError(check.reason or "output_too_large", check.details, "qc")
 
 
 def _count_frames(context: _RunContext, temporary: Path) -> int | None:

@@ -112,8 +112,9 @@ _BOUNDS: dict[str, tuple[dict[str, Any], dict[str, Any]]] = {
     ),
     "encoding": (
         {
-            "crf_min": 0,
-            "crf_max": 0,
+            # CRF 0 is lossless and cannot satisfy the 2S output size gate.
+            "crf_min": 18,
+            "crf_max": 18,
             "preset": "ultrafast",
             "audio_bitrate_min": 64,
             "audio_bitrate_max": 64,

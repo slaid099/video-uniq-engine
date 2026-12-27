@@ -7,6 +7,7 @@ from collections.abc import Callable, Sequence
 from pathlib import Path
 from typing import Any
 
+from video_uniq_engine.calibration.baseline_loader import validate_output_cap
 from video_uniq_engine.calibration.cases import build_case_profile
 from video_uniq_engine.calibration.measure import measure_artifacts
 from video_uniq_engine.calibration.report import build_report, write_report
@@ -48,6 +49,7 @@ def run_sweep(
     video_id: str | None = None,
     contact_sheets: bool = True,
     overlay_manifest: Path | None = None,
+    max_output_bytes: int | None = None,
     renderer: _Renderer = run_render_request,
     measurer: _Measurer = measure_artifacts,
     sheet_builder: _SheetBuilder = create_contact_sheet,
@@ -68,6 +70,8 @@ def run_sweep(
         split: Optional corpus split filter, ``tune`` or ``heldout``.
         video_id: Optional exact corpus entry id filter.
         contact_sheets: Build contact sheets and write their index when true.
+        max_output_bytes: Optional external output byte cap; ``None`` keeps the
+            engine default and is not passed into a render request.
         renderer: Production render entry point seam used by tests.
         measurer: Artifact-measurement seam used by tests.
         sheet_builder: Contact-sheet seam used by tests.
@@ -80,12 +84,11 @@ def run_sweep(
         EngineError: Preflight, validation, output-directory, or write failure.
     """
     entries = _select_entries(manifest, category, split=split, video_id=video_id)
+    explicit_max = validate_output_cap(max_output_bytes)
     preflight()
     ordered_cases = sorted(cases, key=lambda item: item.id)
     profiles = {case.id: build_case_profile(case) for case in ordered_cases}
     output_root = _prepare_output_dir(output_dir, contact_sheets=contact_sheets)
-    for profile in profiles.values():
-        register_profile(profile)
     items, failures, sheets = _run_matrix(
         entries,
         ordered_cases,
@@ -93,6 +96,7 @@ def run_sweep(
         corpus_dir.resolve(),
         output_root,
         overlay_manifest=(overlay_manifest.resolve() if overlay_manifest is not None else None),
+        max_output_bytes=explicit_max,
         contact_sheets=contact_sheets,
         renderer=renderer,
         measurer=measurer,
@@ -174,12 +178,15 @@ def _run_matrix(
     output_root: Path,
     *,
     overlay_manifest: Path | None = None,
+    max_output_bytes: int | None = None,
     contact_sheets: bool = True,
     renderer: _Renderer,
     measurer: _Measurer,
     sheet_builder: _SheetBuilder,
 ) -> tuple[list[dict[str, Any]], list[dict[str, Any]], list[dict[str, Any]]]:
     """Iterate cases, entries and attempts without letting one failure stop the run."""
+    for profile in profiles.values():
+        register_profile(profile)
     items: list[dict[str, Any]] = []
     failures: list[dict[str, Any]] = []
     sheets: list[dict[str, Any]] = []
@@ -195,6 +202,7 @@ def _run_matrix(
                     corpus_dir,
                     output_root,
                     overlay_manifest=overlay_manifest,
+                    max_output_bytes=max_output_bytes,
                     contact_sheets=contact_sheets,
                     renderer=renderer,
                     measurer=measurer,

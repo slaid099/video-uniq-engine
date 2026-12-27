@@ -25,7 +25,7 @@ from video_uniq_engine.render.validate import load_request
 __all__ = ["main"]
 
 _REQUEST_FIELDS = ("input", "output", "profile", "copy_index", "attempt")
-_JOB_OVERRIDES = (*_REQUEST_FIELDS, "seed", "dry_run", "overlay_manifest")
+_JOB_OVERRIDES = (*_REQUEST_FIELDS, "seed", "dry_run", "overlay_manifest", "max_output_bytes")
 
 
 def _build_parser() -> argparse.ArgumentParser:
@@ -41,6 +41,13 @@ def _build_parser() -> argparse.ArgumentParser:
         help="print the engine version and exit",
     )
     subparsers = parser.add_subparsers(dest="command")
+    _add_render_parser(subparsers)
+    _add_profiles_parser(subparsers)
+    return parser
+
+
+def _add_render_parser(subparsers: argparse._SubParsersAction[argparse.ArgumentParser]) -> None:
+    """Add the render subcommand and its production request arguments."""
     render = subparsers.add_parser(
         "render",
         help="render one job or production request and write a result document",
@@ -59,6 +66,11 @@ def _build_parser() -> argparse.ArgumentParser:
     render.add_argument("--attempt", help="non-negative attempt number")
     render.add_argument("--seed", type=int, help="explicit 64-bit unsigned seed")
     render.add_argument(
+        "--max-output-bytes",
+        type=int,
+        help="external output byte cap (positive integer)",
+    )
+    render.add_argument(
         "--overlay-manifest",
         type=Path,
         help="external overlay manifest JSON (absolute or relative path)",
@@ -68,6 +80,12 @@ def _build_parser() -> argparse.ArgumentParser:
         action="store_true",
         help="validate and print the production render plan without rendering",
     )
+
+
+def _add_profiles_parser(
+    subparsers: argparse._SubParsersAction[argparse.ArgumentParser],
+) -> None:
+    """Add the profiles subcommand that prints the production manifest."""
     profiles = subparsers.add_parser(
         "profiles",
         help="print the production profile manifest",
@@ -78,7 +96,6 @@ def _build_parser() -> argparse.ArgumentParser:
         required=True,
         help="emit the manifest as JSON (required)",
     )
-    return parser
 
 
 def main(argv: Sequence[str] | None = None) -> int:
@@ -149,6 +166,8 @@ def _run_request_mode(args: argparse.Namespace) -> int:
     }
     if args.overlay_manifest is not None:
         payload["overlay_manifest"] = str(args.overlay_manifest.resolve())
+    if args.max_output_bytes is not None:
+        payload["max_output_bytes"] = args.max_output_bytes
     try:
         request = load_request(payload)
     except EngineError as exc:

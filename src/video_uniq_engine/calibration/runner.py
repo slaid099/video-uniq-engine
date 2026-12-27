@@ -8,6 +8,12 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
+from video_uniq_engine.calibration.baseline_loader import file_size, validate_output_cap
+from video_uniq_engine.calibration.baseline_renderer import (
+    read_result,
+    render_failure_info,
+    size_rejection,
+)
 from video_uniq_engine.calibration.evidence import (
     failure_info,
     safe_segment,
@@ -51,6 +57,7 @@ def run_combination(
     output_root: Path,
     *,
     overlay_manifest: Path | None = None,
+    max_output_bytes: int | None = None,
     contact_sheets: bool = True,
     renderer: _Renderer,
     measurer: _Measurer,
@@ -58,20 +65,26 @@ def run_combination(
 ) -> dict[str, Any]:
     """Run one combination, returning success evidence or a saved failure record.
 
-    Render, measurement and contact-sheet stages are independent seams. Any
-    engine or unexpected exception is recorded as a failure with rerun
-    evidence instead of aborting the sweep.
+    Render, measurement and contact-sheet stages are independent seams; any
+    engine or unexpected exception becomes rerun evidence, not an aborted sweep.
     """
+    explicit_max = validate_output_cap(max_output_bytes)
     context = _prepare_combination(case, entry, attempt, profile, corpus_dir, output_root)
-    request = RenderRequest(
-        schema_version=2,
-        input=context.input_path,
-        output=context.output_path,
-        profile=profile.id,
-        copy_index=0,
-        attempt=attempt,
-        result=context.result_path,
-        overlay_manifest=(overlay_manifest.resolve() if overlay_manifest is not None else None),
+    extra = {} if explicit_max is None else {"max_output_bytes": explicit_max}
+    request = RenderRequest.model_validate(
+        {
+            "schema_version": 2,
+            "input": context.input_path,
+            "output": context.output_path,
+            "profile": profile.id,
+            "copy_index": 0,
+            "attempt": attempt,
+            "result": context.result_path,
+            "overlay_manifest": (
+                overlay_manifest.resolve() if overlay_manifest is not None else None
+            ),
+        }
+        | extra
     )
     payload, failure = _render_step(renderer, request, context)
     if failure is not None:
@@ -131,47 +144,40 @@ def _render_step(
     except EngineError as exc:
         return None, failure_info(exc.code, exc.message)
     except Exception as exc:
-        return None, failure_info(
-            "internal_error",
-            f"{type(exc).__name__}: {exc}",
-            step="render",
-        )
-    payload = _read_result(context.result_path)
+        message = f"{type(exc).__name__}: {exc}"
+        return None, failure_info("internal_error", message, step="render")
+    payload = read_result(context.result_path)
     completed = (
         returncode == 0 and isinstance(payload, dict) and payload.get("status") == "completed"
     )
     if not completed:
-        return payload, _render_failure(payload, returncode)
+        return payload, render_failure_info(payload, returncode)
     if not context.output_path.is_file():
         return payload, failure_info(
             "output_missing",
             f"renderer reported completion without output: {context.output_path}",
             step="validate",
         )
+    size_failure = _size_failure(context, request)
+    if size_failure is not None:
+        return payload, size_failure
     return payload, None
 
 
-def _render_failure(payload: dict[str, Any] | None, returncode: int) -> dict[str, Any]:
-    """Extract the engine error from a failed or unreadable render result."""
-    error = payload.get("error") if isinstance(payload, dict) else None
-    if isinstance(error, dict):
-        code = str(error.get("code") or "render_failed")
-        message = str(error.get("message") or "render failed")
-        return failure_info(code, message, payload=payload)
-    return failure_info(
-        "render_failed",
-        f"renderer exited with {returncode} without a completed result",
-        payload=payload,
+def _size_failure(
+    context: _Combination,
+    request: RenderRequest,
+) -> dict[str, Any] | None:
+    """Reject an oversize sweep output and delete it before measurement."""
+    failure = size_rejection(
+        context.output_path,
+        file_size(context.input_path),
+        request.max_output_bytes,
+        request.max_output_bytes_source,
     )
-
-
-def _read_result(path: Path) -> dict[str, Any] | None:
-    """Read a render result JSON document, returning ``None`` when unreadable."""
-    try:
-        payload = json.loads(path.read_text(encoding="utf-8"))
-    except (OSError, json.JSONDecodeError):
+    if failure is None:
         return None
-    return payload if isinstance(payload, dict) else None
+    return failure_info(failure[0], failure[1], step="render")
 
 
 def _measure_step(
@@ -184,11 +190,8 @@ def _measure_step(
     except EngineError as exc:
         return None, failure_info(exc.code, exc.message, step="measure")
     except Exception as exc:
-        return None, failure_info(
-            "measurement_failed",
-            f"{type(exc).__name__}: {exc}",
-            step="measure",
-        )
+        message = f"{type(exc).__name__}: {exc}"
+        return None, failure_info("measurement_failed", message, step="measure")
     if not isinstance(metrics, dict):
         return None, failure_info(
             "measurement_failed",
@@ -227,11 +230,8 @@ def _sheet_step(
     except EngineError as exc:
         return None, failure_info(exc.code, exc.message, step="contact_sheet")
     except Exception as exc:
-        return None, failure_info(
-            "contact_sheet_failed",
-            f"{type(exc).__name__}: {exc}",
-            step="contact_sheet",
-        )
+        message = f"{type(exc).__name__}: {exc}"
+        return None, failure_info("contact_sheet_failed", message, step="contact_sheet")
     map_path = context.output_root / map_rel
     map_path.parent.mkdir(parents=True, exist_ok=True)
     map_path.write_text(

@@ -10,13 +10,15 @@ from pathlib import Path
 from typing import Any
 
 import pytest
+from tests.unit.render.request_helpers import install_success_mocks
+from tests.unit.render.request_helpers import request as build_request
 
 from video_uniq_engine.exceptions import EngineError
 from video_uniq_engine.render import ffmpeg_cmd, publish, qc_stage, service, validate
 from video_uniq_engine.render.context import _RunContext
 from video_uniq_engine.render.ffmpeg_cmd import render_ffmpeg_args
-from video_uniq_engine.render.profiles import LEGACY_PROFILE_ID
-from video_uniq_engine.schemas.job.models import SegmentSpeedParams
+from video_uniq_engine.render.profiles import LEGACY_PROFILE_ID, PROFILE_REGISTRY, build_profile
+from video_uniq_engine.schemas.job.models import ProfileEffect, SegmentSpeedParams
 from video_uniq_engine.schemas.media.models import MediaInfo
 from video_uniq_engine.schemas.qc.models import OutputColor
 from video_uniq_engine.schemas.result.models import QcCheck, QcReport, RenderResult
@@ -735,3 +737,110 @@ def _build_result() -> RenderResult:
             "timings_ms": {"probe": 0, "render": 0, "qc": 0, "total": 0},
         }
     )
+
+
+def test_run_render_rejects_an_oversize_output(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """An output_size failure raises its own permanent code and publishes nothing."""
+    source = tmp_path / "input.mp4"
+    source.write_bytes(b"source bytes")
+    output = tmp_path / "output.mp4"
+    result_path = tmp_path / "result.json"
+    job_path = _write_job(tmp_path / "job.json", source, output)
+    details = (
+        "actual 2000 B, source 1000 B, max 50000000 B (default), "
+        "limit 2000 B, ratio 2.000x, cap_hit True"
+    )
+    report = QcReport(
+        passed=False,
+        checks=(
+            QcCheck(
+                name="output_size",
+                status="fail",
+                details=details,
+                reason="output_too_large",
+                metrics={"actual_size_bytes": 2000, "limit_bytes": 2000},
+            ),
+        ),
+        suspicious_timestamps=(),
+    )
+    _install_success_mocks(monkeypatch, source, qc_report=report)
+
+    assert service.run_render(job_path, result_path) == 1
+    payload = _read_result(result_path)
+
+    assert payload["status"] == "failed"
+    assert payload["error"]["code"] == "output_too_large"
+    assert payload["error"]["step"] == "qc"
+    assert payload["error"]["retryable"] is False
+    assert "actual 2000 B" in payload["error"]["message"]
+    assert payload["output_sha256"] is None
+    assert not output.exists()
+    assert list(tmp_path.glob(".*.tmp.mp4")) == []
+
+
+def test_run_render_rejects_an_unreadable_output_size(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """A missing size is a permanent size failure, not a generic QC failure."""
+    source = tmp_path / "input.mp4"
+    source.write_bytes(b"source bytes")
+    output = tmp_path / "output.mp4"
+    result_path = tmp_path / "result.json"
+    job_path = _write_job(tmp_path / "job.json", source, output)
+    report = QcReport(
+        passed=False,
+        checks=(
+            QcCheck(
+                name="output_size",
+                status="fail",
+                details="actual None B, source 1000 B",
+                reason="output_size_unreadable",
+            ),
+        ),
+        suspicious_timestamps=(),
+    )
+    _install_success_mocks(monkeypatch, source, qc_report=report)
+
+    assert service.run_render(job_path, result_path) == 1
+    payload = _read_result(result_path)
+
+    assert payload["error"]["code"] == "output_size_unreadable"
+    assert payload["error"]["step"] == "qc"
+    assert payload["error"]["retryable"] is False
+    assert not output.exists()
+
+
+def test_repeat_command_includes_only_an_external_cap(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """The replay command carries the cap only when the caller passed one."""
+    source = tmp_path / "input.mp4"
+    source.write_bytes(b"source bytes")
+    profile = build_profile(
+        "test/cap-repeat",
+        (ProfileEffect(name="encoding", params={"crf_min": 23, "crf_max": 23}),),
+    )
+    monkeypatch.setitem(PROFILE_REGISTRY, profile.id, profile)
+    install_success_mocks(monkeypatch, source)
+
+    default_request = build_request(tmp_path, source, profile.id, stem="default")
+    assert service.run_render_request(default_request) == 0
+    default_payload = _read_result(default_request.result)
+
+    capped_request = build_request(
+        tmp_path,
+        source,
+        profile.id,
+        stem="capped",
+        max_output_bytes=1_000_000,
+    )
+    assert service.run_render_request(capped_request) == 0
+    capped_payload = _read_result(capped_request.result)
+
+    assert "--max-output-bytes" not in default_payload["repeat_command"]
+    assert "--max-output-bytes 1000000" in capped_payload["repeat_command"]

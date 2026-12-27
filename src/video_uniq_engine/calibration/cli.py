@@ -79,6 +79,12 @@ def _add_sweep_parser(subparsers: argparse._SubParsersAction[argparse.ArgumentPa
         default=None,
         help="external overlay manifest JSON path",
     )
+    sweep.add_argument(
+        "--max-output-bytes",
+        type=int,
+        default=None,
+        help="external output byte cap (positive integer)",
+    )
 
 
 def _add_baseline_inputs(parser: argparse.ArgumentParser) -> None:
@@ -122,6 +128,12 @@ def _add_baseline_inputs(parser: argparse.ArgumentParser) -> None:
         type=Path,
         default=None,
         help="external overlay manifest JSON path",
+    )
+    parser.add_argument(
+        "--max-output-bytes",
+        type=int,
+        default=None,
+        help="external output byte cap (positive integer)",
     )
 
 
@@ -207,6 +219,7 @@ def _run_sweep(args: argparse.Namespace) -> int:
             video_id=args.video_id,
             contact_sheets=not args.no_contact_sheets,
             overlay_manifest=args.overlay_manifest,
+            max_output_bytes=args.max_output_bytes,
         )
     except EngineError as exc:
         _write_json({"ok": False, "error": {"code": exc.code, "message": exc.message}})
@@ -243,6 +256,7 @@ def _run_baseline(args: argparse.Namespace) -> int:
             category=args.category,
             split=args.split,
             overlay_manifest=args.overlay_manifest,
+            max_output_bytes=args.max_output_bytes,
         )
     except EngineError as exc:
         _write_json({"ok": False, "error": {"code": exc.code, "message": exc.message}})

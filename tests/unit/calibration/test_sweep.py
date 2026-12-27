@@ -148,6 +148,7 @@ def _run(
     video_id: str | None = None,
     contact_sheets: bool = True,
     overlay_manifest: Path | None = None,
+    max_output_bytes: int | None = None,
     renderer: Any = _good_renderer,
     measurer: Any = _good_measure,
     sheet_builder: Any = _good_sheet,
@@ -166,6 +167,7 @@ def _run(
         video_id=video_id,
         contact_sheets=contact_sheets,
         overlay_manifest=overlay_manifest,
+        max_output_bytes=max_output_bytes,
         renderer=renderer,
         measurer=measurer,
         sheet_builder=sheet_builder,
@@ -752,3 +754,74 @@ def test_safe_segment_is_deterministic_and_safe() -> None:
     assert safe_segment("..").startswith("item-")
     assert safe_segment("..") != ".."
     assert len(safe_segment("a" * 200)) <= 80
+
+
+@pytest.mark.parametrize("cap", [0, -1])
+def test_sweep_rejects_invalid_max_output_bytes(cap: int, tmp_path: Path) -> None:
+    """A non-positive cap fails before any output directory is created."""
+    corpus_manifest = _manifest(tmp_path, [("voice", "good.mp4")])
+
+    with pytest.raises(EngineError) as excinfo:
+        _run(tmp_path, corpus_manifest, [_case()], max_output_bytes=cap)
+
+    assert excinfo.value.code == "invalid_max_output_bytes"
+    assert not (tmp_path / "output").exists()
+
+
+def test_sweep_default_cap_is_not_passed_explicitly(tmp_path: Path) -> None:
+    """Without an explicit cap the request keeps the engine default."""
+    corpus_manifest = _manifest(tmp_path, [("voice", "good.mp4")])
+    seen: list[RenderRequest] = []
+
+    def recording(request: RenderRequest) -> int:
+        seen.append(request)
+        return _good_renderer(request)
+
+    _run(tmp_path, corpus_manifest, [_case()], renderer=recording)
+
+    assert seen
+    assert all(request.max_output_bytes == 50_000_000 for request in seen)
+    assert all(request.max_output_bytes_source == "default" for request in seen)
+    assert all("max_output_bytes" not in request.model_fields_set for request in seen)
+
+
+def test_sweep_passes_an_explicit_cap_to_every_request(tmp_path: Path) -> None:
+    """An explicit cap is validated and reaches each render request."""
+    corpus_manifest = _manifest(tmp_path, [("voice", "good.mp4"), ("music", "track.mp4")])
+    seen: list[RenderRequest] = []
+
+    def recording(request: RenderRequest) -> int:
+        seen.append(request)
+        return _good_renderer(request)
+
+    _run(tmp_path, corpus_manifest, [_case()], renderer=recording, max_output_bytes=5000)
+
+    assert len(seen) == 2
+    assert all(request.max_output_bytes == 5000 for request in seen)
+    assert all(request.max_output_bytes_source == "external" for request in seen)
+
+
+def test_sweep_deletes_an_oversize_output_and_records_the_failure(
+    tmp_path: Path,
+) -> None:
+    """A render above ``min(M, 2*S)`` is removed and reported as a failure."""
+    corpus_manifest = _manifest(tmp_path, [("voice", "good.mp4")])
+
+    def heavy_renderer(request: RenderRequest) -> int:
+        request.output.write_bytes(b"x" * 100)
+        request.result.write_text(
+            json.dumps({"status": "completed", "seed": 42}),
+            encoding="utf-8",
+        )
+        return 0
+
+    report = _run(tmp_path, corpus_manifest, [_case()], renderer=heavy_renderer)
+    output = tmp_path / "output"
+
+    assert report["ok"] is False
+    assert report["totals"] == {"runs": 1, "successes": 0, "failures": 1}
+    failure = report["failures"][0]
+    assert failure["error"]["code"] == "output_too_large"
+    assert failure["error"]["step"] == "render"
+    assert "limit" in failure["error"]["message"]
+    assert list((output / "outputs").rglob("*.mp4")) == []

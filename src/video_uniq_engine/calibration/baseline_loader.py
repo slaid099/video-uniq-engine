@@ -22,8 +22,14 @@ from video_uniq_engine.schemas.calibration.models import (
     CorpusEntry,
     RendersResult,
 )
+from video_uniq_engine.schemas.qc.models import (
+    DEFAULT_MAX_OUTPUT_BYTES,
+    output_size_verdict,
+    size_details,
+    validated_max_output_bytes,
+)
 
-__all__ = ["RendersResult", "load_renders"]
+__all__ = ["RendersResult", "file_size", "load_renders", "validate_output_cap"]
 
 
 def _finalize_artifacts(parsed: list[tuple[dict[str, Any], Any]]) -> list[CopyArtifact]:
@@ -156,6 +162,61 @@ def _build_result(
     )
 
 
+def _size_filter(
+    artifacts: Sequence[CopyArtifact],
+    known_videos: dict[str, CorpusEntry],
+    max_output_bytes: int | None,
+) -> tuple[list[CopyArtifact], list[dict[str, Any]]]:
+    """Exclude outputs outside ``min(M, 2 * S)`` without touching the files.
+
+    ``--renders-dir`` is read-only, so a rejected output stays on disk and is
+    only left out of the comparisons, with an error carrying the measured
+    numbers. The source size is the corpus manifest size of the original video.
+    """
+    cap = DEFAULT_MAX_OUTPUT_BYTES if max_output_bytes is None else max_output_bytes
+    source = "external" if max_output_bytes is not None else "default"
+    errors: list[dict[str, Any]] = []
+    kept: list[CopyArtifact] = []
+    for artifact in artifacts:
+        facts, code = output_size_verdict(
+            actual_size_bytes=file_size(Path(artifact.output)),
+            source_size_bytes=known_videos[artifact.video_id].bytes,
+            max_output_bytes=cap,
+            max_output_bytes_source=source,
+        )
+        if code is None:
+            kept.append(artifact)
+            continue
+        errors.append(
+            {
+                "stage": "renders",
+                "video_id": artifact.video_id,
+                "profile_id": artifact.profile_id,
+                "copy_index": artifact.copy_index,
+                "attempt": artifact.attempt,
+                "code": code,
+                "message": size_details(facts),
+            }
+        )
+    return kept, errors
+
+
+def file_size(path: Path) -> int | None:
+    """Return the file size in bytes, or ``None`` when it cannot be read."""
+    try:
+        return path.stat().st_size
+    except OSError:
+        return None
+
+
+def validate_output_cap(value: int | None) -> int | None:
+    """Return a validated explicit cap or reject it before any rendering."""
+    try:
+        return validated_max_output_bytes(value)
+    except ValueError as exc:
+        raise EngineError("invalid_max_output_bytes", str(exc)) from exc
+
+
 def load_renders(
     renders_dir: Path,
     manifest_entries: Sequence[CorpusEntry],
@@ -164,35 +225,25 @@ def load_renders(
     copies: int,
     *,
     explicit_profiles: bool,
+    max_output_bytes: int | None = None,
 ) -> RendersResult:
     """Load existing sweep outputs from ``--renders-dir`` without mutation."""
-    renders_root = renders_dir.resolve()
-    report = read_report(renders_root)
-    known_videos = {entry.id: entry for entry in manifest_entries}
-    selected_video_ids = {entry.id for entry in entries}
+    explicit_max = validate_output_cap(max_output_bytes)
+    root = renders_dir.resolve()
+    report = read_report(root)
+    known = {entry.id: entry for entry in manifest_entries}
+    selected = {entry.id for entry in entries}
     sweep_mode = is_sweep_report(report)
-    selected_profiles = set(profiles)
-    parsed = _parse_items(
-        report,
-        renders_root,
-        known_videos,
-        selected_video_ids,
-        selected_profiles,
-        explicit_profiles,
-        sweep_mode,
+    chosen = set(profiles)
+    parsed = _parse_items(report, root, known, selected, chosen, explicit_profiles, sweep_mode)
+    errors, failed = collect_failures(
+        report, known, selected, chosen, explicit_profiles, sweep_mode
     )
-    errors, failure_profiles = collect_failures(
-        report,
-        known_videos,
-        selected_video_ids,
-        selected_profiles,
-        explicit_profiles,
-        sweep_mode,
-    )
-    artifacts = _finalize_artifacts(parsed)
+    artifacts, size_errors = _size_filter(_finalize_artifacts(parsed), known, explicit_max)
+    errors.extend(size_errors)
     sweep_default = sweep_mode and not explicit_profiles
     if sweep_default:
-        effective = sorted({artifact.profile_id for artifact in artifacts} | failure_profiles)
+        effective = sorted({artifact.profile_id for artifact in artifacts} | failed)
     else:
         effective = list(profiles)
     return _build_result(

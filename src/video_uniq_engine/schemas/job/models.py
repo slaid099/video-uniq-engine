@@ -9,6 +9,7 @@ from pydantic import Field, model_validator
 
 from video_uniq_engine.schemas.common.models import StrictModel
 from video_uniq_engine.schemas.common.validation import AbsolutePath
+from video_uniq_engine.schemas.qc.models import DEFAULT_MAX_OUTPUT_BYTES
 
 __all__ = [
     "EffectSpec",
@@ -93,3 +94,13 @@ class RenderRequest(StrictModel):
     result: AbsolutePath
     seed: int | None = Field(default=None, strict=True, ge=0, le=2**64 - 1)
     overlay_manifest: AbsolutePath | None = None
+    max_output_bytes: int = Field(
+        default=DEFAULT_MAX_OUTPUT_BYTES,
+        strict=True,
+        gt=0,
+    )
+
+    @property
+    def max_output_bytes_source(self) -> str:
+        """Return ``external`` for an explicitly passed cap, else ``default``."""
+        return "external" if "max_output_bytes" in self.model_fields_set else "default"

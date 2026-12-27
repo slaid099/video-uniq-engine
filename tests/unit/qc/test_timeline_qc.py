@@ -27,6 +27,7 @@ def _info(
     video_duration: float | None = 2.0,
     audio_duration: float | None = 2.0,
     audio_streams: int = 1,
+    size_bytes: int | None = 1000,
 ) -> MediaInfo:
     """Build media info with QC defaults."""
     return MediaInfo(
@@ -41,6 +42,7 @@ def _info(
         video_streams=1,
         audio_streams=audio_streams,
         other_streams=0,
+        size_bytes=size_bytes,
     )
 
 
@@ -1013,3 +1015,18 @@ def test_qc_frame_repeat_block_keeps_real_flicker(
 
     assert report.passed is False
     assert _status(report, "flicker") == "fail"
+
+
+def test_timeline_qc_fails_an_output_at_the_size_limit(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """The size gate runs with timeline profiles as well."""
+    report = _run_qc(
+        monkeypatch,
+        output=_info(path="/tmp/output.mp4", size_bytes=2000),
+    )
+
+    check = next(item for item in report.checks if item.name == "output_size")
+    assert check.status == "fail"
+    assert check.reason == "output_too_large"
+    assert report.passed is False

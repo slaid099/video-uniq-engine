@@ -19,7 +19,12 @@ from video_uniq_engine.qc.timeline import advisory_check, timeline_checks
 from video_uniq_engine.qc.timeline_frames import output_rate
 from video_uniq_engine.qc.uniform import uniform_frame_check
 from video_uniq_engine.schemas.media.models import MediaInfo
-from video_uniq_engine.schemas.qc.models import QcProfile
+from video_uniq_engine.schemas.qc.models import (
+    DEFAULT_MAX_OUTPUT_BYTES,
+    QcProfile,
+    output_size_verdict,
+    size_details,
+)
 from video_uniq_engine.schemas.result.models import QcCheck, QcReport, Segment
 from video_uniq_engine.utils import ffmpeg
 
@@ -40,23 +45,17 @@ def run_qc(
     output_sha256: str,
     qc_profile: QcProfile | None = None,
     actual_frame_count: int | None = None,
+    max_output_bytes: int = DEFAULT_MAX_OUTPUT_BYTES,
+    max_output_bytes_source: str = "default",
 ) -> QcReport:
     """Run every deterministic QC check on the rendered output.
 
-    Args:
-        source: Probe of the input file.
-        output: Probe of the rendered temporary file.
-        segments: Segment map used to compare sampled source positions.
-        expected_duration: Duration implied by the segment speeds, in seconds.
-        input_sha256: SHA-256 of the input file.
-        output_sha256: SHA-256 of the rendered file.
-        qc_profile: Effect-declared timing, geometry and audio expectations.
-            ``None`` keeps the original segment-speed behavior.
-        actual_frame_count: Independent decoded frame count, when the caller
-            already measured it; otherwise it is measured here.
-
-    Returns:
-        A report whose ``passed`` flag is false only when a check fails.
+    The probe pair, segment map, expected duration and both hashes describe the
+    run; ``qc_profile`` adds effect-declared expectations and ``None`` keeps the
+    original segment-speed behavior. ``actual_frame_count`` is an independent
+    decoded count when the caller already measured it. ``max_output_bytes`` is
+    the external cap and ``max_output_bytes_source`` records ``external`` when
+    the caller passed it explicitly.
     """
     mapping = mapping_segments(source, segments, qc_profile)
     checks = _basic_checks(
@@ -68,25 +67,10 @@ def run_qc(
         output_sha256,
         qc_profile,
         actual_frame_count,
+        max_output_bytes,
+        max_output_bytes_source,
     )
-    uniform, suspicious = _uniform_check(source, output, mapping, qc_profile)
-    checks.append(uniform)
-    return QcReport(
-        passed=all(check.status != "fail" for check in checks),
-        checks=tuple(checks),
-        suspicious_timestamps=suspicious,
-        profile=qc_profile,
-    )
-
-
-def _uniform_check(
-    source: MediaInfo,
-    output: MediaInfo,
-    mapping: Sequence[Segment],
-    qc_profile: QcProfile | None,
-) -> tuple[QcCheck, tuple[float, ...]]:
-    """Build the uniform-frame check with the optional timeline evidence."""
-    return uniform_frame_check(
+    uniform, suspicious = uniform_frame_check(
         source,
         output,
         mapping,
@@ -94,6 +78,13 @@ def _uniform_check(
         ignore_gray=qc_profile is not None and qc_profile.color_adjusted,
         frame_timelines=() if qc_profile is None else qc_profile.frame_timelines,
         source_start=0.0 if qc_profile is None else qc_profile.source_start,
+    )
+    checks.append(uniform)
+    return QcReport(
+        passed=all(check.status != "fail" for check in checks),
+        checks=tuple(checks),
+        suspicious_timestamps=suspicious,
+        profile=qc_profile,
     )
 
 
@@ -106,8 +97,10 @@ def _basic_checks(
     output_sha256: str,
     qc_profile: QcProfile | None,
     actual_frame_count: int | None,
+    max_output_bytes: int,
+    max_output_bytes_source: str,
 ) -> list[QcCheck]:
-    """Build the stream, geometry, timing and decode checks."""
+    """Build the stream, geometry, timing, size and decode checks."""
     audio = expected_audio_streams(source, qc_profile)
     width, height = expected_geometry(source, qc_profile)
     checks: list[QcCheck] = [
@@ -126,6 +119,7 @@ def _basic_checks(
             output.display_width == width and output.display_height == height,
             f"expected {width}x{height}, output {output.display_width}x{output.display_height}",
         ),
+        _output_size_check(source, output, max_output_bytes, max_output_bytes_source),
         _frame_rate_check(source, output, segments, qc_profile),
         _duration_check(output, expected_duration, qc_profile),
         _av_duration_check(output),
@@ -139,6 +133,23 @@ def _basic_checks(
     profile = qc_profile if qc_profile is not None else QcProfile()
     checks.extend(metric_checks(source, output, profile, segments))
     return checks
+
+
+def _output_size_check(source: MediaInfo, output: MediaInfo, cap: int, cap_source: str) -> QcCheck:
+    """Build the strict ``size < min(M, 2 * S)`` check with measured details."""
+    facts, reason = output_size_verdict(
+        actual_size_bytes=output.size_bytes,
+        source_size_bytes=source.size_bytes,
+        max_output_bytes=cap,
+        max_output_bytes_source=cap_source,
+    )
+    return QcCheck(
+        name="output_size",
+        status="pass" if reason is None else "fail",
+        details=size_details(facts),
+        reason=reason,
+        metrics=facts,
+    )
 
 
 def _audio_property_checks(
@@ -194,16 +205,11 @@ def _frame_rate_check(
 ) -> QcCheck:
     """Check the effective output rate against the rate planned by the effect.
 
-    A timeline profile declares its exact expected rate, checked first because
-    a speed-scaled stream no longer follows the source rate. Without an
-    explicit rate, the last frame map still names the rate its stage plans to
-    produce. Segment speed scales timestamp spacing, so a valid VFR concat
-    keeps its rate between ``source_fps * min_speed`` and
-    ``source_fps * max_speed``. A five percent band around the planned range
-    still reports real resampling such as 30 -> 25 fps. The nominal rate is
-    checked first, but FFmpeg 8 guesses ``r_frame_rate`` as 1000000 fps for VFR
-    output without audio, so the measured average replaces a value that cannot
-    belong here.
+    A timeline profile declares its exact rate; without one, the last frame map
+    still names the planned rate. Segment speed scales timestamp spacing, so a
+    valid VFR concat keeps its rate within five percent of the planned range.
+    FFmpeg 8 guesses a huge nominal rate for VFR output without audio, so the
+    measured average replaces a nominal value that cannot belong here.
     """
     planned_rate = None if qc_profile is None else output_rate(qc_profile)
     if planned_rate is not None:
@@ -234,10 +240,7 @@ def _frame_rate_check(
 def _planned_frame_rate_check(output: MediaInfo, expected: float) -> QcCheck:
     """Report a timeline-planned rate against nominal or average output rate."""
     tolerance = max(0.5, expected * _FPS_TOLERANCE)
-    # A VFR stream has no single rate: the nominal value is the stable
-    # short-clip rate, while the average describes a segment concat. Either
-    # one inside the planned band passes. The count below reports a real drop
-    # or duplicate without turning the plan mismatch into a QC failure.
+    # A VFR stream has no single rate; nominal or average in band both pass.
     nominal = output.nominal_fps
     average = output.fps
     within = abs(nominal - expected) <= tolerance or abs(average - expected) <= tolerance

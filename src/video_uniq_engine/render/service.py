@@ -38,6 +38,7 @@ from video_uniq_engine.render.validate import (
 )
 from video_uniq_engine.schemas.effect.models import ProfilePlan
 from video_uniq_engine.schemas.job.models import RenderRequest
+from video_uniq_engine.schemas.qc.models import is_positive_int, output_size_limit
 from video_uniq_engine.utils.ffmpeg import ffmpeg_version, probe_media
 
 __all__ = ["run_render", "run_render_request", "run_request_failure"]
@@ -62,6 +63,8 @@ def run_render_request(request: RenderRequest) -> int:
         copy_index=request.copy_index,
         attempt=request.attempt,
         seed=request.seed,
+        max_output_bytes=request.max_output_bytes,
+        max_output_bytes_source=request.max_output_bytes_source,
     )
     return _execute(context, lambda: _prepare_request(context, request))
 
@@ -199,6 +202,11 @@ def _render(context: _RunContext) -> None:
     has_audio = source.has_audio or plan.provides_audio
     temporary = create_temp(output)
     prepass = prepass_temp(plan, output)
+    size_limit = (
+        output_size_limit(context.max_output_bytes, source.size_bytes)
+        if is_positive_int(source.size_bytes)
+        else None
+    )
     try:
         render_started = time.perf_counter()
         try:
@@ -221,6 +229,8 @@ def _render(context: _RunContext) -> None:
                 extra_inputs=extra_inputs(plan),
                 source_start=plan.source_start,
                 source_duration=plan.source_duration,
+                size_limit_bytes=size_limit,
+                expected_duration=plan.expected_duration,
             )
         finally:
             context.render_ms = elapsed_ms(render_started)

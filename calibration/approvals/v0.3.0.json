@@ -1,0 +1,458 @@
+{
+  "schema_version": 1,
+  "version": "v0.3.0",
+  "status": "approved",
+  "approver": "user",
+  "date": "2026-12-28",
+  "confirmation": "Explicit user approval in chat on 2026-12-28 after the v0.3.0 Telegram solo ladders and the SELF-BLUR album: rotate upper bound 4.0 degrees, rotation_wobble upper bound 2.0 degrees, SELF-BLUR accepted at scale 0.85; control-max-slots rejected. Verbatim: \"Нормально, все нормальные варианты. Практически не отличается. По мне — всё заебись\".",
+  "report": "calibration/reports/v0.3.0/summary.json",
+  "report_sha256": "4ac2e7dcdb0407e05508431c95c620b2ebb04b0f8486be2fd8feeb961f551ec2",
+  "report_markdown": "calibration/reports/v0.3.0/summary.md",
+  "report_markdown_sha256": "666840b21b1cbf2186ad7cb13935d03d59beb76042f51df54d447a50480f2f3c",
+  "approved_family_ids": [
+    "family/audio",
+    "family/audio-midrange-echo",
+    "family/audio-rate",
+    "family/color",
+    "family/color-grade",
+    "family/color-grain",
+    "family/color-grain-audio",
+    "family/encoding",
+    "family/frame-repeat",
+    "family/grain",
+    "family/microgeometry",
+    "family/microgeometry-encoding",
+    "family/overlay-max",
+    "family/pip-composite",
+    "family/rotate",
+    "family/rotation-wobble",
+    "family/segment-speed",
+    "family/speed"
+  ],
+  "approved_profile_ids": [
+    "calib/audio-1",
+    "calib/audio-midrange-echo-15",
+    "calib/audio-rate-26",
+    "calib/color-2",
+    "calib/color-grade-15",
+    "calib/color-grain-81",
+    "calib/color-grain-audio-2",
+    "calib/encoding-14",
+    "calib/frame-repeat-13",
+    "calib/grain-8",
+    "calib/microgeometry-9",
+    "calib/microgeometry-encoding-10",
+    "calib/overlay-max-7",
+    "calib/overlay-max-87",
+    "calib/pip-composite-8",
+    "calib/rotate-13",
+    "calib/rotation-wobble-1",
+    "calib/segment-speed-22",
+    "calib/speed-1"
+  ],
+  "visual_approval": {
+    "date": "2026-12-28",
+    "messages": [
+      "2° — нормально; 6° — уже многовато; предел визуально 3–4°",
+      "2 градуса, т.е. самый слабый вариант берем",
+      "Нормально, все нормальные варианты. Практически не отличается. По мне — всё заебись",
+      "каша: шум и прямоугольники, человека нет; больше не рендерить и не показывать"
+    ],
+    "range_semantics": {
+      "verdict": "upper_bound",
+      "range": "[engine_min, approved_max]",
+      "below_allowed": true,
+      "above_forbidden": true,
+      "perebor": "lowers_upper_bound",
+      "hernya": "rejects_effect",
+      "exceptions": "only_if_user_names_separately",
+      "applies_to": "all_current_and_future_effects_including_judge_update_cycles"
+    },
+    "frame_format": {
+      "width": 1080,
+      "height": 1920,
+      "aspect": "9:16"
+    },
+    "ladders": [
+      {
+        "family_id": "family/rotate",
+        "effect": "rotate",
+        "slot": "microgeometry",
+        "review_clip": "voice/53_02_04",
+        "frame_format": "1080x1920",
+        "format_check": "passed",
+        "values": [
+          {
+            "label": "weak",
+            "case_id": "ladder-rotate-weak",
+            "value": 2.0,
+            "params": {
+              "rotate_min": 2.0,
+              "rotate_max": 2.0
+            },
+            "verdict": "ок"
+          },
+          {
+            "label": "medium",
+            "case_id": "ladder-rotate-medium",
+            "value": 6.0,
+            "params": {
+              "rotate_min": 6.0,
+              "rotate_max": 6.0
+            },
+            "verdict": "перебор"
+          },
+          {
+            "label": "strong",
+            "case_id": "ladder-rotate-strong",
+            "value": 12.0,
+            "params": {
+              "rotate_min": 12.0,
+              "rotate_max": 12.0
+            },
+            "verdict": "перебор"
+          }
+        ],
+        "accepted": {
+          "rotate_min": -180.0,
+          "rotate_max": 4.0
+        },
+        "upper_bound": 4.0,
+        "verdict": "2° — нормально; 6° — уже многовато; предел визуально 3–4°",
+        "screen_check": "passed",
+        "album_message_id": 1932,
+        "size_check": {
+          "effect": "rotate",
+          "slot": "microgeometry",
+          "album_message_id": 1932,
+          "actual_sizes_bytes": {
+            "weak": 3634734,
+            "medium": 3584023,
+            "strong": 3398474
+          },
+          "source_size_bytes": 3782355,
+          "max_output_bytes": 50000000,
+          "max_output_bytes_source": "default",
+          "limit_bytes": 7564710,
+          "ratio_to_source": {
+            "weak": 0.96,
+            "medium": 0.95,
+            "strong": 0.9
+          },
+          "cap_hit": false,
+          "status": "passed",
+          "shown": true,
+          "verdict_received": true,
+          "date": "2026-12-27",
+          "upper_bound": 4.0
+        }
+      },
+      {
+        "family_id": "family/rotation-wobble",
+        "effect": "rotation_wobble",
+        "slot": "microgeometry",
+        "review_clip": "voice/53_02_04",
+        "frame_format": "1080x1920",
+        "format_check": "passed",
+        "values": [
+          {
+            "label": "weak",
+            "case_id": "ladder-rotation-wobble-weak",
+            "value": 2.0,
+            "params": {
+              "rotation_wobble_depth_min": 2.0,
+              "rotation_wobble_depth_max": 2.0
+            },
+            "verdict": "ок"
+          },
+          {
+            "label": "medium",
+            "case_id": "ladder-rotation-wobble-medium",
+            "value": 5.0,
+            "params": {
+              "rotation_wobble_depth_min": 5.0,
+              "rotation_wobble_depth_max": 5.0
+            },
+            "verdict": "перебор"
+          },
+          {
+            "label": "strong",
+            "case_id": "ladder-rotation-wobble-strong",
+            "value": 10.0,
+            "params": {
+              "rotation_wobble_depth_min": 10.0,
+              "rotation_wobble_depth_max": 10.0
+            },
+            "verdict": "перебор"
+          }
+        ],
+        "accepted": {
+          "rotation_wobble_depth_min": 0.0,
+          "rotation_wobble_depth_max": 2.0
+        },
+        "upper_bound": 2.0,
+        "verdict": "2 градуса, т.е. самый слабый вариант берем",
+        "screen_check": "passed",
+        "album_message_id": 1935,
+        "size_check": {
+          "effect": "rotation_wobble",
+          "slot": "microgeometry",
+          "album_message_id": 1935,
+          "actual_sizes_bytes": {
+            "weak": 4310463,
+            "medium": 4446801,
+            "strong": 4407331
+          },
+          "source_size_bytes": 3782355,
+          "max_output_bytes": 50000000,
+          "max_output_bytes_source": "default",
+          "limit_bytes": 7564710,
+          "ratio_to_source": {
+            "weak": 1.14,
+            "medium": 1.18,
+            "strong": 1.17
+          },
+          "cap_hit": false,
+          "status": "passed",
+          "shown": true,
+          "verdict_received": true,
+          "date": "2026-12-27",
+          "upper_bound": 2.0
+        }
+      },
+      {
+        "family_id": "family/pip-composite",
+        "effect": "pip_composite",
+        "slot": "overlay",
+        "mode": "self_blur",
+        "review_clip": "voice/53_02_04",
+        "frame_format": "1080x1920",
+        "format_check": "passed",
+        "values": [
+          {
+            "label": "weak",
+            "case_id": "self-blur-weak-1",
+            "seed": 17463178074485051488,
+            "zoom": 1.25312,
+            "blur_sigma": 32.534073,
+            "scale": 0.85,
+            "verdict": "ок"
+          },
+          {
+            "label": "weak",
+            "case_id": "self-blur-weak-2",
+            "seed": 5744834439224494102,
+            "zoom": 1.192518,
+            "blur_sigma": 35.435202,
+            "scale": 0.85,
+            "verdict": "ок"
+          },
+          {
+            "label": "weak",
+            "case_id": "self-blur-weak-3",
+            "seed": 8295037998924632613,
+            "zoom": 1.214105,
+            "blur_sigma": 44.662159,
+            "scale": 0.85,
+            "verdict": "ок"
+          }
+        ],
+        "accepted": {
+          "pip_self_blur_scale_min": 0.85,
+          "pip_self_blur_scale_max": 0.85,
+          "pip_self_blur_zoom_min": 1.1,
+          "pip_self_blur_zoom_max": 1.3,
+          "pip_self_blur_blur_sigma_min": 30.0,
+          "pip_self_blur_blur_sigma_max": 50.0
+        },
+        "upper_bound": 0.85,
+        "verdict": "Нормально, все нормальные варианты. Практически не отличается. По мне — всё заебись",
+        "screen_check": "passed",
+        "album": {
+          "sent": true,
+          "message_id": 1942,
+          "case_ids": [
+            "self-blur-weak-1",
+            "self-blur-weak-2",
+            "self-blur-weak-3"
+          ]
+        },
+        "size_check": {
+          "effect": "pip_composite",
+          "slot": "overlay",
+          "mode": "self_blur",
+          "album_message_id": 1942,
+          "actual_sizes_bytes": {
+            "self-blur-weak-1": 3154525,
+            "self-blur-weak-2": 3139583,
+            "self-blur-weak-3": 3142037
+          },
+          "source_size_bytes": 3782355,
+          "max_output_bytes": 50000000,
+          "max_output_bytes_source": "default",
+          "limit_bytes": 7564710,
+          "ratio_to_source": {
+            "self-blur-weak-1": 0.834,
+            "self-blur-weak-2": 0.83,
+            "self-blur-weak-3": 0.831
+          },
+          "cap_hit": false,
+          "status": "passed",
+          "shown": true,
+          "verdict_received": true,
+          "date": "2026-12-28",
+          "upper_bound": 0.85,
+          "verdict": "ок"
+        }
+      }
+    ],
+    "format_rejections": [
+      {
+        "effect": "aspect_ratio_fill",
+        "slot": "microgeometry",
+        "status": "rejected_by_user",
+        "reason": "меняет формат кадра 9:16 1080x1920 → 1080x1600/1080x1300/1080x1080 (weak/medium/strong)",
+        "shown": true,
+        "date": "2026-12-27"
+      },
+      {
+        "effect": "pad",
+        "slot": "microgeometry",
+        "status": "rejected_format",
+        "reason": "меняет формат кадра 9:16 1080x1920 → 1086x1926/1120x1960/1180x2020 (weak/medium/strong)",
+        "shown": false,
+        "date": "2026-12-27"
+      }
+    ],
+    "control": {
+      "case_id": "control-max-slots",
+      "status": "rejected_by_user",
+      "verdict": "херня",
+      "rendered": false,
+      "shown": false,
+      "date": "2026-12-27",
+      "message": "каша: шум и прямоугольники, человека нет; больше не рендерить и не показывать"
+    },
+    "size_policy": {
+      "max_output_bytes": 50000000,
+      "max_output_bytes_source": "default",
+      "limit_formula": "min(max_output_bytes, 2 * source_size_bytes)",
+      "review_clip": "voice/53_02_04",
+      "source_size_bytes": 3782355,
+      "limit_bytes": 7564710
+    },
+    "size_rejections": [
+      {
+        "effect": "brightness_flicker",
+        "slot": "color",
+        "album_message_id": 1929,
+        "actual_sizes_bytes": {
+          "weak": 66159995,
+          "medium": 119424553,
+          "strong": 127955375
+        },
+        "source_size_bytes": 3782355,
+        "max_output_bytes": 50000000,
+        "max_output_bytes_source": "default",
+        "limit_bytes": 7564710,
+        "ratio_to_source": {
+          "weak": 17.5,
+          "medium": 31.6,
+          "strong": 33.8
+        },
+        "status": "rejected_by_size",
+        "files_deleted": true,
+        "shown": false,
+        "album_repeated": false,
+        "reason": "output_too_large: size >= L",
+        "date": "2026-12-27"
+      }
+    ],
+    "size_checks": [
+      {
+        "effect": "rotate",
+        "slot": "microgeometry",
+        "album_message_id": 1932,
+        "actual_sizes_bytes": {
+          "weak": 3634734,
+          "medium": 3584023,
+          "strong": 3398474
+        },
+        "source_size_bytes": 3782355,
+        "max_output_bytes": 50000000,
+        "max_output_bytes_source": "default",
+        "limit_bytes": 7564710,
+        "ratio_to_source": {
+          "weak": 0.96,
+          "medium": 0.95,
+          "strong": 0.9
+        },
+        "cap_hit": false,
+        "status": "passed",
+        "shown": true,
+        "verdict_received": true,
+        "date": "2026-12-27",
+        "upper_bound": 4.0
+      },
+      {
+        "effect": "rotation_wobble",
+        "slot": "microgeometry",
+        "album_message_id": 1935,
+        "actual_sizes_bytes": {
+          "weak": 4310463,
+          "medium": 4446801,
+          "strong": 4407331
+        },
+        "source_size_bytes": 3782355,
+        "max_output_bytes": 50000000,
+        "max_output_bytes_source": "default",
+        "limit_bytes": 7564710,
+        "ratio_to_source": {
+          "weak": 1.14,
+          "medium": 1.18,
+          "strong": 1.17
+        },
+        "cap_hit": false,
+        "status": "passed",
+        "shown": true,
+        "verdict_received": true,
+        "date": "2026-12-27",
+        "upper_bound": 2.0
+      },
+      {
+        "effect": "pip_composite",
+        "slot": "overlay",
+        "mode": "self_blur",
+        "album_message_id": 1942,
+        "actual_sizes_bytes": {
+          "self-blur-weak-1": 3154525,
+          "self-blur-weak-2": 3139583,
+          "self-blur-weak-3": 3142037
+        },
+        "source_size_bytes": 3782355,
+        "max_output_bytes": 50000000,
+        "max_output_bytes_source": "default",
+        "limit_bytes": 7564710,
+        "ratio_to_source": {
+          "self-blur-weak-1": 0.834,
+          "self-blur-weak-2": 0.83,
+          "self-blur-weak-3": 0.831
+        },
+        "cap_hit": false,
+        "status": "passed",
+        "shown": true,
+        "verdict_received": true,
+        "date": "2026-12-28",
+        "upper_bound": 0.85,
+        "verdict": "ок"
+      }
+    ],
+    "previous_asset_album": {
+      "message_id": 1938,
+      "status": "invalid",
+      "reason": "asset-based test grid; rejected in favor of self_blur",
+      "shown": false,
+      "album_repeated": false
+    }
+  }
+}

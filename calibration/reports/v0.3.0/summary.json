@@ -463,7 +463,7 @@
       "status": "approved",
       "evidence": "calibration/reports/v0.3.0/evidence.json",
       "budget": 0.0,
-      "description": "SELF-BLUR pip_composite from the same clip without assets: foreground scale 0.85 is the strength upper bound, zoom 1.10-1.30, blur sigma 30.0-50.0; the user accepted the weak album on 2026-12-28.",
+      "description": "SELF-BLUR without assets; scale upper bound 0.85, accepted 2026-12-28.",
       "effects": [
         {
           "name": "pip_composite",
@@ -489,7 +489,7 @@
       "status": "approved",
       "evidence": "calibration/reports/v0.3.0/evidence.json",
       "budget": 0.0,
-      "description": "Rotate inside [-180.0, 4.0] degrees; the user approved 4.0 as the visual upper bound on the 2026-12-27 ladder.",
+      "description": "Rotate [-180.0, 4.0] degrees; upper bound 4.0 approved 2026-12-27.",
       "effects": [
         {
           "name": "rotate",
@@ -505,7 +505,7 @@
       "status": "approved",
       "evidence": "calibration/reports/v0.3.0/evidence.json",
       "budget": 0.0,
-      "description": "Rotation wobble depth inside [0.0, 2.0] degrees with unit duration and gap intensity; the user approved 2.0 as the upper bound on the 2026-12-27 ladder.",
+      "description": "Rotation wobble [0.0, 2.0] degrees; upper bound 2.0 approved 2026-12-27.",
       "effects": [
         {
           "name": "rotation_wobble",

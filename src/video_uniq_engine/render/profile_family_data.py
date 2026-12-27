@@ -1,13 +1,11 @@
 """Calibrated approved profile family data.
 
 The v0.1.0 ranges were validated on the 12-video real corpus at
-``calibration/reports/v0.1.0/summary.json`` and approved for production by the
-user on 2026-12-20. The v0.2.0 solo families were validated by the integrity
-sweep and ladders at ``calibration/reports/v0.2.0/evidence.json`` and approved
-by the user on 2026-12-23. The v0.3.0 solo families use the one-clip
-three-value ladders at ``calibration/reports/v0.3.0/evidence.json``; the user
-set their approved upper bounds on 2026-12-27 and accepted the SELF-BLUR
-``pip_composite`` album on 2026-12-28. Approval records live under
+``calibration/reports/v0.1.0/summary.json`` (approved 2026-12-20). The v0.2.0
+solo families were validated at ``calibration/reports/v0.2.0/evidence.json``
+(approved 2026-12-23). The v0.3.0 upper bounds were approved on 2026-12-27 and
+the SELF-BLUR album on 2026-12-28; evidence is
+``calibration/reports/v0.3.0/evidence.json``. Approval records live under
 ``calibration/approvals``.
 """
 
@@ -282,30 +280,20 @@ FAMILIES: tuple[ProfileFamily, ...] = (
         0.0,
         _ROTATE,
         evidence=_V03_EVIDENCE,
-        description=(
-            "Rotate inside [-180.0, 4.0] degrees; the user approved 4.0 as the visual "
-            "upper bound on the 2026-12-27 ladder."
-        ),
+        description="Rotate [-180.0, 4.0] degrees; upper bound 4.0 approved 2026-12-27.",
     ),
     _family(
         "family/rotation-wobble",
         0.0,
         _ROTATION_WOBBLE,
         evidence=_V03_EVIDENCE,
-        description=(
-            "Rotation wobble depth inside [0.0, 2.0] degrees with unit duration and gap "
-            "intensity; the user approved 2.0 as the upper bound on the 2026-12-27 ladder."
-        ),
+        description="Rotation wobble [0.0, 2.0] degrees; upper bound 2.0 approved 2026-12-27.",
     ),
     _family(
         "family/pip-composite",
         0.0,
         _PIP_COMPOSITE,
         evidence=_V03_EVIDENCE,
-        description=(
-            "SELF-BLUR pip_composite from the same clip without assets: foreground scale "
-            "0.85 is the strength upper bound, zoom 1.10-1.30, blur sigma 30.0-50.0; the "
-            "user accepted the weak album on 2026-12-28."
-        ),
+        description="SELF-BLUR without assets; scale upper bound 0.85, accepted 2026-12-28.",
     ),
 )

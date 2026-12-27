@@ -6,7 +6,7 @@
   "date": "2026-12-28",
   "confirmation": "Explicit user approval in chat on 2026-12-28 after the v0.3.0 Telegram solo ladders and the SELF-BLUR album: rotate upper bound 4.0 degrees, rotation_wobble upper bound 2.0 degrees, SELF-BLUR accepted at scale 0.85; control-max-slots rejected. Verbatim: \"Нормально, все нормальные варианты. Практически не отличается. По мне — всё заебись\".",
   "report": "calibration/reports/v0.3.0/summary.json",
-  "report_sha256": "4ac2e7dcdb0407e05508431c95c620b2ebb04b0f8486be2fd8feeb961f551ec2",
+  "report_sha256": "fbde25504de2c50ccb1a1fa81ddf8b20f43cdb48a62381f67622543deb93ba32",
   "report_markdown": "calibration/reports/v0.3.0/summary.md",
   "report_markdown_sha256": "666840b21b1cbf2186ad7cb13935d03d59beb76042f51df54d447a50480f2f3c",
   "approved_family_ids": [

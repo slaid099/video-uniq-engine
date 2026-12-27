@@ -119,6 +119,10 @@ def _output_args(
         "-c:v",
         "libx264",
     ]
+    if vbv:
+        # x264's VBV rate control is not byte-reproducible with frame threads;
+        # one encoding thread keeps replay-identical outputs.
+        args.extend(["-threads", "1"])
     args.extend(
         [
             "-preset",

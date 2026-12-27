@@ -200,7 +200,8 @@ def test_service_threads_planned_encoding_to_ffmpeg_and_manifest(
     assert args[args.index("-crf") + 1] == "0"
     assert args[args.index("-preset") + 1] == "ultrafast"
     assert args[args.index("-b:a") + 1] == "64k"
-    assert "-threads" not in args
+    assert args[args.index("-threads") + 1] == "1"
+    assert args.index("-threads") < args.index("-crf")
     assert args[args.index("-crf") + 2 : args.index("-crf") + 6] == [
         "-maxrate",
         "7136k",
@@ -249,8 +250,7 @@ def test_vbv_flags_follow_the_limit_and_duration(tmp_path: Path) -> None:
     )
 
     index = args.index("-crf")
-    assert args[index - 2 : index] == ["-preset", "veryfast"]
-    assert "-threads" not in args
+    assert args[index - 4 : index] == ["-threads", "1", "-preset", "veryfast"]
     assert args[index + 1] == "18"
     assert args[index + 2 : index + 6] == ["-maxrate", "14208k", "-bufsize", "7104k"]
     assert args[index + 6] == "-pix_fmt"

@@ -530,6 +530,140 @@
       "Лестница rotation_wobble (семейство ladder-rotation-wobble), слот microgeometry. review_clip: voice/53_02_04. Значения: weak — ladder-rotation-wobble-weak, rotation_wobble_depth=2.0. medium — ladder-rotation-wobble-medium, rotation_wobble_depth=5.0. strong — ladder-rotation-wobble-strong, rotation_wobble_depth=10.0. Ключевые параметры: rotation_wobble_depth weak/medium/strong; duration_intensity=1.0, gap_intensity=1.0. Формат вердикта: ок / перебор / херня. Вердикт важнее метрик: сильнейшее принятое значение задаёт диапазон, «перебор» исключает это значение и более сильные."
     ]
   },
+  "self_blur": {
+    "mode": "self_blur",
+    "effect": "pip_composite",
+    "slot": "overlay",
+    "review_clip": "voice/53_02_04",
+    "frame_format": "1080x1920",
+    "case_file": "calibration/cases/v0.3.0/self-blur.json",
+    "probe": {
+      "split": "tune",
+      "judge_version": "2026-12-21.1",
+      "comparisons": 3,
+      "passed": 0,
+      "failed": 3,
+      "failure_codes": {
+        "video_fingerprint_match": 3,
+        "audio_fingerprint_match": 3
+      },
+      "cases": [
+        {
+          "case_id": "self-blur-weak-1",
+          "seed": 17463178074485051488,
+          "zoom": 1.25312,
+          "blur_sigma": 32.534073,
+          "scale": 0.85,
+          "passed": false,
+          "failure_codes": [
+            "video_fingerprint_match",
+            "audio_fingerprint_match"
+          ]
+        },
+        {
+          "case_id": "self-blur-weak-2",
+          "seed": 5744834439224494102,
+          "zoom": 1.192518,
+          "blur_sigma": 35.435202,
+          "scale": 0.85,
+          "passed": false,
+          "failure_codes": [
+            "video_fingerprint_match",
+            "audio_fingerprint_match"
+          ]
+        },
+        {
+          "case_id": "self-blur-weak-3",
+          "seed": 8295037998924632613,
+          "zoom": 1.214105,
+          "blur_sigma": 44.662159,
+          "scale": 0.85,
+          "passed": false,
+          "failure_codes": [
+            "video_fingerprint_match",
+            "audio_fingerprint_match"
+          ]
+        }
+      ]
+    },
+    "values": [
+      {
+        "label": "weak",
+        "case_id": "self-blur-weak-1",
+        "seed": 17463178074485051488,
+        "zoom": 1.25312,
+        "blur_sigma": 32.534073,
+        "scale": 0.85,
+        "status": "failed",
+        "failure_codes": [
+          "video_fingerprint_match",
+          "audio_fingerprint_match"
+        ]
+      },
+      {
+        "label": "weak",
+        "case_id": "self-blur-weak-2",
+        "seed": 5744834439224494102,
+        "zoom": 1.192518,
+        "blur_sigma": 35.435202,
+        "scale": 0.85,
+        "status": "failed",
+        "failure_codes": [
+          "video_fingerprint_match",
+          "audio_fingerprint_match"
+        ]
+      },
+      {
+        "label": "weak",
+        "case_id": "self-blur-weak-3",
+        "seed": 8295037998924632613,
+        "zoom": 1.214105,
+        "blur_sigma": 44.662159,
+        "scale": 0.85,
+        "status": "failed",
+        "failure_codes": [
+          "video_fingerprint_match",
+          "audio_fingerprint_match"
+        ]
+      }
+    ],
+    "album": {
+      "sent": true,
+      "message_id": 1942,
+      "case_ids": [
+        "self-blur-weak-1",
+        "self-blur-weak-2",
+        "self-blur-weak-3"
+      ],
+      "caption": "SELF-BLUR: pip_composite, слот overlay. review_clip: voice/53_02_04.\n3 weak: self-blur-weak-1 (seed 17463178074485051488, zoom 1.253, blur 32.5), self-blur-weak-2 (seed 5744834439224494102, zoom 1.193, blur 35.4), self-blur-weak-3 (seed 8295037998924632613, zoom 1.214, blur 44.7).\nForeground scale 0.85 = верхний предел силы; ниже 0.85 запрещено. Диапазоны: zoom 1.10–1.30, blur 30.0–50.0, scale 0.85.\nФормат вердикта: ок / перебор / херня. Вердикт задаёт верхний предел диапазона."
+    },
+    "size": {
+      "S": 3782355,
+      "M": 50000000,
+      "L": 7564710,
+      "actual": [
+        3154525,
+        3139583,
+        3142037
+      ],
+      "ratios": [
+        0.834,
+        0.83,
+        0.831
+      ],
+      "source": "corpus_manifest",
+      "cap_hit": false,
+      "status": "passed"
+    },
+    "previous_asset_album": {
+      "message_id": 1938,
+      "status": "invalid",
+      "reason": "asset-based test grid; rejected in favor of self_blur",
+      "shown": false,
+      "album_repeated": false
+    },
+    "status": "awaiting_verdict"
+  },
   "external": {
     "content_id_judge_version": "2026-12-21.1",
     "sweep_output_dir": "<external-sweep-output-dir>",

@@ -30,6 +30,27 @@
 
 Все лестницы отрендерены на `voice/53_02_04`; предпроверка кадров: начало/середина/конец из этих же роликов.
 
+## SELF-BLUR
+
+- Mode: `self_blur`; effect: `pip_composite`; slot: `overlay`
+- Review clip: `voice/53_02_04`; frame format: `1080x1920`
+- Case file: `calibration/cases/v0.3.0/self-blur.json`
+- Judge version: `2026-12-21.1`; split: `tune`
+- Comparisons: 3; passed: 0; failed: 3
+- Failure codes: `video_fingerprint_match` 3, `audio_fingerprint_match` 3
+
+| Case | Seed | Zoom | Blur sigma | Scale | Status | Failure codes |
+| --- | --- | --- | --- | --- | --- | --- |
+| self-blur-weak-1 | 17463178074485051488 | 1.253120 | 32.534073 | 0.85 | failed | video_fingerprint_match, audio_fingerprint_match |
+| self-blur-weak-2 | 5744834439224494102 | 1.192518 | 35.435202 | 0.85 | failed | video_fingerprint_match, audio_fingerprint_match |
+| self-blur-weak-3 | 8295037998924632613 | 1.214105 | 44.662159 | 0.85 | failed | video_fingerprint_match, audio_fingerprint_match |
+
+- Album: sent, message id `1942`, 3 weak clips with distinct seeds and zoom/blur
+- Caption: SELF-BLUR `pip_composite`, slot `overlay`, 3 weak case ids, scale `0.85` as the strength upper bound (below `0.85` forbidden), zoom `1.10–1.30`, blur `30.0–50.0`, verdict format «ок / перебор / херня»
+- Size: S `3782355` B, M `50000000` B, L `7564710` B, actual `3154525`, `3139583`, `3142037` B, ratios `0.834`, `0.830`, `0.831`, cap_hit false, status passed
+- Previous asset album: message id `1938`, status INVALID, asset-based test grid rejected in favor of SELF-BLUR, not shown and not repeated
+- Status: `awaiting_verdict`; no verdict is invented before the user answers
+
 ## Rejected effects
 
 - `audio_replace` (`ladder-audio-replace-weak`): probability only gates application (skipped values); no strength parameter for a weak/medium/strong ladder.

@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import copy
 import json
 import re
 from pathlib import Path
@@ -10,15 +11,19 @@ from typing import Any
 import pytest
 
 from video_uniq_engine.calibration.cases import build_case_profile, load_cases
+from video_uniq_engine.schemas.qc.models import DEFAULT_MAX_OUTPUT_BYTES
 
 _ROOT = Path(__file__).resolve().parents[3]
 _CASES = _ROOT / "calibration" / "cases" / "v0.3.0"
 _REPORTS = _ROOT / "calibration" / "reports" / "v0.3.0"
 _LADDERS = _CASES / "ladders.json"
+_SELF_BLUR = _CASES / "self-blur.json"
 _PROBE = _REPORTS / "probe.json"
 _EVIDENCE_JSON = _REPORTS / "evidence.json"
 _EVIDENCE_MD = _REPORTS / "evidence.md"
 _REVIEW_CLIP = "voice/53_02_04"
+_SELF_BLUR_IDS = ("self-blur-weak-1", "self-blur-weak-2", "self-blur-weak-3")
+_FAILURE_CODES = {"video_fingerprint_match", "audio_fingerprint_match"}
 _LABELS = ("weak", "medium", "strong")
 _SLOTS = {
     "aspect_ratio_fill": "microgeometry",
@@ -334,3 +339,154 @@ def test_no_candidates_branch_requires_needs_decision() -> None:
         _check_no_candidates({**evidence, "ladders": [{"effect": "pad"}]})
     with pytest.raises(AssertionError):
         _check_no_candidates({**evidence, "album": {"sent": True, "batches": [], "captions": []}})
+
+
+def _self_blur_cases() -> dict[str, Any]:
+    return {case.id: case for case in load_cases(_SELF_BLUR)}
+
+
+def _check_self_blur_probe(evidence: dict[str, Any]) -> None:
+    """Assert the black-box tune probe has three distinct weak draws."""
+    block = evidence["self_blur"]
+    cases = _self_blur_cases()
+    assert set(cases) == set(_SELF_BLUR_IDS)
+    probe = block["probe"]
+    assert probe["split"] == "tune"
+    assert probe["judge_version"] == evidence["probe"]["judge_version"]
+    assert probe["comparisons"] == 3
+    assert probe["passed"] == 0
+    assert probe["failed"] == 3
+    assert probe["failure_codes"] == dict.fromkeys(_FAILURE_CODES, 3)
+    assert [entry["case_id"] for entry in probe["cases"]] == list(_SELF_BLUR_IDS)
+    assert len({entry["seed"] for entry in probe["cases"]}) == 3
+    for entry in probe["cases"]:
+        params = cases[entry["case_id"]].effects[0].params
+        assert entry["passed"] is False
+        assert set(entry["failure_codes"]) == _FAILURE_CODES
+        assert params["pip_self_blur_zoom_min"] <= entry["zoom"] <= params["pip_self_blur_zoom_max"]
+        assert (
+            params["pip_self_blur_blur_sigma_min"]
+            <= entry["blur_sigma"]
+            <= params["pip_self_blur_blur_sigma_max"]
+        )
+        assert entry["scale"] == params["pip_self_blur_scale_min"] == 0.85
+
+
+def _check_self_blur_album_and_size(evidence: dict[str, Any]) -> None:
+    """Assert the sent album and strict size facts match the rendered values."""
+    block = evidence["self_blur"]
+    values = block["values"]
+    assert [value["case_id"] for value in values] == list(_SELF_BLUR_IDS)
+    assert [value["seed"] for value in values] == [
+        entry["seed"] for entry in block["probe"]["cases"]
+    ]
+    assert all(value["label"] == "weak" and value["status"] == "failed" for value in values)
+    assert len({value["seed"] for value in values}) == 3
+    assert len({value["zoom"] for value in values}) == 3
+    assert len({value["blur_sigma"] for value in values}) == 3
+    for value, entry in zip(values, block["probe"]["cases"], strict=True):
+        assert value["zoom"] == entry["zoom"]
+        assert value["blur_sigma"] == entry["blur_sigma"]
+        assert value["scale"] == entry["scale"] == 0.85
+        assert value["failure_codes"] == entry["failure_codes"]
+    album = block["album"]
+    assert album["sent"] is True
+    assert isinstance(album["message_id"], int) and album["message_id"] > 0
+    assert album["case_ids"] == list(_SELF_BLUR_IDS)
+    caption = album["caption"]
+    assert _VERDICT in caption
+    assert "pip_composite" in caption and "overlay" in caption
+    assert _REVIEW_CLIP in caption and "ниже 0.85 запрещено" in caption
+    for case_id in _SELF_BLUR_IDS:
+        assert case_id in caption
+    size = block["size"]
+    assert size["S"] > 0
+    assert size["M"] == DEFAULT_MAX_OUTPUT_BYTES
+    assert size["L"] == min(size["M"], 2 * size["S"])
+    assert len(size["actual"]) == 3 == len(size["ratios"])
+    for actual, ratio in zip(size["actual"], size["ratios"], strict=True):
+        assert actual < size["L"] and actual < size["M"] and actual < 2 * size["S"]
+        assert ratio == pytest.approx(actual / size["S"], abs=0.001)
+    assert size["source"] and size["cap_hit"] is False and size["status"] == "passed"
+
+
+def _check_self_blur(evidence: dict[str, Any]) -> None:
+    """Assert the additive self-blur block is complete and invents no verdict."""
+    block = evidence["self_blur"]
+    assert block["mode"] == "self_blur"
+    assert block["effect"] == "pip_composite"
+    assert block["slot"] == "overlay"
+    assert block["review_clip"] == _REVIEW_CLIP
+    assert block["frame_format"] == "1080x1920"
+    assert block["case_file"] == "calibration/cases/v0.3.0/self-blur.json"
+    _check_self_blur_probe(evidence)
+    _check_self_blur_album_and_size(evidence)
+    previous = block["previous_asset_album"]
+    assert previous == {
+        "message_id": 1938,
+        "status": "invalid",
+        "reason": "asset-based test grid; rejected in favor of self_blur",
+        "shown": False,
+        "album_repeated": False,
+    }
+    assert block["status"] == "awaiting_verdict"
+    assert "verdict" not in block
+
+
+def test_self_blur_cases_are_three_weak_copies_of_one_recipe() -> None:
+    """The case file holds three weak solo draws with identical parameters."""
+    cases = _self_blur_cases()
+    assert tuple(cases) == _SELF_BLUR_IDS
+    params = [dict(case.effects[0].params) for case in cases.values()]
+    assert all(value == params[0] for value in params)
+    assert params[0]["pip_composite_mode"] == "self_blur"
+    assert params[0]["pip_self_blur_scale_min"] == params[0]["pip_self_blur_scale_max"] == 0.85
+    assert params[0]["pip_self_blur_zoom_min"] == 1.1
+    assert params[0]["pip_self_blur_zoom_max"] == 1.3
+    assert params[0]["pip_self_blur_blur_sigma_min"] == 30.0
+    assert params[0]["pip_self_blur_blur_sigma_max"] == 50.0
+    assert params[0]["pip_require_asset"] is False
+    text = _SELF_BLUR.read_text(encoding="utf-8")
+    assert "/" not in text and ".mp4" not in text and "pip_dir" not in text
+    profiles = {build_case_profile(case).id for case in cases.values()}
+    assert len(profiles) == 3
+    assert all(case.attempts == (0,) for case in cases.values())
+
+
+def test_evidence_keeps_self_blur_additive_to_existing_blocks() -> None:
+    """The self-blur block is complete without rewriting earlier evidence."""
+    evidence = _load(_EVIDENCE_JSON)
+    _check_self_blur(evidence)
+    assert len(evidence["ladders"]) == 8
+    assert len(evidence["album"]["batches"]) == 6
+    assert {entry["effect"] for entry in evidence["rejected_effects"]} == {
+        "audio_replace",
+        "curves",
+    }
+    assert evidence["probe"]["totals"]["comparisons"] == 296
+
+
+def test_self_blur_boundaries_fail_closed() -> None:
+    """Missing values, duplicate seeds, oversize or invented verdicts are rejected."""
+    base = _load(_EVIDENCE_JSON)
+    _check_self_blur(base)
+    mutations = (
+        lambda value: value["self_blur"]["values"].pop(),
+        lambda value: value["self_blur"]["values"][1].update(
+            seed=value["self_blur"]["values"][0]["seed"]
+        ),
+        lambda value: value["self_blur"]["values"][0].update(scale=0.8),
+        lambda value: value["self_blur"]["size"]["actual"].__setitem__(
+            0, value["self_blur"]["size"]["L"]
+        ),
+        lambda value: value["self_blur"]["album"].update(sent=False),
+        lambda value: value["self_blur"].update(verdict="ок"),
+        lambda value: value["self_blur"]["previous_asset_album"].update(status="accepted"),
+        lambda value: value["self_blur"].update(status="verdict_received"),
+        lambda value: value["self_blur"]["album"].update(caption="без формата"),
+    )
+    for mutate in mutations:
+        broken = copy.deepcopy(base)
+        mutate(broken)
+        with pytest.raises(AssertionError):
+            _check_self_blur(broken)

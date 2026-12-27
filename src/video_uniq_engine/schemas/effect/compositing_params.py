@@ -31,7 +31,7 @@ __all__ = [
 BlendMode = Literal["normal", "overlay", "multiply", "screen", "addition"]
 OverlayPosition = Literal["full", "center", "top", "bottom", "random_offset"]
 GhostMode = Literal["blurred_clone", "shifted_clone", "solid_color"]
-PipMode = Literal["pip", "split_screen"]
+PipMode = Literal["pip", "split_screen", "self_blur"]
 PipPosition = Literal["center", "top_left", "top_right", "bottom_left", "bottom_right"]
 SplitOrientation = Literal["horizontal", "vertical"]
 
@@ -161,7 +161,12 @@ class GhostCompositeParams(RangeModel):
 
 
 class PipCompositeParams(RangeModel):
-    """Parameters of ``pip_composite`` over an external background video."""
+    """Parameters of ``pip_composite`` over an external video or the same clip.
+
+    The external ``pip`` and ``split_screen`` modes keep their asset contract.
+    The ``self_blur`` mode uses only the ``pip_self_blur_*`` ranges: a blurred
+    cover background made from the same clip and a scaled sharp foreground.
+    """
 
     pip_dir: str = Field(default="backgrounds", min_length=1)
     pip_skip_min: float = Field(default=0.25, ge=0.0, le=1.0)
@@ -175,6 +180,12 @@ class PipCompositeParams(RangeModel):
     pip_composite_split_orientation: SplitOrientation | None = None
     pip_split_orientation_pool: tuple[SplitOrientation, ...] = _SPLIT_ORIENTATIONS
     pip_require_asset: bool = False
+    pip_self_blur_zoom_min: float = Field(default=1.10, ge=1.0, le=3.0)
+    pip_self_blur_zoom_max: float = Field(default=1.30, ge=1.0, le=3.0)
+    pip_self_blur_blur_sigma_min: float = Field(default=30.0, ge=0.0, le=500.0)
+    pip_self_blur_blur_sigma_max: float = Field(default=50.0, ge=0.0, le=500.0)
+    pip_self_blur_scale_min: float = Field(default=0.85, ge=0.85, le=1.0)
+    pip_self_blur_scale_max: float = Field(default=0.85, ge=0.85, le=1.0)
 
     @field_validator("pip_dir")
     @classmethod

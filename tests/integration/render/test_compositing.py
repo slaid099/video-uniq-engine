@@ -22,8 +22,10 @@ from tests.integration.render.wave_helpers import (
     render,
 )
 
+from video_uniq_engine.cli import main as cli_main
 from video_uniq_engine.effects.config import ASSET_ROOTS_ENV
 from video_uniq_engine.exceptions import EngineError
+from video_uniq_engine.render import ffmpeg_cmd
 from video_uniq_engine.utils.ffmpeg import probe_media
 
 pytestmark = pytest.mark.integration
@@ -259,6 +261,48 @@ def _assert_black(rgb: tuple[float, float, float]) -> None:
     assert max(rgb) < 60, rgb
 
 
+def _first_frame(path: Path, ffmpeg: str) -> np.ndarray:
+    """Decode the first RGB frame of one file."""
+    completed = subprocess.run(
+        [
+            ffmpeg,
+            "-v",
+            "error",
+            "-i",
+            str(path),
+            "-frames:v",
+            "1",
+            "-f",
+            "rawvideo",
+            "-pix_fmt",
+            "rgb24",
+            "-",
+        ],
+        check=True,
+        capture_output=True,
+    )
+    info = probe_media(path)
+    frame_bytes = info.width * info.height * 3
+    if not completed.stdout or len(completed.stdout) != frame_bytes:
+        raise AssertionError("unexpected raw frame size")
+    return np.frombuffer(completed.stdout, dtype=np.uint8).reshape(info.height, info.width, 3)
+
+
+def _region_sharpness(
+    frame: np.ndarray,
+    *,
+    x: int,
+    y: int,
+    width: int,
+    height: int,
+) -> float:
+    """Return mean neighbour delta inside one region; blur lowers it."""
+    region = frame[y : y + height, x : x + width].astype(np.int16)
+    horizontal = np.abs(np.diff(region, axis=1)).mean()
+    vertical = np.abs(np.diff(region, axis=0)).mean()
+    return float(horizontal + vertical)
+
+
 def _consecutive_frame_deltas(path: Path, ffmpeg: str) -> list[float]:
     """Return the mean absolute RGB delta between every pair of frames."""
     info = probe_media(path)
@@ -350,6 +394,20 @@ def _pip_params(**updates: Any) -> dict[str, Any]:
         "pip_composite_position": "center",
         "pip_scale_min": 0.5,
         "pip_scale_max": 0.5,
+    }
+    params.update(updates)
+    return params
+
+
+def _self_blur_params(**updates: Any) -> dict[str, Any]:
+    """Return one active SELF-BLUR configuration that needs no assets."""
+    params: dict[str, Any] = {
+        "pip_composite_mode": "self_blur",
+        "pip_skip_min": 1.0,
+        "pip_skip_max": 1.0,
+        "pip_scale_min": 0.2,
+        "pip_scale_max": 0.2,
+        "pip_require_asset": True,
     }
     params.update(updates)
     return params
@@ -834,6 +892,125 @@ def test_pip_split_screen_handles_exact_even_halves(
     )
     assert payload["effects"][0]["params"]["mode"] == "split_screen"
     assert payload["effects"][0]["params"]["orientation"] == orientation
+
+
+def test_pip_self_blur_renders_a_blurred_same_clip(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    ffmpeg_path: str,
+) -> None:
+    """SELF-BLUR keeps 9:16, audio and the size gate without any asset."""
+    monkeypatch.delenv(ASSET_ROOTS_ENV, raising=False)
+    source = _size_source(ffmpeg_path, tmp_path / "source-1080x1920.mp4", 1080, 1920)
+    profile = register_effect(
+        monkeypatch,
+        "pip_composite",
+        _self_blur_params(),
+        profile_id="test/pip-self-blur",
+    )
+    output = tmp_path / "self-blur.mp4"
+    result = tmp_path / "self-blur.json"
+    commands: list[list[str]] = []
+    original = ffmpeg_cmd.run_ffmpeg
+
+    def recording(args: list[str], **kwargs: Any) -> subprocess.CompletedProcess[bytes]:
+        commands.append(list(args))
+        return original(args, **kwargs)
+
+    monkeypatch.setattr(ffmpeg_cmd, "run_ffmpeg", recording)
+
+    assert render(source, output, result, profile) == 0
+    payload = read_result(result)
+
+    assert_render_contract(payload, source, output, ffmpeg_path)
+    graph = payload["filter_complex"]
+    assert "split=2[bgsrc][fgsrc]" in graph
+    assert "force_original_aspect_ratio=increase" in graph
+    assert "crop=1080:1920" in graph
+    assert "gblur=sigma=" in graph
+    assert "scale=918:1632" in graph
+    assert "overlay=(main_w-overlay_w)/2:(main_h-overlay_h)/2" in graph
+    assert "[1:v]" not in graph
+    entry = payload["effects"][0]
+    assert entry["applied"] is True
+    assert entry["params"]["mode"] == "self_blur"
+    assert 1.10 <= entry["params"]["zoom"] <= 1.30
+    assert 30.0 <= entry["params"]["blur_sigma"] <= 50.0
+    assert entry["params"]["scale"] == 0.85
+    assert entry["params"]["geometry"] == [1080, 1920]
+    assert not {"asset", "asset_id", "asset_sha256", "position", "orientation"} & set(
+        entry["params"]
+    )
+
+    source_size = source.stat().st_size
+    actual_size = output.stat().st_size
+    size_check = next(check for check in payload["qc"]["checks"] if check["name"] == "output_size")
+    assert size_check["status"] == "pass"
+    assert size_check["metrics"]["actual_size_bytes"] == actual_size
+    assert size_check["metrics"]["source_size_bytes"] == source_size
+    assert size_check["metrics"]["limit_bytes"] == min(50_000_000, 2 * source_size)
+    assert actual_size < 2 * source_size
+    assert actual_size < 50_000_000
+
+    main_args = commands[-1]
+    assert "-maxrate" in main_args and "-bufsize" in main_args
+    assert main_args[main_args.index("-threads") + 1] == "1"
+
+    source_frame = _first_frame(source, ffmpeg_path)
+    output_frame = _first_frame(output, ffmpeg_path)
+    border_delta = float(
+        np.abs(output_frame[:80, :].astype(np.int16) - source_frame[:80, :].astype(np.int16)).mean()
+    )
+    assert border_delta > 5.0
+    foreground = _region_sharpness(output_frame, x=300, y=600, width=480, height=720)
+    background = _region_sharpness(output_frame, x=2, y=600, width=76, height=720)
+    assert foreground > 2.0 * background
+
+
+def test_pip_self_blur_oversize_output_is_rejected(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    ffmpeg_path: str,
+) -> None:
+    """A cap below the real SELF-BLUR output fails the QC size gate."""
+    monkeypatch.delenv(ASSET_ROOTS_ENV, raising=False)
+    source = _size_source(ffmpeg_path, tmp_path / "source-oversize.mp4", 1080, 1920)
+    profile = register_effect(
+        monkeypatch,
+        "pip_composite",
+        _self_blur_params(),
+        profile_id="test/pip-self-blur-oversize",
+    )
+    output = tmp_path / "oversize.mp4"
+    result = tmp_path / "oversize.json"
+
+    code = cli_main(
+        [
+            "render",
+            "--input",
+            str(source),
+            "--output",
+            str(output),
+            "--profile",
+            profile.id,
+            "--copy-index",
+            "0",
+            "--attempt",
+            "1",
+            "--max-output-bytes",
+            "1000",
+            "--result",
+            str(result),
+        ]
+    )
+    payload = read_result(result)
+
+    assert code == 1
+    assert payload["status"] == "failed"
+    assert payload["error"]["code"] == "output_too_large"
+    assert payload["error"]["step"] == "qc"
+    assert payload["qc"]["passed"] is False
+    assert not output.exists()
 
 
 def test_missing_assets_are_explicit_skips(

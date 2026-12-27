@@ -24,6 +24,7 @@ from video_uniq_engine.schemas.qc.models import Geometry
 from video_uniq_engine.utils.geometry import (
     MIN_CROP_DIM,
     ceil_even,
+    clamp_blur_radius,
     clamp_crop_expr,
     even_size,
     rotation_cover_scale,
@@ -125,7 +126,7 @@ def plan_aspect_ratio_fill(
     graph = aspect_ratio_fill_filter(
         width,
         height,
-        blur_sigma=min(blur_sigma, max(0, (min(width, height) - 1) // 2)),
+        blur_sigma=int(clamp_blur_radius(width, height, blur_sigma)),
         scale_factor=scale_factor,
     )
     return video_plan(context, graph, geometry)

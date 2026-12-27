@@ -6,9 +6,8 @@ the main geometry; the main video becomes either a smaller inset or one half
 of a split screen. Every graph ends with an explicit trim to the main duration
 and a PTS reset, so no implicit ``-shortest`` is needed.
 
-The module also renders the source-derived ``self_blur`` mode: the same clip is
-split into a zoomed and heavily blurred cover background and a scaled sharp
-foreground, so no external asset or asset manifest is required.
+The source-derived ``self_blur`` mode splits the same clip into a zoomed
+blurred cover and a scaled sharp foreground without any external asset.
 """
 
 from __future__ import annotations
@@ -36,12 +35,7 @@ from video_uniq_engine.schemas.effect.compositing_params import (
 from video_uniq_engine.schemas.effect.models import AssetInput
 from video_uniq_engine.schemas.qc.models import Geometry
 from video_uniq_engine.schemas.result.models import AppliedEffect
-from video_uniq_engine.utils.geometry import (
-    ceil_even,
-    clamp_blur_radius,
-    even_dimension,
-    even_size,
-)
+from video_uniq_engine.utils.geometry import ceil_even, clamp_blur_radius, even_dimension, even_size
 
 __all__ = ["PIP_POSITIONS", "SEED_PIP_COMPOSITE", "plan_pip_composite"]
 
@@ -55,10 +49,7 @@ PIP_POSITIONS: tuple[PipPosition, ...] = (
 )
 
 
-def plan_pip_composite(
-    context: EffectContext,
-    params: PipCompositeParams,
-) -> EffectPlan:
+def plan_pip_composite(context: EffectContext, params: PipCompositeParams) -> EffectPlan:
     """Plan one background composition with a deterministic mode and asset."""
     rng = effect_rng(context.seed, "pip_composite")
     mode, position, orientation = _resolve_mode(params, rng)
@@ -136,7 +127,11 @@ def _applied_plan(
 ) -> EffectPlan:
     """Build one applied pip or split-screen plan for the selected asset."""
     geometry = source_geometry(context)
-    graph = _graph(context, mode, position, orientation, scale, geometry)
+    duration, fps = context.input_duration, context.source.fps
+    if mode == "split_screen":
+        graph = _split_graph(geometry, orientation or "horizontal", duration, fps)
+    else:
+        graph = _pip_graph(geometry, position or "center", scale, duration, fps)
     entry = AppliedEffect(
         name="pip_composite",
         params={
@@ -172,57 +167,26 @@ def _asset_manifest(asset: AssetRecord) -> dict[str, Any]:
     }
 
 
-def _self_blur_plan(
-    context: EffectContext,
-    params: PipCompositeParams,
-    rng: Random,
-) -> EffectPlan:
-    """Build a SELF-BLUR stage from the clip itself without any asset input.
+def _self_blur_plan(context: EffectContext, params: PipCompositeParams, rng: Random) -> EffectPlan:
+    """Build a same-clip blurred background and a sharp inset, always applied.
 
-    The draw order is fixed to ``zoom``, ``blur_sigma`` and ``scale`` so the
-    same seed, copy index and attempt always produce the same graph. Skip,
-    scale, position and orientation pools are deliberately not consumed: the
-    mode always applies and only the range fields shape its strength.
+    The fixed draw order is ``zoom``, ``blur_sigma`` and ``scale``, so the same
+    seed, copy index and attempt reproduce the graph; skip, scale, position and
+    orientation fields are not consumed.
     """
     geometry = source_geometry(context)
+    width, height = geometry.width, geometry.height
     zoom = rng.uniform(params.pip_self_blur_zoom_min, params.pip_self_blur_zoom_max)
     blur_sigma = rng.uniform(
         params.pip_self_blur_blur_sigma_min,
         params.pip_self_blur_blur_sigma_max,
     )
     scale = rng.uniform(params.pip_self_blur_scale_min, params.pip_self_blur_scale_max)
-    graph = _self_blur_graph(geometry, zoom=zoom, blur_sigma=blur_sigma, scale=scale)
-    entry = AppliedEffect(
-        name="pip_composite",
-        params={
-            "mode": "self_blur",
-            "zoom": round(zoom, 6),
-            "blur_sigma": round(blur_sigma, 6),
-            "scale": round(scale, 6),
-            "geometry": [geometry.width, geometry.height],
-        },
-        applied=True,
-    )
-    return composite_plan(context, graph, geometry, (entry,))
-
-
-def _self_blur_graph(
-    geometry: Geometry,
-    *,
-    zoom: float,
-    blur_sigma: float,
-    scale: float,
-) -> str:
-    """Build the split background and sharp inset graph ending in ``[vout2]``."""
-    width, height = geometry.width, geometry.height
+    fg_w, fg_h = even_size(max(2, round(width * scale)), max(2, round(height * scale)))
     bg_w = ceil_even(max(width + 2, round(width * zoom)))
     bg_h = ceil_even(max(height + 2, round(height * zoom)))
-    fg_w, fg_h = even_size(
-        max(2, round(width * scale)),
-        max(2, round(height * scale)),
-    )
     sigma = clamp_blur_radius(width, height, blur_sigma)
-    return (
+    graph = (
         f"[vin]split=2[bgsrc][fgsrc];"
         f"[bgsrc]scale={bg_w}:{bg_h}:force_original_aspect_ratio=increase,"
         f"crop={width}:{height},gblur=sigma={sigma:.6f}[bg];"
@@ -230,23 +194,18 @@ def _self_blur_graph(
         f"[bg][fg]overlay=(main_w-overlay_w)/2:(main_h-overlay_h)/2,"
         f"format=yuv420p[vout2]"
     )
-
-
-def _graph(
-    context: EffectContext,
-    mode: PipMode,
-    position: PipPosition | None,
-    orientation: SplitOrientation | None,
-    scale: float,
-    geometry: Geometry,
-) -> str:
-    """Build the pip or split-screen graph ending in ``[vout2]``."""
-    duration = context.input_duration
-    fps = context.source.fps
-    if mode == "split_screen":
-        return _split_graph(geometry, orientation or "horizontal", duration, fps)
-    target = position or "center"
-    return _pip_graph(geometry, target, scale, duration, fps)
+    entry = AppliedEffect(
+        name="pip_composite",
+        params={
+            "mode": "self_blur",
+            "zoom": round(zoom, 6),
+            "blur_sigma": round(blur_sigma, 6),
+            "scale": round(scale, 6),
+            "geometry": [width, height],
+        },
+        applied=True,
+    )
+    return composite_plan(context, graph, geometry, (entry,))
 
 
 def _pip_graph(
@@ -306,9 +265,7 @@ def _even_halves(dimension: int) -> tuple[int, int]:
     """Split a dimension into two even parts, scaling back below four pixels."""
     first = even_dimension(dimension // 2)
     second = dimension - first
-    if second >= 2:
-        return first, second
-    return 2, 2
+    return (first, second) if second >= 2 else (2, 2)
 
 
 def _position_xy(

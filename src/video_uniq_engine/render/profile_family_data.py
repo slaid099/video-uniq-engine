@@ -1,10 +1,12 @@
 """Calibrated approved profile family data.
 
 The v0.1.0 ranges were validated on the 12-video real corpus at
-``calibration/reports/v0.1.0/summary.json`` and approved for production by the
-user on 2026-12-20. The v0.2.0 solo families were validated by the integrity
-sweep and ladders at ``calibration/reports/v0.2.0/evidence.json`` and approved
-by the user on 2026-12-23. Approval records live under ``calibration/approvals``.
+``calibration/reports/v0.1.0/summary.json`` (approved 2026-12-20). The v0.2.0
+solo families were validated at ``calibration/reports/v0.2.0/evidence.json``
+(approved 2026-12-23). The v0.3.0 upper bounds were approved on 2026-12-27 and
+the SELF-BLUR album on 2026-12-28; evidence is
+``calibration/reports/v0.3.0/evidence.json``. Approval records live under
+``calibration/approvals``.
 """
 
 from __future__ import annotations
@@ -18,6 +20,7 @@ __all__ = ["FAMILIES"]
 
 _V01_EVIDENCE = "calibration/reports/v0.1.0/summary.json"
 _V02_EVIDENCE = "calibration/reports/v0.2.0/evidence.json"
+_V03_EVIDENCE = "calibration/reports/v0.3.0/evidence.json"
 
 
 def _effect(name: str, **params: Any) -> ProfileEffect:
@@ -175,6 +178,31 @@ _FRAME_REPEAT = _effect(
     frame_repeat_probability_min=0.1,
     frame_repeat_probability_max=0.25,
 )
+_ROTATE = _effect("rotate", rotate_min=-180.0, rotate_max=4.0)
+_ROTATION_WOBBLE = _effect(
+    "rotation_wobble",
+    rotation_wobble_depth_min=0.0,
+    rotation_wobble_depth_max=2.0,
+    rotation_wobble_duration_intensity_min=1.0,
+    rotation_wobble_duration_intensity_max=1.0,
+    rotation_wobble_gap_intensity_min=1.0,
+    rotation_wobble_gap_intensity_max=1.0,
+)
+_PIP_COMPOSITE = _effect(
+    "pip_composite",
+    pip_skip_min=0.0,
+    pip_skip_max=0.0,
+    pip_scale_min=0.85,
+    pip_scale_max=0.85,
+    pip_composite_mode="self_blur",
+    pip_self_blur_scale_min=0.85,
+    pip_self_blur_scale_max=0.85,
+    pip_self_blur_zoom_min=1.10,
+    pip_self_blur_zoom_max=1.30,
+    pip_self_blur_blur_sigma_min=30.0,
+    pip_self_blur_blur_sigma_max=50.0,
+    pip_require_asset=False,
+)
 
 FAMILIES: tuple[ProfileFamily, ...] = (
     _family("family/color", 0.036226, _HUE),
@@ -246,5 +274,26 @@ FAMILIES: tuple[ProfileFamily, ...] = (
         description=(
             "Frame repeat probability 0.10-0.25; 0.25 visually accepted; integrity sweep passed."
         ),
+    ),
+    _family(
+        "family/rotate",
+        0.0,
+        _ROTATE,
+        evidence=_V03_EVIDENCE,
+        description="Rotate [-180.0, 4.0] degrees; upper bound 4.0 approved 2026-12-27.",
+    ),
+    _family(
+        "family/rotation-wobble",
+        0.0,
+        _ROTATION_WOBBLE,
+        evidence=_V03_EVIDENCE,
+        description="Rotation wobble [0.0, 2.0] degrees; upper bound 2.0 approved 2026-12-27.",
+    ),
+    _family(
+        "family/pip-composite",
+        0.0,
+        _PIP_COMPOSITE,
+        evidence=_V03_EVIDENCE,
+        description="SELF-BLUR without assets; scale upper bound 0.85, accepted 2026-12-28.",
     ),
 )

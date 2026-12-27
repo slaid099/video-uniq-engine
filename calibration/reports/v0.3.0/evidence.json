@@ -664,6 +664,116 @@
     },
     "status": "awaiting_verdict"
   },
+  "size_policy": {
+    "max_output_bytes": 50000000,
+    "max_output_bytes_source": "default",
+    "limit_formula": "min(max_output_bytes, 2 * source_size_bytes)",
+    "review_clip": "voice/53_02_04",
+    "source_size_bytes": 3782355,
+    "limit_bytes": 7564710
+  },
+  "size_rejections": [
+    {
+      "effect": "brightness_flicker",
+      "slot": "color",
+      "album_message_id": 1929,
+      "actual_sizes_bytes": {
+        "weak": 66159995,
+        "medium": 119424553,
+        "strong": 127955375
+      },
+      "source_size_bytes": 3782355,
+      "max_output_bytes": 50000000,
+      "max_output_bytes_source": "default",
+      "limit_bytes": 7564710,
+      "ratio_to_source": {
+        "weak": 17.5,
+        "medium": 31.6,
+        "strong": 33.8
+      },
+      "status": "rejected_by_size",
+      "files_deleted": true,
+      "shown": false,
+      "album_repeated": false,
+      "reason": "output_too_large: size >= L",
+      "date": "2026-12-27"
+    }
+  ],
+  "size_checks": [
+    {
+      "effect": "rotate",
+      "slot": "microgeometry",
+      "album_message_id": 1932,
+      "actual_sizes_bytes": {
+        "weak": 3634734,
+        "medium": 3584023,
+        "strong": 3398474
+      },
+      "source_size_bytes": 3782355,
+      "max_output_bytes": 50000000,
+      "max_output_bytes_source": "default",
+      "limit_bytes": 7564710,
+      "ratio_to_source": {
+        "weak": 0.96,
+        "medium": 0.95,
+        "strong": 0.9
+      },
+      "cap_hit": false,
+      "status": "passed",
+      "shown": true,
+      "verdict_received": true,
+      "date": "2026-12-27"
+    },
+    {
+      "effect": "rotation_wobble",
+      "slot": "microgeometry",
+      "album_message_id": 1935,
+      "actual_sizes_bytes": {
+        "weak": 4310463,
+        "medium": 4446801,
+        "strong": 4407331
+      },
+      "source_size_bytes": 3782355,
+      "max_output_bytes": 50000000,
+      "max_output_bytes_source": "default",
+      "limit_bytes": 7564710,
+      "ratio_to_source": {
+        "weak": 1.14,
+        "medium": 1.18,
+        "strong": 1.17
+      },
+      "cap_hit": false,
+      "status": "passed",
+      "shown": true,
+      "verdict_received": true,
+      "date": "2026-12-27"
+    },
+    {
+      "effect": "pip_composite",
+      "slot": "overlay",
+      "mode": "self_blur",
+      "album_message_id": 1942,
+      "actual_sizes_bytes": {
+        "self-blur-weak-1": 3154525,
+        "self-blur-weak-2": 3139583,
+        "self-blur-weak-3": 3142037
+      },
+      "source_size_bytes": 3782355,
+      "max_output_bytes": 50000000,
+      "max_output_bytes_source": "default",
+      "limit_bytes": 7564710,
+      "ratio_to_source": {
+        "self-blur-weak-1": 0.834,
+        "self-blur-weak-2": 0.83,
+        "self-blur-weak-3": 0.831
+      },
+      "cap_hit": false,
+      "status": "passed",
+      "shown": true,
+      "verdict_received": true,
+      "date": "2026-12-28"
+    }
+  ],
   "external": {
     "content_id_judge_version": "2026-12-21.1",
     "sweep_output_dir": "<external-sweep-output-dir>",

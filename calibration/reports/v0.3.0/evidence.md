@@ -86,6 +86,15 @@
 
 Лестница rotation_wobble (семейство ladder-rotation-wobble), слот microgeometry. review_clip: voice/53_02_04. Значения: weak — ladder-rotation-wobble-weak, rotation_wobble_depth=2.0. medium — ladder-rotation-wobble-medium, rotation_wobble_depth=5.0. strong — ladder-rotation-wobble-strong, rotation_wobble_depth=10.0. Ключевые параметры: rotation_wobble_depth weak/medium/strong; duration_intensity=1.0, gap_intensity=1.0. Формат вердикта: ок / перебор / херня. Вердикт важнее метрик: сильнейшее принятое значение задаёт диапазон, «перебор» исключает это значение и более сильные.
 
+## Size policy and size facts
+
+- Limit formula: `L = min(max_output_bytes, 2 * source_size_bytes)`; `max_output_bytes` default `50000000` B, source `default`; the engine has no upper cap and does not hardcode a 200 MB limit.
+- Review clip: `voice/53_02_04`; source size S `3782355` B; L `7564710` B; strict pass is `size < L`.
+- `brightness_flicker` (slot `color`, album message id `1929`): weak `66159995` B, medium `119424553` B, strong `127955375` B; ratios to source `17.5`, `31.6`, `33.8`; status `rejected_by_size`, files deleted, not shown, album not repeated, date `2026-12-27`.
+- `rotate` (slot `microgeometry`, album message id `1932`): weak `3634734` B, medium `3584023` B, strong `3398474` B; ratios `0.96`, `0.95`, `0.90`; cap_hit false, status passed, shown, verdict received, date `2026-12-27`.
+- `rotation_wobble` (slot `microgeometry`, album message id `1935`): weak `4310463` B, medium `4446801` B, strong `4407331` B; ratios `1.14`, `1.18`, `1.17`; cap_hit false, status passed, shown, verdict received, date `2026-12-27`.
+- `pip_composite` SELF-BLUR (slot `overlay`, album message id `1942`): weak `3154525` / `3139583` / `3142037` B; ratios `0.834`, `0.830`, `0.831`; cap_hit false, status passed, shown, verdict received, date `2026-12-28`; the previous asset-based album `1938` stays INVALID.
+
 ## External artifacts and rerun commands
 
 - Content ID judge version: `2026-12-21.1`

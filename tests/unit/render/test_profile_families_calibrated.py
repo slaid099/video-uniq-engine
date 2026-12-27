@@ -1,4 +1,4 @@
-"""Unit tests for admitted v0.2.0 families, slots, summary and approvals."""
+"""Unit tests for admitted v0.3.0 families, slots, summary and approvals."""
 
 from __future__ import annotations
 
@@ -31,9 +31,9 @@ from video_uniq_engine.schemas.job.models import ProfileEffect
 from video_uniq_engine.schemas.profile.models import ProfileFamily
 
 ROOT = Path(__file__).resolve().parents[3]
-SUMMARY_PATH = ROOT / "calibration" / "reports" / "v0.2.0" / "summary.json"
-EVIDENCE_PATH = ROOT / "calibration" / "reports" / "v0.2.0" / "evidence.json"
-APPROVAL_PATH = ROOT / "calibration" / "approvals" / "v0.2.0.json"
+SUMMARY_PATH = ROOT / "calibration" / "reports" / "v0.3.0" / "summary.json"
+V02_SUMMARY_PATH = ROOT / "calibration" / "reports" / "v0.2.0" / "summary.json"
+V02_APPROVAL_PATH = ROOT / "calibration" / "approvals" / "v0.2.0.json"
 V01_SUMMARY_PATH = ROOT / "calibration" / "reports" / "v0.1.0" / "summary.json"
 V01_APPROVAL_PATH = ROOT / "calibration" / "approvals" / "v0.1.0.json"
 _PROFILE_ID = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._/-]{0,127}$")
@@ -73,6 +73,11 @@ _V020_FAMILY_IDS = {
     "family/speed",
     "family/frame-repeat",
 }
+_V030_FAMILY_IDS = {
+    "family/rotate",
+    "family/rotation-wobble",
+    "family/pip-composite",
+}
 _FORBIDDEN_SIMILARITY = (
     "ss" + "im",
     "ps" + "nr",
@@ -107,6 +112,7 @@ def test_calibrated_families_are_approved_with_existing_evidence() -> None:
         assert family.evidence in {
             "calibration/reports/v0.1.0/summary.json",
             "calibration/reports/v0.2.0/evidence.json",
+            "calibration/reports/v0.3.0/evidence.json",
         }
         built = build_profile(family.id, family.effects)
         assert build_profile(family.id, built.effects) == built
@@ -128,7 +134,11 @@ def test_calibrated_families_are_approved_with_existing_evidence() -> None:
     assert any(effect.name == "encoding" for family in families for effect in family.effects)
     assert any(effect.name == "audio_pitch" for family in families for effect in family.effects)
     for family in families:
-        if family.id in _V020_FAMILY_IDS:
+        if family.id in _V030_FAMILY_IDS:
+            assert family.evidence == "calibration/reports/v0.3.0/evidence.json"
+            assert family.description
+            assert family.budget == 0.0
+        elif family.id in _V020_FAMILY_IDS:
             assert family.evidence == "calibration/reports/v0.2.0/evidence.json"
             assert family.description
             assert family.budget == 0.0
@@ -167,6 +177,18 @@ def test_new_families_match_confirmed_evidence_and_skip_overlay_min() -> None:
     assert families["family/audio-rate"].effects[0].params["audio_rate_min"] == 0.97
     assert families["family/audio-rate"].effects[0].params["audio_rate_max"] == 1.03
     assert not _COMBINED_FAMILY_IDS & _V020_FAMILY_IDS
+    rotate = families["family/rotate"].effects[0]
+    assert rotate.name == "rotate"
+    assert rotate.params["rotate_min"] == -180.0
+    assert rotate.params["rotate_max"] == 4.0
+    wobble = families["family/rotation-wobble"].effects[0]
+    assert wobble.params["rotation_wobble_depth_min"] == 0.0
+    assert wobble.params["rotation_wobble_depth_max"] == 2.0
+    pip = families["family/pip-composite"].effects[0]
+    assert pip.name == "pip_composite"
+    assert pip.params["pip_composite_mode"] == "self_blur"
+    assert pip.params["pip_require_asset"] is False
+    assert pip.params["pip_self_blur_scale_min"] == pip.params["pip_self_blur_scale_max"] == 0.85
 
 
 def test_installed_package_resolves_evidence_from_packaged_reports(
@@ -179,6 +201,8 @@ def test_installed_package_resolves_evidence_from_packaged_reports(
         ("v0.1.0", "summary.json"),
         ("v0.2.0", "evidence.json"),
         ("v0.2.0", "summary.json"),
+        ("v0.3.0", "evidence.json"),
+        ("v0.3.0", "summary.json"),
     ):
         packaged = package_root / "calibration" / "reports" / version / name
         packaged.parent.mkdir(parents=True, exist_ok=True)
@@ -223,11 +247,11 @@ def test_color_family_hue_shift_stays_in_natural_range() -> None:
 
 
 def test_summary_describes_current_families_and_fixed_slots() -> None:
-    """The committed v0.2 summary matches every approved family and slot table."""
+    """The committed v0.3 summary matches every approved family and slot table."""
     summary = _summary()
-    assert summary["version"] == "v0.2.0"
+    assert summary["version"] == "v0.3.0"
     assert summary["corpus_manifest"] == "calibration/corpus/manifest.json"
-    assert summary["evidence"] == "calibration/reports/v0.2.0/evidence.json"
+    assert summary["evidence"] == "calibration/reports/v0.3.0/evidence.json"
     assert summary["slots"] == {slot: list(SLOT_OPTIONS[slot]) for slot in CHANNEL_SLOTS}
     approved = {family.id for family in profile_families.FAMILIES if family.status == "approved"}
     slots = {option for options in summary["slots"].values() for option in options}
@@ -282,10 +306,14 @@ def test_summary_profiles_generate_deterministically_inside_family_bounds() -> N
         family = families[entry["family_id"]]
         params = family.effects[0].params
         assert params["overlay_probability_min"] > 0.0
-    assert summary["external"]["content_id_judge_version"]
-    assert summary["baseline"]["qc_failed"] == 0
-    assert summary["rejected_effects"] == []
-    assert summary["control"]["case_id"] == "control-max-slots"
+    assert summary["external"]["content_id_judge_version"] == "2026-12-21.1"
+    assert summary["probe"]["judge_version"] == "2026-12-21.1"
+    assert summary["probe"]["totals"]["comparisons"] == 296
+    rejected = {entry["effect"]: entry for entry in summary["rejected_effects"]}
+    assert {"brightness_flicker", "aspect_ratio_fill", "pad"} <= set(rejected)
+    assert rejected["brightness_flicker"]["status"] == "rejected_by_size"
+    assert summary["visual_approval"]["control_rejected"] is True
+    assert "control" not in summary
 
 
 def test_v010_approval_record_stays_frozen_and_consistent() -> None:
@@ -305,10 +333,10 @@ def test_v010_approval_record_stays_frozen_and_consistent() -> None:
     assert set(record["approved_profile_ids"]) == frozen_profiles
 
 
-def test_v020_approval_matches_families_summary_hashes_and_visual_approval() -> None:
-    """The v0.2 approval is complete, hashed and backed by the visual gate."""
-    record = _load(APPROVAL_PATH)
-    summary = _summary()
+def test_v020_approval_record_stays_frozen_and_consistent() -> None:
+    """The historical v0.2 approval still matches its frozen summary snapshot."""
+    record = _load(V02_APPROVAL_PATH)
+    summary = _load(V02_SUMMARY_PATH)
     assert record["schema_version"] == 1
     assert record["version"] == "v0.2.0"
     assert record["status"] == "approved"
@@ -316,28 +344,28 @@ def test_v020_approval_matches_families_summary_hashes_and_visual_approval() -> 
     assert re.fullmatch(r"\d{4}-\d{2}-\d{2}", record["date"])
     assert record["confirmation"]
     assert record["report"] == "calibration/reports/v0.2.0/summary.json"
-    assert record["report_sha256"] == hashlib.sha256(SUMMARY_PATH.read_bytes()).hexdigest()
+    assert record["report_sha256"] == hashlib.sha256(V02_SUMMARY_PATH.read_bytes()).hexdigest()
     assert record["report_markdown"] == "calibration/reports/v0.2.0/summary.md"
     markdown = ROOT / record["report_markdown"]
     assert record["report_markdown_sha256"] == hashlib.sha256(markdown.read_bytes()).hexdigest()
-    approved = {family.id for family in profile_families.FAMILIES if family.status == "approved"}
-    assert set(record["approved_family_ids"]) == approved
+    frozen_families = {entry["id"] for entry in summary["families"]}
+    assert set(record["approved_family_ids"]) == frozen_families
     assert record["approved_family_ids"] == sorted(record["approved_family_ids"])
-    summary_profiles = {entry["profile_id"] for entry in summary["profiles"]}
-    assert set(record["approved_profile_ids"]) == summary_profiles
+    frozen_profiles = {entry["profile_id"] for entry in summary["profiles"]}
+    assert set(record["approved_profile_ids"]) == frozen_profiles
     _assert_visual_approval(record["visual_approval"], summary)
-    for path in (APPROVAL_PATH, SUMMARY_PATH, ROOT / record["report_markdown"]):
+    for path in (V02_APPROVAL_PATH, V02_SUMMARY_PATH, ROOT / record["report_markdown"]):
         _assert_forbidden_tokens(path)
     for ladder in record["visual_approval"]["ladders"]:
         for value in ladder["values"]:
             assert not set(value) & {"metrics", "ssim", "psnr"}
 
 
-def test_default_approvals_load_v020_and_resolve_its_profiles(
+def test_default_approvals_load_v030_and_resolve_its_profiles(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """The default approval path points at v0.2.0 and resolves its profile list."""
-    assert Path("calibration/approvals/v0.2.0.json") == DEFAULT_APPROVALS_PATH
+    """The default approval path points at v0.3.0 and resolves its profile list."""
+    assert Path("calibration/approvals/v0.3.0.json") == DEFAULT_APPROVALS_PATH
     monkeypatch.chdir(ROOT)
     record = _load(ROOT / DEFAULT_APPROVALS_PATH)
     loaded = load_approvals(DEFAULT_APPROVALS_PATH)
@@ -346,7 +374,8 @@ def test_default_approvals_load_v020_and_resolve_its_profiles(
     assert resolve_profiles([loaded[0]], DEFAULT_APPROVALS_PATH) == [loaded[0]]
     with pytest.raises(EngineError):
         resolve_profiles(["calib/not-approved"], DEFAULT_APPROVALS_PATH)
-    assert load_approvals(V01_APPROVAL_PATH) == _load(V01_APPROVAL_PATH)["approved_profile_ids"]
+    for approval in (V01_APPROVAL_PATH, V02_APPROVAL_PATH):
+        assert load_approvals(approval) == _load(approval)["approved_profile_ids"]
 
 
 def test_overlay_profiles_prepare_a_temporary_manifest_without_invalid_job(
@@ -438,7 +467,7 @@ def test_candidate_with_non_empty_missing_evidence_is_rejected() -> None:
 
 
 def _assert_visual_approval(visual: dict[str, Any], summary: dict[str, Any]) -> None:
-    """The visual gate covers every new family and matches the family bounds."""
+    """The historical visual gate covers every v0.2 family and matches its bounds."""
     assert re.fullmatch(r"\d{4}-\d{2}-\d{2}", visual["date"])
     messages = visual["messages"]
     assert messages
@@ -448,7 +477,7 @@ def _assert_visual_approval(visual: dict[str, Any], summary: dict[str, Any]) -> 
     assert confirmation in messages
     assert "Запускай." in messages
     assert "Качественно, всё хорошо." in messages
-    families = {family.id: family for family in profile_families.FAMILIES}
+    families = {entry["id"]: entry for entry in summary["families"]}
     v01_families = {entry["id"] for entry in _load(V01_SUMMARY_PATH)["families"]}
     new_families = set(families) - v01_families
     ladders = {ladder["family_id"]: ladder for ladder in visual["ladders"]}
@@ -472,11 +501,11 @@ def _assert_visual_approval(visual: dict[str, Any], summary: dict[str, Any]) -> 
     assert control["message"]
 
 
-def _assert_accepted_inside_family(family: ProfileFamily, accepted: dict[str, Any]) -> None:
-    bounds = {effect.name: effect.params for effect in family.effects}
+def _assert_accepted_inside_family(family: dict[str, Any], accepted: dict[str, Any]) -> None:
+    bounds = {effect["name"]: effect["params"] for effect in family["effects"]}
     merged = {key: value for params in bounds.values() for key, value in params.items()}
     for key, value in accepted.items():
-        assert key in merged, (family.id, key)
+        assert key in merged, (family["id"], key)
         if isinstance(value, bool):
             assert value == merged[key]
             continue

@@ -490,3 +490,32 @@ def test_self_blur_boundaries_fail_closed() -> None:
         mutate(broken)
         with pytest.raises(AssertionError):
             _check_self_blur(broken)
+
+
+def test_size_blocks_record_policy_rejection_and_checks() -> None:
+    """Top-level size blocks match the approval and keep strict size facts."""
+    evidence = _load(_EVIDENCE_JSON)
+    approval_path = _ROOT / "calibration" / "approvals" / "v0.3.0.json"
+    approval = json.loads(approval_path.read_text(encoding="utf-8"))
+    summary = _load(_REPORTS / "summary.json")
+    visual = approval["visual_approval"]
+    assert evidence["size_policy"] == visual["size_policy"] == summary["size_policy"]
+    assert evidence["size_rejections"] == visual["size_rejections"]
+    assert evidence["size_rejections"] == summary["size_rejections"]
+    policy = evidence["size_policy"]
+    assert policy["limit_formula"] == "min(max_output_bytes, 2 * source_size_bytes)"
+    assert policy["max_output_bytes"] == DEFAULT_MAX_OUTPUT_BYTES
+    assert policy["limit_bytes"] == min(policy["max_output_bytes"], 2 * policy["source_size_bytes"])
+    rejection = evidence["size_rejections"][0]
+    assert rejection["effect"] == "brightness_flicker"
+    assert rejection["status"] == "rejected_by_size"
+    assert rejection["files_deleted"] is True and rejection["shown"] is False
+    assert all(size >= policy["limit_bytes"] for size in rejection["actual_sizes_bytes"].values())
+    checks = {check["effect"]: check for check in evidence["size_checks"]}
+    assert set(checks) == {"rotate", "rotation_wobble", "pip_composite"}
+    for check in checks.values():
+        assert check["cap_hit"] is False and check["status"] == "passed"
+        assert all(size < check["limit_bytes"] for size in check["actual_sizes_bytes"].values())
+    assert [check["effect"] for check in visual["size_checks"]] == list(checks)
+    text = _EVIDENCE_JSON.read_text(encoding="utf-8") + _EVIDENCE_MD.read_text(encoding="utf-8")
+    assert "rejected_by_size" in text and "7564710" in text

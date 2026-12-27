@@ -1,0 +1,2099 @@
+{
+  "version": "v0.3.0",
+  "corpus_manifest": "calibration/corpus/manifest.json",
+  "evidence": "calibration/reports/v0.3.0/evidence.json",
+  "review_clip": "voice/53_02_04",
+  "frame_format": {
+    "width": 1080,
+    "height": 1920,
+    "aspect": "9:16"
+  },
+  "format_policy": "Выходной ролик сохраняет 9:16 1080x1920; эффекты, меняющие формат кадра, запрещены по умолчанию и допустимы только по явному запросу пользователя.",
+  "range_semantics": {
+    "verdict": "upper_bound",
+    "range": "[engine_min, approved_max]",
+    "below_allowed": true,
+    "above_forbidden": true,
+    "perebor": "lowers_upper_bound",
+    "hernya": "rejects_effect",
+    "exceptions": "only_if_user_names_separately",
+    "applies_to": "all_current_and_future_effects_including_judge_update_cycles"
+  },
+  "slots": {
+    "color": [
+      "family/color",
+      "family/color-grade"
+    ],
+    "grain": [
+      "family/grain"
+    ],
+    "microgeometry": [
+      "family/microgeometry",
+      "family/rotate",
+      "family/rotation-wobble"
+    ],
+    "overlay": [
+      "family/overlay-max",
+      "family/pip-composite"
+    ],
+    "audio": [
+      "family/audio",
+      "family/audio-rate",
+      "family/audio-midrange-echo"
+    ],
+    "segment_speed": [
+      "family/segment-speed"
+    ],
+    "speed": [
+      "family/speed"
+    ],
+    "frame_repeat": [
+      "family/frame-repeat"
+    ],
+    "encoding": [
+      "family/encoding"
+    ]
+  },
+  "families": [
+    {
+      "id": "family/audio",
+      "status": "approved",
+      "evidence": "calibration/reports/v0.1.0/summary.json",
+      "budget": 0.011619,
+      "description": "",
+      "effects": [
+        {
+          "name": "audio_pitch",
+          "params": {
+            "audio_pitch_min": 0.95,
+            "audio_pitch_max": 1.05
+          }
+        },
+        {
+          "name": "audio_volume",
+          "params": {
+            "audio_volume_min": 0.9,
+            "audio_volume_max": 1.02
+          }
+        },
+        {
+          "name": "audio_bass",
+          "params": {
+            "audio_bass_probability_min": 0.8,
+            "audio_bass_probability_max": 1.0,
+            "audio_bass_min": -2.5,
+            "audio_bass_max": 2.5,
+            "audio_bass_frequency": 100.0
+          }
+        },
+        {
+          "name": "audio_treble",
+          "params": {
+            "audio_treble_probability_min": 0.8,
+            "audio_treble_probability_max": 1.0,
+            "audio_treble_min": -2.5,
+            "audio_treble_max": 2.5,
+            "audio_treble_frequency": 3000.0
+          }
+        },
+        {
+          "name": "audio_stereo_widen",
+          "params": {
+            "audio_stereo_widen_probability_min": 0.8,
+            "audio_stereo_widen_probability_max": 1.0,
+            "audio_stereo_widen_min": 0.8,
+            "audio_stereo_widen_max": 1.4
+          }
+        },
+        {
+          "name": "loudnorm",
+          "params": {
+            "loudnorm_probability_min": 0.85,
+            "loudnorm_probability_max": 1.0,
+            "loudnorm_i_min": -16.0,
+            "loudnorm_i_max": -15.0,
+            "loudnorm_tp_min": -1.5,
+            "loudnorm_tp_max": -1.0,
+            "loudnorm_lra_min": 9.0,
+            "loudnorm_lra_max": 11.0
+          }
+        },
+        {
+          "name": "audio_spectral_poison",
+          "params": {
+            "audio_spectral_poison_channel_skip_min": 0.2,
+            "audio_spectral_poison_channel_skip_max": 0.4,
+            "audio_spectral_poison_freq_min": 17000.0,
+            "audio_spectral_poison_freq_max": 19000.0,
+            "audio_spectral_poison_noise_level_min": 0.001,
+            "audio_spectral_poison_noise_level_max": 0.003
+          }
+        }
+      ]
+    },
+    {
+      "id": "family/audio-midrange-echo",
+      "status": "approved",
+      "evidence": "calibration/reports/v0.2.0/evidence.json",
+      "budget": 0.0,
+      "description": "Midrange and echo probabilities inside the four-step ladder; integrity sweep passed.",
+      "effects": [
+        {
+          "name": "audio_midrange",
+          "params": {
+            "audio_midrange_probability_min": 0.2,
+            "audio_midrange_probability_max": 0.4,
+            "audio_midrange_min": -2.0,
+            "audio_midrange_max": 2.0,
+            "audio_midrange_frequency": 1000,
+            "audio_midrange_q": 1.0
+          }
+        },
+        {
+          "name": "audio_echo",
+          "params": {
+            "audio_echo_probability_min": 0.15,
+            "audio_echo_probability_max": 0.3,
+            "audio_echo_delay_min": 40,
+            "audio_echo_delay_max": 80,
+            "audio_echo_decay_min": 0.02,
+            "audio_echo_decay_max": 0.05,
+            "audio_echo_in_gain": 0.5,
+            "audio_echo_out_gain": 0.8
+          }
+        }
+      ]
+    },
+    {
+      "id": "family/audio-rate",
+      "status": "approved",
+      "evidence": "calibration/reports/v0.2.0/evidence.json",
+      "budget": 0.0,
+      "description": "Audio rate shift inside 0.97-1.03; integrity sweep passed.",
+      "effects": [
+        {
+          "name": "audio_rate",
+          "params": {
+            "audio_rate_min": 0.97,
+            "audio_rate_max": 1.03
+          }
+        }
+      ]
+    },
+    {
+      "id": "family/color",
+      "status": "approved",
+      "evidence": "calibration/reports/v0.1.0/summary.json",
+      "budget": 0.036226,
+      "description": "",
+      "effects": [
+        {
+          "name": "hue_shift",
+          "params": {
+            "hue_shift_min": 5.0,
+            "hue_shift_max": 15.0
+          }
+        }
+      ]
+    },
+    {
+      "id": "family/color-grade",
+      "status": "approved",
+      "evidence": "calibration/reports/v0.2.0/evidence.json",
+      "budget": 0.0,
+      "description": "Contrast and gamma grade inside the 0.94-1.06 ladder endpoints; integrity sweep passed.",
+      "effects": [
+        {
+          "name": "contrast",
+          "params": {
+            "contrast_min": 0.94,
+            "contrast_max": 1.06
+          }
+        },
+        {
+          "name": "gamma",
+          "params": {
+            "gamma_min": 0.94,
+            "gamma_max": 1.06
+          }
+        }
+      ]
+    },
+    {
+      "id": "family/color-grain",
+      "status": "approved",
+      "evidence": "calibration/reports/v0.1.0/summary.json",
+      "budget": 0.054104,
+      "description": "",
+      "effects": [
+        {
+          "name": "hue_shift",
+          "params": {
+            "hue_shift_min": 5.0,
+            "hue_shift_max": 40.0
+          }
+        },
+        {
+          "name": "noise_grain",
+          "params": {
+            "noise_grain_probability_min": 0.8,
+            "noise_grain_probability_max": 1.0,
+            "noise_grain_min": 8,
+            "noise_grain_max": 12
+          }
+        }
+      ]
+    },
+    {
+      "id": "family/color-grain-audio",
+      "status": "approved",
+      "evidence": "calibration/reports/v0.1.0/summary.json",
+      "budget": 0.054892,
+      "description": "",
+      "effects": [
+        {
+          "name": "hue_shift",
+          "params": {
+            "hue_shift_min": 5.0,
+            "hue_shift_max": 40.0
+          }
+        },
+        {
+          "name": "noise_grain",
+          "params": {
+            "noise_grain_probability_min": 0.8,
+            "noise_grain_probability_max": 1.0,
+            "noise_grain_min": 8,
+            "noise_grain_max": 12
+          }
+        },
+        {
+          "name": "audio_pitch",
+          "params": {
+            "audio_pitch_min": 0.95,
+            "audio_pitch_max": 1.05
+          }
+        },
+        {
+          "name": "audio_volume",
+          "params": {
+            "audio_volume_min": 0.9,
+            "audio_volume_max": 1.02
+          }
+        },
+        {
+          "name": "audio_bass",
+          "params": {
+            "audio_bass_probability_min": 0.8,
+            "audio_bass_probability_max": 1.0,
+            "audio_bass_min": -2.5,
+            "audio_bass_max": 2.5,
+            "audio_bass_frequency": 100.0
+          }
+        },
+        {
+          "name": "audio_treble",
+          "params": {
+            "audio_treble_probability_min": 0.8,
+            "audio_treble_probability_max": 1.0,
+            "audio_treble_min": -2.5,
+            "audio_treble_max": 2.5,
+            "audio_treble_frequency": 3000.0
+          }
+        },
+        {
+          "name": "audio_stereo_widen",
+          "params": {
+            "audio_stereo_widen_probability_min": 0.8,
+            "audio_stereo_widen_probability_max": 1.0,
+            "audio_stereo_widen_min": 0.8,
+            "audio_stereo_widen_max": 1.4
+          }
+        },
+        {
+          "name": "loudnorm",
+          "params": {
+            "loudnorm_probability_min": 0.85,
+            "loudnorm_probability_max": 1.0,
+            "loudnorm_i_min": -16.0,
+            "loudnorm_i_max": -15.0,
+            "loudnorm_tp_min": -1.5,
+            "loudnorm_tp_max": -1.0,
+            "loudnorm_lra_min": 9.0,
+            "loudnorm_lra_max": 11.0
+          }
+        },
+        {
+          "name": "audio_spectral_poison",
+          "params": {
+            "audio_spectral_poison_channel_skip_min": 0.2,
+            "audio_spectral_poison_channel_skip_max": 0.4,
+            "audio_spectral_poison_freq_min": 17000.0,
+            "audio_spectral_poison_freq_max": 19000.0,
+            "audio_spectral_poison_noise_level_min": 0.001,
+            "audio_spectral_poison_noise_level_max": 0.003
+          }
+        }
+      ]
+    },
+    {
+      "id": "family/encoding",
+      "status": "approved",
+      "evidence": "calibration/reports/v0.1.0/summary.json",
+      "budget": 0.038844,
+      "description": "",
+      "effects": [
+        {
+          "name": "encoding",
+          "params": {
+            "crf_min": 24,
+            "crf_max": 28,
+            "preset": "veryfast",
+            "audio_bitrate_min": 96,
+            "audio_bitrate_max": 128,
+            "faststart": true
+          }
+        }
+      ]
+    },
+    {
+      "id": "family/frame-repeat",
+      "status": "approved",
+      "evidence": "calibration/reports/v0.2.0/evidence.json",
+      "budget": 0.0,
+      "description": "Frame repeat probability 0.10-0.25; 0.25 visually accepted; integrity sweep passed.",
+      "effects": [
+        {
+          "name": "frame_repeat",
+          "params": {
+            "frame_repeat_probability_min": 0.1,
+            "frame_repeat_probability_max": 0.25
+          }
+        }
+      ]
+    },
+    {
+      "id": "family/grain",
+      "status": "approved",
+      "evidence": "calibration/reports/v0.1.0/summary.json",
+      "budget": 0.134251,
+      "description": "",
+      "effects": [
+        {
+          "name": "noise_grain",
+          "params": {
+            "noise_grain_probability_min": 0.8,
+            "noise_grain_probability_max": 1.0,
+            "noise_grain_min": 8,
+            "noise_grain_max": 18
+          }
+        }
+      ]
+    },
+    {
+      "id": "family/microgeometry",
+      "status": "approved",
+      "evidence": "calibration/reports/v0.1.0/summary.json",
+      "budget": 0.46452,
+      "description": "",
+      "effects": [
+        {
+          "name": "crop_zoom",
+          "params": {
+            "crop_zoom_min": 5.0,
+            "crop_zoom_max": 10.0
+          }
+        }
+      ]
+    },
+    {
+      "id": "family/microgeometry-encoding",
+      "status": "approved",
+      "evidence": "calibration/reports/v0.1.0/summary.json",
+      "budget": 0.447273,
+      "description": "",
+      "effects": [
+        {
+          "name": "crop_zoom",
+          "params": {
+            "crop_zoom_min": 5.0,
+            "crop_zoom_max": 8.0
+          }
+        },
+        {
+          "name": "encoding",
+          "params": {
+            "crf_min": 24,
+            "crf_max": 26,
+            "preset": "veryfast",
+            "audio_bitrate_min": 96,
+            "audio_bitrate_max": 128,
+            "faststart": true
+          }
+        }
+      ]
+    },
+    {
+      "id": "family/overlay-max",
+      "status": "approved",
+      "evidence": "calibration/reports/v0.2.0/evidence.json",
+      "budget": 0.0,
+      "description": "Overlay with apply probability 1.00 and the calibrated asset; integrity sweep passed.",
+      "effects": [
+        {
+          "name": "overlay",
+          "params": {
+            "overlay_probability_min": 1.0,
+            "overlay_probability_max": 1.0,
+            "overlay_opacity_min": 0.15,
+            "overlay_opacity_max": 0.35,
+            "overlay_scale_min": 0.8,
+            "overlay_scale_max": 1.2,
+            "overlay_position": "full",
+            "overlay_chromakey_enabled": true,
+            "overlay_chromakey_color": "0x000000",
+            "overlay_chromakey_similarity": 0.05,
+            "overlay_require_asset": true
+          }
+        }
+      ]
+    },
+    {
+      "id": "family/pip-composite",
+      "status": "approved",
+      "evidence": "calibration/reports/v0.3.0/evidence.json",
+      "budget": 0.0,
+      "description": "SELF-BLUR without assets; scale upper bound 0.85, accepted 2026-12-28.",
+      "effects": [
+        {
+          "name": "pip_composite",
+          "params": {
+            "pip_skip_min": 0.0,
+            "pip_skip_max": 0.0,
+            "pip_scale_min": 0.85,
+            "pip_scale_max": 0.85,
+            "pip_composite_mode": "self_blur",
+            "pip_self_blur_scale_min": 0.85,
+            "pip_self_blur_scale_max": 0.85,
+            "pip_self_blur_zoom_min": 1.1,
+            "pip_self_blur_zoom_max": 1.3,
+            "pip_self_blur_blur_sigma_min": 30.0,
+            "pip_self_blur_blur_sigma_max": 50.0,
+            "pip_require_asset": false
+          }
+        }
+      ]
+    },
+    {
+      "id": "family/rotate",
+      "status": "approved",
+      "evidence": "calibration/reports/v0.3.0/evidence.json",
+      "budget": 0.0,
+      "description": "Rotate [-180.0, 4.0] degrees; upper bound 4.0 approved 2026-12-27.",
+      "effects": [
+        {
+          "name": "rotate",
+          "params": {
+            "rotate_min": -180.0,
+            "rotate_max": 4.0
+          }
+        }
+      ]
+    },
+    {
+      "id": "family/rotation-wobble",
+      "status": "approved",
+      "evidence": "calibration/reports/v0.3.0/evidence.json",
+      "budget": 0.0,
+      "description": "Rotation wobble [0.0, 2.0] degrees; upper bound 2.0 approved 2026-12-27.",
+      "effects": [
+        {
+          "name": "rotation_wobble",
+          "params": {
+            "rotation_wobble_depth_min": 0.0,
+            "rotation_wobble_depth_max": 2.0,
+            "rotation_wobble_duration_intensity_min": 1.0,
+            "rotation_wobble_duration_intensity_max": 1.0,
+            "rotation_wobble_gap_intensity_min": 1.0,
+            "rotation_wobble_gap_intensity_max": 1.0
+          }
+        }
+      ]
+    },
+    {
+      "id": "family/segment-speed",
+      "status": "approved",
+      "evidence": "calibration/reports/v0.2.0/evidence.json",
+      "budget": 0.0,
+      "description": "Segment speed factor 0.90-1.10, intensity 0.04-0.08, uniform; integrity sweep passed.",
+      "effects": [
+        {
+          "name": "segment_speed",
+          "params": {
+            "intensity_min": 0.04,
+            "intensity_max": 0.08,
+            "factor_min": 0.9,
+            "factor_max": 1.1,
+            "distribution": "uniform"
+          }
+        }
+      ]
+    },
+    {
+      "id": "family/speed",
+      "status": "approved",
+      "evidence": "calibration/reports/v0.2.0/evidence.json",
+      "budget": 0.0,
+      "description": "Speed factor 0.95-1.05; integrity sweep passed.",
+      "effects": [
+        {
+          "name": "speed",
+          "params": {
+            "speed_min": 0.95,
+            "speed_max": 1.05
+          }
+        }
+      ]
+    }
+  ],
+  "profiles": [
+    {
+      "profile_id": "calib/audio-1",
+      "family_id": "family/audio",
+      "recipe_version": "2747efe04ffb49ff4e325e0a43d19e7f62ba7a49355a790fa52e9b9ed462d1bb",
+      "effects": [
+        {
+          "name": "audio_pitch",
+          "params": {
+            "audio_pitch_enabled": true,
+            "audio_pitch_min": 0.965417,
+            "audio_pitch_max": 1.023741
+          }
+        },
+        {
+          "name": "audio_volume",
+          "params": {
+            "audio_volume_enabled": true,
+            "audio_volume_min": 0.93243,
+            "audio_volume_max": 0.960981
+          }
+        },
+        {
+          "name": "audio_bass",
+          "params": {
+            "audio_bass_enabled": true,
+            "audio_bass_probability_min": 0.860657,
+            "audio_bass_probability_max": 0.962694,
+            "audio_bass_min": 0.652926,
+            "audio_bass_max": 2.000845,
+            "audio_bass_frequency": 100.0
+          }
+        },
+        {
+          "name": "audio_treble",
+          "params": {
+            "audio_treble_enabled": true,
+            "audio_treble_probability_min": 0.842184,
+            "audio_treble_probability_max": 0.940414,
+            "audio_treble_min": -2.29121,
+            "audio_treble_max": 0.388543,
+            "audio_treble_frequency": 3000.0
+          }
+        },
+        {
+          "name": "audio_stereo_widen",
+          "params": {
+            "audio_stereo_widen_enabled": true,
+            "audio_stereo_widen_probability_min": 0.819226,
+            "audio_stereo_widen_probability_max": 0.930288,
+            "audio_stereo_widen_min": 1.114518,
+            "audio_stereo_widen_max": 1.336093
+          }
+        },
+        {
+          "name": "loudnorm",
+          "params": {
+            "loudnorm_enabled": true,
+            "loudnorm_probability_min": 0.910303,
+            "loudnorm_probability_max": 0.988704,
+            "loudnorm_i_min": -15.6573,
+            "loudnorm_i_max": -15.079773,
+            "loudnorm_tp_min": -1.301961,
+            "loudnorm_tp_max": -1.131709,
+            "loudnorm_lra_min": 9.381616,
+            "loudnorm_lra_max": 10.309623
+          }
+        },
+        {
+          "name": "audio_spectral_poison",
+          "params": {
+            "audio_spectral_poison_enabled": true,
+            "audio_spectral_poison_channel_skip_min": 0.266513,
+            "audio_spectral_poison_channel_skip_max": 0.356874,
+            "audio_spectral_poison_freq_min": 17854.484246,
+            "audio_spectral_poison_freq_max": 18713.715717,
+            "audio_spectral_poison_noise_level_min": 0.001956,
+            "audio_spectral_poison_noise_level_max": 0.002489
+          }
+        }
+      ],
+      "ranges": [
+        {
+          "effect": "audio_pitch",
+          "range": {
+            "audio_pitch_enabled": true,
+            "audio_pitch_min": 0.965417,
+            "audio_pitch_max": 1.023741
+          }
+        },
+        {
+          "effect": "audio_volume",
+          "range": {
+            "audio_volume_enabled": true,
+            "audio_volume_min": 0.93243,
+            "audio_volume_max": 0.960981
+          }
+        },
+        {
+          "effect": "audio_bass",
+          "range": {
+            "audio_bass_enabled": true,
+            "audio_bass_probability_min": 0.860657,
+            "audio_bass_probability_max": 0.962694,
+            "audio_bass_min": 0.652926,
+            "audio_bass_max": 2.000845,
+            "audio_bass_frequency": 100.0
+          }
+        },
+        {
+          "effect": "audio_treble",
+          "range": {
+            "audio_treble_enabled": true,
+            "audio_treble_probability_min": 0.842184,
+            "audio_treble_probability_max": 0.940414,
+            "audio_treble_min": -2.29121,
+            "audio_treble_max": 0.388543,
+            "audio_treble_frequency": 3000.0
+          }
+        },
+        {
+          "effect": "audio_stereo_widen",
+          "range": {
+            "audio_stereo_widen_enabled": true,
+            "audio_stereo_widen_probability_min": 0.819226,
+            "audio_stereo_widen_probability_max": 0.930288,
+            "audio_stereo_widen_min": 1.114518,
+            "audio_stereo_widen_max": 1.336093
+          }
+        },
+        {
+          "effect": "loudnorm",
+          "range": {
+            "loudnorm_enabled": true,
+            "loudnorm_probability_min": 0.910303,
+            "loudnorm_probability_max": 0.988704,
+            "loudnorm_i_min": -15.6573,
+            "loudnorm_i_max": -15.079773,
+            "loudnorm_tp_min": -1.301961,
+            "loudnorm_tp_max": -1.131709,
+            "loudnorm_lra_min": 9.381616,
+            "loudnorm_lra_max": 10.309623
+          }
+        },
+        {
+          "effect": "audio_spectral_poison",
+          "range": {
+            "audio_spectral_poison_enabled": true,
+            "audio_spectral_poison_channel_skip_min": 0.266513,
+            "audio_spectral_poison_channel_skip_max": 0.356874,
+            "audio_spectral_poison_freq_min": 17854.484246,
+            "audio_spectral_poison_freq_max": 18713.715717,
+            "audio_spectral_poison_noise_level_min": 0.001956,
+            "audio_spectral_poison_noise_level_max": 0.002489
+          }
+        }
+      ],
+      "status": "passed"
+    },
+    {
+      "profile_id": "calib/audio-midrange-echo-15",
+      "family_id": "family/audio-midrange-echo",
+      "recipe_version": "3e52e80a8bd036a84550ee4701205cd0b2be28bde2729290736da2bfe94e7e4d",
+      "effects": [
+        {
+          "name": "audio_midrange",
+          "params": {
+            "audio_midrange_enabled": true,
+            "audio_midrange_probability_min": 0.294011,
+            "audio_midrange_probability_max": 0.36845,
+            "audio_midrange_min": -0.055122,
+            "audio_midrange_max": 1.481434,
+            "audio_midrange_frequency": 1000.0,
+            "audio_midrange_q": 1.0
+          }
+        },
+        {
+          "name": "audio_echo",
+          "params": {
+            "audio_echo_enabled": true,
+            "audio_echo_probability_min": 0.187237,
+            "audio_echo_probability_max": 0.23151,
+            "audio_echo_delay_min": 48,
+            "audio_echo_delay_max": 60,
+            "audio_echo_decay_min": 0.033263,
+            "audio_echo_decay_max": 0.047387,
+            "audio_echo_in_gain": 0.5,
+            "audio_echo_out_gain": 0.8
+          }
+        }
+      ],
+      "ranges": [
+        {
+          "effect": "audio_midrange",
+          "range": {
+            "audio_midrange_enabled": true,
+            "audio_midrange_probability_min": 0.294011,
+            "audio_midrange_probability_max": 0.36845,
+            "audio_midrange_min": -0.055122,
+            "audio_midrange_max": 1.481434,
+            "audio_midrange_frequency": 1000.0,
+            "audio_midrange_q": 1.0
+          }
+        },
+        {
+          "effect": "audio_echo",
+          "range": {
+            "audio_echo_enabled": true,
+            "audio_echo_probability_min": 0.187237,
+            "audio_echo_probability_max": 0.23151,
+            "audio_echo_delay_min": 48,
+            "audio_echo_delay_max": 60,
+            "audio_echo_decay_min": 0.033263,
+            "audio_echo_decay_max": 0.047387,
+            "audio_echo_in_gain": 0.5,
+            "audio_echo_out_gain": 0.8
+          }
+        }
+      ],
+      "status": "passed"
+    },
+    {
+      "profile_id": "calib/audio-rate-26",
+      "family_id": "family/audio-rate",
+      "recipe_version": "bb0747de610bc89d0be1671568fd98824a433a9c9d9e0deaefa56c06bf3c6e7a",
+      "effects": [
+        {
+          "name": "audio_rate",
+          "params": {
+            "audio_rate_enabled": true,
+            "audio_rate_min": 0.973717,
+            "audio_rate_max": 0.998126
+          }
+        }
+      ],
+      "ranges": [
+        {
+          "effect": "audio_rate",
+          "range": {
+            "audio_rate_enabled": true,
+            "audio_rate_min": 0.973717,
+            "audio_rate_max": 0.998126
+          }
+        }
+      ],
+      "status": "passed"
+    },
+    {
+      "profile_id": "calib/color-2",
+      "family_id": "family/color",
+      "recipe_version": "1e26b8456e24a803d3f9a26e69ca7af9496558f22ff89b62f73bd7b85a44fa17",
+      "effects": [
+        {
+          "name": "hue_shift",
+          "params": {
+            "hue_shift_min": 7.532333,
+            "hue_shift_max": 12.464755
+          }
+        }
+      ],
+      "ranges": [
+        {
+          "effect": "hue_shift",
+          "range": {
+            "hue_shift_min": 7.532333,
+            "hue_shift_max": 12.464755
+          }
+        }
+      ],
+      "status": "passed"
+    },
+    {
+      "profile_id": "calib/color-grade-15",
+      "family_id": "family/color-grade",
+      "recipe_version": "fa09e9742e1507a739b5e960b07b96ffe9da9f7282824ef7cfc6329cb9a4f473",
+      "effects": [
+        {
+          "name": "contrast",
+          "params": {
+            "contrast_min": 0.985486,
+            "contrast_max": 1.030876
+          }
+        },
+        {
+          "name": "gamma",
+          "params": {
+            "gamma_min": 0.956359,
+            "gamma_max": 1.022007
+          }
+        }
+      ],
+      "ranges": [
+        {
+          "effect": "contrast",
+          "range": {
+            "contrast_min": 0.985486,
+            "contrast_max": 1.030876
+          }
+        },
+        {
+          "effect": "gamma",
+          "range": {
+            "gamma_min": 0.956359,
+            "gamma_max": 1.022007
+          }
+        }
+      ],
+      "status": "passed"
+    },
+    {
+      "profile_id": "calib/color-grain-81",
+      "family_id": "family/color-grain",
+      "recipe_version": "2b93e2b33cfdf0c98c83585f6c245c5ba6aac236bc1406dbcda1acc1d9f1fd25",
+      "effects": [
+        {
+          "name": "hue_shift",
+          "params": {
+            "hue_shift_min": 16.888512,
+            "hue_shift_max": 37.143322
+          }
+        },
+        {
+          "name": "noise_grain",
+          "params": {
+            "noise_grain_probability_min": 0.869738,
+            "noise_grain_probability_max": 0.979262,
+            "noise_grain_min": 10,
+            "noise_grain_max": 11
+          }
+        }
+      ],
+      "ranges": [
+        {
+          "effect": "hue_shift",
+          "range": {
+            "hue_shift_min": 16.888512,
+            "hue_shift_max": 37.143322
+          }
+        },
+        {
+          "effect": "noise_grain",
+          "range": {
+            "noise_grain_probability_min": 0.869738,
+            "noise_grain_probability_max": 0.979262,
+            "noise_grain_min": 10,
+            "noise_grain_max": 11
+          }
+        }
+      ],
+      "status": "passed"
+    },
+    {
+      "profile_id": "calib/color-grain-audio-2",
+      "family_id": "family/color-grain-audio",
+      "recipe_version": "59b36d59633895a89f3bf0572cbafd7a9bb6d33f101379dce85c66117ed2be03",
+      "effects": [
+        {
+          "name": "hue_shift",
+          "params": {
+            "hue_shift_min": 11.76539,
+            "hue_shift_max": 32.485357
+          }
+        },
+        {
+          "name": "noise_grain",
+          "params": {
+            "noise_grain_probability_min": 0.808055,
+            "noise_grain_probability_max": 0.86834,
+            "noise_grain_min": 10,
+            "noise_grain_max": 12
+          }
+        },
+        {
+          "name": "audio_pitch",
+          "params": {
+            "audio_pitch_enabled": true,
+            "audio_pitch_min": 0.992764,
+            "audio_pitch_max": 1.033059
+          }
+        },
+        {
+          "name": "audio_volume",
+          "params": {
+            "audio_volume_enabled": true,
+            "audio_volume_min": 0.906642,
+            "audio_volume_max": 0.967866
+          }
+        },
+        {
+          "name": "audio_bass",
+          "params": {
+            "audio_bass_enabled": true,
+            "audio_bass_probability_min": 0.866772,
+            "audio_bass_probability_max": 0.946368,
+            "audio_bass_min": -1.26213,
+            "audio_bass_max": 1.535951,
+            "audio_bass_frequency": 100.0
+          }
+        },
+        {
+          "name": "audio_treble",
+          "params": {
+            "audio_treble_enabled": true,
+            "audio_treble_probability_min": 0.902833,
+            "audio_treble_probability_max": 0.943345,
+            "audio_treble_min": -1.34577,
+            "audio_treble_max": 0.295486,
+            "audio_treble_frequency": 3000.0
+          }
+        },
+        {
+          "name": "audio_stereo_widen",
+          "params": {
+            "audio_stereo_widen_enabled": true,
+            "audio_stereo_widen_probability_min": 0.82654,
+            "audio_stereo_widen_probability_max": 0.907305,
+            "audio_stereo_widen_min": 0.938846,
+            "audio_stereo_widen_max": 1.112995
+          }
+        },
+        {
+          "name": "loudnorm",
+          "params": {
+            "loudnorm_enabled": true,
+            "loudnorm_probability_min": 0.884969,
+            "loudnorm_probability_max": 0.945954,
+            "loudnorm_i_min": -15.44523,
+            "loudnorm_i_max": -15.119258,
+            "loudnorm_tp_min": -1.454572,
+            "loudnorm_tp_max": -1.16872,
+            "loudnorm_lra_min": 9.342005,
+            "loudnorm_lra_max": 10.373868
+          }
+        },
+        {
+          "name": "audio_spectral_poison",
+          "params": {
+            "audio_spectral_poison_enabled": true,
+            "audio_spectral_poison_channel_skip_min": 0.302014,
+            "audio_spectral_poison_channel_skip_max": 0.365349,
+            "audio_spectral_poison_freq_min": 18162.984373,
+            "audio_spectral_poison_freq_max": 18814.285876,
+            "audio_spectral_poison_noise_level_min": 0.001392,
+            "audio_spectral_poison_noise_level_max": 0.002326
+          }
+        }
+      ],
+      "ranges": [
+        {
+          "effect": "hue_shift",
+          "range": {
+            "hue_shift_min": 11.76539,
+            "hue_shift_max": 32.485357
+          }
+        },
+        {
+          "effect": "noise_grain",
+          "range": {
+            "noise_grain_probability_min": 0.808055,
+            "noise_grain_probability_max": 0.86834,
+            "noise_grain_min": 10,
+            "noise_grain_max": 12
+          }
+        },
+        {
+          "effect": "audio_pitch",
+          "range": {
+            "audio_pitch_enabled": true,
+            "audio_pitch_min": 0.992764,
+            "audio_pitch_max": 1.033059
+          }
+        },
+        {
+          "effect": "audio_volume",
+          "range": {
+            "audio_volume_enabled": true,
+            "audio_volume_min": 0.906642,
+            "audio_volume_max": 0.967866
+          }
+        },
+        {
+          "effect": "audio_bass",
+          "range": {
+            "audio_bass_enabled": true,
+            "audio_bass_probability_min": 0.866772,
+            "audio_bass_probability_max": 0.946368,
+            "audio_bass_min": -1.26213,
+            "audio_bass_max": 1.535951,
+            "audio_bass_frequency": 100.0
+          }
+        },
+        {
+          "effect": "audio_treble",
+          "range": {
+            "audio_treble_enabled": true,
+            "audio_treble_probability_min": 0.902833,
+            "audio_treble_probability_max": 0.943345,
+            "audio_treble_min": -1.34577,
+            "audio_treble_max": 0.295486,
+            "audio_treble_frequency": 3000.0
+          }
+        },
+        {
+          "effect": "audio_stereo_widen",
+          "range": {
+            "audio_stereo_widen_enabled": true,
+            "audio_stereo_widen_probability_min": 0.82654,
+            "audio_stereo_widen_probability_max": 0.907305,
+            "audio_stereo_widen_min": 0.938846,
+            "audio_stereo_widen_max": 1.112995
+          }
+        },
+        {
+          "effect": "loudnorm",
+          "range": {
+            "loudnorm_enabled": true,
+            "loudnorm_probability_min": 0.884969,
+            "loudnorm_probability_max": 0.945954,
+            "loudnorm_i_min": -15.44523,
+            "loudnorm_i_max": -15.119258,
+            "loudnorm_tp_min": -1.454572,
+            "loudnorm_tp_max": -1.16872,
+            "loudnorm_lra_min": 9.342005,
+            "loudnorm_lra_max": 10.373868
+          }
+        },
+        {
+          "effect": "audio_spectral_poison",
+          "range": {
+            "audio_spectral_poison_enabled": true,
+            "audio_spectral_poison_channel_skip_min": 0.302014,
+            "audio_spectral_poison_channel_skip_max": 0.365349,
+            "audio_spectral_poison_freq_min": 18162.984373,
+            "audio_spectral_poison_freq_max": 18814.285876,
+            "audio_spectral_poison_noise_level_min": 0.001392,
+            "audio_spectral_poison_noise_level_max": 0.002326
+          }
+        }
+      ],
+      "status": "passed"
+    },
+    {
+      "profile_id": "calib/encoding-14",
+      "family_id": "family/encoding",
+      "recipe_version": "5ff18869270fbf1037f137c268febe265c552fd0c13125971fd368a9d28eac24",
+      "effects": [
+        {
+          "name": "encoding",
+          "params": {
+            "crf_min": 27,
+            "crf_max": 28,
+            "preset": "veryfast",
+            "audio_bitrate_min": 105,
+            "audio_bitrate_max": 122,
+            "faststart": true
+          }
+        }
+      ],
+      "ranges": [
+        {
+          "effect": "encoding",
+          "range": {
+            "crf_min": 27,
+            "crf_max": 28,
+            "preset": "veryfast",
+            "audio_bitrate_min": 105,
+            "audio_bitrate_max": 122,
+            "faststart": true
+          }
+        }
+      ],
+      "status": "passed"
+    },
+    {
+      "profile_id": "calib/frame-repeat-13",
+      "family_id": "family/frame-repeat",
+      "recipe_version": "fbff20af28fa0da83deca4ce9d2007ccb55ab536a635a69cc109a33f15077364",
+      "effects": [
+        {
+          "name": "frame_repeat",
+          "params": {
+            "frame_repeat_enabled": true,
+            "frame_repeat_probability_min": 0.13865,
+            "frame_repeat_probability_max": 0.203707
+          }
+        }
+      ],
+      "ranges": [
+        {
+          "effect": "frame_repeat",
+          "range": {
+            "frame_repeat_enabled": true,
+            "frame_repeat_probability_min": 0.13865,
+            "frame_repeat_probability_max": 0.203707
+          }
+        }
+      ],
+      "status": "passed"
+    },
+    {
+      "profile_id": "calib/grain-8",
+      "family_id": "family/grain",
+      "recipe_version": "78b8a5583562aa98f3c49936c38247a18337c9b9dea947c23306292ade242623",
+      "effects": [
+        {
+          "name": "noise_grain",
+          "params": {
+            "noise_grain_probability_min": 0.849354,
+            "noise_grain_probability_max": 0.907541,
+            "noise_grain_min": 9,
+            "noise_grain_max": 14
+          }
+        }
+      ],
+      "ranges": [
+        {
+          "effect": "noise_grain",
+          "range": {
+            "noise_grain_probability_min": 0.849354,
+            "noise_grain_probability_max": 0.907541,
+            "noise_grain_min": 9,
+            "noise_grain_max": 14
+          }
+        }
+      ],
+      "status": "passed"
+    },
+    {
+      "profile_id": "calib/microgeometry-9",
+      "family_id": "family/microgeometry",
+      "recipe_version": "8c48d557a3a4d6e23ff6d4916394e46b61233b37e63dd628b9b4e6748be776d8",
+      "effects": [
+        {
+          "name": "crop_zoom",
+          "params": {
+            "crop_zoom_min": 5.303333,
+            "crop_zoom_max": 7.882187
+          }
+        }
+      ],
+      "ranges": [
+        {
+          "effect": "crop_zoom",
+          "range": {
+            "crop_zoom_min": 5.303333,
+            "crop_zoom_max": 7.882187
+          }
+        }
+      ],
+      "status": "passed"
+    },
+    {
+      "profile_id": "calib/microgeometry-encoding-10",
+      "family_id": "family/microgeometry-encoding",
+      "recipe_version": "396398e53b1e1ede5679332848f691fe8f819ad4c1159f42dd9b1c042ff70f23",
+      "effects": [
+        {
+          "name": "crop_zoom",
+          "params": {
+            "crop_zoom_min": 5.72771,
+            "crop_zoom_max": 6.564033
+          }
+        },
+        {
+          "name": "encoding",
+          "params": {
+            "crf_min": 25,
+            "crf_max": 26,
+            "preset": "veryfast",
+            "audio_bitrate_min": 115,
+            "audio_bitrate_max": 125,
+            "faststart": true
+          }
+        }
+      ],
+      "ranges": [
+        {
+          "effect": "crop_zoom",
+          "range": {
+            "crop_zoom_min": 5.72771,
+            "crop_zoom_max": 6.564033
+          }
+        },
+        {
+          "effect": "encoding",
+          "range": {
+            "crf_min": 25,
+            "crf_max": 26,
+            "preset": "veryfast",
+            "audio_bitrate_min": 115,
+            "audio_bitrate_max": 125,
+            "faststart": true
+          }
+        }
+      ],
+      "status": "passed"
+    },
+    {
+      "profile_id": "calib/overlay-max-7",
+      "family_id": "family/overlay-max",
+      "recipe_version": "97f4220ac8d251d82bbe27d4b1c5ed5cfff06cb20ff353edfd99120190ba05e4",
+      "effects": [
+        {
+          "name": "overlay",
+          "params": {
+            "overlay_dir": "overlays",
+            "overlay_probability_min": 1.0,
+            "overlay_probability_max": 1.0,
+            "overlay_opacity_min": 0.288239,
+            "overlay_opacity_max": 0.348051,
+            "overlay_scale_min": 0.951076,
+            "overlay_scale_max": 1.096722,
+            "overlay_position": "full",
+            "overlay_hue_shift_enabled": true,
+            "overlay_hue_shift_min": -18.419005,
+            "overlay_hue_shift_max": 1.071888,
+            "overlay_blend_mode_enabled": true,
+            "overlay_blend_mode_pool": [
+              "normal",
+              "overlay",
+              "multiply",
+              "screen",
+              "addition"
+            ],
+            "overlay_flip_horizontal_probability_min": 0.204445,
+            "overlay_flip_horizontal_probability_max": 0.279654,
+            "overlay_flip_vertical_probability_min": 0.26626,
+            "overlay_flip_vertical_probability_max": 0.340251,
+            "overlay_speed_min": 1.717807,
+            "overlay_speed_max": 2.536391,
+            "overlay_rotation_pool": [
+              0,
+              90,
+              180,
+              270
+            ],
+            "overlay_reverse_enabled": true,
+            "overlay_reverse_probability_min": 0.341865,
+            "overlay_reverse_probability_max": 0.391003,
+            "overlay_loop_enabled": true,
+            "overlay_ping_pong": true,
+            "overlay_chromakey_enabled": true,
+            "overlay_chromakey_color": "0x000000",
+            "overlay_chromakey_similarity": 0.05,
+            "overlay_require_asset": true
+          }
+        }
+      ],
+      "ranges": [
+        {
+          "effect": "overlay",
+          "range": {
+            "overlay_dir": "overlays",
+            "overlay_probability_min": 1.0,
+            "overlay_probability_max": 1.0,
+            "overlay_opacity_min": 0.288239,
+            "overlay_opacity_max": 0.348051,
+            "overlay_scale_min": 0.951076,
+            "overlay_scale_max": 1.096722,
+            "overlay_position": "full",
+            "overlay_hue_shift_enabled": true,
+            "overlay_hue_shift_min": -18.419005,
+            "overlay_hue_shift_max": 1.071888,
+            "overlay_blend_mode_enabled": true,
+            "overlay_blend_mode_pool": [
+              "normal",
+              "overlay",
+              "multiply",
+              "screen",
+              "addition"
+            ],
+            "overlay_flip_horizontal_probability_min": 0.204445,
+            "overlay_flip_horizontal_probability_max": 0.279654,
+            "overlay_flip_vertical_probability_min": 0.26626,
+            "overlay_flip_vertical_probability_max": 0.340251,
+            "overlay_speed_min": 1.717807,
+            "overlay_speed_max": 2.536391,
+            "overlay_rotation_pool": [
+              0,
+              90,
+              180,
+              270
+            ],
+            "overlay_reverse_enabled": true,
+            "overlay_reverse_probability_min": 0.341865,
+            "overlay_reverse_probability_max": 0.391003,
+            "overlay_loop_enabled": true,
+            "overlay_ping_pong": true,
+            "overlay_chromakey_enabled": true,
+            "overlay_chromakey_color": "0x000000",
+            "overlay_chromakey_similarity": 0.05,
+            "overlay_require_asset": true
+          }
+        }
+      ],
+      "status": "passed"
+    },
+    {
+      "profile_id": "calib/overlay-max-87",
+      "family_id": "family/overlay-max",
+      "recipe_version": "dd4de156717fe53fa40c4118ada69393d0a9819f405d41e023f4127bc6c7f253",
+      "effects": [
+        {
+          "name": "overlay",
+          "params": {
+            "overlay_dir": "overlays",
+            "overlay_probability_min": 1.0,
+            "overlay_probability_max": 1.0,
+            "overlay_opacity_min": 0.209511,
+            "overlay_opacity_max": 0.251364,
+            "overlay_scale_min": 0.911221,
+            "overlay_scale_max": 0.995217,
+            "overlay_position": "full",
+            "overlay_hue_shift_enabled": true,
+            "overlay_hue_shift_min": -18.043128,
+            "overlay_hue_shift_max": 4.294616,
+            "overlay_blend_mode_enabled": true,
+            "overlay_blend_mode_pool": [
+              "normal",
+              "overlay",
+              "multiply",
+              "screen",
+              "addition"
+            ],
+            "overlay_flip_horizontal_probability_min": 0.319629,
+            "overlay_flip_horizontal_probability_max": 0.368538,
+            "overlay_flip_vertical_probability_min": 0.316098,
+            "overlay_flip_vertical_probability_max": 0.366762,
+            "overlay_speed_min": 1.281433,
+            "overlay_speed_max": 2.649284,
+            "overlay_rotation_pool": [
+              0,
+              90,
+              180,
+              270
+            ],
+            "overlay_reverse_enabled": true,
+            "overlay_reverse_probability_min": 0.281366,
+            "overlay_reverse_probability_max": 0.378173,
+            "overlay_loop_enabled": true,
+            "overlay_ping_pong": true,
+            "overlay_chromakey_enabled": true,
+            "overlay_chromakey_color": "0x000000",
+            "overlay_chromakey_similarity": 0.05,
+            "overlay_require_asset": true
+          }
+        }
+      ],
+      "ranges": [
+        {
+          "effect": "overlay",
+          "range": {
+            "overlay_dir": "overlays",
+            "overlay_probability_min": 1.0,
+            "overlay_probability_max": 1.0,
+            "overlay_opacity_min": 0.209511,
+            "overlay_opacity_max": 0.251364,
+            "overlay_scale_min": 0.911221,
+            "overlay_scale_max": 0.995217,
+            "overlay_position": "full",
+            "overlay_hue_shift_enabled": true,
+            "overlay_hue_shift_min": -18.043128,
+            "overlay_hue_shift_max": 4.294616,
+            "overlay_blend_mode_enabled": true,
+            "overlay_blend_mode_pool": [
+              "normal",
+              "overlay",
+              "multiply",
+              "screen",
+              "addition"
+            ],
+            "overlay_flip_horizontal_probability_min": 0.319629,
+            "overlay_flip_horizontal_probability_max": 0.368538,
+            "overlay_flip_vertical_probability_min": 0.316098,
+            "overlay_flip_vertical_probability_max": 0.366762,
+            "overlay_speed_min": 1.281433,
+            "overlay_speed_max": 2.649284,
+            "overlay_rotation_pool": [
+              0,
+              90,
+              180,
+              270
+            ],
+            "overlay_reverse_enabled": true,
+            "overlay_reverse_probability_min": 0.281366,
+            "overlay_reverse_probability_max": 0.378173,
+            "overlay_loop_enabled": true,
+            "overlay_ping_pong": true,
+            "overlay_chromakey_enabled": true,
+            "overlay_chromakey_color": "0x000000",
+            "overlay_chromakey_similarity": 0.05,
+            "overlay_require_asset": true
+          }
+        }
+      ],
+      "status": "passed"
+    },
+    {
+      "profile_id": "calib/pip-composite-8",
+      "family_id": "family/pip-composite",
+      "recipe_version": "8c0efbe63c355836abfe4f6fc151c598d9db5355f1ff2db11469c91267a5706c",
+      "effects": [
+        {
+          "name": "pip_composite",
+          "params": {
+            "pip_dir": "backgrounds",
+            "pip_skip_min": 0.0,
+            "pip_skip_max": 0.0,
+            "pip_scale_min": 0.85,
+            "pip_scale_max": 0.85,
+            "pip_composite_mode": "self_blur",
+            "pip_mode_pool": [
+              "pip",
+              "split_screen"
+            ],
+            "pip_composite_position": null,
+            "pip_position_pool": [
+              "center",
+              "top_left",
+              "top_right",
+              "bottom_left",
+              "bottom_right"
+            ],
+            "pip_composite_split_orientation": null,
+            "pip_split_orientation_pool": [
+              "horizontal",
+              "vertical"
+            ],
+            "pip_require_asset": false,
+            "pip_self_blur_zoom_min": 1.182488,
+            "pip_self_blur_zoom_max": 1.297121,
+            "pip_self_blur_blur_sigma_min": 32.492536,
+            "pip_self_blur_blur_sigma_max": 38.772388,
+            "pip_self_blur_scale_min": 0.85,
+            "pip_self_blur_scale_max": 0.85
+          }
+        }
+      ],
+      "ranges": [
+        {
+          "effect": "pip_composite",
+          "range": {
+            "pip_dir": "backgrounds",
+            "pip_skip_min": 0.0,
+            "pip_skip_max": 0.0,
+            "pip_scale_min": 0.85,
+            "pip_scale_max": 0.85,
+            "pip_composite_mode": "self_blur",
+            "pip_mode_pool": [
+              "pip",
+              "split_screen"
+            ],
+            "pip_composite_position": null,
+            "pip_position_pool": [
+              "center",
+              "top_left",
+              "top_right",
+              "bottom_left",
+              "bottom_right"
+            ],
+            "pip_composite_split_orientation": null,
+            "pip_split_orientation_pool": [
+              "horizontal",
+              "vertical"
+            ],
+            "pip_require_asset": false,
+            "pip_self_blur_zoom_min": 1.182488,
+            "pip_self_blur_zoom_max": 1.297121,
+            "pip_self_blur_blur_sigma_min": 32.492536,
+            "pip_self_blur_blur_sigma_max": 38.772388,
+            "pip_self_blur_scale_min": 0.85,
+            "pip_self_blur_scale_max": 0.85
+          }
+        }
+      ],
+      "status": "passed"
+    },
+    {
+      "profile_id": "calib/rotate-13",
+      "family_id": "family/rotate",
+      "recipe_version": "e1638708f031646de181dfe3a6bafd7786ac07e58d0ef2401cb03375eb7f6d96",
+      "effects": [
+        {
+          "name": "rotate",
+          "params": {
+            "rotate_min": -125.69522,
+            "rotate_max": -67.331928
+          }
+        }
+      ],
+      "ranges": [
+        {
+          "effect": "rotate",
+          "range": {
+            "rotate_min": -125.69522,
+            "rotate_max": -67.331928
+          }
+        }
+      ],
+      "status": "passed"
+    },
+    {
+      "profile_id": "calib/rotation-wobble-1",
+      "family_id": "family/rotation-wobble",
+      "recipe_version": "7fcc3a6f9b9e089f34a73f909b96e44a15666ff4762337789d1511b8609e4254",
+      "effects": [
+        {
+          "name": "rotation_wobble",
+          "params": {
+            "rotation_wobble_depth_min": 0.239451,
+            "rotation_wobble_depth_max": 1.352311,
+            "rotation_wobble_duration_intensity_min": 1.0,
+            "rotation_wobble_duration_intensity_max": 1.0,
+            "rotation_wobble_gap_intensity_min": 1.0,
+            "rotation_wobble_gap_intensity_max": 1.0
+          }
+        }
+      ],
+      "ranges": [
+        {
+          "effect": "rotation_wobble",
+          "range": {
+            "rotation_wobble_depth_min": 0.239451,
+            "rotation_wobble_depth_max": 1.352311,
+            "rotation_wobble_duration_intensity_min": 1.0,
+            "rotation_wobble_duration_intensity_max": 1.0,
+            "rotation_wobble_gap_intensity_min": 1.0,
+            "rotation_wobble_gap_intensity_max": 1.0
+          }
+        }
+      ],
+      "status": "passed"
+    },
+    {
+      "profile_id": "calib/segment-speed-22",
+      "family_id": "family/segment-speed",
+      "recipe_version": "4751e9bac89ac8f5498104334afbf3d0f8b71b5195e34262cd2013d0b189408e",
+      "effects": [
+        {
+          "name": "segment_speed",
+          "params": {
+            "intensity_min": 0.056854,
+            "intensity_max": 0.077278,
+            "factor_min": 0.91321,
+            "factor_max": 1.001107,
+            "distribution": "uniform"
+          }
+        }
+      ],
+      "ranges": [
+        {
+          "effect": "segment_speed",
+          "range": {
+            "intensity_min": 0.056854,
+            "intensity_max": 0.077278,
+            "factor_min": 0.91321,
+            "factor_max": 1.001107,
+            "distribution": "uniform"
+          }
+        }
+      ],
+      "status": "passed"
+    },
+    {
+      "profile_id": "calib/speed-1",
+      "family_id": "family/speed",
+      "recipe_version": "863c07e899afc8d31ae92b2a3934261169d5d09c65630db6439822b0bcecd22e",
+      "effects": [
+        {
+          "name": "speed",
+          "params": {
+            "speed_enabled": true,
+            "speed_min": 1.014347,
+            "speed_max": 1.037841
+          }
+        }
+      ],
+      "ranges": [
+        {
+          "effect": "speed",
+          "range": {
+            "speed_enabled": true,
+            "speed_min": 1.014347,
+            "speed_max": 1.037841
+          }
+        }
+      ],
+      "status": "passed"
+    }
+  ],
+  "probe": {
+    "path": "calibration/reports/v0.3.0/probe.json",
+    "judge_version": "2026-12-21.1",
+    "totals": {
+      "comparisons": 296,
+      "passed": 0,
+      "failed": 296,
+      "failure_codes": {
+        "video_fingerprint_match": 238,
+        "audio_fingerprint_match": 291
+      }
+    },
+    "solo_candidate_case_ids": [
+      "probe-aspect-ratio-fill",
+      "probe-audio-replace",
+      "probe-brightness-flicker",
+      "probe-curves",
+      "probe-pad",
+      "probe-pip-composite",
+      "probe-rotate",
+      "probe-rotation-wobble"
+    ],
+    "candidate_case_ids": [
+      "probe-aspect-ratio-fill",
+      "probe-audio-replace",
+      "probe-brightness-flicker",
+      "probe-curves",
+      "probe-pad",
+      "probe-pip-composite",
+      "probe-rotate",
+      "probe-rotation-wobble"
+    ]
+  },
+  "ladders": [
+    {
+      "id": "ladder-aspect-ratio-fill",
+      "effect": "aspect_ratio_fill",
+      "slot": "microgeometry",
+      "status": "passed",
+      "values": [
+        {
+          "label": "weak",
+          "case_id": "ladder-aspect-ratio-fill-weak",
+          "value": 1600,
+          "screen_check": "passed"
+        },
+        {
+          "label": "medium",
+          "case_id": "ladder-aspect-ratio-fill-medium",
+          "value": 1300,
+          "screen_check": "passed"
+        },
+        {
+          "label": "strong",
+          "case_id": "ladder-aspect-ratio-fill-strong",
+          "value": 1080,
+          "screen_check": "passed"
+        }
+      ]
+    },
+    {
+      "id": "ladder-audio-replace",
+      "effect": "audio_replace",
+      "slot": "audio",
+      "status": "rejected",
+      "values": [
+        {
+          "label": "weak",
+          "case_id": "ladder-audio-replace-weak",
+          "value": 0.4,
+          "screen_check": "rejected"
+        },
+        {
+          "label": "medium",
+          "case_id": "ladder-audio-replace-medium",
+          "value": 0.7,
+          "screen_check": "rejected"
+        },
+        {
+          "label": "strong",
+          "case_id": "ladder-audio-replace-strong",
+          "value": 1.0,
+          "screen_check": "rejected"
+        }
+      ]
+    },
+    {
+      "id": "ladder-brightness-flicker",
+      "effect": "brightness_flicker",
+      "slot": "color",
+      "status": "passed",
+      "values": [
+        {
+          "label": "weak",
+          "case_id": "ladder-brightness-flicker-weak",
+          "value": 0.05,
+          "screen_check": "passed"
+        },
+        {
+          "label": "medium",
+          "case_id": "ladder-brightness-flicker-medium",
+          "value": 0.2,
+          "screen_check": "passed"
+        },
+        {
+          "label": "strong",
+          "case_id": "ladder-brightness-flicker-strong",
+          "value": 0.5,
+          "screen_check": "passed"
+        }
+      ]
+    },
+    {
+      "id": "ladder-curves",
+      "effect": "curves",
+      "slot": "color",
+      "status": "rejected",
+      "values": [
+        {
+          "label": "weak",
+          "case_id": "ladder-curves-weak",
+          "value": 0.25,
+          "screen_check": "rejected"
+        },
+        {
+          "label": "medium",
+          "case_id": "ladder-curves-medium",
+          "value": 0.6,
+          "screen_check": "rejected"
+        },
+        {
+          "label": "strong",
+          "case_id": "ladder-curves-strong",
+          "value": 1.0,
+          "screen_check": "rejected"
+        }
+      ]
+    },
+    {
+      "id": "ladder-pad",
+      "effect": "pad",
+      "slot": "microgeometry",
+      "status": "passed",
+      "values": [
+        {
+          "label": "weak",
+          "case_id": "ladder-pad-weak",
+          "value": 5,
+          "screen_check": "passed"
+        },
+        {
+          "label": "medium",
+          "case_id": "ladder-pad-medium",
+          "value": 40,
+          "screen_check": "passed"
+        },
+        {
+          "label": "strong",
+          "case_id": "ladder-pad-strong",
+          "value": 100,
+          "screen_check": "passed"
+        }
+      ]
+    },
+    {
+      "id": "ladder-pip-composite",
+      "effect": "pip_composite",
+      "slot": "overlay",
+      "status": "passed",
+      "values": [
+        {
+          "label": "weak",
+          "case_id": "ladder-pip-composite-weak",
+          "value": 0.85,
+          "screen_check": "passed"
+        },
+        {
+          "label": "medium",
+          "case_id": "ladder-pip-composite-medium",
+          "value": 0.55,
+          "screen_check": "passed"
+        },
+        {
+          "label": "strong",
+          "case_id": "ladder-pip-composite-strong",
+          "value": 0.1,
+          "screen_check": "passed"
+        }
+      ]
+    },
+    {
+      "id": "ladder-rotate",
+      "effect": "rotate",
+      "slot": "microgeometry",
+      "status": "passed",
+      "values": [
+        {
+          "label": "weak",
+          "case_id": "ladder-rotate-weak",
+          "value": 2.0,
+          "screen_check": "passed"
+        },
+        {
+          "label": "medium",
+          "case_id": "ladder-rotate-medium",
+          "value": 6.0,
+          "screen_check": "passed"
+        },
+        {
+          "label": "strong",
+          "case_id": "ladder-rotate-strong",
+          "value": 12.0,
+          "screen_check": "passed"
+        }
+      ]
+    },
+    {
+      "id": "ladder-rotation-wobble",
+      "effect": "rotation_wobble",
+      "slot": "microgeometry",
+      "status": "passed",
+      "values": [
+        {
+          "label": "weak",
+          "case_id": "ladder-rotation-wobble-weak",
+          "value": 2.0,
+          "screen_check": "passed"
+        },
+        {
+          "label": "medium",
+          "case_id": "ladder-rotation-wobble-medium",
+          "value": 5.0,
+          "screen_check": "passed"
+        },
+        {
+          "label": "strong",
+          "case_id": "ladder-rotation-wobble-strong",
+          "value": 10.0,
+          "screen_check": "passed"
+        }
+      ]
+    }
+  ],
+  "results": {
+    "probe": {
+      "comparisons": 296,
+      "passed": 0,
+      "failed": 296
+    },
+    "ladders": {
+      "values": 24,
+      "passed": 18,
+      "rejected": 6
+    },
+    "self_blur": {
+      "comparisons": 3,
+      "passed": 0,
+      "failed": 3
+    }
+  },
+  "visual_approval": {
+    "date": "2026-12-28",
+    "messages": [
+      "2° — нормально; 6° — уже многовато; предел визуально 3–4°",
+      "2 градуса, т.е. самый слабый вариант берем",
+      "Нормально, все нормальные варианты. Практически не отличается. По мне — всё заебись",
+      "каша: шум и прямоугольники, человека нет; больше не рендерить и не показывать"
+    ],
+    "control_rejected": true
+  },
+  "rejected_effects": [
+    {
+      "effect": "audio_replace",
+      "status": "rejected",
+      "reason": "probability only gates application; skipped weak and medium values"
+    },
+    {
+      "effect": "curves",
+      "status": "rejected",
+      "reason": "probability only gates application; skipped weak and medium values"
+    },
+    {
+      "effect": "brightness_flicker",
+      "status": "rejected_by_size",
+      "reason": "output_too_large: size >= L",
+      "album_message_id": 1929,
+      "date": "2026-12-27"
+    },
+    {
+      "effect": "aspect_ratio_fill",
+      "status": "rejected_by_user",
+      "reason": "changes the 9:16 1080x1920 frame to 1080x1600/1080x1300/1080x1080"
+    },
+    {
+      "effect": "pad",
+      "status": "rejected_format",
+      "reason": "changes the 9:16 1080x1920 frame to 1086x1926/1120x1960/1180x2020"
+    },
+    {
+      "effect": "pip_composite",
+      "status": "invalid",
+      "reason": "previous asset-based pip and split_screen album 1938 is INVALID and replaced by self_blur"
+    }
+  ],
+  "format_rejections": [
+    {
+      "effect": "aspect_ratio_fill",
+      "slot": "microgeometry",
+      "status": "rejected_by_user",
+      "reason": "меняет формат кадра 9:16 1080x1920 → 1080x1600/1080x1300/1080x1080 (weak/medium/strong)",
+      "shown": true,
+      "date": "2026-12-27"
+    },
+    {
+      "effect": "pad",
+      "slot": "microgeometry",
+      "status": "rejected_format",
+      "reason": "меняет формат кадра 9:16 1080x1920 → 1086x1926/1120x1960/1180x2020 (weak/medium/strong)",
+      "shown": false,
+      "date": "2026-12-27"
+    }
+  ],
+  "size_policy": {
+    "max_output_bytes": 50000000,
+    "max_output_bytes_source": "default",
+    "limit_formula": "min(max_output_bytes, 2 * source_size_bytes)",
+    "review_clip": "voice/53_02_04",
+    "source_size_bytes": 3782355,
+    "limit_bytes": 7564710
+  },
+  "size_rejections": [
+    {
+      "effect": "brightness_flicker",
+      "slot": "color",
+      "album_message_id": 1929,
+      "actual_sizes_bytes": {
+        "weak": 66159995,
+        "medium": 119424553,
+        "strong": 127955375
+      },
+      "source_size_bytes": 3782355,
+      "max_output_bytes": 50000000,
+      "max_output_bytes_source": "default",
+      "limit_bytes": 7564710,
+      "ratio_to_source": {
+        "weak": 17.5,
+        "medium": 31.6,
+        "strong": 33.8
+      },
+      "status": "rejected_by_size",
+      "files_deleted": true,
+      "shown": false,
+      "album_repeated": false,
+      "reason": "output_too_large: size >= L",
+      "date": "2026-12-27"
+    }
+  ],
+  "size_checks": [
+    {
+      "effect": "rotate",
+      "slot": "microgeometry",
+      "album_message_id": 1932,
+      "actual_sizes_bytes": {
+        "weak": 3634734,
+        "medium": 3584023,
+        "strong": 3398474
+      },
+      "source_size_bytes": 3782355,
+      "max_output_bytes": 50000000,
+      "max_output_bytes_source": "default",
+      "limit_bytes": 7564710,
+      "ratio_to_source": {
+        "weak": 0.96,
+        "medium": 0.95,
+        "strong": 0.9
+      },
+      "cap_hit": false,
+      "status": "passed",
+      "shown": true,
+      "verdict_received": true,
+      "date": "2026-12-27",
+      "upper_bound": 4.0
+    },
+    {
+      "effect": "rotation_wobble",
+      "slot": "microgeometry",
+      "album_message_id": 1935,
+      "actual_sizes_bytes": {
+        "weak": 4310463,
+        "medium": 4446801,
+        "strong": 4407331
+      },
+      "source_size_bytes": 3782355,
+      "max_output_bytes": 50000000,
+      "max_output_bytes_source": "default",
+      "limit_bytes": 7564710,
+      "ratio_to_source": {
+        "weak": 1.14,
+        "medium": 1.18,
+        "strong": 1.17
+      },
+      "cap_hit": false,
+      "status": "passed",
+      "shown": true,
+      "verdict_received": true,
+      "date": "2026-12-27",
+      "upper_bound": 2.0
+    },
+    {
+      "effect": "pip_composite",
+      "slot": "overlay",
+      "mode": "self_blur",
+      "album_message_id": 1942,
+      "actual_sizes_bytes": {
+        "self-blur-weak-1": 3154525,
+        "self-blur-weak-2": 3139583,
+        "self-blur-weak-3": 3142037
+      },
+      "source_size_bytes": 3782355,
+      "max_output_bytes": 50000000,
+      "max_output_bytes_source": "default",
+      "limit_bytes": 7564710,
+      "ratio_to_source": {
+        "self-blur-weak-1": 0.834,
+        "self-blur-weak-2": 0.83,
+        "self-blur-weak-3": 0.831
+      },
+      "cap_hit": false,
+      "status": "passed",
+      "shown": true,
+      "verdict_received": true,
+      "date": "2026-12-28",
+      "upper_bound": 0.85
+    }
+  ],
+  "previous_asset_album": {
+    "message_id": 1938,
+    "status": "invalid",
+    "reason": "asset-based test grid; rejected in favor of self_blur",
+    "shown": false,
+    "album_repeated": false
+  },
+  "external": {
+    "content_id_judge_version": "2026-12-21.1"
+  },
+  "rerun_commands": [
+    "uv run python -m video_uniq_engine.calibration sweep --manifest calibration/corpus/manifest.json --corpus-dir <corpus-dir> --cases calibration/cases/v0.3.0/ladders.json --output-dir <external-output-dir> --split tune --video-id voice/53_02_04 --no-contact-sheets",
+    "uv run python -m video_uniq_engine.calibration baseline --manifest calibration/corpus/manifest.json --split heldout --corpus-dir <corpus-dir> --approvals calibration/approvals/v0.3.0.json --output-dir <external-baseline-output-dir>",
+    "uv run pytest tests/unit/calibration/test_v030_admission.py tests/unit/calibration/test_v030_evidence.py -q --no-cov"
+  ]
+}

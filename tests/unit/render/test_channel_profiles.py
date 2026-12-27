@@ -52,8 +52,12 @@ _EXPECTED_SLOTS = (
 _EXPECTED_OPTIONS = {
     "color": ("family/color", "family/color-grade"),
     "grain": ("family/grain",),
-    "microgeometry": ("family/microgeometry",),
-    "overlay": ("family/overlay-max",),
+    "microgeometry": (
+        "family/microgeometry",
+        "family/rotate",
+        "family/rotation-wobble",
+    ),
+    "overlay": ("family/overlay-max", "family/pip-composite"),
     "audio": ("family/audio", "family/audio-rate", "family/audio-midrange-echo"),
     "segment_speed": ("family/segment-speed",),
     "speed": ("family/speed",),
@@ -337,17 +341,34 @@ def test_new_approved_options_are_selectable_from_their_slots() -> None:
     midrange_names = {effect.name for effect in midrange_profile.effects}
     assert {"audio_midrange", "audio_echo"} <= midrange_names
 
-    overlay_id = _find_channel_id(lambda channel_id: _index(channel_id, "overlay", 2) == 1)
+    overlay_id = _find_channel_id(lambda channel_id: _index(channel_id, "overlay", 3) == 1)
     overlay_profile = assemble_channel_profile(overlay_id)
     overlay = next(effect for effect in overlay_profile.effects if effect.name == "overlay")
     assert overlay.params["overlay_probability_min"] > 0.0
+
+    rotate_id = _find_channel_id(lambda channel_id: _index(channel_id, "microgeometry", 4) == 2)
+    rotate_profile = assemble_channel_profile(rotate_id)
+    rotate = next(effect for effect in rotate_profile.effects if effect.name == "rotate")
+    assert rotate.params["rotate_max"] <= 4.0
+
+    wobble_id = _find_channel_id(lambda channel_id: _index(channel_id, "microgeometry", 4) == 3)
+    wobble_profile = assemble_channel_profile(wobble_id)
+    wobble = next(effect for effect in wobble_profile.effects if effect.name == "rotation_wobble")
+    assert wobble.params["rotation_wobble_depth_max"] <= 2.0
+
+    pip_id = _find_channel_id(lambda channel_id: _index(channel_id, "overlay", 3) == 2)
+    pip_profile = assemble_channel_profile(pip_id)
+    assert "overlay" not in {effect.name for effect in pip_profile.effects}
+    pip = next(effect for effect in pip_profile.effects if effect.name == "pip_composite")
+    assert pip.params["pip_composite_mode"] == "self_blur"
+    assert pip.params["pip_require_asset"] is False
 
 
 def test_cross_slot_temporal_and_audio_combinations_plan_segment_speed_first() -> None:
     """segment_speed pairs with audio_rate and speed+frame_repeat in slot order."""
     channel_id = _find_channel_id(
         lambda candidate: (
-            _index(candidate, "overlay", 2) == 0
+            _index(candidate, "overlay", 3) == 0
             and _index(candidate, "audio", 4) in (2, 3)
             and _index(candidate, "segment_speed", 2) == 1
             and _index(candidate, "speed", 2) == 1

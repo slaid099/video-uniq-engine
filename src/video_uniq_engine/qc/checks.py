@@ -276,7 +276,11 @@ def _av_duration_check(output: MediaInfo) -> QcCheck:
     if not output.has_audio:
         return QcCheck(name="av_duration", status="warn", details="no audio stream to compare")
     if output.video_duration is None or output.audio_duration is None:
-        return QcCheck(name="av_duration", status="warn", details="durations unreadable")
+        return QcCheck(
+            name="av_duration",
+            status="warn",
+            details="stream durations are not reported reliably",
+        )
     tolerance = max(_AV_TOLERANCE, 2.0 / output.fps)
     delta = abs(output.video_duration - output.audio_duration)
     return advisory_check(

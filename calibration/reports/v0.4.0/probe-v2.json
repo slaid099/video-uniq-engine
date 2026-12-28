@@ -117,7 +117,7 @@
     {
       "case_id": "probe-v2-extreme-low",
       "effect": "audio_volume",
-      "schema_value": "0.1",
+      "schema_value": "0.0",
       "used_value": "0.5",
       "reason": "Audible floor inside the schema while the slow rate extreme stays audible"
     },

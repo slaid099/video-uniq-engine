@@ -772,10 +772,23 @@
           }
         },
         {
+          "name": "edge_detect",
+          "params": {
+            "edge_detect_enabled": true
+          }
+        },
+        {
           "name": "unsharp",
           "params": {
             "unsharp_min": 1.2,
             "unsharp_max": 1.2
+          }
+        },
+        {
+          "name": "curves",
+          "params": {
+            "curves_probability_min": 1.0,
+            "curves_probability_max": 1.0
           }
         },
         {
@@ -805,20 +818,6 @@
             "pip_self_blur_blur_sigma_max": 50.0,
             "pip_self_blur_scale_min": 0.85,
             "pip_self_blur_scale_max": 0.85
-          }
-        },
-        {
-          "name": "curves",
-          "params": {
-            "curves_probability_min": 1.0,
-            "curves_probability_max": 1.0
-          }
-        },
-        {
-          "name": "brightness",
-          "params": {
-            "brightness_min": 1.25,
-            "brightness_max": 1.25
           }
         }
       ],

@@ -56,8 +56,8 @@ _CASCADES = {
     ),
     "probe-video-cascade-all-with-approved": _words(
         "dct_perturb pixel_perturb ghost_composite particles frame_blend "
-        "frame_ghosting gate_weave camera_jitter zoom_breathing "
-        "unsharp rotate rotation_wobble pip_composite curves brightness"
+        "frame_ghosting gate_weave camera_jitter zoom_breathing edge_detect "
+        "unsharp curves rotate rotation_wobble pip_composite"
     ),
     "probe-video-cascade-approved-rotate-selfblur": _words(
         "dct_perturb rotate rotation_wobble pip_composite pixel_perturb "

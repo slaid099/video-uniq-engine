@@ -12,6 +12,45 @@
   },
   "max_output_bytes": 50000000,
   "candidate_rule": "video_candidate is true when at least one tune comparison passed or carries no video_fingerprint_match code; both_candidate also requires no audio_fingerprint_match code in that comparison",
+  "totals": {
+    "comparisons": 240,
+    "passed": 0,
+    "failed": 240,
+    "skipped": 0,
+    "video_fingerprint_count": 195,
+    "audio_fingerprint_count": 240,
+    "video_broken": 45,
+    "audio_broken": 0,
+    "both_broken": 0,
+    "video_candidates": 8,
+    "both_candidates": 0,
+    "failure_codes": {
+      "audio_fingerprint_match": 240,
+      "video_fingerprint_match": 195
+    }
+  },
+  "aggregates": {
+    "failure_codes": {
+      "audio_fingerprint_match": 240,
+      "video_fingerprint_match": 195
+    }
+  },
+  "rejections": [],
+  "external": {
+    "content_id_judge_version": "2026-12-21.1",
+    "corpus_dir": "$CORPUS_DIR",
+    "assets_dir": "$ASSETS",
+    "content_id_dir": "$CONTENT_ID_DIR",
+    "ffmpeg_dir": "$FFMPEG_DIR",
+    "uv_cache_dir": "$UV_CACHE_DIR",
+    "heavy_lock": "$HEAVY_LOCK",
+    "sweep_output_dir": "$OUT_SWEEP",
+    "baseline_output_dir": "$OUT_BASELINE"
+  },
+  "rerun_commands": [
+    "PATH=$FFMPEG_DIR:$PATH UV_CACHE_DIR=$UV_CACHE_DIR flock $HEAVY_LOCK nice -n 10 uv run python -m video_uniq_engine.calibration sweep --manifest calibration/corpus/manifest.json --corpus-dir $CORPUS_DIR --cases calibration/cases/v0.5.0/probe-video.json --output-dir $OUT_SWEEP --split tune --no-contact-sheets",
+    "PATH=$FFMPEG_DIR:$PATH UV_CACHE_DIR=$UV_CACHE_DIR flock $HEAVY_LOCK nice -n 10 uv run python -m video_uniq_engine.calibration baseline --manifest calibration/corpus/manifest.json --corpus-dir $CORPUS_DIR --output-dir $OUT_BASELINE --split tune --copies 1 --renders-dir $OUT_SWEEP --judge-cmd \"uv run --directory $CONTENT_ID_DIR --no-sync content-id\" --timeout 120"
+  ],
   "cases": [
     {
       "case_id": "probe-video-dct-perturb",
@@ -2775,12 +2814,12 @@
         "gate_weave",
         "camera_jitter",
         "zoom_breathing",
+        "edge_detect",
         "unsharp",
+        "curves",
         "rotate",
         "rotation_wobble",
-        "pip_composite",
-        "curves",
-        "brightness"
+        "pip_composite"
       ],
       "params": {
         "dct_perturb": {
@@ -2858,9 +2897,16 @@
           "zoom_breathing_center_y_min": -1.0,
           "zoom_breathing_center_y_max": 1.0
         },
+        "edge_detect": {
+          "edge_detect_enabled": true
+        },
         "unsharp": {
           "unsharp_min": 1.2,
           "unsharp_max": 1.2
+        },
+        "curves": {
+          "curves_probability_min": 1.0,
+          "curves_probability_max": 1.0
         },
         "rotate": {
           "rotate_min": 4.0,
@@ -2881,23 +2927,15 @@
           "pip_self_blur_blur_sigma_max": 50.0,
           "pip_self_blur_scale_min": 0.85,
           "pip_self_blur_scale_max": 0.85
-        },
-        "curves": {
-          "curves_probability_min": 1.0,
-          "curves_probability_max": 1.0
-        },
-        "brightness": {
-          "brightness_min": 1.25,
-          "brightness_max": 1.25
         }
       },
       "comparisons": 8,
       "passed": 0,
       "failed": 8,
       "skipped": 0,
-      "video_fingerprint_count": 2,
+      "video_fingerprint_count": 0,
       "audio_fingerprint_count": 8,
-      "video_broken": 6,
+      "video_broken": 8,
       "audio_broken": 0,
       "both_broken": 0,
       "video_candidate": true,
@@ -2924,8 +2962,7 @@
           "category": "voice",
           "status": "failed",
           "failure_codes": [
-            "audio_fingerprint_match",
-            "video_fingerprint_match"
+            "audio_fingerprint_match"
           ]
         },
         {
@@ -2965,8 +3002,7 @@
           "category": "music",
           "status": "failed",
           "failure_codes": [
-            "audio_fingerprint_match",
-            "video_fingerprint_match"
+            "audio_fingerprint_match"
           ]
         }
       ]
@@ -3447,44 +3483,5 @@
         }
       ]
     }
-  ],
-  "totals": {
-    "comparisons": 240,
-    "passed": 0,
-    "failed": 240,
-    "skipped": 0,
-    "video_fingerprint_count": 197,
-    "audio_fingerprint_count": 240,
-    "video_broken": 43,
-    "audio_broken": 0,
-    "both_broken": 0,
-    "video_candidates": 8,
-    "both_candidates": 0,
-    "failure_codes": {
-      "video_fingerprint_match": 197,
-      "audio_fingerprint_match": 240
-    }
-  },
-  "aggregates": {
-    "failure_codes": {
-      "video_fingerprint_match": 197,
-      "audio_fingerprint_match": 240
-    }
-  },
-  "rejections": [],
-  "external": {
-    "content_id_judge_version": "2026-12-21.1",
-    "corpus_dir": "$CORPUS_DIR",
-    "assets_dir": "$ASSETS",
-    "content_id_dir": "$CONTENT_ID_DIR",
-    "ffmpeg_dir": "$FFMPEG_DIR",
-    "uv_cache_dir": "$UV_CACHE_DIR",
-    "heavy_lock": "$HEAVY_LOCK",
-    "sweep_output_dir": "$OUT_SWEEP",
-    "baseline_output_dir": "$OUT_BASELINE"
-  },
-  "rerun_commands": [
-    "PATH=$FFMPEG_DIR:$PATH UV_CACHE_DIR=$UV_CACHE_DIR flock $HEAVY_LOCK nice -n 10 uv run python -m video_uniq_engine.calibration sweep --manifest calibration/corpus/manifest.json --corpus-dir $CORPUS_DIR --cases calibration/cases/v0.5.0/probe-video.json --output-dir $OUT_SWEEP --split tune --no-contact-sheets",
-    "PATH=$FFMPEG_DIR:$PATH UV_CACHE_DIR=$UV_CACHE_DIR flock $HEAVY_LOCK nice -n 10 uv run python -m video_uniq_engine.calibration baseline --manifest calibration/corpus/manifest.json --corpus-dir $CORPUS_DIR --output-dir $OUT_BASELINE --split tune --copies 1 --renders-dir $OUT_SWEEP --judge-cmd \"uv run --directory $CONTENT_ID_DIR --no-sync content-id\" --timeout 120"
   ]
 }

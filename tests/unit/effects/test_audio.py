@@ -283,3 +283,13 @@ def test_pitch_and_rate_use_the_source_sample_rate(channels: int) -> None:
     assert graph.count("asetrate=44100*") == 2
     assert "aresample=44100" in graph
     assert plan.qc_profile.expected_audio_sample_rate == 44100
+
+
+def test_audio_replace_stays_a_separate_prepass_with_strength_parameters() -> None:
+    """The replacement keeps its own model and never joins the audio group."""
+    assert "audio_replace" not in AUDIO_EFFECT_MODELS
+    definition = EFFECT_REGISTRY["audio_replace"]
+    assert definition.group is None
+    fields = set(definition.params_model.model_fields)
+    assert {"audio_replace_strength_min", "audio_replace_strength_max"} <= fields
+    assert {"audio_replace_probability_min", "audio_replace_probability_max"} <= fields

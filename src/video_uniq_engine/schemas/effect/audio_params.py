@@ -184,7 +184,13 @@ class AudioSpectralPoisonParams(RangeModel):
 
 
 class AudioReplaceParams(RangeModel):
-    """Parameters of the deterministic external ``audio_replace`` pre-pass."""
+    """Parameters of the deterministic external ``audio_replace`` pre-pass.
+
+    ``strength`` is the mix weight of the replacement asset, not a probability:
+    ``1.0`` keeps the donor full replacement, ``0.0`` keeps the source audio and
+    a value in between mixes both tracks. The probability and channel-skip
+    ranges remain the only application gates.
+    """
 
     audio_replace_enabled: bool = True
     audio_replace_dir: str = Field(default="audio", min_length=1)
@@ -192,6 +198,8 @@ class AudioReplaceParams(RangeModel):
     audio_replace_probability_max: float = Field(default=0.7, ge=0.0, le=1.0)
     audio_replace_channel_skip_min: float = Field(default=0.2, ge=0.0, le=1.0)
     audio_replace_channel_skip_max: float = Field(default=0.4, ge=0.0, le=1.0)
+    audio_replace_strength_min: float = Field(default=1.0, ge=0.0, le=1.0, strict=True)
+    audio_replace_strength_max: float = Field(default=1.0, ge=0.0, le=1.0, strict=True)
     audio_replace_required: bool = False
 
     @field_validator("audio_replace_dir")

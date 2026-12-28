@@ -17,15 +17,14 @@ def audio_prepass_args(
 ) -> list[str]:
     """Build the looped-audio pre-pass that copies the source video stream.
 
-    The replacement audio is looped and normalized to the source sample rate
-    and layout, so the main render still consumes one predictable audio stream.
-    The Matroska container accepts any copied video codec, unlike MP4. Audio is
-    written as PCM so the single main render encodes AAC once: encoding it here
-    gives AVC sources an encoder-priming offset that shifts the copied video.
+    A full-strength replacement loops the asset and normalizes it to the source
+    sample rate and layout. A partial strength mixes both tracks with weights
+    ``1-strength``/``strength`` through one non-normalizing ``amix``; the first
+    video input is always stream-copied without filters. The Matroska container
+    accepts any copied video codec, unlike MP4. Audio is written as PCM so the
+    single main render encodes AAC once: encoding it here gives AVC sources an
+    encoder-priming offset that shifts the copied video.
     """
-    audio_filter = f"aresample=osr={prepass.output_sample_rate}"
-    if prepass.output_channel_layout is not None:
-        audio_filter = f"{audio_filter}:ochl={prepass.output_channel_layout}"
     return [
         "-v",
         "error",
@@ -36,6 +35,32 @@ def audio_prepass_args(
         "-1",
         "-i",
         str(prepass.asset_path),
+        *_audio_output_args(prepass),
+        "-shortest",
+        "-f",
+        "matroska",
+        str(temporary),
+    ]
+
+
+def _audio_output_args(prepass: AudioReplacePrepass) -> list[str]:
+    """Return the mapped audio filter and codec for the replacement mode."""
+    if prepass.mixes_source():
+        return [
+            "-map",
+            "0:v",
+            "-map",
+            "[aout]",
+            "-c:v",
+            "copy",
+            "-filter_complex",
+            prepass.audio_filter(),
+            "-ac",
+            str(prepass.output_channels),
+            "-c:a",
+            "pcm_s16le",
+        ]
+    return [
         "-map",
         "0:v",
         "-map",
@@ -43,15 +68,11 @@ def audio_prepass_args(
         "-c:v",
         "copy",
         "-af",
-        audio_filter,
+        prepass.audio_filter(),
         "-ac",
         str(prepass.output_channels),
         "-c:a",
         "pcm_s16le",
-        "-shortest",
-        "-f",
-        "matroska",
-        str(temporary),
     ]
 
 

@@ -11,7 +11,11 @@ from pydantic import ValidationError
 from tests.unit.effects.audio_helpers import context
 
 from video_uniq_engine.effects import config as asset_config
-from video_uniq_engine.effects.audio_replace import plan_audio_replace, replace_prepass_graph
+from video_uniq_engine.effects.audio_replace import (
+    _probability_skip,
+    plan_audio_replace,
+    replace_prepass_graph,
+)
 from video_uniq_engine.exceptions import EngineError
 from video_uniq_engine.render.audio_prepass import audio_prepass_args
 from video_uniq_engine.schemas.effect.audio_params import AudioReplaceParams
@@ -328,3 +332,250 @@ def test_two_identical_requests_plan_the_same_prepass(
     assert first.prepass_audio == second.prepass_audio
     assert first.applied_effects == second.applied_effects
     assert first.qc_profile == second.qc_profile
+
+
+@pytest.mark.parametrize(
+    ("roll", "probability", "skipped"),
+    [
+        (0.0, 0.0, True),
+        (0.0, 1.0, False),
+        (0.5, 0.5, True),
+        (0.499999, 0.5, False),
+        (0.999999, 1.0, False),
+    ],
+)
+def test_probability_gate_uses_the_shared_strict_boundary(
+    roll: float,
+    probability: float,
+    skipped: bool,
+) -> None:
+    """A roll equal to the probability skips, matching every audio branch."""
+    assert _probability_skip(roll, probability) is skipped
+
+
+def test_probability_one_applies_and_zero_skips(
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+) -> None:
+    """``p=1`` applies whenever the asset exists; ``p=0`` always skips."""
+    root, _ = _root(tmp_path, ("a.wav",))
+    _set_root(monkeypatch, root)
+    monkeypatch.setattr(asset_config, "probe_audio", _fake_probe)
+    applied = plan_audio_replace(context(seed=3), _params())
+    assert applied.applied_effects[0].applied is True
+    assert applied.applied_effects[0].reason is None
+
+    monkeypatch.delenv(asset_config.ASSET_ROOTS_ENV, raising=False)
+    skipped = plan_audio_replace(
+        context(seed=3),
+        _params(audio_replace_probability_min=0.0, audio_replace_probability_max=0.0),
+    )
+    assert skipped.applied_effects[0].applied is False
+    assert skipped.applied_effects[0].reason == "probability_skip"
+    assert skipped.prepass_audio is None
+
+
+def test_required_replace_probability_skip_is_not_a_preflight_error(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """``required`` never turns a probability skip into an asset error."""
+    monkeypatch.delenv(asset_config.ASSET_ROOTS_ENV, raising=False)
+    plan = plan_audio_replace(
+        context(seed=5),
+        _params(
+            audio_replace_required=True,
+            audio_replace_probability_min=0.0,
+            audio_replace_probability_max=0.0,
+        ),
+    )
+
+    assert plan.applied_effects[0].reason == "probability_skip"
+    assert plan.prepass_audio is None
+
+
+@pytest.mark.parametrize("strength", [0.4, 0.7, 1.0])
+def test_ladder_strength_always_applies(
+    strength: float,
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+) -> None:
+    """Weak/medium/strong apply without probability or channel skips."""
+    root, _ = _root(tmp_path, ("a.wav",))
+    _set_root(monkeypatch, root)
+    monkeypatch.setattr(asset_config, "probe_audio", _fake_probe)
+    plan = plan_audio_replace(
+        context(seed=9),
+        _params(
+            audio_replace_strength_min=strength,
+            audio_replace_strength_max=strength,
+        ),
+    )
+    entry = plan.applied_effects[0]
+
+    assert plan.prepass_audio is not None
+    assert plan.prepass_audio.strength == strength
+    assert entry.applied is True
+    assert entry.reason is None
+    assert entry.params["strength"] == strength
+    assert entry.params["probability"] == 1.0
+    assert entry.params["roll"] < 1.0
+    assert entry.params["skip_threshold"] == 0.0
+    assert entry.params["skip_roll"] >= 0.0
+
+
+def test_default_strength_keeps_the_asset_only_prepass(
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+) -> None:
+    """The donor default remains a full replacement without a mix branch."""
+    root, _ = _root(tmp_path, ("a.wav",))
+    _set_root(monkeypatch, root)
+    monkeypatch.setattr(asset_config, "probe_audio", _fake_probe)
+    plan = plan_audio_replace(context(), _params())
+    prepass = plan.prepass_audio
+    assert prepass is not None
+
+    assert prepass.strength == 1.0
+    assert prepass.mixes_source() is False
+    graph = replace_prepass_graph(prepass)
+    assert "amix" not in graph
+    assert "-map 1:a" in graph
+    args = audio_prepass_args(Path("/tmp/input.mp4"), Path("/tmp/out.mkv"), prepass)
+    assert "-filter_complex" not in args
+    assert args[args.index("-map") + 1] == "0:v"
+    assert "1:a" in args
+    assert args[args.index("-c:v") + 1] == "copy"
+
+
+@pytest.mark.parametrize(
+    ("strength", "weights"),
+    [(0.4, "0.600000 0.400000"), (0.7, "0.300000 0.700000")],
+)
+def test_partial_strength_builds_a_weighted_mix(
+    strength: float,
+    weights: str,
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+) -> None:
+    """A partial strength mixes both tracks and never filters the video."""
+    root, _ = _root(tmp_path, ("a.wav",))
+    _set_root(monkeypatch, root)
+    monkeypatch.setattr(asset_config, "probe_audio", _fake_probe)
+    plan = plan_audio_replace(
+        context(),
+        _params(
+            audio_replace_strength_min=strength,
+            audio_replace_strength_max=strength,
+        ),
+    )
+    prepass = plan.prepass_audio
+    assert prepass is not None
+    graph = replace_prepass_graph(prepass)
+
+    assert prepass.strength == strength
+    assert prepass.mixes_source() is True
+    for fragment in (
+        "[0:a]",
+        "[1:a]",
+        "amix=inputs=2",
+        f"weights='{weights}'",
+        "normalize=0",
+        "apad",
+        "atrim=duration=3.000000",
+        "-filter_complex",
+        "-map [aout]",
+        "-c:v copy",
+    ):
+        assert fragment in graph
+    assert "amix" in prepass.audio_filter()
+
+    args = audio_prepass_args(Path("/tmp/input.mp4"), Path("/tmp/out.mkv"), prepass)
+    assert "-filter_complex" in args
+    assert "-vf" not in args
+    assert args[args.index("-map") + 1] == "0:v"
+    assert "[aout]" in args
+    assert args[args.index("-c:v") + 1] == "copy"
+    assert args[args.index("-c:a") + 1] == "pcm_s16le"
+
+
+def test_silent_source_uses_the_asset_only_branch_at_partial_strength(
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+) -> None:
+    """Without a source audio track there is nothing to mix, so the asset wins."""
+    root, _ = _root(tmp_path, ("a.wav",))
+    _set_root(monkeypatch, root)
+    monkeypatch.setattr(asset_config, "probe_audio", _fake_probe)
+    plan = plan_audio_replace(
+        context(has_audio=False),
+        _params(
+            audio_replace_strength_min=0.4,
+            audio_replace_strength_max=0.4,
+        ),
+    )
+    prepass = plan.prepass_audio
+    assert prepass is not None
+
+    assert prepass.source_sample_rate is None
+    assert prepass.mixes_source() is False
+    assert "amix" not in replace_prepass_graph(prepass)
+
+
+def test_zero_strength_keeps_the_source_without_asset_access(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """``strength=0`` is the source track and never touches the asset pool."""
+    monkeypatch.delenv(asset_config.ASSET_ROOTS_ENV, raising=False)
+    plan = plan_audio_replace(
+        context(),
+        _params(
+            audio_replace_required=True,
+            audio_replace_strength_min=0.0,
+            audio_replace_strength_max=0.0,
+        ),
+    )
+    entry = plan.applied_effects[0]
+
+    assert entry.applied is False
+    assert entry.reason == "zero_strength"
+    assert entry.params["strength"] == 0.0
+    assert plan.prepass_audio is None
+    assert plan.provides_audio is False
+
+
+def test_strength_range_is_seeded_and_replayable(
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+) -> None:
+    """A strength range draws one deterministic weight per seed."""
+    root, _ = _root(tmp_path, ("a.wav", "b.wav"))
+    _set_root(monkeypatch, root)
+    monkeypatch.setattr(asset_config, "probe_audio", _fake_probe)
+    params = _params(audio_replace_strength_min=0.25, audio_replace_strength_max=0.75)
+
+    first = plan_audio_replace(context(seed=11), params)
+    second = plan_audio_replace(context(seed=11), params)
+    values = {
+        plan_audio_replace(context(seed=seed), params).prepass_audio.strength
+        for seed in (11, 12, 13, 14)
+    }
+
+    assert first.prepass_audio == second.prepass_audio
+    assert len(values) > 1
+    assert all(0.25 <= value <= 0.75 for value in values)
+
+
+def test_different_seeds_change_the_replacement_draws(
+    monkeypatch: pytest.MonkeyPatch,
+    tmp_path: Path,
+) -> None:
+    """Different seeds deterministically vary the asset and the strength."""
+    root, _ = _root(tmp_path, ("a.wav", "b.wav"))
+    _set_root(monkeypatch, root)
+    monkeypatch.setattr(asset_config, "probe_audio", _fake_probe)
+    params = _params(audio_replace_strength_min=0.2, audio_replace_strength_max=0.8)
+    plans = [plan_audio_replace(context(seed=seed), params) for seed in range(4)]
+    prepasses = [plan.prepass_audio for plan in plans]
+
+    assert len({prepass.asset_path for prepass in prepasses}) > 1
+    assert len({prepass.strength for prepass in prepasses}) > 1

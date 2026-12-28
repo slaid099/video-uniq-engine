@@ -77,6 +77,14 @@
     "forced_channel_skip": 0.0,
     "note": "Every gated effect in the probe-v2 cases is forced with probability min=max=1.0 and channel skip min=max=0.0; only engine-side mono/stereo and mutex rules may skip an effect and such skips are recorded below."
   },
+  "audible_floor": {
+    "case_id": "probe-v2-extreme-low",
+    "effect": "audio_rate",
+    "schema_value": "0.1",
+    "used_value": "0.15",
+    "volume": 0.5,
+    "evidence": "audio_rate 0.1 in the full low stack failed audio_level with integrated -70 LUFS on voice/53_02_05 even at audio_volume 1.0 and loudnorm I=-20; audio_rate 0.15 passed QC on 8 of 8 tune clips."
+  },
   "bounds": [
     {
       "case_id": "probe-v2-combo-volume-bass-treble-mid-loudnorm",
@@ -103,8 +111,15 @@
       "case_id": "probe-v2-extreme-low",
       "effect": "audio_rate",
       "schema_value": "0.1",
+      "used_value": "0.15",
+      "reason": "Nearest tested audible rate: 0.1 hit audio_level silence on voice/53_02_05 even at volume 1.0 and loudnorm I=-20; 0.15 passed QC on all 8 tune clips"
+    },
+    {
+      "case_id": "probe-v2-extreme-low",
+      "effect": "audio_volume",
+      "schema_value": "0.1",
       "used_value": "0.5",
-      "reason": "0.1 rendered inaudible (audio_level silence); 0.5 keeps the slow extreme audible"
+      "reason": "Audible floor inside the schema while the slow rate extreme stays audible"
     },
     {
       "case_id": "probe-v2-extreme-low",
@@ -841,13 +856,13 @@
         },
         "audio_rate": {
           "audio_rate_enabled": true,
-          "audio_rate_min": 0.5,
-          "audio_rate_max": 0.5
+          "audio_rate_min": 0.15,
+          "audio_rate_max": 0.15
         },
         "audio_volume": {
           "audio_volume_enabled": true,
-          "audio_volume_min": 0.1,
-          "audio_volume_max": 0.1
+          "audio_volume_min": 0.5,
+          "audio_volume_max": 0.5
         },
         "audio_bass": {
           "audio_bass_enabled": true,

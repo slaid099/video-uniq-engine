@@ -212,16 +212,16 @@
           "name": "audio_rate",
           "params": {
             "audio_rate_enabled": true,
-            "audio_rate_min": 0.5,
-            "audio_rate_max": 0.5
+            "audio_rate_min": 0.15,
+            "audio_rate_max": 0.15
           }
         },
         {
           "name": "audio_volume",
           "params": {
             "audio_volume_enabled": true,
-            "audio_volume_min": 0.1,
-            "audio_volume_max": 0.1
+            "audio_volume_min": 0.5,
+            "audio_volume_max": 0.5
           }
         },
         {

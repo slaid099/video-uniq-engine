@@ -90,6 +90,15 @@
 | --- | ---: |
 | none | 0 |
 
+## Audible floor
+
+- Case: `probe-v2-extreme-low`
+- Effect: `audio_rate`
+- Schema value: 0.1
+- Used value: 0.15
+- audio_volume used: 0.5
+- Evidence: audio_rate 0.1 in the full low stack failed audio_level with integrated -70 LUFS on voice/53_02_05 even at audio_volume 1.0 and loudnorm I=-20; audio_rate 0.15 passed QC on 8 of 8 tune clips.
+
 ## Bounds
 
 | case | effect | schema value | used value | reason |
@@ -97,7 +106,8 @@
 | `probe-v2-combo-volume-bass-treble-mid-loudnorm` | `loudnorm` | lra 0 | lra 1 | FFmpeg loudnorm accepts LRA in [1, 50]; schema-valid 0 aborts the render |
 | `probe-v2-combo-pitch-rate-bass-treble-loudnorm` | `loudnorm` | lra 0 | lra 1 | FFmpeg loudnorm accepts LRA in [1, 50]; schema-valid 0 aborts the render |
 | `probe-v2-combo-reverb-noise-phaser-swap-widen-loudnorm` | `loudnorm` | lra 0 | lra 1 | FFmpeg loudnorm accepts LRA in [1, 50]; schema-valid 0 aborts the render |
-| `probe-v2-extreme-low` | `audio_rate` | 0.1 | 0.5 | 0.1 rendered inaudible (audio_level silence); 0.5 keeps the slow extreme audible |
+| `probe-v2-extreme-low` | `audio_rate` | 0.1 | 0.15 | Nearest tested audible rate: 0.1 hit audio_level silence on voice/53_02_05 even at volume 1.0 and loudnorm I=-20; 0.15 passed QC on all 8 tune clips |
+| `probe-v2-extreme-low` | `audio_volume` | 0.1 | 0.5 | Audible floor inside the schema while the slow rate extreme stays audible |
 | `probe-v2-extreme-low` | `loudnorm` | lra 0 | lra 1 | FFmpeg loudnorm accepts LRA in [1, 50]; schema-valid 0 aborts the render |
 | `probe-v2-extreme-high` | `loudnorm` | i 0 | i -5 | FFmpeg loudnorm accepts I in [-70, -5]; schema-valid 0 aborts the render |
 | `probe-v2-extreme-high` | `loudnorm` | tp 0 | tp -1 | tp 0 tripped the QC audio peak limit; -1 stays inside the schema |

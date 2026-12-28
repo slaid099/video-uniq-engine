@@ -43,7 +43,8 @@ _FORBIDDEN_TOKENS = (
 )
 _FORBIDDEN = _FORBIDDEN_TOKENS.split()
 _BOUNDS = (
-    ("probe-v2-extreme-low", "audio_rate", "0.5"),
+    ("probe-v2-extreme-low", "audio_rate", "0.15"),
+    ("probe-v2-extreme-low", "audio_volume", "0.5"),
     ("probe-v2-extreme-high", "loudnorm", "i -5"),
     ("probe-v2-extreme-high", "loudnorm", "tp -1"),
     ("probe-v2-extreme-low", "loudnorm", "lra 1"),
@@ -122,8 +123,9 @@ def test_probe_v2_cases_force_application_and_stay_inside_schema() -> None:
         0.5,
         2.0,
     )
-    assert low["audio_rate"]["audio_rate_min"] == 0.5
+    assert low["audio_rate"]["audio_rate_min"] == 0.15
     assert high["audio_rate"]["audio_rate_max"] == 3.0
+    assert low["audio_volume"]["audio_volume_min"] == 0.5
     assert 0.0 < low["audio_volume"]["audio_volume_min"] < 1.0
     expected = (
         ("audio_bass", "audio_bass_min", -20.0),
@@ -262,18 +264,11 @@ def test_probe_v2_report_records_application_skips_and_bounds() -> None:
         (bound["case_id"], bound["effect"], bound["used_value"]) for bound in report["bounds"]
     }
     assert set(_BOUNDS) <= bounds
-    external = report["external"]
-    for key in (
-        "corpus_dir",
-        "assets_dir",
-        "content_id_dir",
-        "ffmpeg_dir",
-        "uv_cache_dir",
-        "heavy_lock",
-        "sweep_dir",
-        "baseline_dir",
-    ):
-        assert external[key].startswith("$")
+    floor = report["audible_floor"]
+    assert floor["used_value"] == "0.15" and floor["volume"] == 0.5
+    assert "audio_level" in floor["evidence"]
+    assert len(report["external"]) == 8
+    assert all(value.startswith("$") for value in report["external"].values())
     commands = report["rerun_commands"]
     assert len(commands) == 2
     assert "calibration sweep" in commands[0] and "--no-contact-sheets" in commands[0]

@@ -1,0 +1,567 @@
+{
+  "cases": [
+    {
+      "id": "probe-audio-replace-weak",
+      "effects": [
+        {
+          "name": "audio_replace",
+          "params": {
+            "audio_replace_enabled": true,
+            "audio_replace_dir": "audio",
+            "audio_replace_probability_min": 1.0,
+            "audio_replace_probability_max": 1.0,
+            "audio_replace_channel_skip_min": 0.0,
+            "audio_replace_channel_skip_max": 0.0,
+            "audio_replace_strength_min": 0.4,
+            "audio_replace_strength_max": 0.4,
+            "audio_replace_required": true
+          }
+        }
+      ],
+      "attempts": [
+        0
+      ]
+    },
+    {
+      "id": "probe-audio-replace-medium",
+      "effects": [
+        {
+          "name": "audio_replace",
+          "params": {
+            "audio_replace_enabled": true,
+            "audio_replace_dir": "audio",
+            "audio_replace_probability_min": 1.0,
+            "audio_replace_probability_max": 1.0,
+            "audio_replace_channel_skip_min": 0.0,
+            "audio_replace_channel_skip_max": 0.0,
+            "audio_replace_strength_min": 0.7,
+            "audio_replace_strength_max": 0.7,
+            "audio_replace_required": true
+          }
+        }
+      ],
+      "attempts": [
+        0
+      ]
+    },
+    {
+      "id": "probe-audio-replace-strong",
+      "effects": [
+        {
+          "name": "audio_replace",
+          "params": {
+            "audio_replace_enabled": true,
+            "audio_replace_dir": "audio",
+            "audio_replace_probability_min": 1.0,
+            "audio_replace_probability_max": 1.0,
+            "audio_replace_channel_skip_min": 0.0,
+            "audio_replace_channel_skip_max": 0.0,
+            "audio_replace_strength_min": 1.0,
+            "audio_replace_strength_max": 1.0,
+            "audio_replace_required": true
+          }
+        }
+      ],
+      "attempts": [
+        0
+      ]
+    },
+    {
+      "id": "probe-audio-pitch-strong",
+      "effects": [
+        {
+          "name": "audio_pitch",
+          "params": {
+            "audio_pitch_enabled": true,
+            "audio_pitch_min": 0.5,
+            "audio_pitch_max": 2.0
+          }
+        }
+      ],
+      "attempts": [
+        0
+      ]
+    },
+    {
+      "id": "probe-audio-rate-strong",
+      "effects": [
+        {
+          "name": "audio_rate",
+          "params": {
+            "audio_rate_enabled": true,
+            "audio_rate_min": 0.1,
+            "audio_rate_max": 3.0
+          }
+        }
+      ],
+      "attempts": [
+        0
+      ]
+    },
+    {
+      "id": "probe-audio-volume-strong",
+      "effects": [
+        {
+          "name": "audio_volume",
+          "params": {
+            "audio_volume_enabled": true,
+            "audio_volume_min": 0.5,
+            "audio_volume_max": 0.5
+          }
+        }
+      ],
+      "attempts": [
+        0
+      ]
+    },
+    {
+      "id": "probe-audio-bass-strong",
+      "effects": [
+        {
+          "name": "audio_bass",
+          "params": {
+            "audio_bass_enabled": true,
+            "audio_bass_probability_min": 1.0,
+            "audio_bass_probability_max": 1.0,
+            "audio_bass_min": -20.0,
+            "audio_bass_max": -20.0,
+            "audio_bass_frequency": 100.0
+          }
+        }
+      ],
+      "attempts": [
+        0
+      ]
+    },
+    {
+      "id": "probe-audio-midrange-strong",
+      "effects": [
+        {
+          "name": "audio_midrange",
+          "params": {
+            "audio_midrange_enabled": true,
+            "audio_midrange_probability_min": 1.0,
+            "audio_midrange_probability_max": 1.0,
+            "audio_midrange_min": -20.0,
+            "audio_midrange_max": -20.0,
+            "audio_midrange_frequency": 1000.0,
+            "audio_midrange_q": 1.0
+          }
+        }
+      ],
+      "attempts": [
+        0
+      ]
+    },
+    {
+      "id": "probe-audio-treble-strong",
+      "effects": [
+        {
+          "name": "audio_treble",
+          "params": {
+            "audio_treble_enabled": true,
+            "audio_treble_probability_min": 1.0,
+            "audio_treble_probability_max": 1.0,
+            "audio_treble_min": -20.0,
+            "audio_treble_max": -20.0,
+            "audio_treble_frequency": 3000.0
+          }
+        }
+      ],
+      "attempts": [
+        0
+      ]
+    },
+    {
+      "id": "probe-audio-echo-strong",
+      "effects": [
+        {
+          "name": "audio_echo",
+          "params": {
+            "audio_echo_enabled": true,
+            "audio_echo_probability_min": 1.0,
+            "audio_echo_probability_max": 1.0,
+            "audio_echo_delay_min": 1000,
+            "audio_echo_delay_max": 1000,
+            "audio_echo_decay_min": 1.0,
+            "audio_echo_decay_max": 1.0,
+            "audio_echo_in_gain": 0.5,
+            "audio_echo_out_gain": 0.4
+          }
+        }
+      ],
+      "attempts": [
+        0
+      ]
+    },
+    {
+      "id": "probe-audio-reverb-strong",
+      "effects": [
+        {
+          "name": "audio_reverb",
+          "params": {
+            "audio_reverb_enabled": true,
+            "audio_reverb_probability_min": 1.0,
+            "audio_reverb_probability_max": 1.0,
+            "audio_reverb_delay_min": 500,
+            "audio_reverb_delay_max": 500,
+            "audio_reverb_decay_min": 1.0,
+            "audio_reverb_decay_max": 1.0,
+            "audio_reverb_in_gain": 0.5,
+            "audio_reverb_out_gain": 0.4
+          }
+        }
+      ],
+      "attempts": [
+        0
+      ]
+    },
+    {
+      "id": "probe-audio-noise-strong",
+      "effects": [
+        {
+          "name": "audio_noise",
+          "params": {
+            "audio_noise_enabled": true,
+            "audio_noise_probability_min": 1.0,
+            "audio_noise_probability_max": 1.0,
+            "audio_noise_level_min": 0.1,
+            "audio_noise_level_max": 0.1,
+            "audio_noise_color": "pink"
+          }
+        }
+      ],
+      "attempts": [
+        0
+      ]
+    },
+    {
+      "id": "probe-audio-stereo-swap-strong",
+      "effects": [
+        {
+          "name": "audio_stereo_swap",
+          "params": {
+            "audio_stereo_swap_enabled": true,
+            "audio_stereo_swap_probability_min": 1.0,
+            "audio_stereo_swap_probability_max": 1.0
+          }
+        }
+      ],
+      "attempts": [
+        0
+      ]
+    },
+    {
+      "id": "probe-audio-phaser-strong",
+      "effects": [
+        {
+          "name": "audio_phaser",
+          "params": {
+            "audio_phaser_enabled": true,
+            "audio_phaser_probability_min": 1.0,
+            "audio_phaser_probability_max": 1.0
+          }
+        }
+      ],
+      "attempts": [
+        0
+      ]
+    },
+    {
+      "id": "probe-audio-stereo-widen-strong",
+      "effects": [
+        {
+          "name": "audio_stereo_widen",
+          "params": {
+            "audio_stereo_widen_enabled": true,
+            "audio_stereo_widen_probability_min": 1.0,
+            "audio_stereo_widen_probability_max": 1.0,
+            "audio_stereo_widen_min": 2.0,
+            "audio_stereo_widen_max": 2.0
+          }
+        }
+      ],
+      "attempts": [
+        0
+      ]
+    },
+    {
+      "id": "probe-loudnorm-strong",
+      "effects": [
+        {
+          "name": "loudnorm",
+          "params": {
+            "loudnorm_enabled": true,
+            "loudnorm_probability_min": 1.0,
+            "loudnorm_probability_max": 1.0,
+            "loudnorm_i_min": -40.0,
+            "loudnorm_i_max": -30.0,
+            "loudnorm_tp_min": -9.0,
+            "loudnorm_tp_max": -9.0,
+            "loudnorm_lra_min": 0.0,
+            "loudnorm_lra_max": 20.0
+          }
+        }
+      ],
+      "attempts": [
+        0
+      ]
+    },
+    {
+      "id": "probe-audio-spectral-poison-strong",
+      "effects": [
+        {
+          "name": "audio_spectral_poison",
+          "params": {
+            "audio_spectral_poison_enabled": true,
+            "audio_spectral_poison_channel_skip_min": 0.0,
+            "audio_spectral_poison_channel_skip_max": 0.0,
+            "audio_spectral_poison_freq_min": 1000.0,
+            "audio_spectral_poison_freq_max": 24000.0,
+            "audio_spectral_poison_noise_level_min": 0.1,
+            "audio_spectral_poison_noise_level_max": 0.1
+          }
+        }
+      ],
+      "attempts": [
+        0
+      ]
+    },
+    {
+      "id": "probe-combo-audio-replace-strong",
+      "effects": [
+        {
+          "name": "audio_replace",
+          "params": {
+            "audio_replace_enabled": true,
+            "audio_replace_dir": "audio",
+            "audio_replace_probability_min": 1.0,
+            "audio_replace_probability_max": 1.0,
+            "audio_replace_channel_skip_min": 0.0,
+            "audio_replace_channel_skip_max": 0.0,
+            "audio_replace_strength_min": 1.0,
+            "audio_replace_strength_max": 1.0,
+            "audio_replace_required": true
+          }
+        },
+        {
+          "name": "audio_reverb",
+          "params": {
+            "audio_reverb_enabled": true,
+            "audio_reverb_probability_min": 1.0,
+            "audio_reverb_probability_max": 1.0,
+            "audio_reverb_delay_min": 500,
+            "audio_reverb_delay_max": 500,
+            "audio_reverb_decay_min": 1.0,
+            "audio_reverb_decay_max": 1.0,
+            "audio_reverb_in_gain": 0.5,
+            "audio_reverb_out_gain": 0.4
+          }
+        },
+        {
+          "name": "audio_phaser",
+          "params": {
+            "audio_phaser_enabled": true,
+            "audio_phaser_probability_min": 1.0,
+            "audio_phaser_probability_max": 1.0
+          }
+        },
+        {
+          "name": "audio_noise",
+          "params": {
+            "audio_noise_enabled": true,
+            "audio_noise_probability_min": 1.0,
+            "audio_noise_probability_max": 1.0,
+            "audio_noise_level_min": 0.1,
+            "audio_noise_level_max": 0.1,
+            "audio_noise_color": "pink"
+          }
+        },
+        {
+          "name": "audio_stereo_swap",
+          "params": {
+            "audio_stereo_swap_enabled": true,
+            "audio_stereo_swap_probability_min": 1.0,
+            "audio_stereo_swap_probability_max": 1.0
+          }
+        }
+      ],
+      "attempts": [
+        0
+      ]
+    },
+    {
+      "id": "probe-combo-audio-replace-eq",
+      "effects": [
+        {
+          "name": "audio_replace",
+          "params": {
+            "audio_replace_enabled": true,
+            "audio_replace_dir": "audio",
+            "audio_replace_probability_min": 1.0,
+            "audio_replace_probability_max": 1.0,
+            "audio_replace_channel_skip_min": 0.0,
+            "audio_replace_channel_skip_max": 0.0,
+            "audio_replace_strength_min": 1.0,
+            "audio_replace_strength_max": 1.0,
+            "audio_replace_required": true
+          }
+        },
+        {
+          "name": "audio_volume",
+          "params": {
+            "audio_volume_enabled": true,
+            "audio_volume_min": 0.5,
+            "audio_volume_max": 0.5
+          }
+        },
+        {
+          "name": "audio_bass",
+          "params": {
+            "audio_bass_enabled": true,
+            "audio_bass_probability_min": 1.0,
+            "audio_bass_probability_max": 1.0,
+            "audio_bass_min": -20.0,
+            "audio_bass_max": -20.0,
+            "audio_bass_frequency": 100.0
+          }
+        },
+        {
+          "name": "audio_treble",
+          "params": {
+            "audio_treble_enabled": true,
+            "audio_treble_probability_min": 1.0,
+            "audio_treble_probability_max": 1.0,
+            "audio_treble_min": -20.0,
+            "audio_treble_max": -20.0,
+            "audio_treble_frequency": 3000.0
+          }
+        },
+        {
+          "name": "loudnorm",
+          "params": {
+            "loudnorm_enabled": true,
+            "loudnorm_probability_min": 1.0,
+            "loudnorm_probability_max": 1.0,
+            "loudnorm_i_min": -40.0,
+            "loudnorm_i_max": -30.0,
+            "loudnorm_tp_min": -9.0,
+            "loudnorm_tp_max": -9.0,
+            "loudnorm_lra_min": 0.0,
+            "loudnorm_lra_max": 20.0
+          }
+        }
+      ],
+      "attempts": [
+        0
+      ]
+    },
+    {
+      "id": "probe-combo-audio-pitch-rate",
+      "effects": [
+        {
+          "name": "audio_pitch",
+          "params": {
+            "audio_pitch_enabled": true,
+            "audio_pitch_min": 0.5,
+            "audio_pitch_max": 2.0
+          }
+        },
+        {
+          "name": "audio_rate",
+          "params": {
+            "audio_rate_enabled": true,
+            "audio_rate_min": 0.1,
+            "audio_rate_max": 3.0
+          }
+        },
+        {
+          "name": "audio_volume",
+          "params": {
+            "audio_volume_enabled": true,
+            "audio_volume_min": 0.5,
+            "audio_volume_max": 0.5
+          }
+        },
+        {
+          "name": "audio_midrange",
+          "params": {
+            "audio_midrange_enabled": true,
+            "audio_midrange_probability_min": 1.0,
+            "audio_midrange_probability_max": 1.0,
+            "audio_midrange_min": -20.0,
+            "audio_midrange_max": -20.0,
+            "audio_midrange_frequency": 1000.0,
+            "audio_midrange_q": 1.0
+          }
+        },
+        {
+          "name": "audio_echo",
+          "params": {
+            "audio_echo_enabled": true,
+            "audio_echo_probability_min": 1.0,
+            "audio_echo_probability_max": 1.0,
+            "audio_echo_delay_min": 1000,
+            "audio_echo_delay_max": 1000,
+            "audio_echo_decay_min": 1.0,
+            "audio_echo_decay_max": 1.0,
+            "audio_echo_in_gain": 0.5,
+            "audio_echo_out_gain": 0.4
+          }
+        }
+      ],
+      "attempts": [
+        0
+      ]
+    },
+    {
+      "id": "probe-combo-audio-spectral-stereo",
+      "effects": [
+        {
+          "name": "audio_spectral_poison",
+          "params": {
+            "audio_spectral_poison_enabled": true,
+            "audio_spectral_poison_channel_skip_min": 0.0,
+            "audio_spectral_poison_channel_skip_max": 0.0,
+            "audio_spectral_poison_freq_min": 1000.0,
+            "audio_spectral_poison_freq_max": 24000.0,
+            "audio_spectral_poison_noise_level_min": 0.1,
+            "audio_spectral_poison_noise_level_max": 0.1
+          }
+        },
+        {
+          "name": "audio_stereo_widen",
+          "params": {
+            "audio_stereo_widen_enabled": true,
+            "audio_stereo_widen_probability_min": 1.0,
+            "audio_stereo_widen_probability_max": 1.0,
+            "audio_stereo_widen_min": 2.0,
+            "audio_stereo_widen_max": 2.0
+          }
+        },
+        {
+          "name": "audio_stereo_swap",
+          "params": {
+            "audio_stereo_swap_enabled": true,
+            "audio_stereo_swap_probability_min": 1.0,
+            "audio_stereo_swap_probability_max": 1.0
+          }
+        },
+        {
+          "name": "audio_noise",
+          "params": {
+            "audio_noise_enabled": true,
+            "audio_noise_probability_min": 1.0,
+            "audio_noise_probability_max": 1.0,
+            "audio_noise_level_min": 0.1,
+            "audio_noise_level_max": 0.1,
+            "audio_noise_color": "pink"
+          }
+        }
+      ],
+      "attempts": [
+        0
+      ]
+    }
+  ]
+}

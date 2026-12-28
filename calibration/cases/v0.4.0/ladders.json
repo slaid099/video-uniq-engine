@@ -1,0 +1,64 @@
+{
+  "cases": [
+    {
+      "id": "ladder-audio-replace-weak",
+      "effects": [
+        {
+          "name": "audio_replace",
+          "params": {
+            "audio_replace_enabled": true,
+            "audio_replace_dir": "audio",
+            "audio_replace_probability_min": 1.0,
+            "audio_replace_probability_max": 1.0,
+            "audio_replace_channel_skip_min": 0.0,
+            "audio_replace_channel_skip_max": 0.0,
+            "audio_replace_strength_min": 0.4,
+            "audio_replace_strength_max": 0.4,
+            "audio_replace_required": true
+          }
+        }
+      ],
+      "attempts": [0]
+    },
+    {
+      "id": "ladder-audio-replace-medium",
+      "effects": [
+        {
+          "name": "audio_replace",
+          "params": {
+            "audio_replace_enabled": true,
+            "audio_replace_dir": "audio",
+            "audio_replace_probability_min": 1.0,
+            "audio_replace_probability_max": 1.0,
+            "audio_replace_channel_skip_min": 0.0,
+            "audio_replace_channel_skip_max": 0.0,
+            "audio_replace_strength_min": 0.7,
+            "audio_replace_strength_max": 0.7,
+            "audio_replace_required": true
+          }
+        }
+      ],
+      "attempts": [0]
+    },
+    {
+      "id": "ladder-audio-replace-strong",
+      "effects": [
+        {
+          "name": "audio_replace",
+          "params": {
+            "audio_replace_enabled": true,
+            "audio_replace_dir": "audio",
+            "audio_replace_probability_min": 1.0,
+            "audio_replace_probability_max": 1.0,
+            "audio_replace_channel_skip_min": 0.0,
+            "audio_replace_channel_skip_max": 0.0,
+            "audio_replace_strength_min": 1.0,
+            "audio_replace_strength_max": 1.0,
+            "audio_replace_required": true
+          }
+        }
+      ],
+      "attempts": [0]
+    }
+  ]
+}

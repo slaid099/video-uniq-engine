@@ -1,0 +1,562 @@
+{
+  "version": "v0.4.0",
+  "case_file": "calibration/cases/v0.4.0/combo.json",
+  "corpus_manifest": "calibration/corpus/manifest.json",
+  "split": "tune",
+  "copies": 1,
+  "judge_version": "2026-12-21.1",
+  "candidate_source": {
+    "probe_report": "calibration/reports/v0.4.0/probe.json",
+    "case_id": "probe-audio-replace-strong",
+    "effect": "audio_replace",
+    "strength": 1.0,
+    "probability": 1.0,
+    "channel_skip": 0.0
+  },
+  "counts": {
+    "cases": 4,
+    "videos": 8,
+    "comparisons": 32
+  },
+  "totals": {
+    "comparisons": 32,
+    "passed": 0,
+    "failed": 32,
+    "unverified": 0,
+    "judge_errors": 0,
+    "render_errors": 0,
+    "failure_codes": {
+      "audio_fingerprint_match": 12,
+      "video_fingerprint_match": 32
+    }
+  },
+  "qc": {
+    "runs": 32,
+    "passed": 32,
+    "failed": 0
+  },
+  "approved_video_bounds": {
+    "source": "calibration/approvals/v0.3.0.json",
+    "rotate_max_degrees": 4.0,
+    "rotation_wobble_depth_max_degrees": 2.0,
+    "pip_self_blur_scale": 0.85,
+    "pip_self_blur_zoom": [
+      1.1,
+      1.3
+    ],
+    "pip_self_blur_blur_sigma": [
+      30.0,
+      50.0
+    ],
+    "pip_require_asset": false
+  },
+  "cases": [
+    {
+      "case_id": "combo-v040-audio-solo",
+      "kind": "solo_audio",
+      "effects": [
+        "audio_replace"
+      ],
+      "params": {
+        "audio_replace": {
+          "audio_replace_enabled": true,
+          "audio_replace_dir": "audio",
+          "audio_replace_probability_min": 1.0,
+          "audio_replace_probability_max": 1.0,
+          "audio_replace_channel_skip_min": 0.0,
+          "audio_replace_channel_skip_max": 0.0,
+          "audio_replace_strength_min": 1.0,
+          "audio_replace_strength_max": 1.0,
+          "audio_replace_required": true
+        }
+      },
+      "comparisons": 8,
+      "passed": 0,
+      "failed": 8,
+      "video_broken": 0,
+      "audio_broken": 7,
+      "both_broken": 0,
+      "video_fingerprint_count": 8,
+      "audio_fingerprint_count": 1,
+      "failure_codes": {
+        "audio_fingerprint_match": 1,
+        "video_fingerprint_match": 8
+      },
+      "matrix": [
+        {
+          "video_id": "voice/53_02_04",
+          "category": "voice",
+          "status": "failed",
+          "failure_codes": [
+            "video_fingerprint_match"
+          ]
+        },
+        {
+          "video_id": "voice/53_02_05",
+          "category": "voice",
+          "status": "failed",
+          "failure_codes": [
+            "video_fingerprint_match"
+          ]
+        },
+        {
+          "video_id": "voice/53_02_06",
+          "category": "voice",
+          "status": "failed",
+          "failure_codes": [
+            "video_fingerprint_match"
+          ]
+        },
+        {
+          "video_id": "music/009",
+          "category": "music",
+          "status": "failed",
+          "failure_codes": [
+            "video_fingerprint_match"
+          ]
+        },
+        {
+          "video_id": "music/010",
+          "category": "music",
+          "status": "failed",
+          "failure_codes": [
+            "video_fingerprint_match",
+            "audio_fingerprint_match"
+          ]
+        },
+        {
+          "video_id": "music/011",
+          "category": "music",
+          "status": "failed",
+          "failure_codes": [
+            "video_fingerprint_match"
+          ]
+        },
+        {
+          "video_id": "music/022",
+          "category": "music",
+          "status": "failed",
+          "failure_codes": [
+            "video_fingerprint_match"
+          ]
+        },
+        {
+          "video_id": "music/023",
+          "category": "music",
+          "status": "failed",
+          "failure_codes": [
+            "video_fingerprint_match"
+          ]
+        }
+      ]
+    },
+    {
+      "case_id": "combo-v040-audio-rotate-wobble",
+      "kind": "combo",
+      "effects": [
+        "audio_replace",
+        "rotate",
+        "rotation_wobble"
+      ],
+      "params": {
+        "audio_replace": {
+          "audio_replace_enabled": true,
+          "audio_replace_dir": "audio",
+          "audio_replace_probability_min": 1.0,
+          "audio_replace_probability_max": 1.0,
+          "audio_replace_channel_skip_min": 0.0,
+          "audio_replace_channel_skip_max": 0.0,
+          "audio_replace_strength_min": 1.0,
+          "audio_replace_strength_max": 1.0,
+          "audio_replace_required": true
+        },
+        "rotate": {
+          "rotate_min": -4.0,
+          "rotate_max": 4.0
+        },
+        "rotation_wobble": {
+          "rotation_wobble_depth_min": 2.0,
+          "rotation_wobble_depth_max": 2.0,
+          "rotation_wobble_duration_intensity_min": 1.0,
+          "rotation_wobble_duration_intensity_max": 1.0,
+          "rotation_wobble_gap_intensity_min": 1.0,
+          "rotation_wobble_gap_intensity_max": 1.0
+        }
+      },
+      "comparisons": 8,
+      "passed": 0,
+      "failed": 8,
+      "video_broken": 0,
+      "audio_broken": 5,
+      "both_broken": 0,
+      "video_fingerprint_count": 8,
+      "audio_fingerprint_count": 3,
+      "failure_codes": {
+        "audio_fingerprint_match": 3,
+        "video_fingerprint_match": 8
+      },
+      "matrix": [
+        {
+          "video_id": "voice/53_02_04",
+          "category": "voice",
+          "status": "failed",
+          "failure_codes": [
+            "video_fingerprint_match"
+          ]
+        },
+        {
+          "video_id": "voice/53_02_05",
+          "category": "voice",
+          "status": "failed",
+          "failure_codes": [
+            "video_fingerprint_match"
+          ]
+        },
+        {
+          "video_id": "voice/53_02_06",
+          "category": "voice",
+          "status": "failed",
+          "failure_codes": [
+            "video_fingerprint_match"
+          ]
+        },
+        {
+          "video_id": "music/009",
+          "category": "music",
+          "status": "failed",
+          "failure_codes": [
+            "video_fingerprint_match"
+          ]
+        },
+        {
+          "video_id": "music/010",
+          "category": "music",
+          "status": "failed",
+          "failure_codes": [
+            "video_fingerprint_match",
+            "audio_fingerprint_match"
+          ]
+        },
+        {
+          "video_id": "music/011",
+          "category": "music",
+          "status": "failed",
+          "failure_codes": [
+            "video_fingerprint_match",
+            "audio_fingerprint_match"
+          ]
+        },
+        {
+          "video_id": "music/022",
+          "category": "music",
+          "status": "failed",
+          "failure_codes": [
+            "video_fingerprint_match"
+          ]
+        },
+        {
+          "video_id": "music/023",
+          "category": "music",
+          "status": "failed",
+          "failure_codes": [
+            "video_fingerprint_match",
+            "audio_fingerprint_match"
+          ]
+        }
+      ]
+    },
+    {
+      "case_id": "combo-v040-audio-self-blur",
+      "kind": "combo",
+      "effects": [
+        "audio_replace",
+        "pip_composite"
+      ],
+      "params": {
+        "audio_replace": {
+          "audio_replace_enabled": true,
+          "audio_replace_dir": "audio",
+          "audio_replace_probability_min": 1.0,
+          "audio_replace_probability_max": 1.0,
+          "audio_replace_channel_skip_min": 0.0,
+          "audio_replace_channel_skip_max": 0.0,
+          "audio_replace_strength_min": 1.0,
+          "audio_replace_strength_max": 1.0,
+          "audio_replace_required": true
+        },
+        "pip_composite": {
+          "pip_composite_mode": "self_blur",
+          "pip_self_blur_scale_min": 0.85,
+          "pip_self_blur_scale_max": 0.85,
+          "pip_self_blur_zoom_min": 1.1,
+          "pip_self_blur_zoom_max": 1.3,
+          "pip_self_blur_blur_sigma_min": 30.0,
+          "pip_self_blur_blur_sigma_max": 50.0,
+          "pip_require_asset": false
+        }
+      },
+      "comparisons": 8,
+      "passed": 0,
+      "failed": 8,
+      "video_broken": 0,
+      "audio_broken": 2,
+      "both_broken": 0,
+      "video_fingerprint_count": 8,
+      "audio_fingerprint_count": 6,
+      "failure_codes": {
+        "audio_fingerprint_match": 6,
+        "video_fingerprint_match": 8
+      },
+      "matrix": [
+        {
+          "video_id": "voice/53_02_04",
+          "category": "voice",
+          "status": "failed",
+          "failure_codes": [
+            "video_fingerprint_match",
+            "audio_fingerprint_match"
+          ]
+        },
+        {
+          "video_id": "voice/53_02_05",
+          "category": "voice",
+          "status": "failed",
+          "failure_codes": [
+            "video_fingerprint_match",
+            "audio_fingerprint_match"
+          ]
+        },
+        {
+          "video_id": "voice/53_02_06",
+          "category": "voice",
+          "status": "failed",
+          "failure_codes": [
+            "video_fingerprint_match"
+          ]
+        },
+        {
+          "video_id": "music/009",
+          "category": "music",
+          "status": "failed",
+          "failure_codes": [
+            "video_fingerprint_match",
+            "audio_fingerprint_match"
+          ]
+        },
+        {
+          "video_id": "music/010",
+          "category": "music",
+          "status": "failed",
+          "failure_codes": [
+            "video_fingerprint_match",
+            "audio_fingerprint_match"
+          ]
+        },
+        {
+          "video_id": "music/011",
+          "category": "music",
+          "status": "failed",
+          "failure_codes": [
+            "video_fingerprint_match"
+          ]
+        },
+        {
+          "video_id": "music/022",
+          "category": "music",
+          "status": "failed",
+          "failure_codes": [
+            "video_fingerprint_match",
+            "audio_fingerprint_match"
+          ]
+        },
+        {
+          "video_id": "music/023",
+          "category": "music",
+          "status": "failed",
+          "failure_codes": [
+            "video_fingerprint_match",
+            "audio_fingerprint_match"
+          ]
+        }
+      ]
+    },
+    {
+      "case_id": "combo-v040-audio-all-video",
+      "kind": "combo",
+      "effects": [
+        "audio_replace",
+        "rotate",
+        "rotation_wobble",
+        "pip_composite"
+      ],
+      "params": {
+        "audio_replace": {
+          "audio_replace_enabled": true,
+          "audio_replace_dir": "audio",
+          "audio_replace_probability_min": 1.0,
+          "audio_replace_probability_max": 1.0,
+          "audio_replace_channel_skip_min": 0.0,
+          "audio_replace_channel_skip_max": 0.0,
+          "audio_replace_strength_min": 1.0,
+          "audio_replace_strength_max": 1.0,
+          "audio_replace_required": true
+        },
+        "rotate": {
+          "rotate_min": -4.0,
+          "rotate_max": 4.0
+        },
+        "rotation_wobble": {
+          "rotation_wobble_depth_min": 2.0,
+          "rotation_wobble_depth_max": 2.0,
+          "rotation_wobble_duration_intensity_min": 1.0,
+          "rotation_wobble_duration_intensity_max": 1.0,
+          "rotation_wobble_gap_intensity_min": 1.0,
+          "rotation_wobble_gap_intensity_max": 1.0
+        },
+        "pip_composite": {
+          "pip_composite_mode": "self_blur",
+          "pip_self_blur_scale_min": 0.85,
+          "pip_self_blur_scale_max": 0.85,
+          "pip_self_blur_zoom_min": 1.1,
+          "pip_self_blur_zoom_max": 1.3,
+          "pip_self_blur_blur_sigma_min": 30.0,
+          "pip_self_blur_blur_sigma_max": 50.0,
+          "pip_require_asset": false
+        }
+      },
+      "comparisons": 8,
+      "passed": 0,
+      "failed": 8,
+      "video_broken": 0,
+      "audio_broken": 6,
+      "both_broken": 0,
+      "video_fingerprint_count": 8,
+      "audio_fingerprint_count": 2,
+      "failure_codes": {
+        "audio_fingerprint_match": 2,
+        "video_fingerprint_match": 8
+      },
+      "matrix": [
+        {
+          "video_id": "voice/53_02_04",
+          "category": "voice",
+          "status": "failed",
+          "failure_codes": [
+            "video_fingerprint_match"
+          ]
+        },
+        {
+          "video_id": "voice/53_02_05",
+          "category": "voice",
+          "status": "failed",
+          "failure_codes": [
+            "video_fingerprint_match"
+          ]
+        },
+        {
+          "video_id": "voice/53_02_06",
+          "category": "voice",
+          "status": "failed",
+          "failure_codes": [
+            "video_fingerprint_match"
+          ]
+        },
+        {
+          "video_id": "music/009",
+          "category": "music",
+          "status": "failed",
+          "failure_codes": [
+            "video_fingerprint_match",
+            "audio_fingerprint_match"
+          ]
+        },
+        {
+          "video_id": "music/010",
+          "category": "music",
+          "status": "failed",
+          "failure_codes": [
+            "video_fingerprint_match",
+            "audio_fingerprint_match"
+          ]
+        },
+        {
+          "video_id": "music/011",
+          "category": "music",
+          "status": "failed",
+          "failure_codes": [
+            "video_fingerprint_match"
+          ]
+        },
+        {
+          "video_id": "music/022",
+          "category": "music",
+          "status": "failed",
+          "failure_codes": [
+            "video_fingerprint_match"
+          ]
+        },
+        {
+          "video_id": "music/023",
+          "category": "music",
+          "status": "failed",
+          "failure_codes": [
+            "video_fingerprint_match"
+          ]
+        }
+      ]
+    }
+  ],
+  "solo_audio_control": {
+    "case_id": "combo-v040-audio-solo",
+    "comparisons": 8,
+    "passed": 0,
+    "failed": 8,
+    "audio_broken": 7,
+    "video_broken": 0,
+    "both_broken": 0,
+    "note": "Solo audio code control: audio_fingerprint_match absence is measured on its own; video_fingerprint_match may stay matched at the audio stage and is reported as is."
+  },
+  "both_fingerprints": {
+    "comparisons": 32,
+    "both_broken": 0,
+    "both_broken_cases": {
+      "combo-v040-audio-solo": 0,
+      "combo-v040-audio-rotate-wobble": 0,
+      "combo-v040-audio-self-blur": 0,
+      "combo-v040-audio-all-video": 0
+    },
+    "result": false
+  },
+  "historical_context": {
+    "note": "Past facts recorded by earlier probes and releases; not measured in this report and not rewritten.",
+    "self_blur_alone_probe": {
+      "videos": 3,
+      "video_fingerprint_match": 3,
+      "audio_fingerprint_match": 3,
+      "both_broken": 0
+    },
+    "v0_3_0_heldout": {
+      "comparisons": 456,
+      "both_broken": 0
+    },
+    "v0_3_0_audio_replace_solo": {
+      "comparisons": 8,
+      "video_fingerprint_match": 8,
+      "audio_fingerprint_match": 3,
+      "both_broken": 0
+    }
+  },
+  "external": {
+    "corpus_dir": "$CORPUS_DIR",
+    "assets_dir": "$ASSETS",
+    "content_id_dir": "$CONTENT_ID_DIR",
+    "ffmpeg_dir": "$FFMPEG_DIR",
+    "uv_cache_dir": "$UV_CACHE_DIR",
+    "heavy_lock": "$HEAVY_LOCK",
+    "output_dir": "$OUT"
+  },
+  "rerun_commands": [
+    "VIDEO_UNIQ_ENGINE_ASSET_ROOTS=$ASSETS PATH=$FFMPEG_DIR:$PATH UV_CACHE_DIR=$UV_CACHE_DIR flock $HEAVY_LOCK nice -n 10 uv run python -m video_uniq_engine.calibration sweep --manifest calibration/corpus/manifest.json --corpus-dir $CORPUS_DIR --cases calibration/cases/v0.4.0/combo.json --output-dir $OUT/sweep --split tune --no-contact-sheets",
+    "PATH=$FFMPEG_DIR:$PATH UV_CACHE_DIR=$UV_CACHE_DIR flock $HEAVY_LOCK nice -n 10 uv run python -m video_uniq_engine.calibration baseline --manifest calibration/corpus/manifest.json --corpus-dir $CORPUS_DIR --output-dir $OUT/baseline --split tune --copies 1 --renders-dir $OUT/sweep --judge-cmd \"uv run --directory $CONTENT_ID_DIR --no-sync content-id\" --timeout 120"
+  ]
+}

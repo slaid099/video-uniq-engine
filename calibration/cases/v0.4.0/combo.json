@@ -1,0 +1,154 @@
+{
+  "cases": [
+    {
+      "id": "combo-v040-audio-solo",
+      "effects": [
+        {
+          "name": "audio_replace",
+          "params": {
+            "audio_replace_enabled": true,
+            "audio_replace_dir": "audio",
+            "audio_replace_probability_min": 1.0,
+            "audio_replace_probability_max": 1.0,
+            "audio_replace_channel_skip_min": 0.0,
+            "audio_replace_channel_skip_max": 0.0,
+            "audio_replace_strength_min": 1.0,
+            "audio_replace_strength_max": 1.0,
+            "audio_replace_required": true
+          }
+        }
+      ],
+      "attempts": [
+        0
+      ]
+    },
+    {
+      "id": "combo-v040-audio-rotate-wobble",
+      "effects": [
+        {
+          "name": "audio_replace",
+          "params": {
+            "audio_replace_enabled": true,
+            "audio_replace_dir": "audio",
+            "audio_replace_probability_min": 1.0,
+            "audio_replace_probability_max": 1.0,
+            "audio_replace_channel_skip_min": 0.0,
+            "audio_replace_channel_skip_max": 0.0,
+            "audio_replace_strength_min": 1.0,
+            "audio_replace_strength_max": 1.0,
+            "audio_replace_required": true
+          }
+        },
+        {
+          "name": "rotate",
+          "params": {
+            "rotate_min": -4.0,
+            "rotate_max": 4.0
+          }
+        },
+        {
+          "name": "rotation_wobble",
+          "params": {
+            "rotation_wobble_depth_min": 2.0,
+            "rotation_wobble_depth_max": 2.0,
+            "rotation_wobble_duration_intensity_min": 1.0,
+            "rotation_wobble_duration_intensity_max": 1.0,
+            "rotation_wobble_gap_intensity_min": 1.0,
+            "rotation_wobble_gap_intensity_max": 1.0
+          }
+        }
+      ],
+      "attempts": [
+        0
+      ]
+    },
+    {
+      "id": "combo-v040-audio-self-blur",
+      "effects": [
+        {
+          "name": "audio_replace",
+          "params": {
+            "audio_replace_enabled": true,
+            "audio_replace_dir": "audio",
+            "audio_replace_probability_min": 1.0,
+            "audio_replace_probability_max": 1.0,
+            "audio_replace_channel_skip_min": 0.0,
+            "audio_replace_channel_skip_max": 0.0,
+            "audio_replace_strength_min": 1.0,
+            "audio_replace_strength_max": 1.0,
+            "audio_replace_required": true
+          }
+        },
+        {
+          "name": "pip_composite",
+          "params": {
+            "pip_composite_mode": "self_blur",
+            "pip_self_blur_scale_min": 0.85,
+            "pip_self_blur_scale_max": 0.85,
+            "pip_self_blur_zoom_min": 1.1,
+            "pip_self_blur_zoom_max": 1.3,
+            "pip_self_blur_blur_sigma_min": 30.0,
+            "pip_self_blur_blur_sigma_max": 50.0,
+            "pip_require_asset": false
+          }
+        }
+      ],
+      "attempts": [
+        0
+      ]
+    },
+    {
+      "id": "combo-v040-audio-all-video",
+      "effects": [
+        {
+          "name": "audio_replace",
+          "params": {
+            "audio_replace_enabled": true,
+            "audio_replace_dir": "audio",
+            "audio_replace_probability_min": 1.0,
+            "audio_replace_probability_max": 1.0,
+            "audio_replace_channel_skip_min": 0.0,
+            "audio_replace_channel_skip_max": 0.0,
+            "audio_replace_strength_min": 1.0,
+            "audio_replace_strength_max": 1.0,
+            "audio_replace_required": true
+          }
+        },
+        {
+          "name": "rotate",
+          "params": {
+            "rotate_min": -4.0,
+            "rotate_max": 4.0
+          }
+        },
+        {
+          "name": "rotation_wobble",
+          "params": {
+            "rotation_wobble_depth_min": 2.0,
+            "rotation_wobble_depth_max": 2.0,
+            "rotation_wobble_duration_intensity_min": 1.0,
+            "rotation_wobble_duration_intensity_max": 1.0,
+            "rotation_wobble_gap_intensity_min": 1.0,
+            "rotation_wobble_gap_intensity_max": 1.0
+          }
+        },
+        {
+          "name": "pip_composite",
+          "params": {
+            "pip_composite_mode": "self_blur",
+            "pip_self_blur_scale_min": 0.85,
+            "pip_self_blur_scale_max": 0.85,
+            "pip_self_blur_zoom_min": 1.1,
+            "pip_self_blur_zoom_max": 1.3,
+            "pip_self_blur_blur_sigma_min": 30.0,
+            "pip_self_blur_blur_sigma_max": 50.0,
+            "pip_require_asset": false
+          }
+        }
+      ],
+      "attempts": [
+        0
+      ]
+    }
+  ]
+}

@@ -1,0 +1,320 @@
+{
+  "version": "v0.4.0",
+  "work_order": "audio-ladder-v040",
+  "corpus_manifest": "calibration/corpus/manifest.json",
+  "split": "tune",
+  "review_clip": "voice/53_02_04",
+  "case_file": "calibration/cases/v0.4.0/ladders.json",
+  "status": "rejected",
+  "candidate": {
+    "effect": "audio_replace",
+    "family_id": "ladder-audio-replace",
+    "slot": "audio",
+    "source": "calibration/reports/v0.4.0/probe.json",
+    "source_case_id": "probe-audio-replace-medium",
+    "rule": "first audio candidate from the tune probe"
+  },
+  "probe": {
+    "path": "calibration/reports/v0.4.0/probe.json",
+    "split": "tune",
+    "judge_version": "2026-12-21.1",
+    "candidates": [
+      "probe-audio-replace-medium",
+      "probe-audio-replace-strong",
+      "probe-combo-audio-replace-eq"
+    ],
+    "cases": [
+      {
+        "case_id": "probe-audio-replace-weak",
+        "comparisons": 8,
+        "passed": 0,
+        "failed": 8,
+        "failure_codes": {
+          "video_fingerprint_match": 8,
+          "audio_fingerprint_match": 8
+        },
+        "audio_candidate": false
+      },
+      {
+        "case_id": "probe-audio-replace-medium",
+        "comparisons": 8,
+        "passed": 0,
+        "failed": 8,
+        "failure_codes": {
+          "video_fingerprint_match": 8,
+          "audio_fingerprint_match": 7
+        },
+        "audio_candidate": true
+      },
+      {
+        "case_id": "probe-audio-replace-strong",
+        "comparisons": 8,
+        "passed": 0,
+        "failed": 8,
+        "failure_codes": {
+          "video_fingerprint_match": 8,
+          "audio_fingerprint_match": 5
+        },
+        "audio_candidate": true
+      }
+    ]
+  },
+  "sweep": {
+    "ok": true,
+    "runs": 3,
+    "successes": 3,
+    "failures": 0,
+    "renders": 3,
+    "report": "<external-sweep-report>"
+  },
+  "values": [
+    {
+      "label": "weak",
+      "case_id": "ladder-audio-replace-weak",
+      "effects": [
+        "audio_replace"
+      ],
+      "params": {
+        "audio_replace_enabled": true,
+        "audio_replace_dir": "audio",
+        "audio_replace_probability_min": 1.0,
+        "audio_replace_probability_max": 1.0,
+        "audio_replace_channel_skip_min": 0.0,
+        "audio_replace_channel_skip_max": 0.0,
+        "audio_replace_strength_min": 0.4,
+        "audio_replace_strength_max": 0.4,
+        "audio_replace_required": true
+      },
+      "strength": 0.4,
+      "probability": 1.0,
+      "channel_skip": 0.0,
+      "applied": true,
+      "seed": 12642496149623385075,
+      "runs": 1,
+      "successes": 1,
+      "failures": 0,
+      "baseline": {
+        "status": "failed",
+        "passed": false,
+        "failure_codes": [
+          "video_fingerprint_match",
+          "audio_fingerprint_match"
+        ]
+      },
+      "frame_format": "1080x1920",
+      "fps": 24.0,
+      "duration_s": 5.167,
+      "video_unchanged": true,
+      "audio_stream": true,
+      "audio_sample_rate_hz": 32000,
+      "audio_channels": 2,
+      "audio_channel_layout": "stereo",
+      "audio_level": "passed",
+      "frames": "passed",
+      "screen_check": "passed",
+      "actual_bytes": 3613560,
+      "ratio_to_source": 0.955,
+      "cap_hit": false,
+      "size_status": "passed",
+      "status": "rejected"
+    },
+    {
+      "label": "medium",
+      "case_id": "ladder-audio-replace-medium",
+      "effects": [
+        "audio_replace"
+      ],
+      "params": {
+        "audio_replace_enabled": true,
+        "audio_replace_dir": "audio",
+        "audio_replace_probability_min": 1.0,
+        "audio_replace_probability_max": 1.0,
+        "audio_replace_channel_skip_min": 0.0,
+        "audio_replace_channel_skip_max": 0.0,
+        "audio_replace_strength_min": 0.7,
+        "audio_replace_strength_max": 0.7,
+        "audio_replace_required": true
+      },
+      "strength": 0.7,
+      "probability": 1.0,
+      "channel_skip": 0.0,
+      "applied": true,
+      "seed": 5352209410709014949,
+      "runs": 1,
+      "successes": 1,
+      "failures": 0,
+      "baseline": {
+        "status": "failed",
+        "passed": false,
+        "failure_codes": [
+          "video_fingerprint_match"
+        ]
+      },
+      "frame_format": "1080x1920",
+      "fps": 24.0,
+      "duration_s": 5.167,
+      "video_unchanged": true,
+      "audio_stream": true,
+      "audio_sample_rate_hz": 32000,
+      "audio_channels": 2,
+      "audio_channel_layout": "stereo",
+      "audio_level": "passed",
+      "frames": "passed",
+      "screen_check": "passed",
+      "actual_bytes": 3616296,
+      "ratio_to_source": 0.956,
+      "cap_hit": false,
+      "size_status": "passed",
+      "status": "rejected"
+    },
+    {
+      "label": "strong",
+      "case_id": "ladder-audio-replace-strong",
+      "effects": [
+        "audio_replace"
+      ],
+      "params": {
+        "audio_replace_enabled": true,
+        "audio_replace_dir": "audio",
+        "audio_replace_probability_min": 1.0,
+        "audio_replace_probability_max": 1.0,
+        "audio_replace_channel_skip_min": 0.0,
+        "audio_replace_channel_skip_max": 0.0,
+        "audio_replace_strength_min": 1.0,
+        "audio_replace_strength_max": 1.0,
+        "audio_replace_required": true
+      },
+      "strength": 1.0,
+      "probability": 1.0,
+      "channel_skip": 0.0,
+      "applied": true,
+      "seed": 14858166484218522215,
+      "runs": 1,
+      "successes": 1,
+      "failures": 0,
+      "baseline": {
+        "status": "failed",
+        "passed": false,
+        "failure_codes": [
+          "video_fingerprint_match",
+          "audio_fingerprint_match"
+        ]
+      },
+      "frame_format": "1080x1920",
+      "fps": 24.0,
+      "duration_s": 5.167,
+      "video_unchanged": true,
+      "audio_stream": true,
+      "audio_sample_rate_hz": 32000,
+      "audio_channels": 2,
+      "audio_channel_layout": "stereo",
+      "audio_level": "passed",
+      "frames": "passed",
+      "screen_check": "passed",
+      "actual_bytes": 3621437,
+      "ratio_to_source": 0.957,
+      "cap_hit": false,
+      "size_status": "passed",
+      "status": "rejected"
+    }
+  ],
+  "runs": 3,
+  "successes": 3,
+  "failures": 0,
+  "baseline": {
+    "ok": true,
+    "manifest": "external one-entry copy filtered to voice/53_02_04, not committed, deleted after the run",
+    "judge_version": "2026-12-21.1",
+    "comparisons": 3,
+    "passed": 0,
+    "failed": 3,
+    "unverified": 0,
+    "judge_errors": 0,
+    "render_errors": 0,
+    "failure_codes": {
+      "video_fingerprint_match": 3,
+      "audio_fingerprint_match": 2
+    },
+    "note": "audio stage: video_fingerprint_match may stay matched and is recorded as is",
+    "repo_manifest_attempt": {
+      "ok": false,
+      "accepted": false,
+      "comparisons": 3,
+      "missing_renders": 21,
+      "render_errors": 21,
+      "reason": "the repository manifest selects eight tune clips; the baseline has no clip filter and reports missing renders for the other seven"
+    }
+  },
+  "size": {
+    "source_size_bytes": 3782355,
+    "max_output_bytes": 50000000,
+    "max_output_bytes_source": "default",
+    "limit_formula": "min(max_output_bytes, 2 * source_size_bytes)",
+    "review_clip": "voice/53_02_04",
+    "limit_bytes": 7564710,
+    "actual_bytes": {
+      "weak": 3613560,
+      "medium": 3616296,
+      "strong": 3621437
+    },
+    "ratio_to_source": {
+      "weak": 0.955,
+      "medium": 0.956,
+      "strong": 0.957
+    },
+    "cap_hit": false,
+    "status": "passed",
+    "oversize_deleted": false
+  },
+  "album": {
+    "files": 3,
+    "captions": [
+      "weak — ladder-audio-replace-weak. Лестница audio_replace (семейство ladder-audio-replace), слот audio, review_clip: voice/53_02_04. Значения: weak — ladder-audio-replace-weak, strength 0.4; medium — ladder-audio-replace-medium, strength 0.7; strong — ladder-audio-replace-strong, strength 1.0. Параметры: probability 1.0, channel_skip 0.0. Формат вердикта: ок / перебор / херня. Правило верхнего предела: «перебор» снижает верхний предел, «херня» отправляет эффект в брак целиком.",
+      "medium — ladder-audio-replace-medium. Лестница audio_replace (семейство ladder-audio-replace), слот audio, review_clip: voice/53_02_04. Значения: weak — ladder-audio-replace-weak, strength 0.4; medium — ladder-audio-replace-medium, strength 0.7; strong — ladder-audio-replace-strong, strength 1.0. Параметры: probability 1.0, channel_skip 0.0. Формат вердикта: ок / перебор / херня. Правило верхнего предела: «перебор» снижает верхний предел, «херня» отправляет эффект в брак целиком.",
+      "strong — ladder-audio-replace-strong. Лестница audio_replace (семейство ladder-audio-replace), слот audio, review_clip: voice/53_02_04. Значения: weak — ladder-audio-replace-weak, strength 0.4; medium — ladder-audio-replace-medium, strength 0.7; strong — ladder-audio-replace-strong, strength 1.0. Параметры: probability 1.0, channel_skip 0.0. Формат вердикта: ок / перебор / херня. Правило верхнего предела: «перебор» снижает верхний предел, «херня» отправляет эффект в брак целиком."
+    ],
+    "sent": true,
+    "message_id": 1945,
+    "status": "shown"
+  },
+  "verdict": {
+    "verdict": "херня",
+    "quote": "ничего не слышно, даже на самой слабой версии, слишком сильный шум",
+    "date": "2026-12-28",
+    "album_message_id": 1945,
+    "review_clip": "voice/53_02_04",
+    "interpretation": "rejected_wholly",
+    "upper_bound_lowered": false,
+    "resend": false,
+    "admission_started": false
+  },
+  "rejected": true,
+  "effect_status": "rejected",
+  "rejected_effects": [
+    {
+      "effect": "audio_replace",
+      "slot": "audio",
+      "case_ids": [
+        "ladder-audio-replace-weak",
+        "ladder-audio-replace-medium",
+        "ladder-audio-replace-strong"
+      ],
+      "status": "rejected",
+      "upper_bound_lowered": false,
+      "reason": "user verdict «херня» (2026-12-28): nothing audible even at the weakest version, too much noise; effect rejected wholly"
+    }
+  ],
+  "external": {
+    "content_id_judge_version": "2026-12-21.1",
+    "sweep_report": "<external-sweep-report>",
+    "baseline_report": "<external-baseline-report>",
+    "one_entry_manifest": "<external-one-entry-manifest>",
+    "telegram_sender": "<telegram-send-script>",
+    "telegram_media": "<telegram-album-1945>"
+  },
+  "rerun_commands": [
+    "PATH=$FFMPEG_DIR:$PATH VIDEO_UNIQ_ENGINE_ASSET_ROOTS=$ASSETS UV_CACHE_DIR=$UV_CACHE_DIR flock $HEAVY_LOCK nice -n 10 uv run python -m video_uniq_engine.calibration sweep --manifest calibration/corpus/manifest.json --corpus-dir $CORPUS_DIR --cases calibration/cases/v0.4.0/ladders.json --output-dir $OUT/sweep --split tune --video-id voice/53_02_04 --no-contact-sheets",
+    "PATH=$FFMPEG_DIR:$PATH UV_CACHE_DIR=$UV_CACHE_DIR flock $HEAVY_LOCK nice -n 10 uv run python -m video_uniq_engine.calibration baseline --manifest $ONE_ENTRY_MANIFEST --corpus-dir $CORPUS_DIR --output-dir $OUT/baseline --split tune --copies 1 --renders-dir $OUT/sweep --judge-cmd \"uv run --directory $CONTENT_ID_DIR --no-sync content-id\" --timeout 120",
+    "uv run pytest tests/unit/calibration/test_v040_evidence.py -q --no-cov"
+  ]
+}

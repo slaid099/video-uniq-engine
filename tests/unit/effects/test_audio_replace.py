@@ -13,9 +13,7 @@ from tests.unit.effects.audio_helpers import context
 from video_uniq_engine.effects import config as asset_config
 from video_uniq_engine.effects.audio_replace import (
     _probability_skip,
-    mixes_source,
     plan_audio_replace,
-    replace_audio_filter,
     replace_prepass_graph,
 )
 from video_uniq_engine.exceptions import EngineError
@@ -438,7 +436,7 @@ def test_default_strength_keeps_the_asset_only_prepass(
     assert prepass is not None
 
     assert prepass.strength == 1.0
-    assert mixes_source(prepass) is False
+    assert prepass.mixes_source() is False
     graph = replace_prepass_graph(prepass)
     assert "amix" not in graph
     assert "-map 1:a" in graph
@@ -475,7 +473,7 @@ def test_partial_strength_builds_a_weighted_mix(
     graph = replace_prepass_graph(prepass)
 
     assert prepass.strength == strength
-    assert mixes_source(prepass) is True
+    assert prepass.mixes_source() is True
     for fragment in (
         "[0:a]",
         "[1:a]",
@@ -489,7 +487,7 @@ def test_partial_strength_builds_a_weighted_mix(
         "-c:v copy",
     ):
         assert fragment in graph
-    assert "amix" in replace_audio_filter(prepass)
+    assert "amix" in prepass.audio_filter()
 
     args = audio_prepass_args(Path("/tmp/input.mp4"), Path("/tmp/out.mkv"), prepass)
     assert "-filter_complex" in args
@@ -519,7 +517,7 @@ def test_silent_source_uses_the_asset_only_branch_at_partial_strength(
     assert prepass is not None
 
     assert prepass.source_sample_rate is None
-    assert mixes_source(prepass) is False
+    assert prepass.mixes_source() is False
     assert "amix" not in replace_prepass_graph(prepass)
 
 

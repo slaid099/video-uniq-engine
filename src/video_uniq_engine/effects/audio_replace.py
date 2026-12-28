@@ -30,9 +30,7 @@ from video_uniq_engine.schemas.result.models import AppliedEffect
 
 __all__ = [
     "REPLACE_NAME",
-    "mixes_source",
     "plan_audio_replace",
-    "replace_audio_filter",
     "replace_prepass_graph",
 ]
 
@@ -249,8 +247,8 @@ def _disabled_plan(context: EffectContext, params: AudioReplaceParams) -> Effect
 
 def replace_prepass_graph(prepass: AudioReplacePrepass) -> str:
     """Describe the exact pre-pass filter and stream policy for the manifest."""
-    audio_filter = replace_audio_filter(prepass)
-    if mixes_source(prepass):
+    audio_filter = prepass.audio_filter()
+    if prepass.mixes_source():
         return (
             f"-stream_loop -1 -map 0:v -map [aout] -c:v copy "
             f"-filter_complex {audio_filter} -c:a pcm_s16le -shortest"
@@ -258,42 +256,6 @@ def replace_prepass_graph(prepass: AudioReplacePrepass) -> str:
     return (
         f"-stream_loop -1 -map 0:v -map 1:a -c:v copy -af {audio_filter} -c:a pcm_s16le -shortest"
     )
-
-
-def mixes_source(prepass: AudioReplacePrepass) -> bool:
-    """Return whether the pre-pass must mix the source and asset audio tracks."""
-    return 0.0 < prepass.strength < 1.0 and prepass.source_sample_rate is not None
-
-
-def replace_audio_filter(prepass: AudioReplacePrepass) -> str:
-    """Return the filter that normalizes the asset and optionally mixes the source."""
-    if not mixes_source(prepass):
-        return _asset_filter(prepass)
-    branch = _mix_branch(prepass)
-    weights = f"{1.0 - prepass.strength:.6f} {prepass.strength:.6f}"
-    return (
-        f"[0:a]{branch}[ar0];"
-        f"[1:a]{branch}[ar1];"
-        f"[ar0][ar1]amix=inputs=2:weights='{weights}':duration=longest:normalize=0,"
-        f"apad,atrim=duration={prepass.duration:.6f},asetpts=PTS-STARTPTS[aout]"
-    )
-
-
-def _asset_filter(prepass: AudioReplacePrepass) -> str:
-    """Return the donor asset resample to the source sample rate and layout."""
-    audio_filter = f"aresample=osr={prepass.output_sample_rate}"
-    if prepass.output_channel_layout is not None:
-        audio_filter = f"{audio_filter}:ochl={prepass.output_channel_layout}"
-    return audio_filter
-
-
-def _mix_branch(prepass: AudioReplacePrepass) -> str:
-    """Return one mix input normalized to the declared rate and layout."""
-    branch = _asset_filter(prepass)
-    branch = f"{branch},aformat=sample_rates={prepass.output_sample_rate}"
-    if prepass.output_channel_layout is not None:
-        branch = f"{branch}:channel_layouts={prepass.output_channel_layout}"
-    return branch
 
 
 def _output_layout(layout: str | None, channels: int) -> str | None:

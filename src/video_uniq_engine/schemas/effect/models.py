@@ -102,6 +102,37 @@ class AudioReplacePrepass:
     skip_roll: float
     required: bool
 
+    def mixes_source(self) -> bool:
+        """Return whether the pre-pass must mix the source and asset tracks."""
+        return 0.0 < self.strength < 1.0 and self.source_sample_rate is not None
+
+    def audio_filter(self) -> str:
+        """Return the filter that normalizes the asset and optionally mixes it."""
+        if not self.mixes_source():
+            return self._asset_filter()
+        branch = self._mix_branch()
+        weights = f"{1.0 - self.strength:.6f} {self.strength:.6f}"
+        return (
+            f"[0:a]{branch}[ar0];"
+            f"[1:a]{branch}[ar1];"
+            f"[ar0][ar1]amix=inputs=2:weights='{weights}':duration=longest:normalize=0,"
+            f"apad,atrim=duration={self.duration:.6f},asetpts=PTS-STARTPTS[aout]"
+        )
+
+    def _asset_filter(self) -> str:
+        """Return the donor asset resample to the source sample rate and layout."""
+        audio_filter = f"aresample=osr={self.output_sample_rate}"
+        if self.output_channel_layout is not None:
+            audio_filter = f"{audio_filter}:ochl={self.output_channel_layout}"
+        return audio_filter
+
+    def _mix_branch(self) -> str:
+        """Return one mix input normalized to the declared rate and layout."""
+        branch = f"{self._asset_filter()},aformat=sample_rates={self.output_sample_rate}"
+        if self.output_channel_layout is not None:
+            branch = f"{branch}:channel_layouts={self.output_channel_layout}"
+        return branch
+
 
 @dataclass(frozen=True)
 class EffectContext:

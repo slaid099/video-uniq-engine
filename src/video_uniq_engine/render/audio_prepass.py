@@ -4,7 +4,6 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from video_uniq_engine.effects.audio_replace import mixes_source, replace_audio_filter
 from video_uniq_engine.schemas.effect.models import AudioReplacePrepass
 from video_uniq_engine.utils.ffmpeg import run_ffmpeg
 
@@ -26,7 +25,7 @@ def audio_prepass_args(
     single main render encodes AAC once: encoding it here gives AVC sources an
     encoder-priming offset that shifts the copied video.
     """
-    args = [
+    return [
         "-v",
         "error",
         "-y",
@@ -36,43 +35,45 @@ def audio_prepass_args(
         "-1",
         "-i",
         str(prepass.asset_path),
+        *_audio_output_args(prepass),
+        "-shortest",
+        "-f",
+        "matroska",
+        str(temporary),
     ]
-    if mixes_source(prepass):
-        args.extend(
-            [
-                "-map",
-                "0:v",
-                "-map",
-                "[aout]",
-                "-c:v",
-                "copy",
-                "-filter_complex",
-                replace_audio_filter(prepass),
-                "-ac",
-                str(prepass.output_channels),
-                "-c:a",
-                "pcm_s16le",
-            ]
-        )
-    else:
-        args.extend(
-            [
-                "-map",
-                "0:v",
-                "-map",
-                "1:a",
-                "-c:v",
-                "copy",
-                "-af",
-                replace_audio_filter(prepass),
-                "-ac",
-                str(prepass.output_channels),
-                "-c:a",
-                "pcm_s16le",
-            ]
-        )
-    args.extend(["-shortest", "-f", "matroska", str(temporary)])
-    return args
+
+
+def _audio_output_args(prepass: AudioReplacePrepass) -> list[str]:
+    """Return the mapped audio filter and codec for the replacement mode."""
+    if prepass.mixes_source():
+        return [
+            "-map",
+            "0:v",
+            "-map",
+            "[aout]",
+            "-c:v",
+            "copy",
+            "-filter_complex",
+            prepass.audio_filter(),
+            "-ac",
+            str(prepass.output_channels),
+            "-c:a",
+            "pcm_s16le",
+        ]
+    return [
+        "-map",
+        "0:v",
+        "-map",
+        "1:a",
+        "-c:v",
+        "copy",
+        "-af",
+        prepass.audio_filter(),
+        "-ac",
+        str(prepass.output_channels),
+        "-c:a",
+        "pcm_s16le",
+    ]
 
 
 def run_audio_prepass(

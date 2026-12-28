@@ -1,0 +1,231 @@
+{
+  "schema_version": 1,
+  "version": "0.4.0",
+  "work_order": "admit-v040",
+  "status": "rejected",
+  "date": "2026-12-28",
+  "corpus_manifest": "calibration/corpus/manifest.json",
+  "split": "tune",
+  "review_clip": "voice/53_02_04",
+  "judge": {
+    "version": "2026-12-21.1",
+    "mode": "black_box",
+    "inputs": [
+      "passed",
+      "failure_codes",
+      "judge_version",
+      "totals"
+    ]
+  },
+  "frame_format": {
+    "width": 1080,
+    "height": 1920,
+    "aspect": "9:16"
+  },
+  "evidence": "calibration/reports/v0.4.0/evidence.json",
+  "verdict": {
+    "verdict": "херня",
+    "quote": "ничего не слышно, даже на самой слабой версии, слишком сильный шум",
+    "date": "2026-12-28",
+    "album_message_id": 1945,
+    "review_clip": "voice/53_02_04",
+    "values": [
+      {
+        "label": "weak",
+        "case_id": "ladder-audio-replace-weak",
+        "strength": 0.4,
+        "probability": 1.0,
+        "channel_skip": 0.0,
+        "params": {
+          "audio_replace_probability_min": 1.0,
+          "audio_replace_probability_max": 1.0,
+          "audio_replace_channel_skip_min": 0.0,
+          "audio_replace_channel_skip_max": 0.0,
+          "audio_replace_strength_min": 0.4,
+          "audio_replace_strength_max": 0.4
+        }
+      },
+      {
+        "label": "medium",
+        "case_id": "ladder-audio-replace-medium",
+        "strength": 0.7,
+        "probability": 1.0,
+        "channel_skip": 0.0,
+        "params": {
+          "audio_replace_probability_min": 1.0,
+          "audio_replace_probability_max": 1.0,
+          "audio_replace_channel_skip_min": 0.0,
+          "audio_replace_channel_skip_max": 0.0,
+          "audio_replace_strength_min": 0.7,
+          "audio_replace_strength_max": 0.7
+        }
+      },
+      {
+        "label": "strong",
+        "case_id": "ladder-audio-replace-strong",
+        "strength": 1.0,
+        "probability": 1.0,
+        "channel_skip": 0.0,
+        "params": {
+          "audio_replace_probability_min": 1.0,
+          "audio_replace_probability_max": 1.0,
+          "audio_replace_channel_skip_min": 0.0,
+          "audio_replace_channel_skip_max": 0.0,
+          "audio_replace_strength_min": 1.0,
+          "audio_replace_strength_max": 1.0
+        }
+      }
+    ],
+    "interpretation": "rejected_wholly",
+    "rule": "R60-R66",
+    "weakest_value_rejected": true,
+    "upper_bound_lowered": false,
+    "resend": false,
+    "admission_outcome": "rejected",
+    "release_started": false
+  },
+  "probe": {
+    "path": "calibration/reports/v0.4.0/probe.json",
+    "split": "tune",
+    "judge_version": "2026-12-21.1",
+    "counts": {
+      "cases": 21,
+      "videos": 8,
+      "comparisons": 168
+    },
+    "totals": {
+      "comparisons": 168,
+      "passed": 0,
+      "failed": 168,
+      "unverified": 0,
+      "judge_errors": 0,
+      "render_errors": 0,
+      "failure_codes": {
+        "video_fingerprint_match": 168,
+        "audio_fingerprint_match": 159
+      }
+    },
+    "audio_fingerprint_candidates": {
+      "probe-audio-replace-medium": {
+        "comparisons": 8,
+        "audio_fingerprint_match": 7
+      },
+      "probe-audio-replace-strong": {
+        "comparisons": 8,
+        "audio_fingerprint_match": 5
+      },
+      "probe-combo-audio-replace-eq": {
+        "comparisons": 8,
+        "audio_fingerprint_match": 3
+      }
+    },
+    "cases_with_audio_fingerprint_8_of_8": 18,
+    "audio_replace_applied": {
+      "weak": "8/8",
+      "medium": "8/8",
+      "strong": "8/8"
+    },
+    "skips": {
+      "nyquist_exceeded": 3
+    },
+    "qc": {
+      "runs": 168,
+      "passed": 168,
+      "failed": 0
+    }
+  },
+  "combo": {
+    "path": "calibration/reports/v0.4.0/combo.json",
+    "split": "tune",
+    "judge_version": "2026-12-21.1",
+    "counts": {
+      "cases": 4,
+      "videos": 8,
+      "comparisons": 32
+    },
+    "totals": {
+      "comparisons": 32,
+      "passed": 0,
+      "failed": 32,
+      "unverified": 0,
+      "judge_errors": 0,
+      "render_errors": 0,
+      "failure_codes": {
+        "audio_fingerprint_match": 12,
+        "video_fingerprint_match": 32
+      }
+    },
+    "both_broken": {
+      "comparisons": 32,
+      "count": 0
+    },
+    "broken_counts": {
+      "combo-v040-audio-solo": {
+        "audio_broken": 7,
+        "video_broken": 0,
+        "both_broken": 0
+      },
+      "combo-v040-audio-rotate-wobble": {
+        "audio_broken": 5,
+        "video_broken": 0,
+        "both_broken": 0
+      },
+      "combo-v040-audio-self-blur": {
+        "audio_broken": 2,
+        "video_broken": 0,
+        "both_broken": 0
+      },
+      "combo-v040-audio-all-video": {
+        "audio_broken": 6,
+        "video_broken": 0,
+        "both_broken": 0
+      }
+    },
+    "qc": {
+      "runs": 32,
+      "passed": 32,
+      "failed": 0
+    }
+  },
+  "size": {
+    "source_size_bytes": 3782355,
+    "max_output_bytes": 50000000,
+    "max_output_bytes_source": "default",
+    "limit_formula": "min(max_output_bytes, 2 * source_size_bytes)",
+    "limit_bytes": 7564710,
+    "actual_bytes": {
+      "weak": 3613560,
+      "medium": 3616296,
+      "strong": 3621437
+    },
+    "ratio_to_source": {
+      "weak": 0.955,
+      "medium": 0.956,
+      "strong": 0.957
+    },
+    "cap_hit": false,
+    "status": "passed",
+    "oversize_deleted": false
+  },
+  "history": [
+    {
+      "version": "v0.3.0",
+      "effect": "audio_replace",
+      "slot": "audio",
+      "status": "rejected",
+      "source": "calibration/reports/v0.3.0/summary.json",
+      "note": "audio_replace was already rejected in v0.3.0; the v0.3.0 artifacts stay frozen and are not rewritten"
+    }
+  ],
+  "approved_family_ids": [],
+  "approved_profile_ids": [],
+  "approval": null,
+  "release": {
+    "version": "0.4.0",
+    "started": false,
+    "held_out_runs": 0,
+    "tag": null,
+    "reason": "audio_replace rejected; no v0.4.0 approval and no accepted profiles"
+  },
+  "release_status": "skipped_rejected"
+}

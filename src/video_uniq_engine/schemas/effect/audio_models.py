@@ -73,9 +73,10 @@ class AudioChain:
 
 @dataclass(frozen=True)
 class ReplaceRolls:
-    """Donor replacement draws: probability, asset skip and channel skip."""
+    """Donor replacement draws: probability, asset skip, channel skip and strength."""
 
     probability: float
     roll: float
     skip_threshold: float
     skip_roll: float
+    strength: float

@@ -104,6 +104,7 @@ def test_replace_defaults_and_policy() -> None:
         params.audio_replace_channel_skip_min,
         params.audio_replace_channel_skip_max,
     ) == (0.2, 0.4)
+    assert (params.audio_replace_strength_min, params.audio_replace_strength_max) == (1.0, 1.0)
     assert params.audio_replace_required is False
 
 
@@ -123,6 +124,8 @@ def test_replace_defaults_and_policy() -> None:
         (LoudnormParams, "loudnorm_tp_min", -9.1),
         (AudioSpectralPoisonParams, "audio_spectral_poison_freq_max", 24001),
         (AudioSpectralPoisonParams, "audio_spectral_poison_noise_level_min", -0.01),
+        (AudioReplaceParams, "audio_replace_strength_min", -0.01),
+        (AudioReplaceParams, "audio_replace_strength_max", 1.01),
     ],
 )
 def test_technical_bounds_reject_unrepresentable_values(
@@ -152,6 +155,7 @@ def test_technical_bounds_reject_unrepresentable_values(
         AudioStereoWidenParams,
         LoudnormParams,
         AudioSpectralPoisonParams,
+        AudioReplaceParams,
     ],
 )
 def test_inverted_ranges_are_rejected(model: type[object]) -> None:
@@ -177,3 +181,32 @@ def test_required_replace_cannot_be_disabled() -> None:
     """A required replacement must remain enabled."""
     with pytest.raises(ValidationError):
         AudioReplaceParams(audio_replace_required=True, audio_replace_enabled=False)
+
+
+@pytest.mark.parametrize("value", [True, False, float("nan"), float("inf"), float("-inf")])
+@pytest.mark.parametrize(
+    "field",
+    ["audio_replace_strength_min", "audio_replace_strength_max"],
+)
+def test_replace_strength_rejects_bool_and_non_finite_values(field: str, value: object) -> None:
+    """Strength is a strict finite float bounded by the mix interval."""
+    with pytest.raises(ValidationError):
+        AudioReplaceParams.model_validate({field: value})
+
+
+def test_replace_strength_rejects_an_inverted_range() -> None:
+    """The explicit strength range obeys the shared min/max contract."""
+    with pytest.raises(ValidationError):
+        AudioReplaceParams(
+            audio_replace_strength_min=0.8,
+            audio_replace_strength_max=0.4,
+        )
+
+
+def test_replace_strength_accepts_the_closed_mix_interval() -> None:
+    """Both endpoints of the documented 0.0..1.0 strength interval are valid."""
+    source = AudioReplaceParams(
+        audio_replace_strength_min=0.0,
+        audio_replace_strength_max=1.0,
+    )
+    assert (source.audio_replace_strength_min, source.audio_replace_strength_max) == (0.0, 1.0)

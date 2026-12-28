@@ -95,6 +95,7 @@ class AudioReplacePrepass:
     output_channels: int
     output_channel_layout: str | None
     duration: float
+    strength: float
     probability: float
     roll: float
     skip_threshold: float

@@ -3,10 +3,11 @@
 The donor drew the replacement probability from ``seed + 1200`` and the file
 from the sorted pool with the plain job seed. This module keeps both streams:
 the probability and its roll are drawn first, followed by the donor-range
-channel-skip threshold and roll from the same stream, then the selected asset
-is the donor ``random.Random(seed).choice(sorted(files))``. The render service
-runs the pre-pass with ``-stream_loop -1``, ``-map 0:v``, ``-map 1:a``,
-``-c:v copy`` and ``-shortest``.
+channel-skip threshold and roll, then the explicit mix strength, then the
+selected asset is the donor ``random.Random(seed).choice(sorted(files))``.
+The render service runs the pre-pass with ``-stream_loop -1``, ``-map 0:v``,
+``-c:v copy`` and one normalized audio stream. A strength below ``1.0`` mixes
+the source and asset tracks with weights ``1-strength``/``strength``.
 """
 
 from __future__ import annotations
@@ -27,7 +28,13 @@ from video_uniq_engine.schemas.media.assets import AudioAssetRecord
 from video_uniq_engine.schemas.qc.models import QcProfile
 from video_uniq_engine.schemas.result.models import AppliedEffect
 
-__all__ = ["REPLACE_NAME", "plan_audio_replace", "replace_prepass_graph"]
+__all__ = [
+    "REPLACE_NAME",
+    "mixes_source",
+    "plan_audio_replace",
+    "replace_audio_filter",
+    "replace_prepass_graph",
+]
 
 REPLACE_NAME = "audio_replace"
 _FALLBACK_SAMPLE_RATE = 48000
@@ -38,22 +45,29 @@ def plan_audio_replace(context: EffectContext, params: AudioReplaceParams) -> Ef
     """Plan the external replacement pre-pass, or an explicit skip.
 
     The donor probability/roll stay the first two draws of ``seed + 1200``.
-    The channel-skip threshold/roll follow them in the same stream, before any
-    asset access. ``audio_replace_required`` only escalates an unusable pool
-    when the replacement would run; probability and channel skips remain
-    intentional deterministic no-ops.
+    The channel-skip threshold/roll and the explicit strength follow them in
+    the same stream, before any asset access. ``audio_replace_required`` only
+    escalates an unusable pool when the replacement would run; probability and
+    channel skips remain intentional deterministic no-ops.
     """
     if not params.audio_replace_enabled:
         return _disabled_plan(context, params)
     rolls = _draw_rolls(context.seed, params)
-    if rolls.roll > rolls.probability:
+    if _probability_skip(rolls.roll, rolls.probability):
         return _skip_plan(context, params, "probability_skip", rolls)
     if rolls.skip_roll < rolls.skip_threshold:
         return _skip_plan(context, params, "channel_skip", rolls)
+    if rolls.strength == 0.0:
+        return _skip_plan(context, params, "zero_strength", rolls)
     choice = choose_audio_asset(params.audio_replace_dir, rng=random.Random(context.seed))
     if choice.asset is None:
         return _missing_asset_plan(context, params, choice.reason, rolls)
     return _applied_plan(context, params, _prepass(context, params, choice.asset, rolls))
+
+
+def _probability_skip(roll: float, probability: float) -> bool:
+    """Apply the shared audio rule: skip when the roll reaches the probability."""
+    return roll >= probability
 
 
 def _missing_asset_plan(
@@ -98,7 +112,7 @@ def _applied_plan(
 
 
 def _draw_rolls(seed: int, params: AudioReplaceParams) -> ReplaceRolls:
-    """Draw donor probability/roll, then the channel-skip threshold and roll."""
+    """Draw donor probability/roll, channel skip, then the explicit strength."""
     rng = random.Random(effect_seed(seed, REPLACE_NAME))
     probability = rng.uniform(
         params.audio_replace_probability_min,
@@ -109,11 +123,17 @@ def _draw_rolls(seed: int, params: AudioReplaceParams) -> ReplaceRolls:
         params.audio_replace_channel_skip_min,
         params.audio_replace_channel_skip_max,
     )
+    skip_roll = rng.random()
+    strength = rng.uniform(
+        params.audio_replace_strength_min,
+        params.audio_replace_strength_max,
+    )
     return ReplaceRolls(
         probability=probability,
         roll=roll,
         skip_threshold=skip_threshold,
-        skip_roll=rng.random(),
+        skip_roll=skip_roll,
+        strength=strength,
     )
 
 
@@ -143,6 +163,7 @@ def _prepass(
         output_channels=output_channels,
         output_channel_layout=output_layout,
         duration=context.input_duration,
+        strength=rolls.strength,
         probability=rolls.probability,
         roll=rolls.roll,
         skip_threshold=rolls.skip_threshold,
@@ -155,6 +176,7 @@ def _entry(params: AudioReplaceParams, prepass: AudioReplacePrepass) -> AppliedE
     """Build the manifest entry with the asset digest and measured properties."""
     payload = params.model_dump(mode="json")
     payload.update(
+        strength=round(prepass.strength, 6),
         probability=round(prepass.probability, 6),
         roll=round(prepass.roll, 6),
         skip_threshold=round(prepass.skip_threshold, 6),
@@ -185,6 +207,7 @@ def _skip_plan(
     """Record a deterministic replacement skip without touching video or audio."""
     payload = params.model_dump(mode="json")
     payload.update(
+        strength=round(rolls.strength, 6),
         probability=round(rolls.probability, 6),
         roll=round(rolls.roll, 6),
         skip_threshold=round(rolls.skip_threshold, 6),
@@ -226,12 +249,51 @@ def _disabled_plan(context: EffectContext, params: AudioReplaceParams) -> Effect
 
 def replace_prepass_graph(prepass: AudioReplacePrepass) -> str:
     """Describe the exact pre-pass filter and stream policy for the manifest."""
-    audio_filter = f"aresample=osr={prepass.output_sample_rate}"
-    if prepass.output_channel_layout is not None:
-        audio_filter = f"{audio_filter}:ochl={prepass.output_channel_layout}"
+    audio_filter = replace_audio_filter(prepass)
+    if mixes_source(prepass):
+        return (
+            f"-stream_loop -1 -map 0:v -map [aout] -c:v copy "
+            f"-filter_complex {audio_filter} -c:a pcm_s16le -shortest"
+        )
     return (
         f"-stream_loop -1 -map 0:v -map 1:a -c:v copy -af {audio_filter} -c:a pcm_s16le -shortest"
     )
+
+
+def mixes_source(prepass: AudioReplacePrepass) -> bool:
+    """Return whether the pre-pass must mix the source and asset audio tracks."""
+    return 0.0 < prepass.strength < 1.0 and prepass.source_sample_rate is not None
+
+
+def replace_audio_filter(prepass: AudioReplacePrepass) -> str:
+    """Return the filter that normalizes the asset and optionally mixes the source."""
+    if not mixes_source(prepass):
+        return _asset_filter(prepass)
+    branch = _mix_branch(prepass)
+    weights = f"{1.0 - prepass.strength:.6f} {prepass.strength:.6f}"
+    return (
+        f"[0:a]{branch}[ar0];"
+        f"[1:a]{branch}[ar1];"
+        f"[ar0][ar1]amix=inputs=2:weights='{weights}':duration=longest:normalize=0,"
+        f"apad,atrim=duration={prepass.duration:.6f},asetpts=PTS-STARTPTS[aout]"
+    )
+
+
+def _asset_filter(prepass: AudioReplacePrepass) -> str:
+    """Return the donor asset resample to the source sample rate and layout."""
+    audio_filter = f"aresample=osr={prepass.output_sample_rate}"
+    if prepass.output_channel_layout is not None:
+        audio_filter = f"{audio_filter}:ochl={prepass.output_channel_layout}"
+    return audio_filter
+
+
+def _mix_branch(prepass: AudioReplacePrepass) -> str:
+    """Return one mix input normalized to the declared rate and layout."""
+    branch = _asset_filter(prepass)
+    branch = f"{branch},aformat=sample_rates={prepass.output_sample_rate}"
+    if prepass.output_channel_layout is not None:
+        branch = f"{branch}:channel_layouts={prepass.output_channel_layout}"
+    return branch
 
 
 def _output_layout(layout: str | None, channels: int) -> str | None:

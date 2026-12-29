@@ -1,0 +1,857 @@
+{
+  "version": "v0.5.0",
+  "work_order": "video-album",
+  "corpus_manifest": "calibration/corpus/manifest.json",
+  "split": "tune",
+  "review_clip": "voice/53_02_04",
+  "source_probe": "calibration/reports/v0.5.0/probe-video.json",
+  "case_file": "calibration/cases/v0.5.0/video-album.json",
+  "selection": {
+    "rule": "round 1: video_candidate true only, video_broken descending, both_broken descending, case_id ascending, up to 3 distinct recipes; round 2: user-requested re-show after the verbatim verdicts",
+    "considered": 8,
+    "initial": [
+      "probe-video-brightness",
+      "probe-video-cascade-all-with-approved",
+      "probe-video-cascade-approved-color"
+    ],
+    "selected": [
+      "video-album-cascade-all-no-edge",
+      "video-album-brightness-1-18"
+    ],
+    "followup": {
+      "verdict_message_ids": [
+        1948,
+        1949,
+        1950
+      ],
+      "request": "show probe-video-cascade-all-with-approved without edge_detect and solo brightness=1.18",
+      "brightness_upper_bound": 1.18,
+      "excluded_effects": [
+        "edge_detect"
+      ],
+      "removed_candidates": [
+        "probe-video-edge-detect",
+        "probe-video-cascade-particles-edge",
+        "probe-video-cascade-all-with-approved",
+        "probe-video-cascade-approved-color"
+      ]
+    },
+    "reason": "round 1 lead the probe ranking with video_broken 8/8; round 2 follows the user verdict: edge_detect rejected wholly, brightness lowered to 1.18"
+  },
+  "sweep": {
+    "ok": true,
+    "runs": 2,
+    "successes": 2,
+    "failures": 0,
+    "video_filter": "voice/53_02_04",
+    "contact_sheets": 0,
+    "renders": 2,
+    "discarded_attempts": 2,
+    "discarded_reason": "dct_perturb effect timeout under host load; each rerun used a new empty output directory",
+    "report": "$OUT_ALBUM/report.json"
+  },
+  "candidates": [
+    {
+      "case_id": "probe-video-brightness",
+      "effects": [
+        "brightness"
+      ],
+      "params": {
+        "brightness": {
+          "brightness_min": 1.35,
+          "brightness_max": 1.35
+        }
+      },
+      "format_check": {
+        "frame_format": "1080x1920",
+        "width": 1080,
+        "height": 1920,
+        "aspect": "9:16",
+        "fps": 24.0,
+        "duration_s": 5.184,
+        "audio_stream": true,
+        "qc_integrity": "passed",
+        "qc_checks": {
+          "black_frames": "pass",
+          "freeze": "pass",
+          "flicker": "pass",
+          "crop": "pass",
+          "uniform_frames": "pass",
+          "audio_level": "pass"
+        }
+      },
+      "size": {
+        "source_bytes": 3782355,
+        "max_output_bytes": 50000000,
+        "limit_bytes": 7564710,
+        "actual_bytes": 3589375,
+        "ratio_to_source": 0.948979,
+        "ratio_to_limit": 0.474489,
+        "cap_hit": false,
+        "status": "passed",
+        "source": "source"
+      },
+      "shown": true,
+      "album_message_id": 1948,
+      "round": 1
+    },
+    {
+      "case_id": "probe-video-cascade-all-with-approved",
+      "effects": [
+        "dct_perturb",
+        "pixel_perturb",
+        "ghost_composite",
+        "particles",
+        "frame_blend",
+        "frame_ghosting",
+        "gate_weave",
+        "camera_jitter",
+        "zoom_breathing",
+        "edge_detect",
+        "unsharp",
+        "curves",
+        "rotate",
+        "rotation_wobble",
+        "pip_composite"
+      ],
+      "params": {
+        "dct_perturb": {
+          "dct_perturb_block_size": 4,
+          "dct_perturb_strength_min": 0.2,
+          "dct_perturb_strength_max": 0.2,
+          "dct_perturb_channel_skip_min": 0.0,
+          "dct_perturb_channel_skip_max": 0.0
+        },
+        "pixel_perturb": {
+          "pixel_perturb_strength_min": 6.0,
+          "pixel_perturb_strength_max": 6.0,
+          "pixel_perturb_probability_min": 1.0,
+          "pixel_perturb_probability_max": 1.0
+        },
+        "ghost_composite": {
+          "ghost_composite_mode": "blurred_clone",
+          "ghost_composite_skip_min": 0.0,
+          "ghost_composite_skip_max": 0.0,
+          "ghost_composite_opacity_min": 0.9,
+          "ghost_composite_opacity_max": 0.9,
+          "ghost_composite_blur_sigma_min": 40.0,
+          "ghost_composite_blur_sigma_max": 40.0
+        },
+        "particles": {
+          "particles_enabled": true,
+          "particles_density_min": 100,
+          "particles_density_max": 100,
+          "particles_opacity_min": 0.8,
+          "particles_opacity_max": 0.8,
+          "particles_size_min": 6,
+          "particles_size_max": 6,
+          "particles_speed_min": 0.8,
+          "particles_speed_max": 0.8
+        },
+        "frame_blend": {
+          "frame_blend_enabled": true,
+          "frame_blend_probability_min": 1.0,
+          "frame_blend_probability_max": 1.0,
+          "frame_blend_opacity_min": 0.7,
+          "frame_blend_opacity_max": 0.7
+        },
+        "frame_ghosting": {
+          "frame_ghosting_enabled": true,
+          "frame_ghosting_channel_skip_min": 0.0,
+          "frame_ghosting_channel_skip_max": 0.0,
+          "frame_ghosting_opacity_min": 0.5,
+          "frame_ghosting_opacity_max": 0.5
+        },
+        "gate_weave": {
+          "gate_weave_amplitude_min": 1.0,
+          "gate_weave_amplitude_max": 1.0,
+          "gate_weave_probability_min": 1.0,
+          "gate_weave_probability_max": 1.0
+        },
+        "camera_jitter": {
+          "camera_jitter_amplitude_min": 2.0,
+          "camera_jitter_amplitude_max": 2.0,
+          "camera_jitter_duration_intensity_min": 0.05,
+          "camera_jitter_duration_intensity_max": 0.05,
+          "camera_jitter_gap_intensity_min": 0.1,
+          "camera_jitter_gap_intensity_max": 0.1,
+          "camera_jitter_freq_min": 8.0,
+          "camera_jitter_freq_max": 8.0
+        },
+        "zoom_breathing": {
+          "zoom_breathing_depth_min": 5.0,
+          "zoom_breathing_depth_max": 5.0,
+          "zoom_breathing_duration_intensity_min": 0.1,
+          "zoom_breathing_duration_intensity_max": 0.1,
+          "zoom_breathing_gap_intensity_min": 0.2,
+          "zoom_breathing_gap_intensity_max": 0.2,
+          "zoom_breathing_center_x_min": -1.0,
+          "zoom_breathing_center_x_max": 1.0,
+          "zoom_breathing_center_y_min": -1.0,
+          "zoom_breathing_center_y_max": 1.0
+        },
+        "edge_detect": {
+          "edge_detect_enabled": true
+        },
+        "unsharp": {
+          "unsharp_min": 1.2,
+          "unsharp_max": 1.2
+        },
+        "curves": {
+          "curves_probability_min": 1.0,
+          "curves_probability_max": 1.0
+        },
+        "rotate": {
+          "rotate_min": 4.0,
+          "rotate_max": 4.0
+        },
+        "rotation_wobble": {
+          "rotation_wobble_depth_min": 2.0,
+          "rotation_wobble_depth_max": 2.0
+        },
+        "pip_composite": {
+          "pip_composite_mode": "self_blur",
+          "pip_require_asset": false,
+          "pip_skip_min": 0.0,
+          "pip_skip_max": 0.0,
+          "pip_self_blur_zoom_min": 1.3,
+          "pip_self_blur_zoom_max": 1.3,
+          "pip_self_blur_blur_sigma_min": 50.0,
+          "pip_self_blur_blur_sigma_max": 50.0,
+          "pip_self_blur_scale_min": 0.85,
+          "pip_self_blur_scale_max": 0.85
+        }
+      },
+      "format_check": {
+        "frame_format": "1080x1920",
+        "width": 1080,
+        "height": 1920,
+        "aspect": "9:16",
+        "fps": 24.0,
+        "duration_s": 5.184,
+        "audio_stream": true,
+        "qc_integrity": "passed",
+        "qc_checks": {
+          "black_frames": "pass",
+          "freeze": "pass",
+          "flicker": "pass",
+          "crop": "pass",
+          "uniform_frames": "pass",
+          "audio_level": "pass"
+        }
+      },
+      "size": {
+        "source_bytes": 3782355,
+        "max_output_bytes": 50000000,
+        "limit_bytes": 7564710,
+        "actual_bytes": 7055464,
+        "ratio_to_source": 1.865363,
+        "ratio_to_limit": 0.932681,
+        "cap_hit": false,
+        "status": "passed",
+        "source": "source"
+      },
+      "shown": true,
+      "album_message_id": 1949,
+      "round": 1
+    },
+    {
+      "case_id": "probe-video-cascade-approved-color",
+      "effects": [
+        "rotate",
+        "rotation_wobble",
+        "pip_composite",
+        "edge_detect",
+        "brightness",
+        "saturation",
+        "hue_saturation",
+        "curves",
+        "colorbalance_shadows",
+        "colorbalance_midtones",
+        "unsharp"
+      ],
+      "params": {
+        "rotate": {
+          "rotate_min": 4.0,
+          "rotate_max": 4.0
+        },
+        "rotation_wobble": {
+          "rotation_wobble_depth_min": 2.0,
+          "rotation_wobble_depth_max": 2.0
+        },
+        "pip_composite": {
+          "pip_composite_mode": "self_blur",
+          "pip_require_asset": false,
+          "pip_skip_min": 0.0,
+          "pip_skip_max": 0.0,
+          "pip_self_blur_zoom_min": 1.3,
+          "pip_self_blur_zoom_max": 1.3,
+          "pip_self_blur_blur_sigma_min": 50.0,
+          "pip_self_blur_blur_sigma_max": 50.0,
+          "pip_self_blur_scale_min": 0.85,
+          "pip_self_blur_scale_max": 0.85
+        },
+        "edge_detect": {
+          "edge_detect_enabled": true
+        },
+        "brightness": {
+          "brightness_min": 1.25,
+          "brightness_max": 1.25
+        },
+        "saturation": {
+          "saturation_min": 1.5,
+          "saturation_max": 1.5
+        },
+        "hue_saturation": {
+          "hue_saturation_min": 1.5,
+          "hue_saturation_max": 1.5
+        },
+        "curves": {
+          "curves_probability_min": 1.0,
+          "curves_probability_max": 1.0
+        },
+        "colorbalance_shadows": {
+          "colorbalance_shadows_min": -0.3,
+          "colorbalance_shadows_max": 0.3
+        },
+        "colorbalance_midtones": {
+          "colorbalance_midtones_min": -0.3,
+          "colorbalance_midtones_max": 0.3
+        },
+        "unsharp": {
+          "unsharp_min": 1.2,
+          "unsharp_max": 1.2
+        }
+      },
+      "format_check": {
+        "frame_format": "1080x1920",
+        "width": 1080,
+        "height": 1920,
+        "aspect": "9:16",
+        "fps": 24.0,
+        "duration_s": 5.184,
+        "audio_stream": true,
+        "qc_integrity": "passed",
+        "qc_checks": {
+          "black_frames": "pass",
+          "freeze": "pass",
+          "flicker": "pass",
+          "crop": "pass",
+          "uniform_frames": "pass",
+          "audio_level": "pass"
+        }
+      },
+      "size": {
+        "source_bytes": 3782355,
+        "max_output_bytes": 50000000,
+        "limit_bytes": 7564710,
+        "actual_bytes": 7021333,
+        "ratio_to_source": 1.856339,
+        "ratio_to_limit": 0.928169,
+        "cap_hit": false,
+        "status": "passed",
+        "source": "source"
+      },
+      "shown": true,
+      "album_message_id": 1950,
+      "round": 1
+    },
+    {
+      "case_id": "video-album-cascade-all-no-edge",
+      "round": 2,
+      "effects": [
+        "dct_perturb",
+        "pixel_perturb",
+        "ghost_composite",
+        "particles",
+        "frame_blend",
+        "frame_ghosting",
+        "gate_weave",
+        "camera_jitter",
+        "zoom_breathing",
+        "unsharp",
+        "curves",
+        "rotate",
+        "rotation_wobble",
+        "pip_composite"
+      ],
+      "params": {
+        "dct_perturb": {
+          "dct_perturb_block_size": 4,
+          "dct_perturb_strength_min": 0.2,
+          "dct_perturb_strength_max": 0.2,
+          "dct_perturb_channel_skip_min": 0.0,
+          "dct_perturb_channel_skip_max": 0.0
+        },
+        "pixel_perturb": {
+          "pixel_perturb_strength_min": 6.0,
+          "pixel_perturb_strength_max": 6.0,
+          "pixel_perturb_probability_min": 1.0,
+          "pixel_perturb_probability_max": 1.0
+        },
+        "ghost_composite": {
+          "ghost_composite_mode": "blurred_clone",
+          "ghost_composite_skip_min": 0.0,
+          "ghost_composite_skip_max": 0.0,
+          "ghost_composite_opacity_min": 0.9,
+          "ghost_composite_opacity_max": 0.9,
+          "ghost_composite_blur_sigma_min": 40.0,
+          "ghost_composite_blur_sigma_max": 40.0
+        },
+        "particles": {
+          "particles_enabled": true,
+          "particles_density_min": 100,
+          "particles_density_max": 100,
+          "particles_opacity_min": 0.8,
+          "particles_opacity_max": 0.8,
+          "particles_size_min": 6,
+          "particles_size_max": 6,
+          "particles_speed_min": 0.8,
+          "particles_speed_max": 0.8
+        },
+        "frame_blend": {
+          "frame_blend_enabled": true,
+          "frame_blend_probability_min": 1.0,
+          "frame_blend_probability_max": 1.0,
+          "frame_blend_opacity_min": 0.7,
+          "frame_blend_opacity_max": 0.7
+        },
+        "frame_ghosting": {
+          "frame_ghosting_enabled": true,
+          "frame_ghosting_channel_skip_min": 0.0,
+          "frame_ghosting_channel_skip_max": 0.0,
+          "frame_ghosting_opacity_min": 0.5,
+          "frame_ghosting_opacity_max": 0.5
+        },
+        "gate_weave": {
+          "gate_weave_amplitude_min": 1.0,
+          "gate_weave_amplitude_max": 1.0,
+          "gate_weave_probability_min": 1.0,
+          "gate_weave_probability_max": 1.0
+        },
+        "camera_jitter": {
+          "camera_jitter_amplitude_min": 2.0,
+          "camera_jitter_amplitude_max": 2.0,
+          "camera_jitter_duration_intensity_min": 0.05,
+          "camera_jitter_duration_intensity_max": 0.05,
+          "camera_jitter_gap_intensity_min": 0.1,
+          "camera_jitter_gap_intensity_max": 0.1,
+          "camera_jitter_freq_min": 8.0,
+          "camera_jitter_freq_max": 8.0
+        },
+        "zoom_breathing": {
+          "zoom_breathing_depth_min": 5.0,
+          "zoom_breathing_depth_max": 5.0,
+          "zoom_breathing_duration_intensity_min": 0.1,
+          "zoom_breathing_duration_intensity_max": 0.1,
+          "zoom_breathing_gap_intensity_min": 0.2,
+          "zoom_breathing_gap_intensity_max": 0.2,
+          "zoom_breathing_center_x_min": -1.0,
+          "zoom_breathing_center_x_max": 1.0,
+          "zoom_breathing_center_y_min": -1.0,
+          "zoom_breathing_center_y_max": 1.0
+        },
+        "unsharp": {
+          "unsharp_min": 1.2,
+          "unsharp_max": 1.2
+        },
+        "curves": {
+          "curves_probability_min": 1.0,
+          "curves_probability_max": 1.0
+        },
+        "rotate": {
+          "rotate_min": 4.0,
+          "rotate_max": 4.0
+        },
+        "rotation_wobble": {
+          "rotation_wobble_depth_min": 2.0,
+          "rotation_wobble_depth_max": 2.0
+        },
+        "pip_composite": {
+          "pip_composite_mode": "self_blur",
+          "pip_require_asset": false,
+          "pip_skip_min": 0.0,
+          "pip_skip_max": 0.0,
+          "pip_self_blur_zoom_min": 1.3,
+          "pip_self_blur_zoom_max": 1.3,
+          "pip_self_blur_blur_sigma_min": 50.0,
+          "pip_self_blur_blur_sigma_max": 50.0,
+          "pip_self_blur_scale_min": 0.85,
+          "pip_self_blur_scale_max": 0.85
+        }
+      },
+      "format_check": {
+        "frame_format": "1080x1920",
+        "width": 1080,
+        "height": 1920,
+        "aspect": "9:16",
+        "fps": 24.0,
+        "duration_s": 5.184,
+        "audio_stream": true,
+        "qc_integrity": "passed",
+        "qc_checks": {
+          "black_frames": "pass",
+          "freeze": "pass",
+          "flicker": "pass",
+          "crop": "pass",
+          "uniform_frames": "pass",
+          "audio_level": "pass"
+        }
+      },
+      "size": {
+        "source_bytes": 3782355,
+        "max_output_bytes": 50000000,
+        "limit_bytes": 7564710,
+        "actual_bytes": 6854265,
+        "ratio_to_source": 1.812169,
+        "ratio_to_limit": 0.906084,
+        "cap_hit": false,
+        "status": "passed",
+        "source": "source"
+      },
+      "shown": true,
+      "album_message_id": 1951
+    },
+    {
+      "case_id": "video-album-brightness-1-18",
+      "round": 2,
+      "effects": [
+        "brightness"
+      ],
+      "params": {
+        "brightness": {
+          "brightness_min": 1.18,
+          "brightness_max": 1.18
+        }
+      },
+      "format_check": {
+        "frame_format": "1080x1920",
+        "width": 1080,
+        "height": 1920,
+        "aspect": "9:16",
+        "fps": 24.0,
+        "duration_s": 5.184,
+        "audio_stream": true,
+        "qc_integrity": "passed",
+        "qc_checks": {
+          "black_frames": "pass",
+          "freeze": "pass",
+          "flicker": "pass",
+          "crop": "pass",
+          "uniform_frames": "pass",
+          "audio_level": "pass"
+        }
+      },
+      "size": {
+        "source_bytes": 3782355,
+        "max_output_bytes": 50000000,
+        "limit_bytes": 7564710,
+        "actual_bytes": 3633272,
+        "ratio_to_source": 0.960585,
+        "ratio_to_limit": 0.480292,
+        "cap_hit": false,
+        "status": "passed",
+        "source": "source"
+      },
+      "shown": true,
+      "album_message_id": 1952
+    }
+  ],
+  "album": {
+    "sent": true,
+    "message_id": 1951,
+    "message_ids": [
+      1951,
+      1952
+    ],
+    "captions": [
+      "Кандидат 1/2: video-album-cascade-all-no-edge\nПересборка probe-video-cascade-all-with-approved без edge_detect по вердикту.\nreview_clip: voice/53_02_04 · 1080x1920 (9:16) · 5.18 c · 6.85 MB\nКаскад (14): dct_perturb block=4 strength=0.2 skip=0; pixel_perturb strength=6 prob=1; ghost_composite blurred_clone opacity=0.9 blur=40; particles density=100 opacity=0.8 size=6 speed=0.8; frame_blend opacity=0.7 prob=1; frame_ghosting opacity=0.5 skip=0; gate_weave amp=1 prob=1; camera_jitter amp=2 dur=0.05 gap=0.1 freq=8; zoom_breathing depth=5 dur=0.1 gap=0.2; unsharp=1.2; curves prob=1; rotate=4.0°; rotation_wobble=2.0°; pip_composite self_blur scale=0.85 zoom=1.3 blur=50.\nВердикт: «ок / перебор / херня». «ок» — значения приняты, верхний предел = показанные. «перебор» — предел ниже: показанное и сильнее исключены. «херня» — отвергнут целиком. Меньшие значения до минимума движка разрешены. Без одобрения эффект не входит в слоты.",
+      "Кандидат 2/2: video-album-brightness-1-18\nВерхний предел brightness=1.18 по вашему вердикту; было 1.35.\nreview_clip: voice/53_02_04 · 1080x1920 (9:16) · 5.18 c · 3.63 MB\nКаскад: brightness=1.18 (единственный эффект).\nrotate/wobble/self-blur: не используются.\nВердикт: «ок / перебор / херня». «ок» — значения приняты, верхний предел = показанные. «перебор» — предел ниже: показанное и сильнее исключены. «херня» — отвергнут целиком. Меньшие значения до минимума движка разрешены. Без одобрения эффект не входит в слоты."
+    ],
+    "files": [
+      "$OUT_ALBUM/video-album-cascade-all-no-edge-round2-render",
+      "$OUT_ALBUM/video-album-brightness-1-18-round2-render"
+    ],
+    "batches": [
+      {
+        "case_id": "video-album-cascade-all-no-edge",
+        "round": 2,
+        "message_id": 1951,
+        "file": "$OUT_ALBUM/video-album-cascade-all-no-edge-round2-render",
+        "actual_bytes": 6854265
+      },
+      {
+        "case_id": "video-album-brightness-1-18",
+        "round": 2,
+        "message_id": 1952,
+        "file": "$OUT_ALBUM/video-album-brightness-1-18-round2-render",
+        "actual_bytes": 3633272
+      }
+    ],
+    "previous": {
+      "sent": true,
+      "message_id": 1948,
+      "message_ids": [
+        1948,
+        1949,
+        1950
+      ],
+      "captions": [
+        "Кандидат 1/3: probe-video-brightness\nreview_clip: voice/53_02_04 · 1080x1920 (9:16) · 5.18 c · 3.59 MB\nКаскад: brightness=1.35 (единственный эффект).\nrotate/wobble/self-blur: не используются.\nВердикт: «ок / перебор / херня». «ок» — значения приняты, верхний предел = показанные. «перебор» — предел ниже: показанное и сильнее исключены. «херня» — отвергнут целиком. Меньшие значения до минимума движка разрешены. Без одобрения эффект не входит в слоты.",
+        "Кандидат 2/3: probe-video-cascade-all-with-approved\nreview_clip: voice/53_02_04 · 1080x1920 (9:16) · 5.18 c · 7.06 MB\nКаскад (15): dct_perturb block=4 strength=0.2 skip=0; pixel_perturb strength=6 prob=1; ghost_composite blurred_clone opacity=0.9 blur=40; particles density=100 opacity=0.8 size=6 speed=0.8; frame_blend opacity=0.7 prob=1; frame_ghosting opacity=0.5 skip=0; gate_weave amp=1 prob=1; camera_jitter amp=2 dur=0.05 gap=0.1 freq=8; zoom_breathing depth=5 dur=0.1 gap=0.2; edge_detect on; unsharp=1.2; curves prob=1; rotate=4.0°; rotation_wobble=2.0°; pip_composite self_blur scale=0.85 zoom=1.3 blur=50.\nВердикт: «ок / перебор / херня». «ок» — значения приняты, верхний предел = показанные. «перебор» — предел ниже: показанное и сильнее исключены. «херня» — отвергнут целиком. Меньшие значения до минимума движка разрешены. Без одобрения эффект не входит в слоты.",
+        "Кандидат 3/3: probe-video-cascade-approved-color\nreview_clip: voice/53_02_04 · 1080x1920 (9:16) · 5.18 c · 7.02 MB\nКаскад (11): rotate=4.0°; rotation_wobble=2.0°; pip_composite self_blur scale=0.85 zoom=1.3 blur=50; edge_detect on; brightness=1.25; saturation=1.5; hue_saturation=1.5; curves prob=1; colorbalance_shadows=-0.3..0.3; colorbalance_midtones=-0.3..0.3; unsharp=1.2.\nВердикт: «ок / перебор / херня». «ок» — значения приняты, верхний предел = показанные. «перебор» — предел ниже: показанное и сильнее исключены. «херня» — отвергнут целиком. Меньшие значения до минимума движка разрешены. Без одобрения эффект не входит в слоты."
+      ],
+      "files": [
+        "$OUT_ALBUM/probe-video-brightness-round1-render",
+        "$OUT_ALBUM/probe-video-cascade-all-with-approved-round1-render",
+        "$OUT_ALBUM/probe-video-cascade-approved-color-round1-render"
+      ],
+      "batches": [
+        {
+          "case_id": "probe-video-brightness",
+          "round": 1,
+          "message_id": 1948,
+          "file": "$OUT_ALBUM/probe-video-brightness-round1-render",
+          "actual_bytes": 3589375
+        },
+        {
+          "case_id": "probe-video-cascade-all-with-approved",
+          "round": 1,
+          "message_id": 1949,
+          "file": "$OUT_ALBUM/probe-video-cascade-all-with-approved-round1-render",
+          "actual_bytes": 7055464
+        },
+        {
+          "case_id": "probe-video-cascade-approved-color",
+          "round": 1,
+          "message_id": 1950,
+          "file": "$OUT_ALBUM/probe-video-cascade-approved-color-round1-render",
+          "actual_bytes": 7021333
+        }
+      ]
+    },
+    "all_message_ids": [
+      1948,
+      1949,
+      1950,
+      1951,
+      1952
+    ]
+  },
+  "verdicts": [
+    {
+      "case_id": "probe-video-brightness",
+      "verdict": "перебор",
+      "quote": "первая пересвет, я бы слабее делал на видео пересвет",
+      "bound_quote": "Ты говоришь, обычный диапазон до 1.18. Ну, окей, давай до 1.18 сделаем",
+      "date": "2026-12-29",
+      "album_message_id": 1948,
+      "interpretation": "upper_bound_lowered: brightness max is 1.18; the shown 1.35 and anything stronger are excluded",
+      "accepted": false,
+      "rejected": true,
+      "effect_rejected": false,
+      "upper_bound": {
+        "effect": "brightness",
+        "max": 1.18,
+        "engine_min": 0.0
+      },
+      "shown_before_reject": true
+    },
+    {
+      "case_id": "probe-video-cascade-all-with-approved",
+      "verdict": "херня",
+      "quote": "просто чёрный фон, и как будто карандашом белым нарисована девушка... Это невозможно смотреть",
+      "date": "2026-12-29",
+      "album_message_id": 1949,
+      "interpretation": "rejected_wholly: edge_detect is removed; every candidate carrying edge_detect is excluded",
+      "accepted": false,
+      "rejected": true,
+      "effect_rejected": true,
+      "rejected_effect": "edge_detect",
+      "shown_before_reject": true
+    },
+    {
+      "case_id": "probe-video-cascade-approved-color",
+      "verdict": "херня",
+      "quote": "просто чёрный фон, и как будто карандашом белым нарисована девушка... Это невозможно смотреть",
+      "date": "2026-12-29",
+      "album_message_id": 1950,
+      "interpretation": "rejected_wholly: edge_detect is removed; every candidate carrying edge_detect is excluded",
+      "accepted": false,
+      "rejected": true,
+      "effect_rejected": true,
+      "rejected_effect": "edge_detect",
+      "shown_before_reject": true
+    },
+    {
+      "case_id": "video-album-cascade-all-no-edge",
+      "verdict": "ок",
+      "quote": "Одобряю.",
+      "date": "2026-12-29",
+      "album_message_id": 1951,
+      "interpretation": "accepted: the shown cascade and its parameters are approved; brightness stays within the 1.18 upper bound",
+      "accepted": true,
+      "rejected": false,
+      "effect_rejected": false,
+      "upper_bound": {
+        "effects": [
+          "dct_perturb",
+          "pixel_perturb",
+          "ghost_composite",
+          "particles",
+          "frame_blend",
+          "frame_ghosting",
+          "gate_weave",
+          "camera_jitter",
+          "zoom_breathing",
+          "unsharp",
+          "curves",
+          "rotate",
+          "rotation_wobble",
+          "pip_composite"
+        ],
+        "params": {
+          "dct_perturb": {
+            "dct_perturb_block_size": 4,
+            "dct_perturb_strength_min": 0.2,
+            "dct_perturb_strength_max": 0.2,
+            "dct_perturb_channel_skip_min": 0.0,
+            "dct_perturb_channel_skip_max": 0.0
+          },
+          "pixel_perturb": {
+            "pixel_perturb_strength_min": 6.0,
+            "pixel_perturb_strength_max": 6.0,
+            "pixel_perturb_probability_min": 1.0,
+            "pixel_perturb_probability_max": 1.0
+          },
+          "ghost_composite": {
+            "ghost_composite_mode": "blurred_clone",
+            "ghost_composite_skip_min": 0.0,
+            "ghost_composite_skip_max": 0.0,
+            "ghost_composite_opacity_min": 0.9,
+            "ghost_composite_opacity_max": 0.9,
+            "ghost_composite_blur_sigma_min": 40.0,
+            "ghost_composite_blur_sigma_max": 40.0
+          },
+          "particles": {
+            "particles_enabled": true,
+            "particles_density_min": 100,
+            "particles_density_max": 100,
+            "particles_opacity_min": 0.8,
+            "particles_opacity_max": 0.8,
+            "particles_size_min": 6,
+            "particles_size_max": 6,
+            "particles_speed_min": 0.8,
+            "particles_speed_max": 0.8
+          },
+          "frame_blend": {
+            "frame_blend_enabled": true,
+            "frame_blend_probability_min": 1.0,
+            "frame_blend_probability_max": 1.0,
+            "frame_blend_opacity_min": 0.7,
+            "frame_blend_opacity_max": 0.7
+          },
+          "frame_ghosting": {
+            "frame_ghosting_enabled": true,
+            "frame_ghosting_channel_skip_min": 0.0,
+            "frame_ghosting_channel_skip_max": 0.0,
+            "frame_ghosting_opacity_min": 0.5,
+            "frame_ghosting_opacity_max": 0.5
+          },
+          "gate_weave": {
+            "gate_weave_amplitude_min": 1.0,
+            "gate_weave_amplitude_max": 1.0,
+            "gate_weave_probability_min": 1.0,
+            "gate_weave_probability_max": 1.0
+          },
+          "camera_jitter": {
+            "camera_jitter_amplitude_min": 2.0,
+            "camera_jitter_amplitude_max": 2.0,
+            "camera_jitter_duration_intensity_min": 0.05,
+            "camera_jitter_duration_intensity_max": 0.05,
+            "camera_jitter_gap_intensity_min": 0.1,
+            "camera_jitter_gap_intensity_max": 0.1,
+            "camera_jitter_freq_min": 8.0,
+            "camera_jitter_freq_max": 8.0
+          },
+          "zoom_breathing": {
+            "zoom_breathing_depth_min": 5.0,
+            "zoom_breathing_depth_max": 5.0,
+            "zoom_breathing_duration_intensity_min": 0.1,
+            "zoom_breathing_duration_intensity_max": 0.1,
+            "zoom_breathing_gap_intensity_min": 0.2,
+            "zoom_breathing_gap_intensity_max": 0.2,
+            "zoom_breathing_center_x_min": -1.0,
+            "zoom_breathing_center_x_max": 1.0,
+            "zoom_breathing_center_y_min": -1.0,
+            "zoom_breathing_center_y_max": 1.0
+          },
+          "unsharp": {
+            "unsharp_min": 1.2,
+            "unsharp_max": 1.2
+          },
+          "curves": {
+            "curves_probability_min": 1.0,
+            "curves_probability_max": 1.0
+          },
+          "rotate": {
+            "rotate_min": 4.0,
+            "rotate_max": 4.0
+          },
+          "rotation_wobble": {
+            "rotation_wobble_depth_min": 2.0,
+            "rotation_wobble_depth_max": 2.0
+          },
+          "pip_composite": {
+            "pip_composite_mode": "self_blur",
+            "pip_require_asset": false,
+            "pip_skip_min": 0.0,
+            "pip_skip_max": 0.0,
+            "pip_self_blur_zoom_min": 1.3,
+            "pip_self_blur_zoom_max": 1.3,
+            "pip_self_blur_blur_sigma_min": 50.0,
+            "pip_self_blur_blur_sigma_max": 50.0,
+            "pip_self_blur_scale_min": 0.85,
+            "pip_self_blur_scale_max": 0.85
+          }
+        },
+        "brightness_max": 1.18,
+        "rejected_effects": [
+          "edge_detect"
+        ]
+      },
+      "shown_before_reject": true
+    },
+    {
+      "case_id": "video-album-brightness-1-18",
+      "verdict": "ок",
+      "quote": "Одобряю.",
+      "date": "2026-12-29",
+      "album_message_id": 1952,
+      "interpretation": "accepted: solo brightness is approved at the shown value 1.18",
+      "accepted": true,
+      "rejected": false,
+      "effect_rejected": false,
+      "upper_bound": {
+        "effect": "brightness",
+        "max": 1.18,
+        "engine_min": 0.0
+      },
+      "shown_before_reject": true
+    }
+  ],
+  "rejected_effects": [
+    "edge_detect"
+  ],
+  "status": "verdict_received",
+  "external": {
+    "corpus_dir": "$CORPUS_DIR",
+    "ffmpeg_dir": "$FFMPEG_DIR",
+    "uv_cache_dir": "$UV_CACHE_DIR",
+    "heavy_lock": "$HEAVY_LOCK",
+    "sweep_output_dir": "$OUT_ALBUM"
+  },
+  "rerun_commands": [
+    "PATH=$FFMPEG_DIR:$PATH UV_CACHE_DIR=$UV_CACHE_DIR flock $HEAVY_LOCK nice -n 10 uv run python -m video_uniq_engine.calibration sweep --manifest calibration/corpus/manifest.json --corpus-dir $CORPUS_DIR --cases calibration/cases/v0.5.0/video-album.json --output-dir $OUT_ALBUM --split tune --video-id voice/53_02_04 --no-contact-sheets"
+  ]
+}

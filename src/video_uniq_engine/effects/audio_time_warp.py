@@ -14,10 +14,9 @@ stage instead of joining the merged comma-chain of the main audio group.
 from __future__ import annotations
 
 import random
-from dataclasses import dataclass
 
 from video_uniq_engine.effects.params import effect_rng
-from video_uniq_engine.schemas.effect.audio_models import AudioDraw
+from video_uniq_engine.schemas.effect.audio_models import AudioDraw, TimeWarpPlan
 from video_uniq_engine.schemas.effect.audio_params import AudioTimeWarpParams
 from video_uniq_engine.schemas.effect.models import EffectContext, EffectPlan
 from video_uniq_engine.schemas.qc.models import QcProfile
@@ -25,7 +24,6 @@ from video_uniq_engine.schemas.result.models import AppliedEffect
 
 __all__ = [
     "EFFECT_NAME",
-    "TimeWarpPlan",
     "draw_time_warp",
     "plan_audio_time_warp",
     "time_warp_graph",
@@ -38,17 +36,6 @@ _STRONG_WINDOW = 0.2
 _MIN_FADE = 0.004
 _MAX_FADE = 0.008
 _MAX_SEGMENTS = 48
-
-
-@dataclass(frozen=True)
-class TimeWarpPlan:
-    """Resolved window grid and output order of one time-warp stage."""
-
-    strength: float
-    window: float
-    fade: float
-    segments: tuple[tuple[float, float], ...]
-    swaps: int
 
 
 def draw_time_warp(

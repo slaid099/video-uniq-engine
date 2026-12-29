@@ -1,0 +1,1157 @@
+{
+  "version": "v0.5.0",
+  "probe": "probe-audio",
+  "case_file": "calibration/cases/v0.5.0/probe-audio.json",
+  "corpus_manifest": "calibration/corpus/manifest.json",
+  "split": "tune",
+  "copies": 1,
+  "judge_version": "2026-12-21.1",
+  "max_output_bytes": 50000000,
+  "candidate_rules": {
+    "audio_candidate": "audio_candidate is true when at least one tune comparison of the case passed or carries no audio_fingerprint_match failure code",
+    "both_candidate": "both_candidate is true when at least one tune comparison of the case passed or carries neither video_fingerprint_match nor audio_fingerprint_match"
+  },
+  "counts": {
+    "cases": 5,
+    "videos": 8,
+    "comparisons": 40
+  },
+  "qc": {
+    "runs": 40,
+    "passed": 40,
+    "failed": 0
+  },
+  "totals": {
+    "comparisons": 40,
+    "passed": 0,
+    "failed": 40,
+    "skipped": 0,
+    "video_fingerprint_count": 40,
+    "audio_fingerprint_count": 40,
+    "video_broken": 0,
+    "audio_broken": 0,
+    "both_broken": 0,
+    "audio_candidates": 0,
+    "both_candidates": 0,
+    "failure_codes": {
+      "video_fingerprint_match": 40,
+      "audio_fingerprint_match": 40
+    }
+  },
+  "aggregates": {
+    "by_category": {
+      "music": {
+        "comparisons": 25,
+        "passed": 0,
+        "failed": 25,
+        "video_broken": 0,
+        "audio_broken": 0,
+        "both_broken": 0,
+        "failure_codes": {
+          "video_fingerprint_match": 25,
+          "audio_fingerprint_match": 25
+        }
+      },
+      "voice": {
+        "comparisons": 15,
+        "passed": 0,
+        "failed": 15,
+        "video_broken": 0,
+        "audio_broken": 0,
+        "both_broken": 0,
+        "failure_codes": {
+          "video_fingerprint_match": 15,
+          "audio_fingerprint_match": 15
+        }
+      }
+    },
+    "failure_codes": {
+      "video_fingerprint_match": 40,
+      "audio_fingerprint_match": 40
+    }
+  },
+  "candidates": {
+    "audio_candidate": 0,
+    "both_candidate": 0,
+    "audio_candidate_cases": [],
+    "both_candidate_cases": []
+  },
+  "outcome": "no_candidate",
+  "application": {
+    "forced_probability": 1.0,
+    "forced_channel_skip": 0.0,
+    "note": "Every gated effect in the probe cases is forced with probability min=max=1.0 and channel skip min=max=0.0; only engine-side mono/stereo and mutex rules may skip an effect and such skips are recorded per case."
+  },
+  "rejections": [],
+  "external": {
+    "content_id_judge_version": "2026-12-21.1",
+    "corpus_dir": "$CORPUS_DIR",
+    "content_id_dir": "$CONTENT_ID_DIR",
+    "ffmpeg_dir": "$FFMPEG_DIR",
+    "uv_cache_dir": "$UV_CACHE_DIR",
+    "heavy_lock": "$HEAVY_LOCK",
+    "sweep_output_dir": "$OUT_SWEEP",
+    "baseline_output_dir": "$OUT_BASELINE"
+  },
+  "rerun_commands": [
+    "PATH=$FFMPEG_DIR:$PATH UV_CACHE_DIR=$UV_CACHE_DIR flock $HEAVY_LOCK nice -n 10 uv run python -m video_uniq_engine.calibration sweep --manifest calibration/corpus/manifest.json --corpus-dir $CORPUS_DIR --cases calibration/cases/v0.5.0/probe-audio.json --output-dir $OUT_SWEEP --split tune --no-contact-sheets",
+    "PATH=$FFMPEG_DIR:$PATH UV_CACHE_DIR=$UV_CACHE_DIR flock $HEAVY_LOCK nice -n 10 uv run python -m video_uniq_engine.calibration baseline --manifest calibration/corpus/manifest.json --corpus-dir $CORPUS_DIR --output-dir $OUT_BASELINE --split tune --copies 1 --renders-dir $OUT_SWEEP --judge-cmd \"uv run --directory $CONTENT_ID_DIR --no-sync content-id\" --timeout 120"
+  ],
+  "cases": [
+    {
+      "case_id": "probe-audio-v050-cascade-echo",
+      "effects": [
+        "audio_pitch",
+        "audio_rate",
+        "audio_volume",
+        "audio_bass",
+        "audio_midrange",
+        "audio_treble",
+        "audio_echo",
+        "audio_phaser",
+        "audio_stereo_swap",
+        "audio_stereo_widen",
+        "loudnorm",
+        "audio_spectral_poison"
+      ],
+      "params": {
+        "audio_pitch": {
+          "audio_pitch_enabled": true,
+          "audio_pitch_min": 0.97,
+          "audio_pitch_max": 1.03
+        },
+        "audio_rate": {
+          "audio_rate_enabled": true,
+          "audio_rate_min": 0.97,
+          "audio_rate_max": 1.03
+        },
+        "audio_volume": {
+          "audio_volume_enabled": true,
+          "audio_volume_min": 0.9,
+          "audio_volume_max": 1.1
+        },
+        "audio_bass": {
+          "audio_bass_enabled": true,
+          "audio_bass_probability_min": 1.0,
+          "audio_bass_probability_max": 1.0,
+          "audio_bass_min": 2.0,
+          "audio_bass_max": 4.0,
+          "audio_bass_frequency": 100.0
+        },
+        "audio_midrange": {
+          "audio_midrange_enabled": true,
+          "audio_midrange_probability_min": 1.0,
+          "audio_midrange_probability_max": 1.0,
+          "audio_midrange_min": 1.5,
+          "audio_midrange_max": 3.0,
+          "audio_midrange_frequency": 1000.0,
+          "audio_midrange_q": 1.0
+        },
+        "audio_treble": {
+          "audio_treble_enabled": true,
+          "audio_treble_probability_min": 1.0,
+          "audio_treble_probability_max": 1.0,
+          "audio_treble_min": 1.0,
+          "audio_treble_max": 3.0,
+          "audio_treble_frequency": 3000.0
+        },
+        "audio_echo": {
+          "audio_echo_enabled": true,
+          "audio_echo_probability_min": 1.0,
+          "audio_echo_probability_max": 1.0,
+          "audio_echo_delay_min": 60,
+          "audio_echo_delay_max": 90,
+          "audio_echo_decay_min": 0.03,
+          "audio_echo_decay_max": 0.06,
+          "audio_echo_in_gain": 0.5,
+          "audio_echo_out_gain": 0.8
+        },
+        "audio_phaser": {
+          "audio_phaser_enabled": true,
+          "audio_phaser_probability_min": 1.0,
+          "audio_phaser_probability_max": 1.0
+        },
+        "audio_stereo_swap": {
+          "audio_stereo_swap_enabled": true,
+          "audio_stereo_swap_probability_min": 1.0,
+          "audio_stereo_swap_probability_max": 1.0
+        },
+        "audio_stereo_widen": {
+          "audio_stereo_widen_enabled": true,
+          "audio_stereo_widen_probability_min": 1.0,
+          "audio_stereo_widen_probability_max": 1.0,
+          "audio_stereo_widen_min": 1.2,
+          "audio_stereo_widen_max": 1.4
+        },
+        "loudnorm": {
+          "loudnorm_enabled": true,
+          "loudnorm_probability_min": 1.0,
+          "loudnorm_probability_max": 1.0,
+          "loudnorm_i_min": -16.0,
+          "loudnorm_i_max": -15.0,
+          "loudnorm_tp_min": -2.0,
+          "loudnorm_tp_max": -1.5,
+          "loudnorm_lra_min": 7.0,
+          "loudnorm_lra_max": 9.0
+        },
+        "audio_spectral_poison": {
+          "audio_spectral_poison_enabled": true,
+          "audio_spectral_poison_channel_skip_min": 0.0,
+          "audio_spectral_poison_channel_skip_max": 0.0,
+          "audio_spectral_poison_freq_min": 15000.0,
+          "audio_spectral_poison_freq_max": 15500.0,
+          "audio_spectral_poison_noise_level_min": 0.001,
+          "audio_spectral_poison_noise_level_max": 0.003
+        }
+      },
+      "comparisons": 8,
+      "passed": 0,
+      "failed": 8,
+      "skipped": 0,
+      "skips": {},
+      "video_fingerprint_count": 8,
+      "audio_fingerprint_count": 8,
+      "video_broken": 0,
+      "audio_broken": 0,
+      "both_broken": 0,
+      "audio_candidate": false,
+      "both_candidate": false,
+      "failure_codes": {
+        "video_fingerprint_match": 8,
+        "audio_fingerprint_match": 8
+      },
+      "applied": {
+        "audio_pitch": 8,
+        "audio_rate": 8,
+        "audio_volume": 8,
+        "audio_bass": 8,
+        "audio_midrange": 8,
+        "audio_treble": 8,
+        "audio_echo": 8,
+        "audio_phaser": 8,
+        "audio_stereo_swap": 8,
+        "audio_stereo_widen": 8,
+        "loudnorm": 8,
+        "audio_spectral_poison": 8
+      },
+      "matrix": [
+        {
+          "video_id": "voice/53_02_04",
+          "category": "voice",
+          "status": "failed",
+          "failure_codes": [
+            "audio_fingerprint_match",
+            "video_fingerprint_match"
+          ]
+        },
+        {
+          "video_id": "voice/53_02_05",
+          "category": "voice",
+          "status": "failed",
+          "failure_codes": [
+            "audio_fingerprint_match",
+            "video_fingerprint_match"
+          ]
+        },
+        {
+          "video_id": "voice/53_02_06",
+          "category": "voice",
+          "status": "failed",
+          "failure_codes": [
+            "audio_fingerprint_match",
+            "video_fingerprint_match"
+          ]
+        },
+        {
+          "video_id": "music/009",
+          "category": "music",
+          "status": "failed",
+          "failure_codes": [
+            "audio_fingerprint_match",
+            "video_fingerprint_match"
+          ]
+        },
+        {
+          "video_id": "music/010",
+          "category": "music",
+          "status": "failed",
+          "failure_codes": [
+            "audio_fingerprint_match",
+            "video_fingerprint_match"
+          ]
+        },
+        {
+          "video_id": "music/011",
+          "category": "music",
+          "status": "failed",
+          "failure_codes": [
+            "audio_fingerprint_match",
+            "video_fingerprint_match"
+          ]
+        },
+        {
+          "video_id": "music/022",
+          "category": "music",
+          "status": "failed",
+          "failure_codes": [
+            "audio_fingerprint_match",
+            "video_fingerprint_match"
+          ]
+        },
+        {
+          "video_id": "music/023",
+          "category": "music",
+          "status": "failed",
+          "failure_codes": [
+            "audio_fingerprint_match",
+            "video_fingerprint_match"
+          ]
+        }
+      ]
+    },
+    {
+      "case_id": "probe-audio-v050-cascade-reverb",
+      "effects": [
+        "audio_pitch",
+        "audio_rate",
+        "audio_volume",
+        "audio_bass",
+        "audio_midrange",
+        "audio_treble",
+        "audio_reverb",
+        "audio_phaser",
+        "audio_stereo_swap",
+        "audio_stereo_widen",
+        "loudnorm",
+        "audio_spectral_poison"
+      ],
+      "params": {
+        "audio_pitch": {
+          "audio_pitch_enabled": true,
+          "audio_pitch_min": 0.97,
+          "audio_pitch_max": 1.03
+        },
+        "audio_rate": {
+          "audio_rate_enabled": true,
+          "audio_rate_min": 0.97,
+          "audio_rate_max": 1.03
+        },
+        "audio_volume": {
+          "audio_volume_enabled": true,
+          "audio_volume_min": 0.9,
+          "audio_volume_max": 1.1
+        },
+        "audio_bass": {
+          "audio_bass_enabled": true,
+          "audio_bass_probability_min": 1.0,
+          "audio_bass_probability_max": 1.0,
+          "audio_bass_min": 2.0,
+          "audio_bass_max": 4.0,
+          "audio_bass_frequency": 100.0
+        },
+        "audio_midrange": {
+          "audio_midrange_enabled": true,
+          "audio_midrange_probability_min": 1.0,
+          "audio_midrange_probability_max": 1.0,
+          "audio_midrange_min": 1.5,
+          "audio_midrange_max": 3.0,
+          "audio_midrange_frequency": 1000.0,
+          "audio_midrange_q": 1.0
+        },
+        "audio_treble": {
+          "audio_treble_enabled": true,
+          "audio_treble_probability_min": 1.0,
+          "audio_treble_probability_max": 1.0,
+          "audio_treble_min": 1.0,
+          "audio_treble_max": 3.0,
+          "audio_treble_frequency": 3000.0
+        },
+        "audio_reverb": {
+          "audio_reverb_enabled": true,
+          "audio_reverb_probability_min": 1.0,
+          "audio_reverb_probability_max": 1.0,
+          "audio_reverb_delay_min": 90,
+          "audio_reverb_delay_max": 140,
+          "audio_reverb_decay_min": 0.06,
+          "audio_reverb_decay_max": 0.1,
+          "audio_reverb_in_gain": 0.8,
+          "audio_reverb_out_gain": 0.9
+        },
+        "audio_phaser": {
+          "audio_phaser_enabled": true,
+          "audio_phaser_probability_min": 1.0,
+          "audio_phaser_probability_max": 1.0
+        },
+        "audio_stereo_swap": {
+          "audio_stereo_swap_enabled": true,
+          "audio_stereo_swap_probability_min": 1.0,
+          "audio_stereo_swap_probability_max": 1.0
+        },
+        "audio_stereo_widen": {
+          "audio_stereo_widen_enabled": true,
+          "audio_stereo_widen_probability_min": 1.0,
+          "audio_stereo_widen_probability_max": 1.0,
+          "audio_stereo_widen_min": 1.2,
+          "audio_stereo_widen_max": 1.4
+        },
+        "loudnorm": {
+          "loudnorm_enabled": true,
+          "loudnorm_probability_min": 1.0,
+          "loudnorm_probability_max": 1.0,
+          "loudnorm_i_min": -16.0,
+          "loudnorm_i_max": -15.0,
+          "loudnorm_tp_min": -2.0,
+          "loudnorm_tp_max": -1.5,
+          "loudnorm_lra_min": 7.0,
+          "loudnorm_lra_max": 9.0
+        },
+        "audio_spectral_poison": {
+          "audio_spectral_poison_enabled": true,
+          "audio_spectral_poison_channel_skip_min": 0.0,
+          "audio_spectral_poison_channel_skip_max": 0.0,
+          "audio_spectral_poison_freq_min": 15000.0,
+          "audio_spectral_poison_freq_max": 15500.0,
+          "audio_spectral_poison_noise_level_min": 0.001,
+          "audio_spectral_poison_noise_level_max": 0.003
+        }
+      },
+      "comparisons": 8,
+      "passed": 0,
+      "failed": 8,
+      "skipped": 0,
+      "skips": {},
+      "video_fingerprint_count": 8,
+      "audio_fingerprint_count": 8,
+      "video_broken": 0,
+      "audio_broken": 0,
+      "both_broken": 0,
+      "audio_candidate": false,
+      "both_candidate": false,
+      "failure_codes": {
+        "video_fingerprint_match": 8,
+        "audio_fingerprint_match": 8
+      },
+      "applied": {
+        "audio_pitch": 8,
+        "audio_rate": 8,
+        "audio_volume": 8,
+        "audio_bass": 8,
+        "audio_midrange": 8,
+        "audio_treble": 8,
+        "audio_reverb": 8,
+        "audio_phaser": 8,
+        "audio_stereo_swap": 8,
+        "audio_stereo_widen": 8,
+        "loudnorm": 8,
+        "audio_spectral_poison": 8
+      },
+      "matrix": [
+        {
+          "video_id": "voice/53_02_04",
+          "category": "voice",
+          "status": "failed",
+          "failure_codes": [
+            "audio_fingerprint_match",
+            "video_fingerprint_match"
+          ]
+        },
+        {
+          "video_id": "voice/53_02_05",
+          "category": "voice",
+          "status": "failed",
+          "failure_codes": [
+            "audio_fingerprint_match",
+            "video_fingerprint_match"
+          ]
+        },
+        {
+          "video_id": "voice/53_02_06",
+          "category": "voice",
+          "status": "failed",
+          "failure_codes": [
+            "audio_fingerprint_match",
+            "video_fingerprint_match"
+          ]
+        },
+        {
+          "video_id": "music/009",
+          "category": "music",
+          "status": "failed",
+          "failure_codes": [
+            "audio_fingerprint_match",
+            "video_fingerprint_match"
+          ]
+        },
+        {
+          "video_id": "music/010",
+          "category": "music",
+          "status": "failed",
+          "failure_codes": [
+            "audio_fingerprint_match",
+            "video_fingerprint_match"
+          ]
+        },
+        {
+          "video_id": "music/011",
+          "category": "music",
+          "status": "failed",
+          "failure_codes": [
+            "audio_fingerprint_match",
+            "video_fingerprint_match"
+          ]
+        },
+        {
+          "video_id": "music/022",
+          "category": "music",
+          "status": "failed",
+          "failure_codes": [
+            "audio_fingerprint_match",
+            "video_fingerprint_match"
+          ]
+        },
+        {
+          "video_id": "music/023",
+          "category": "music",
+          "status": "failed",
+          "failure_codes": [
+            "audio_fingerprint_match",
+            "video_fingerprint_match"
+          ]
+        }
+      ]
+    },
+    {
+      "case_id": "probe-audio-v050-cascade-extreme-low",
+      "effects": [
+        "audio_pitch",
+        "audio_rate",
+        "audio_volume",
+        "audio_bass",
+        "audio_midrange",
+        "audio_treble",
+        "audio_reverb",
+        "audio_phaser",
+        "audio_stereo_swap",
+        "audio_stereo_widen",
+        "loudnorm",
+        "audio_spectral_poison"
+      ],
+      "params": {
+        "audio_pitch": {
+          "audio_pitch_enabled": true,
+          "audio_pitch_min": 0.75,
+          "audio_pitch_max": 0.75
+        },
+        "audio_rate": {
+          "audio_rate_enabled": true,
+          "audio_rate_min": 0.3,
+          "audio_rate_max": 0.3
+        },
+        "audio_volume": {
+          "audio_volume_enabled": true,
+          "audio_volume_min": 0.5,
+          "audio_volume_max": 0.5
+        },
+        "audio_bass": {
+          "audio_bass_enabled": true,
+          "audio_bass_probability_min": 1.0,
+          "audio_bass_probability_max": 1.0,
+          "audio_bass_min": -20.0,
+          "audio_bass_max": -20.0,
+          "audio_bass_frequency": 100.0
+        },
+        "audio_midrange": {
+          "audio_midrange_enabled": true,
+          "audio_midrange_probability_min": 1.0,
+          "audio_midrange_probability_max": 1.0,
+          "audio_midrange_min": -20.0,
+          "audio_midrange_max": -20.0,
+          "audio_midrange_frequency": 1000.0,
+          "audio_midrange_q": 10.0
+        },
+        "audio_treble": {
+          "audio_treble_enabled": true,
+          "audio_treble_probability_min": 1.0,
+          "audio_treble_probability_max": 1.0,
+          "audio_treble_min": -20.0,
+          "audio_treble_max": -20.0,
+          "audio_treble_frequency": 3000.0
+        },
+        "audio_reverb": {
+          "audio_reverb_enabled": true,
+          "audio_reverb_probability_min": 1.0,
+          "audio_reverb_probability_max": 1.0,
+          "audio_reverb_delay_min": 20,
+          "audio_reverb_delay_max": 20,
+          "audio_reverb_decay_min": 0.01,
+          "audio_reverb_decay_max": 0.01,
+          "audio_reverb_in_gain": 0.5,
+          "audio_reverb_out_gain": 0.5
+        },
+        "audio_phaser": {
+          "audio_phaser_enabled": true,
+          "audio_phaser_probability_min": 1.0,
+          "audio_phaser_probability_max": 1.0
+        },
+        "audio_stereo_swap": {
+          "audio_stereo_swap_enabled": true,
+          "audio_stereo_swap_probability_min": 1.0,
+          "audio_stereo_swap_probability_max": 1.0
+        },
+        "audio_stereo_widen": {
+          "audio_stereo_widen_enabled": true,
+          "audio_stereo_widen_probability_min": 1.0,
+          "audio_stereo_widen_probability_max": 1.0,
+          "audio_stereo_widen_min": 0.6,
+          "audio_stereo_widen_max": 0.6
+        },
+        "loudnorm": {
+          "loudnorm_enabled": true,
+          "loudnorm_probability_min": 1.0,
+          "loudnorm_probability_max": 1.0,
+          "loudnorm_i_min": -8.0,
+          "loudnorm_i_max": -8.0,
+          "loudnorm_tp_min": -3.5,
+          "loudnorm_tp_max": -3.5,
+          "loudnorm_lra_min": 1.0,
+          "loudnorm_lra_max": 1.0
+        },
+        "audio_spectral_poison": {
+          "audio_spectral_poison_enabled": true,
+          "audio_spectral_poison_channel_skip_min": 0.0,
+          "audio_spectral_poison_channel_skip_max": 0.0,
+          "audio_spectral_poison_freq_min": 14000.0,
+          "audio_spectral_poison_freq_max": 14000.0,
+          "audio_spectral_poison_noise_level_min": 0.001,
+          "audio_spectral_poison_noise_level_max": 0.001
+        }
+      },
+      "comparisons": 8,
+      "passed": 0,
+      "failed": 8,
+      "skipped": 0,
+      "skips": {},
+      "video_fingerprint_count": 8,
+      "audio_fingerprint_count": 8,
+      "video_broken": 0,
+      "audio_broken": 0,
+      "both_broken": 0,
+      "audio_candidate": false,
+      "both_candidate": false,
+      "failure_codes": {
+        "video_fingerprint_match": 8,
+        "audio_fingerprint_match": 8
+      },
+      "applied": {
+        "audio_pitch": 8,
+        "audio_rate": 8,
+        "audio_volume": 8,
+        "audio_bass": 8,
+        "audio_midrange": 8,
+        "audio_treble": 8,
+        "audio_reverb": 8,
+        "audio_phaser": 8,
+        "audio_stereo_swap": 8,
+        "audio_stereo_widen": 8,
+        "loudnorm": 8,
+        "audio_spectral_poison": 8
+      },
+      "matrix": [
+        {
+          "video_id": "voice/53_02_04",
+          "category": "voice",
+          "status": "failed",
+          "failure_codes": [
+            "audio_fingerprint_match",
+            "video_fingerprint_match"
+          ]
+        },
+        {
+          "video_id": "voice/53_02_05",
+          "category": "voice",
+          "status": "failed",
+          "failure_codes": [
+            "audio_fingerprint_match",
+            "video_fingerprint_match"
+          ]
+        },
+        {
+          "video_id": "voice/53_02_06",
+          "category": "voice",
+          "status": "failed",
+          "failure_codes": [
+            "audio_fingerprint_match",
+            "video_fingerprint_match"
+          ]
+        },
+        {
+          "video_id": "music/009",
+          "category": "music",
+          "status": "failed",
+          "failure_codes": [
+            "audio_fingerprint_match",
+            "video_fingerprint_match"
+          ]
+        },
+        {
+          "video_id": "music/010",
+          "category": "music",
+          "status": "failed",
+          "failure_codes": [
+            "audio_fingerprint_match",
+            "video_fingerprint_match"
+          ]
+        },
+        {
+          "video_id": "music/011",
+          "category": "music",
+          "status": "failed",
+          "failure_codes": [
+            "audio_fingerprint_match",
+            "video_fingerprint_match"
+          ]
+        },
+        {
+          "video_id": "music/022",
+          "category": "music",
+          "status": "failed",
+          "failure_codes": [
+            "audio_fingerprint_match",
+            "video_fingerprint_match"
+          ]
+        },
+        {
+          "video_id": "music/023",
+          "category": "music",
+          "status": "failed",
+          "failure_codes": [
+            "audio_fingerprint_match",
+            "video_fingerprint_match"
+          ]
+        }
+      ]
+    },
+    {
+      "case_id": "probe-audio-v050-cascade-extreme-high",
+      "effects": [
+        "audio_pitch",
+        "audio_rate",
+        "audio_volume",
+        "audio_bass",
+        "audio_midrange",
+        "audio_treble",
+        "audio_reverb",
+        "audio_phaser",
+        "audio_stereo_swap",
+        "audio_stereo_widen",
+        "loudnorm",
+        "audio_spectral_poison"
+      ],
+      "params": {
+        "audio_pitch": {
+          "audio_pitch_enabled": true,
+          "audio_pitch_min": 1.8,
+          "audio_pitch_max": 1.8
+        },
+        "audio_rate": {
+          "audio_rate_enabled": true,
+          "audio_rate_min": 2.5,
+          "audio_rate_max": 2.5
+        },
+        "audio_volume": {
+          "audio_volume_enabled": true,
+          "audio_volume_min": 3.0,
+          "audio_volume_max": 3.0
+        },
+        "audio_bass": {
+          "audio_bass_enabled": true,
+          "audio_bass_probability_min": 1.0,
+          "audio_bass_probability_max": 1.0,
+          "audio_bass_min": 20.0,
+          "audio_bass_max": 20.0,
+          "audio_bass_frequency": 100.0
+        },
+        "audio_midrange": {
+          "audio_midrange_enabled": true,
+          "audio_midrange_probability_min": 1.0,
+          "audio_midrange_probability_max": 1.0,
+          "audio_midrange_min": 20.0,
+          "audio_midrange_max": 20.0,
+          "audio_midrange_frequency": 1000.0,
+          "audio_midrange_q": 10.0
+        },
+        "audio_treble": {
+          "audio_treble_enabled": true,
+          "audio_treble_probability_min": 1.0,
+          "audio_treble_probability_max": 1.0,
+          "audio_treble_min": 20.0,
+          "audio_treble_max": 20.0,
+          "audio_treble_frequency": 3000.0
+        },
+        "audio_reverb": {
+          "audio_reverb_enabled": true,
+          "audio_reverb_probability_min": 1.0,
+          "audio_reverb_probability_max": 1.0,
+          "audio_reverb_delay_min": 1000,
+          "audio_reverb_delay_max": 1000,
+          "audio_reverb_decay_min": 0.8,
+          "audio_reverb_decay_max": 0.8,
+          "audio_reverb_in_gain": 1.0,
+          "audio_reverb_out_gain": 1.0
+        },
+        "audio_phaser": {
+          "audio_phaser_enabled": true,
+          "audio_phaser_probability_min": 1.0,
+          "audio_phaser_probability_max": 1.0
+        },
+        "audio_stereo_swap": {
+          "audio_stereo_swap_enabled": true,
+          "audio_stereo_swap_probability_min": 1.0,
+          "audio_stereo_swap_probability_max": 1.0
+        },
+        "audio_stereo_widen": {
+          "audio_stereo_widen_enabled": true,
+          "audio_stereo_widen_probability_min": 1.0,
+          "audio_stereo_widen_probability_max": 1.0,
+          "audio_stereo_widen_min": 10.0,
+          "audio_stereo_widen_max": 10.0
+        },
+        "loudnorm": {
+          "loudnorm_enabled": true,
+          "loudnorm_probability_min": 1.0,
+          "loudnorm_probability_max": 1.0,
+          "loudnorm_i_min": -10.0,
+          "loudnorm_i_max": -10.0,
+          "loudnorm_tp_min": -3.0,
+          "loudnorm_tp_max": -3.0,
+          "loudnorm_lra_min": 20.0,
+          "loudnorm_lra_max": 20.0
+        },
+        "audio_spectral_poison": {
+          "audio_spectral_poison_enabled": true,
+          "audio_spectral_poison_channel_skip_min": 0.0,
+          "audio_spectral_poison_channel_skip_max": 0.0,
+          "audio_spectral_poison_freq_min": 15500.0,
+          "audio_spectral_poison_freq_max": 15500.0,
+          "audio_spectral_poison_noise_level_min": 0.1,
+          "audio_spectral_poison_noise_level_max": 0.1
+        }
+      },
+      "comparisons": 8,
+      "passed": 0,
+      "failed": 8,
+      "skipped": 0,
+      "skips": {},
+      "video_fingerprint_count": 8,
+      "audio_fingerprint_count": 8,
+      "video_broken": 0,
+      "audio_broken": 0,
+      "both_broken": 0,
+      "audio_candidate": false,
+      "both_candidate": false,
+      "failure_codes": {
+        "video_fingerprint_match": 8,
+        "audio_fingerprint_match": 8
+      },
+      "applied": {
+        "audio_pitch": 8,
+        "audio_rate": 8,
+        "audio_volume": 8,
+        "audio_bass": 8,
+        "audio_midrange": 8,
+        "audio_treble": 8,
+        "audio_reverb": 8,
+        "audio_phaser": 8,
+        "audio_stereo_swap": 8,
+        "audio_stereo_widen": 8,
+        "loudnorm": 8,
+        "audio_spectral_poison": 8
+      },
+      "matrix": [
+        {
+          "video_id": "voice/53_02_04",
+          "category": "voice",
+          "status": "failed",
+          "failure_codes": [
+            "audio_fingerprint_match",
+            "video_fingerprint_match"
+          ]
+        },
+        {
+          "video_id": "voice/53_02_05",
+          "category": "voice",
+          "status": "failed",
+          "failure_codes": [
+            "audio_fingerprint_match",
+            "video_fingerprint_match"
+          ]
+        },
+        {
+          "video_id": "voice/53_02_06",
+          "category": "voice",
+          "status": "failed",
+          "failure_codes": [
+            "audio_fingerprint_match",
+            "video_fingerprint_match"
+          ]
+        },
+        {
+          "video_id": "music/009",
+          "category": "music",
+          "status": "failed",
+          "failure_codes": [
+            "audio_fingerprint_match",
+            "video_fingerprint_match"
+          ]
+        },
+        {
+          "video_id": "music/010",
+          "category": "music",
+          "status": "failed",
+          "failure_codes": [
+            "audio_fingerprint_match",
+            "video_fingerprint_match"
+          ]
+        },
+        {
+          "video_id": "music/011",
+          "category": "music",
+          "status": "failed",
+          "failure_codes": [
+            "audio_fingerprint_match",
+            "video_fingerprint_match"
+          ]
+        },
+        {
+          "video_id": "music/022",
+          "category": "music",
+          "status": "failed",
+          "failure_codes": [
+            "audio_fingerprint_match",
+            "video_fingerprint_match"
+          ]
+        },
+        {
+          "video_id": "music/023",
+          "category": "music",
+          "status": "failed",
+          "failure_codes": [
+            "audio_fingerprint_match",
+            "video_fingerprint_match"
+          ]
+        }
+      ]
+    },
+    {
+      "case_id": "probe-audio-v050-cascade-stereo-phaser",
+      "effects": [
+        "audio_pitch",
+        "audio_rate",
+        "audio_volume",
+        "audio_bass",
+        "audio_midrange",
+        "audio_treble",
+        "audio_echo",
+        "audio_phaser",
+        "audio_stereo_swap",
+        "audio_stereo_widen",
+        "loudnorm",
+        "audio_spectral_poison"
+      ],
+      "params": {
+        "audio_pitch": {
+          "audio_pitch_enabled": true,
+          "audio_pitch_min": 1.0,
+          "audio_pitch_max": 1.02
+        },
+        "audio_rate": {
+          "audio_rate_enabled": true,
+          "audio_rate_min": 0.99,
+          "audio_rate_max": 1.01
+        },
+        "audio_volume": {
+          "audio_volume_enabled": true,
+          "audio_volume_min": 0.95,
+          "audio_volume_max": 1.05
+        },
+        "audio_bass": {
+          "audio_bass_enabled": true,
+          "audio_bass_probability_min": 1.0,
+          "audio_bass_probability_max": 1.0,
+          "audio_bass_min": 3.0,
+          "audio_bass_max": 5.0,
+          "audio_bass_frequency": 100.0
+        },
+        "audio_midrange": {
+          "audio_midrange_enabled": true,
+          "audio_midrange_probability_min": 1.0,
+          "audio_midrange_probability_max": 1.0,
+          "audio_midrange_min": 2.0,
+          "audio_midrange_max": 4.0,
+          "audio_midrange_frequency": 1000.0,
+          "audio_midrange_q": 1.0
+        },
+        "audio_treble": {
+          "audio_treble_enabled": true,
+          "audio_treble_probability_min": 1.0,
+          "audio_treble_probability_max": 1.0,
+          "audio_treble_min": 2.0,
+          "audio_treble_max": 4.0,
+          "audio_treble_frequency": 3000.0
+        },
+        "audio_echo": {
+          "audio_echo_enabled": true,
+          "audio_echo_probability_min": 1.0,
+          "audio_echo_probability_max": 1.0,
+          "audio_echo_delay_min": 50,
+          "audio_echo_delay_max": 80,
+          "audio_echo_decay_min": 0.02,
+          "audio_echo_decay_max": 0.05,
+          "audio_echo_in_gain": 0.5,
+          "audio_echo_out_gain": 0.8
+        },
+        "audio_phaser": {
+          "audio_phaser_enabled": true,
+          "audio_phaser_probability_min": 1.0,
+          "audio_phaser_probability_max": 1.0
+        },
+        "audio_stereo_swap": {
+          "audio_stereo_swap_enabled": true,
+          "audio_stereo_swap_probability_min": 1.0,
+          "audio_stereo_swap_probability_max": 1.0
+        },
+        "audio_stereo_widen": {
+          "audio_stereo_widen_enabled": true,
+          "audio_stereo_widen_probability_min": 1.0,
+          "audio_stereo_widen_probability_max": 1.0,
+          "audio_stereo_widen_min": 1.3,
+          "audio_stereo_widen_max": 1.6
+        },
+        "loudnorm": {
+          "loudnorm_enabled": true,
+          "loudnorm_probability_min": 1.0,
+          "loudnorm_probability_max": 1.0,
+          "loudnorm_i_min": -18.0,
+          "loudnorm_i_max": -17.0,
+          "loudnorm_tp_min": -2.5,
+          "loudnorm_tp_max": -2.5,
+          "loudnorm_lra_min": 7.0,
+          "loudnorm_lra_max": 7.0
+        },
+        "audio_spectral_poison": {
+          "audio_spectral_poison_enabled": true,
+          "audio_spectral_poison_channel_skip_min": 0.0,
+          "audio_spectral_poison_channel_skip_max": 0.0,
+          "audio_spectral_poison_freq_min": 15000.0,
+          "audio_spectral_poison_freq_max": 15000.0,
+          "audio_spectral_poison_noise_level_min": 0.001,
+          "audio_spectral_poison_noise_level_max": 0.001
+        }
+      },
+      "comparisons": 8,
+      "passed": 0,
+      "failed": 8,
+      "skipped": 0,
+      "skips": {},
+      "video_fingerprint_count": 8,
+      "audio_fingerprint_count": 8,
+      "video_broken": 0,
+      "audio_broken": 0,
+      "both_broken": 0,
+      "audio_candidate": false,
+      "both_candidate": false,
+      "failure_codes": {
+        "video_fingerprint_match": 8,
+        "audio_fingerprint_match": 8
+      },
+      "applied": {
+        "audio_pitch": 8,
+        "audio_rate": 8,
+        "audio_volume": 8,
+        "audio_bass": 8,
+        "audio_midrange": 8,
+        "audio_treble": 8,
+        "audio_echo": 8,
+        "audio_phaser": 8,
+        "audio_stereo_swap": 8,
+        "audio_stereo_widen": 8,
+        "loudnorm": 8,
+        "audio_spectral_poison": 8
+      },
+      "matrix": [
+        {
+          "video_id": "voice/53_02_04",
+          "category": "voice",
+          "status": "failed",
+          "failure_codes": [
+            "audio_fingerprint_match",
+            "video_fingerprint_match"
+          ]
+        },
+        {
+          "video_id": "voice/53_02_05",
+          "category": "voice",
+          "status": "failed",
+          "failure_codes": [
+            "audio_fingerprint_match",
+            "video_fingerprint_match"
+          ]
+        },
+        {
+          "video_id": "voice/53_02_06",
+          "category": "voice",
+          "status": "failed",
+          "failure_codes": [
+            "audio_fingerprint_match",
+            "video_fingerprint_match"
+          ]
+        },
+        {
+          "video_id": "music/009",
+          "category": "music",
+          "status": "failed",
+          "failure_codes": [
+            "audio_fingerprint_match",
+            "video_fingerprint_match"
+          ]
+        },
+        {
+          "video_id": "music/010",
+          "category": "music",
+          "status": "failed",
+          "failure_codes": [
+            "audio_fingerprint_match",
+            "video_fingerprint_match"
+          ]
+        },
+        {
+          "video_id": "music/011",
+          "category": "music",
+          "status": "failed",
+          "failure_codes": [
+            "audio_fingerprint_match",
+            "video_fingerprint_match"
+          ]
+        },
+        {
+          "video_id": "music/022",
+          "category": "music",
+          "status": "failed",
+          "failure_codes": [
+            "audio_fingerprint_match",
+            "video_fingerprint_match"
+          ]
+        },
+        {
+          "video_id": "music/023",
+          "category": "music",
+          "status": "failed",
+          "failure_codes": [
+            "audio_fingerprint_match",
+            "video_fingerprint_match"
+          ]
+        }
+      ]
+    }
+  ]
+}

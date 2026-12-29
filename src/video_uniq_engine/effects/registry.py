@@ -12,6 +12,8 @@ from dataclasses import replace
 
 from video_uniq_engine.effects.audio import AUDIO_EFFECT_DEFINITIONS
 from video_uniq_engine.effects.audio_replace import REPLACE_NAME, plan_audio_replace
+from video_uniq_engine.effects.audio_time_warp import EFFECT_NAME as TIME_WARP_NAME
+from video_uniq_engine.effects.audio_time_warp import plan_audio_time_warp
 from video_uniq_engine.effects.camera import (
     plan_camera_jitter,
     plan_rotation_wobble,
@@ -48,7 +50,7 @@ from video_uniq_engine.effects.texture import (
     plan_pixel_perturb,
 )
 from video_uniq_engine.effects.time_trim import plan_time_trim
-from video_uniq_engine.schemas.effect.audio_params import AudioReplaceParams
+from video_uniq_engine.schemas.effect.audio_params import AudioReplaceParams, AudioTimeWarpParams
 from video_uniq_engine.schemas.effect.encoding_params import EncodingParams
 from video_uniq_engine.schemas.effect.models import EffectDefinition
 from video_uniq_engine.schemas.effect.params import (
@@ -85,6 +87,7 @@ EFFECT_REGISTRY: dict[str, EffectDefinition] = {
     ),
     **COLOR_EFFECT_DEFINITIONS,
     **AUDIO_EFFECT_DEFINITIONS,
+    TIME_WARP_NAME: EffectDefinition(AudioTimeWarpParams, plan_audio_time_warp),
     REPLACE_NAME: EffectDefinition(AudioReplaceParams, plan_audio_replace),
     **TEXTURE_EFFECT_DEFINITIONS,
     **FREQUENCY_EFFECT_DEFINITIONS,

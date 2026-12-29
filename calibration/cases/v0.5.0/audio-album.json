@@ -1,7 +1,7 @@
 {
   "cases": [
     {
-      "id": "album-audio-audio_time_warp-weak",
+      "id": "album-audio-time-warp-max",
       "effects": [
         {
           "name": "audio_time_warp",
@@ -9,44 +9,8 @@
             "audio_time_warp_enabled": true,
             "audio_time_warp_probability_min": 1.0,
             "audio_time_warp_probability_max": 1.0,
-            "audio_time_warp_strength_min": 0.25,
-            "audio_time_warp_strength_max": 0.25
-          }
-        }
-      ],
-      "attempts": [
-        0
-      ]
-    },
-    {
-      "id": "album-audio-audio_time_warp-medium",
-      "effects": [
-        {
-          "name": "audio_time_warp",
-          "params": {
-            "audio_time_warp_enabled": true,
-            "audio_time_warp_probability_min": 1.0,
-            "audio_time_warp_probability_max": 1.0,
-            "audio_time_warp_strength_min": 0.5,
-            "audio_time_warp_strength_max": 0.5
-          }
-        }
-      ],
-      "attempts": [
-        0
-      ]
-    },
-    {
-      "id": "album-audio-audio_time_warp-strong",
-      "effects": [
-        {
-          "name": "audio_time_warp",
-          "params": {
-            "audio_time_warp_enabled": true,
-            "audio_time_warp_probability_min": 1.0,
-            "audio_time_warp_probability_max": 1.0,
-            "audio_time_warp_strength_min": 0.8,
-            "audio_time_warp_strength_max": 0.8
+            "audio_time_warp_strength_min": 1.0,
+            "audio_time_warp_strength_max": 1.0
           }
         }
       ],

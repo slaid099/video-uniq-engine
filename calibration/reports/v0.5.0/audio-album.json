@@ -10,12 +10,12 @@
     "kind": "audio_time_warp",
     "effect": "audio_time_warp",
     "case_ids": [
-      "album-audio-audio_time_warp-weak",
-      "album-audio-audio_time_warp-medium",
-      "album-audio-audio_time_warp-strong"
+      "album-audio-time-warp-max"
     ],
     "slot": "audio",
-    "selection_reason": "probe-audio.json has no audio_candidate: all 5 cascades x 8 tune videos failed with audio_fingerprint_match and video_fingerprint_match (0/40 without an audio match). R14 therefore selects the clean audio_time_warp effect implemented by audio-clean-effect as the only lever.",
+    "strength": 1.0,
+    "max_strength": 1.0,
+    "selection_reason": "probe-audio.json has no audio_candidate: all five cascades x 8 tune videos carried audio_fingerprint_match and video_fingerprint_match (0/40 comparisons without an audio match). R14 keeps the clean audio_time_warp effect (slot audio) and moves its ladder parameter to the schema maximum 1.0.",
     "ladder_parameter": "audio_time_warp_strength",
     "fixed_params": {
       "audio_time_warp_enabled": true,
@@ -25,8 +25,8 @@
   },
   "values": [
     {
-      "label": "weak",
-      "case_id": "album-audio-audio_time_warp-weak",
+      "label": "max",
+      "case_id": "album-audio-time-warp-max",
       "effects": [
         "audio_time_warp"
       ],
@@ -34,134 +34,119 @@
         "audio_time_warp_enabled": true,
         "audio_time_warp_probability_min": 1.0,
         "audio_time_warp_probability_max": 1.0,
-        "audio_time_warp_strength_min": 0.25,
-        "audio_time_warp_strength_max": 0.25
+        "audio_time_warp_strength_min": 1.0,
+        "audio_time_warp_strength_max": 1.0
       },
-      "strength": 0.25,
+      "strength": 1.0,
       "ladder": {
         "parameter": "audio_time_warp_strength",
-        "value": 0.25
+        "value": 1.0
       },
-      "seed": 3350335318628006858,
+      "seed": 18119736927945250672,
       "seeds": {
-        "voice/53_02_04": 3350335318628006858,
-        "voice/53_02_05": 956206641336987649,
-        "voice/53_02_06": 1607167698560626644,
-        "music/009": 16877657020171265847,
-        "music/010": 991548840998825602,
-        "music/011": 17878605111497647303,
-        "music/022": 16553530694293758478,
-        "music/023": 1824971482039706014
+        "voice/53_02_04": 18119736927945250672,
+        "voice/53_02_05": 11348224467051263192,
+        "voice/53_02_06": 5611311889134571990,
+        "music/022": 14450707978478247403,
+        "music/023": 922885247935226764,
+        "music/009": 13393729915383641565,
+        "music/010": 905455676302364895,
+        "music/011": 9954975290653036431
       },
       "applied": {
         "runs": 8,
         "applied": 8,
         "skipped": 0,
         "skip_codes": [],
+        "resolved_by_video": {
+          "voice/53_02_04": {
+            "seed": 18119736927945250672,
+            "applied": true,
+            "probability": 1.0,
+            "strength": 1.0,
+            "window_s": 0.2,
+            "fade_s": 0.006148,
+            "segments": 26,
+            "swaps": 10
+          },
+          "voice/53_02_05": {
+            "seed": 11348224467051263192,
+            "applied": true,
+            "probability": 1.0,
+            "strength": 1.0,
+            "window_s": 0.2,
+            "fade_s": 0.007556,
+            "segments": 26,
+            "swaps": 12
+          },
+          "voice/53_02_06": {
+            "seed": 5611311889134571990,
+            "applied": true,
+            "probability": 1.0,
+            "strength": 1.0,
+            "window_s": 0.2,
+            "fade_s": 0.00749,
+            "segments": 26,
+            "swaps": 11
+          },
+          "music/022": {
+            "seed": 14450707978478247403,
+            "applied": true,
+            "probability": 1.0,
+            "strength": 1.0,
+            "window_s": 0.2,
+            "fade_s": 0.004201,
+            "segments": 26,
+            "swaps": 12
+          },
+          "music/023": {
+            "seed": 922885247935226764,
+            "applied": true,
+            "probability": 1.0,
+            "strength": 1.0,
+            "window_s": 0.2,
+            "fade_s": 0.005256,
+            "segments": 26,
+            "swaps": 11
+          },
+          "music/009": {
+            "seed": 13393729915383641565,
+            "applied": true,
+            "probability": 1.0,
+            "strength": 1.0,
+            "window_s": 0.2,
+            "fade_s": 0.004834,
+            "segments": 26,
+            "swaps": 11
+          },
+          "music/010": {
+            "seed": 905455676302364895,
+            "applied": true,
+            "probability": 1.0,
+            "strength": 1.0,
+            "window_s": 0.2,
+            "fade_s": 0.007857,
+            "segments": 26,
+            "swaps": 12
+          },
+          "music/011": {
+            "seed": 9954975290653036431,
+            "applied": true,
+            "probability": 1.0,
+            "strength": 1.0,
+            "window_s": 0.2,
+            "fade_s": 0.007157,
+            "segments": 26,
+            "swaps": 13
+          }
+        },
         "resolved": {
           "probability": 1.0,
-          "strength": 0.25,
-          "window_s": 0.425,
-          "fade_s": 0.006687,
-          "segments": 13,
-          "swaps_min": 1,
-          "swaps_max": 5
-        }
-      },
-      "runs": 8,
-      "successes": 8,
-      "failures": 0
-    },
-    {
-      "label": "medium",
-      "case_id": "album-audio-audio_time_warp-medium",
-      "effects": [
-        "audio_time_warp"
-      ],
-      "params": {
-        "audio_time_warp_enabled": true,
-        "audio_time_warp_probability_min": 1.0,
-        "audio_time_warp_probability_max": 1.0,
-        "audio_time_warp_strength_min": 0.5,
-        "audio_time_warp_strength_max": 0.5
-      },
-      "strength": 0.5,
-      "ladder": {
-        "parameter": "audio_time_warp_strength",
-        "value": 0.5
-      },
-      "seed": 10578676255334275238,
-      "seeds": {
-        "voice/53_02_04": 10578676255334275238,
-        "voice/53_02_05": 14152216765584771949,
-        "voice/53_02_06": 12005606336912504496,
-        "music/009": 10333057945184645508,
-        "music/010": 13733328040855342859,
-        "music/011": 15811599282990839350,
-        "music/022": 15847095094953851876,
-        "music/023": 13246421932192371301
-      },
-      "applied": {
-        "runs": 8,
-        "applied": 8,
-        "skipped": 0,
-        "skip_codes": [],
-        "resolved": {
-          "probability": 1.0,
-          "strength": 0.5,
-          "window_s": 0.35,
-          "fade_s": 0.004646,
-          "segments": 15,
-          "swaps_min": 3,
-          "swaps_max": 6
-        }
-      },
-      "runs": 8,
-      "successes": 8,
-      "failures": 0
-    },
-    {
-      "label": "strong",
-      "case_id": "album-audio-audio_time_warp-strong",
-      "effects": [
-        "audio_time_warp"
-      ],
-      "params": {
-        "audio_time_warp_enabled": true,
-        "audio_time_warp_probability_min": 1.0,
-        "audio_time_warp_probability_max": 1.0,
-        "audio_time_warp_strength_min": 0.8,
-        "audio_time_warp_strength_max": 0.8
-      },
-      "strength": 0.8,
-      "ladder": {
-        "parameter": "audio_time_warp_strength",
-        "value": 0.8
-      },
-      "seed": 18239217595300587976,
-      "seeds": {
-        "voice/53_02_04": 18239217595300587976,
-        "voice/53_02_05": 3855707903850897555,
-        "voice/53_02_06": 16519971748460648029,
-        "music/009": 17290720496736547781,
-        "music/010": 8500320661601604115,
-        "music/011": 1824600061535671077,
-        "music/022": 13113287732792439645,
-        "music/023": 16538940682771432176
-      },
-      "applied": {
-        "runs": 8,
-        "applied": 8,
-        "skipped": 0,
-        "skip_codes": [],
-        "resolved": {
-          "probability": 1.0,
-          "strength": 0.8,
-          "window_s": 0.26,
-          "fade_s": 0.006125,
-          "segments": 20,
-          "swaps_min": 7,
-          "swaps_max": 10
+          "strength": 1.0,
+          "window_s": 0.2,
+          "fade_s": 0.006148,
+          "segments": 26,
+          "swaps": 10
         }
       },
       "runs": 8,
@@ -171,35 +156,33 @@
   ],
   "probe": {
     "judge_version": "2026-12-21.1",
-    "comparisons": 24,
+    "comparisons": 8,
     "passed": 0,
-    "failed": 24,
+    "failed": 8,
     "unverified": 0,
     "judge_errors": 0,
     "render_errors": 0,
-    "qc_passed": 24,
+    "qc_passed": 8,
     "audio_broken": 0,
     "video_broken": 0,
     "both_broken": 0,
     "failure_codes": {
-      "audio_fingerprint_match": 24,
-      "video_fingerprint_match": 24
+      "audio_fingerprint_match": 8,
+      "video_fingerprint_match": 8
     },
     "applied": {
-      "album-audio-audio_time_warp-medium": 8,
-      "album-audio-audio_time_warp-strong": 8,
-      "album-audio-audio_time_warp-weak": 8
+      "album-audio-time-warp-max": 8
     },
     "skipped": {
-      "album-audio-audio_time_warp-medium": 0,
-      "album-audio-audio_time_warp-strong": 0,
-      "album-audio-audio_time_warp-weak": 0
+      "album-audio-time-warp-max": 0
     },
     "skip_codes": {},
+    "candidate": false,
+    "candidate_rule": "R15: every comparison still carries audio_fingerprint_match and passed=0, so the max-strength lever has no audio candidate and no album is shown.",
     "by_value": [
       {
-        "label": "weak",
-        "case_id": "album-audio-audio_time_warp-weak",
+        "label": "max",
+        "case_id": "album-audio-time-warp-max",
         "comparisons": 8,
         "passed": 0,
         "failed": 8,
@@ -207,36 +190,8 @@
         "video_broken": 0,
         "both_broken": 0,
         "failure_codes": {
-          "video_fingerprint_match": 8,
-          "audio_fingerprint_match": 8
-        }
-      },
-      {
-        "label": "medium",
-        "case_id": "album-audio-audio_time_warp-medium",
-        "comparisons": 8,
-        "passed": 0,
-        "failed": 8,
-        "audio_broken": 0,
-        "video_broken": 0,
-        "both_broken": 0,
-        "failure_codes": {
-          "video_fingerprint_match": 8,
-          "audio_fingerprint_match": 8
-        }
-      },
-      {
-        "label": "strong",
-        "case_id": "album-audio-audio_time_warp-strong",
-        "comparisons": 8,
-        "passed": 0,
-        "failed": 8,
-        "audio_broken": 0,
-        "video_broken": 0,
-        "both_broken": 0,
-        "failure_codes": {
-          "video_fingerprint_match": 8,
-          "audio_fingerprint_match": 8
+          "audio_fingerprint_match": 8,
+          "video_fingerprint_match": 8
         }
       }
     ],
@@ -244,326 +199,150 @@
       {
         "video_id": "voice/53_02_04",
         "category": "voice",
-        "values": {
-          "weak": {
-            "status": "failed",
-            "passed": false,
-            "failure_codes": [
-              "video_fingerprint_match",
-              "audio_fingerprint_match"
-            ],
-            "audio_broken": false,
-            "video_broken": false,
-            "both_broken": false
-          },
-          "medium": {
-            "status": "failed",
-            "passed": false,
-            "failure_codes": [
-              "video_fingerprint_match",
-              "audio_fingerprint_match"
-            ],
-            "audio_broken": false,
-            "video_broken": false,
-            "both_broken": false
-          },
-          "strong": {
-            "status": "failed",
-            "passed": false,
-            "failure_codes": [
-              "video_fingerprint_match",
-              "audio_fingerprint_match"
-            ],
-            "audio_broken": false,
-            "video_broken": false,
-            "both_broken": false
-          }
-        }
+        "status": "failed",
+        "passed": false,
+        "failure_codes": [
+          "video_fingerprint_match",
+          "audio_fingerprint_match"
+        ],
+        "audio_broken": false,
+        "video_broken": false,
+        "both_broken": false,
+        "output_bytes": 3641390,
+        "source_bytes": 3782355,
+        "limit_bytes": 7564710,
+        "cap_hit": false
       },
       {
         "video_id": "voice/53_02_05",
         "category": "voice",
-        "values": {
-          "weak": {
-            "status": "failed",
-            "passed": false,
-            "failure_codes": [
-              "video_fingerprint_match",
-              "audio_fingerprint_match"
-            ],
-            "audio_broken": false,
-            "video_broken": false,
-            "both_broken": false
-          },
-          "medium": {
-            "status": "failed",
-            "passed": false,
-            "failure_codes": [
-              "video_fingerprint_match",
-              "audio_fingerprint_match"
-            ],
-            "audio_broken": false,
-            "video_broken": false,
-            "both_broken": false
-          },
-          "strong": {
-            "status": "failed",
-            "passed": false,
-            "failure_codes": [
-              "video_fingerprint_match",
-              "audio_fingerprint_match"
-            ],
-            "audio_broken": false,
-            "video_broken": false,
-            "both_broken": false
-          }
-        }
+        "status": "failed",
+        "passed": false,
+        "failure_codes": [
+          "video_fingerprint_match",
+          "audio_fingerprint_match"
+        ],
+        "audio_broken": false,
+        "video_broken": false,
+        "both_broken": false,
+        "output_bytes": 4271197,
+        "source_bytes": 4343129,
+        "limit_bytes": 8686258,
+        "cap_hit": false
       },
       {
         "video_id": "voice/53_02_06",
         "category": "voice",
-        "values": {
-          "weak": {
-            "status": "failed",
-            "passed": false,
-            "failure_codes": [
-              "video_fingerprint_match",
-              "audio_fingerprint_match"
-            ],
-            "audio_broken": false,
-            "video_broken": false,
-            "both_broken": false
-          },
-          "medium": {
-            "status": "failed",
-            "passed": false,
-            "failure_codes": [
-              "video_fingerprint_match",
-              "audio_fingerprint_match"
-            ],
-            "audio_broken": false,
-            "video_broken": false,
-            "both_broken": false
-          },
-          "strong": {
-            "status": "failed",
-            "passed": false,
-            "failure_codes": [
-              "video_fingerprint_match",
-              "audio_fingerprint_match"
-            ],
-            "audio_broken": false,
-            "video_broken": false,
-            "both_broken": false
-          }
-        }
+        "status": "failed",
+        "passed": false,
+        "failure_codes": [
+          "video_fingerprint_match",
+          "audio_fingerprint_match"
+        ],
+        "audio_broken": false,
+        "video_broken": false,
+        "both_broken": false,
+        "output_bytes": 4583455,
+        "source_bytes": 4576738,
+        "limit_bytes": 9153476,
+        "cap_hit": false
       },
       {
         "video_id": "music/022",
         "category": "music",
-        "values": {
-          "weak": {
-            "status": "failed",
-            "passed": false,
-            "failure_codes": [
-              "video_fingerprint_match",
-              "audio_fingerprint_match"
-            ],
-            "audio_broken": false,
-            "video_broken": false,
-            "both_broken": false
-          },
-          "medium": {
-            "status": "failed",
-            "passed": false,
-            "failure_codes": [
-              "video_fingerprint_match",
-              "audio_fingerprint_match"
-            ],
-            "audio_broken": false,
-            "video_broken": false,
-            "both_broken": false
-          },
-          "strong": {
-            "status": "failed",
-            "passed": false,
-            "failure_codes": [
-              "video_fingerprint_match",
-              "audio_fingerprint_match"
-            ],
-            "audio_broken": false,
-            "video_broken": false,
-            "both_broken": false
-          }
-        }
+        "status": "failed",
+        "passed": false,
+        "failure_codes": [
+          "video_fingerprint_match",
+          "audio_fingerprint_match"
+        ],
+        "audio_broken": false,
+        "video_broken": false,
+        "both_broken": false,
+        "output_bytes": 8030289,
+        "source_bytes": 8025037,
+        "limit_bytes": 16050074,
+        "cap_hit": false
       },
       {
         "video_id": "music/023",
         "category": "music",
-        "values": {
-          "weak": {
-            "status": "failed",
-            "passed": false,
-            "failure_codes": [
-              "video_fingerprint_match",
-              "audio_fingerprint_match"
-            ],
-            "audio_broken": false,
-            "video_broken": false,
-            "both_broken": false
-          },
-          "medium": {
-            "status": "failed",
-            "passed": false,
-            "failure_codes": [
-              "video_fingerprint_match",
-              "audio_fingerprint_match"
-            ],
-            "audio_broken": false,
-            "video_broken": false,
-            "both_broken": false
-          },
-          "strong": {
-            "status": "failed",
-            "passed": false,
-            "failure_codes": [
-              "video_fingerprint_match",
-              "audio_fingerprint_match"
-            ],
-            "audio_broken": false,
-            "video_broken": false,
-            "both_broken": false
-          }
-        }
+        "status": "failed",
+        "passed": false,
+        "failure_codes": [
+          "video_fingerprint_match",
+          "audio_fingerprint_match"
+        ],
+        "audio_broken": false,
+        "video_broken": false,
+        "both_broken": false,
+        "output_bytes": 7603470,
+        "source_bytes": 7639707,
+        "limit_bytes": 15279414,
+        "cap_hit": false
       },
       {
         "video_id": "music/009",
         "category": "music",
-        "values": {
-          "weak": {
-            "status": "failed",
-            "passed": false,
-            "failure_codes": [
-              "video_fingerprint_match",
-              "audio_fingerprint_match"
-            ],
-            "audio_broken": false,
-            "video_broken": false,
-            "both_broken": false
-          },
-          "medium": {
-            "status": "failed",
-            "passed": false,
-            "failure_codes": [
-              "video_fingerprint_match",
-              "audio_fingerprint_match"
-            ],
-            "audio_broken": false,
-            "video_broken": false,
-            "both_broken": false
-          },
-          "strong": {
-            "status": "failed",
-            "passed": false,
-            "failure_codes": [
-              "video_fingerprint_match",
-              "audio_fingerprint_match"
-            ],
-            "audio_broken": false,
-            "video_broken": false,
-            "both_broken": false
-          }
-        }
+        "status": "failed",
+        "passed": false,
+        "failure_codes": [
+          "video_fingerprint_match",
+          "audio_fingerprint_match"
+        ],
+        "audio_broken": false,
+        "video_broken": false,
+        "both_broken": false,
+        "output_bytes": 6392162,
+        "source_bytes": 6190027,
+        "limit_bytes": 12380054,
+        "cap_hit": false
       },
       {
         "video_id": "music/010",
         "category": "music",
-        "values": {
-          "weak": {
-            "status": "failed",
-            "passed": false,
-            "failure_codes": [
-              "video_fingerprint_match",
-              "audio_fingerprint_match"
-            ],
-            "audio_broken": false,
-            "video_broken": false,
-            "both_broken": false
-          },
-          "medium": {
-            "status": "failed",
-            "passed": false,
-            "failure_codes": [
-              "video_fingerprint_match",
-              "audio_fingerprint_match"
-            ],
-            "audio_broken": false,
-            "video_broken": false,
-            "both_broken": false
-          },
-          "strong": {
-            "status": "failed",
-            "passed": false,
-            "failure_codes": [
-              "video_fingerprint_match",
-              "audio_fingerprint_match"
-            ],
-            "audio_broken": false,
-            "video_broken": false,
-            "both_broken": false
-          }
-        }
+        "status": "failed",
+        "passed": false,
+        "failure_codes": [
+          "video_fingerprint_match",
+          "audio_fingerprint_match"
+        ],
+        "audio_broken": false,
+        "video_broken": false,
+        "both_broken": false,
+        "output_bytes": 2560256,
+        "source_bytes": 2597635,
+        "limit_bytes": 5195270,
+        "cap_hit": false
       },
       {
         "video_id": "music/011",
         "category": "music",
-        "values": {
-          "weak": {
-            "status": "failed",
-            "passed": false,
-            "failure_codes": [
-              "video_fingerprint_match",
-              "audio_fingerprint_match"
-            ],
-            "audio_broken": false,
-            "video_broken": false,
-            "both_broken": false
-          },
-          "medium": {
-            "status": "failed",
-            "passed": false,
-            "failure_codes": [
-              "video_fingerprint_match",
-              "audio_fingerprint_match"
-            ],
-            "audio_broken": false,
-            "video_broken": false,
-            "both_broken": false
-          },
-          "strong": {
-            "status": "failed",
-            "passed": false,
-            "failure_codes": [
-              "video_fingerprint_match",
-              "audio_fingerprint_match"
-            ],
-            "audio_broken": false,
-            "video_broken": false,
-            "both_broken": false
-          }
-        }
+        "status": "failed",
+        "passed": false,
+        "failure_codes": [
+          "video_fingerprint_match",
+          "audio_fingerprint_match"
+        ],
+        "audio_broken": false,
+        "video_broken": false,
+        "both_broken": false,
+        "output_bytes": 7750418,
+        "source_bytes": 7385841,
+        "limit_bytes": 14771682,
+        "cap_hit": false
       }
-    ],
-    "candidate": false,
-    "candidate_rule": "R15: every comparison still carries audio_fingerprint_match and passed=0, so the lever has no audio candidate and no album is shown."
+    ]
   },
   "precheck": {
     "review_clip": "voice/53_02_04",
     "format": "1080x1920",
     "aspect": "9:16",
     "fps": 24.0,
+    "video_frames": 124,
+    "duration_s": 5.166667,
     "video_unchanged": true,
-    "video_basis": "the only effect is audio_time_warp; the video chain is the identity [0:v:0]null[vout] and frame size, fps, frame count and duration match the source contract",
+    "video_basis": "the only effect is audio_time_warp; the video chain is the identity [0:v:0]null[vout]; frame size 1080x1920, 24 fps, 124 frames and 5.166667 s match the source contract after encoding",
     "audio_stream": {
       "codec": "aac",
       "sample_rate": 32000,
@@ -574,127 +353,61 @@
     "audio_level": {
       "status": "pass",
       "silence": false,
-      "integrated_lufs": {
-        "weak": -18.8,
-        "medium": -18.0,
-        "strong": -17.7
-      }
+      "clipping": false,
+      "integrated_lufs": -17.7
     },
-    "qc_integrity": "passed 3/3",
-    "frames": {
-      "extracted_per_value": 3,
-      "purpose": "technical check only",
+    "speech_audible": null,
+    "speech_audible_basis": "not assessed automatically: audibility and intelligibility are the user verdict, and no album was shown because there is no candidate",
+    "no_noise": true,
+    "no_noise_basis": "the case contains only audio_time_warp; no audio_noise or noise source is applied",
+    "no_replace": true,
+    "no_replace_basis": "no audio_replace and no track replacement; the source audio stream is only reordered in short windows",
+    "qc_integrity": "passed",
+    "extracted_frames": {
+      "count": 3,
+      "format": "1080x1920",
       "sent": false,
-      "committed": false
-    },
-    "values": [
-      {
-        "label": "weak",
-        "case_id": "album-audio-audio_time_warp-weak",
-        "frame_format": "1080x1920",
-        "aspect": "9:16",
-        "fps": 24.0,
-        "duration_s": 5.167,
-        "frames": 3,
-        "audio_stream": {
-          "codec": "aac",
-          "sample_rate": 32000,
-          "channels": 2,
-          "layout": "stereo",
-          "expected_match": true
-        },
-        "audio_level": {
-          "status": "pass",
-          "silence": false,
-          "integrated_lufs": -18.8
-        },
-        "video_unchanged": true,
-        "qc_integrity": "passed"
-      },
-      {
-        "label": "medium",
-        "case_id": "album-audio-audio_time_warp-medium",
-        "frame_format": "1080x1920",
-        "aspect": "9:16",
-        "fps": 24.0,
-        "duration_s": 5.167,
-        "frames": 3,
-        "audio_stream": {
-          "codec": "aac",
-          "sample_rate": 32000,
-          "channels": 2,
-          "layout": "stereo",
-          "expected_match": true
-        },
-        "audio_level": {
-          "status": "pass",
-          "silence": false,
-          "integrated_lufs": -18.0
-        },
-        "video_unchanged": true,
-        "qc_integrity": "passed"
-      },
-      {
-        "label": "strong",
-        "case_id": "album-audio-audio_time_warp-strong",
-        "frame_format": "1080x1920",
-        "aspect": "9:16",
-        "fps": 24.0,
-        "duration_s": 5.167,
-        "frames": 3,
-        "audio_stream": {
-          "codec": "aac",
-          "sample_rate": 32000,
-          "channels": 2,
-          "layout": "stereo",
-          "expected_match": true
-        },
-        "audio_level": {
-          "status": "pass",
-          "silence": false,
-          "integrated_lufs": -17.7
-        },
-        "video_unchanged": true,
-        "qc_integrity": "passed"
-      }
-    ],
-    "rejected": []
+      "committed": false,
+      "removed": true,
+      "purpose": "technical check only"
+    }
   },
   "size": {
     "source_bytes": 3782355,
     "max_output_bytes": 50000000,
     "limit_bytes": 7564710,
     "source": "source",
-    "values": [
-      {
-        "label": "weak",
-        "case_id": "album-audio-audio_time_warp-weak",
-        "actual_bytes": 3640720,
-        "ratio_to_source": 0.962554,
-        "ratio_to_limit": 0.481277,
-        "cap_hit": false,
-        "status": "passed"
-      },
-      {
-        "label": "medium",
-        "case_id": "album-audio-audio_time_warp-medium",
-        "actual_bytes": 3640897,
-        "ratio_to_source": 0.962601,
-        "ratio_to_limit": 0.4813,
-        "cap_hit": false,
-        "status": "passed"
-      },
-      {
-        "label": "strong",
-        "case_id": "album-audio-audio_time_warp-strong",
-        "actual_bytes": 3640796,
-        "ratio_to_source": 0.962574,
-        "ratio_to_limit": 0.481287,
-        "cap_hit": false,
-        "status": "passed"
-      }
+    "actual_bytes": 3641390,
+    "ratio_to_source": 0.962731,
+    "ratio_to_limit": 0.481365,
+    "cap_hit": false,
+    "status": "passed"
+  },
+  "previous_probe": {
+    "issue": 116,
+    "strengths": [
+      0.25,
+      0.5,
+      0.8
     ],
-    "all_below_limit": true
+    "comparisons": 24,
+    "passed": 0,
+    "failed": 24,
+    "audio_broken": 0,
+    "video_broken": 0,
+    "both_broken": 0,
+    "failure_codes": {
+      "audio_fingerprint_match": 24,
+      "video_fingerprint_match": 24
+    },
+    "album": {
+      "sent": false,
+      "message_id": null
+    },
+    "verdict": null,
+    "candidate": false,
+    "status": "no_candidate",
+    "note": "previous #116 probe facts preserved; those strengths are history, not candidates, and are not mixed with the strength 1.0 measurement above"
   },
   "album": {
     "sent": false,
@@ -703,7 +416,7 @@
     "files": [],
     "batches": [],
     "captions": [],
-    "reason": "R15 no_candidate: the lever has no comparison without audio_fingerprint_match and passed=0, so there is no candidate album to show; nothing was sent."
+    "reason": "R15 no_candidate: the max-strength lever has no comparison without audio_fingerprint_match and passed=0, so there is no candidate album to show; nothing was sent."
   },
   "verdict": {
     "verdict": null,
@@ -719,7 +432,7 @@
   "rejected_effects": [],
   "status": "no_candidate",
   "needs_decision": true,
-  "decision": "The audio_time_warp lever did not break the audio fingerprint at any of the three strengths (0/24 comparisons without audio_fingerprint_match, passed=0). Per R15 the album is not shown and admission/held-out do not start; the cycle needs a product decision on the next audio lever.",
+  "decision": "The max-strength audio_time_warp render still matched the audio fingerprint on all 8 tune videos (0/8 comparisons without audio_fingerprint_match, passed=0). Per R15 the album is not shown and admission/held-out do not start; the cycle needs a product decision on the next audio lever.",
   "external": {
     "corpus_dir": "$CORPUS_DIR",
     "content_id_dir": "$CONTENT_ID_DIR",
@@ -728,7 +441,7 @@
     "heavy_lock": "$HEAVY_LOCK",
     "sweep_output_dir": "$OUT_SWEEP",
     "baseline_output_dir": "$OUT_BASELINE",
-    "precheck_dir": "$OUT_PRECHECK"
+    "frames_dir": "$OUT_FRAMES"
   },
   "rerun_commands": [
     "PATH=$FFMPEG_DIR:$PATH UV_CACHE_DIR=$UV_CACHE_DIR flock $HEAVY_LOCK nice -n 10 uv run python -m video_uniq_engine.calibration sweep --manifest calibration/corpus/manifest.json --corpus-dir $CORPUS_DIR --cases calibration/cases/v0.5.0/audio-album.json --output-dir $OUT_SWEEP --split tune --no-contact-sheets",

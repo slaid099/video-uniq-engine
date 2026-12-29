@@ -1,22 +1,7 @@
 {
   "cases": [
     {
-      "id": "probe-video-brightness",
-      "effects": [
-        {
-          "name": "brightness",
-          "params": {
-            "brightness_min": 1.35,
-            "brightness_max": 1.35
-          }
-        }
-      ],
-      "attempts": [
-        0
-      ]
-    },
-    {
-      "id": "probe-video-cascade-all-with-approved",
+      "id": "video-album-cascade-all-no-edge",
       "effects": [
         {
           "name": "dct_perturb",
@@ -121,12 +106,6 @@
           }
         },
         {
-          "name": "edge_detect",
-          "params": {
-            "edge_detect_enabled": true
-          }
-        },
-        {
           "name": "unsharp",
           "params": {
             "unsharp_min": 1.2,
@@ -175,90 +154,13 @@
       ]
     },
     {
-      "id": "probe-video-cascade-approved-color",
+      "id": "video-album-brightness-1-18",
       "effects": [
-        {
-          "name": "rotate",
-          "params": {
-            "rotate_min": 4.0,
-            "rotate_max": 4.0
-          }
-        },
-        {
-          "name": "rotation_wobble",
-          "params": {
-            "rotation_wobble_depth_min": 2.0,
-            "rotation_wobble_depth_max": 2.0
-          }
-        },
-        {
-          "name": "pip_composite",
-          "params": {
-            "pip_composite_mode": "self_blur",
-            "pip_require_asset": false,
-            "pip_skip_min": 0.0,
-            "pip_skip_max": 0.0,
-            "pip_self_blur_zoom_min": 1.3,
-            "pip_self_blur_zoom_max": 1.3,
-            "pip_self_blur_blur_sigma_min": 50.0,
-            "pip_self_blur_blur_sigma_max": 50.0,
-            "pip_self_blur_scale_min": 0.85,
-            "pip_self_blur_scale_max": 0.85
-          }
-        },
-        {
-          "name": "edge_detect",
-          "params": {
-            "edge_detect_enabled": true
-          }
-        },
         {
           "name": "brightness",
           "params": {
-            "brightness_min": 1.25,
-            "brightness_max": 1.25
-          }
-        },
-        {
-          "name": "saturation",
-          "params": {
-            "saturation_min": 1.5,
-            "saturation_max": 1.5
-          }
-        },
-        {
-          "name": "hue_saturation",
-          "params": {
-            "hue_saturation_min": 1.5,
-            "hue_saturation_max": 1.5
-          }
-        },
-        {
-          "name": "curves",
-          "params": {
-            "curves_probability_min": 1.0,
-            "curves_probability_max": 1.0
-          }
-        },
-        {
-          "name": "colorbalance_shadows",
-          "params": {
-            "colorbalance_shadows_min": -0.3,
-            "colorbalance_shadows_max": 0.3
-          }
-        },
-        {
-          "name": "colorbalance_midtones",
-          "params": {
-            "colorbalance_midtones_min": -0.3,
-            "colorbalance_midtones_max": 0.3
-          }
-        },
-        {
-          "name": "unsharp",
-          "params": {
-            "unsharp_min": 1.2,
-            "unsharp_max": 1.2
+            "brightness_min": 1.18,
+            "brightness_max": 1.18
           }
         }
       ],

@@ -1,4 +1,4 @@
-"""Committed v0.5.0 video album case and report invariants."""
+"""Committed v0.5.0 video album case, report and verdict invariants."""
 
 from __future__ import annotations
 
@@ -18,6 +18,12 @@ _SOURCE_BYTES = 3_782_355
 _MAX_BYTES = 50_000_000
 _LIMIT_BYTES = 7_564_710
 _REVIEW_CLIP = "voice/53_02_04"
+_NEW_MESSAGE_IDS = {"video-album-cascade-all-no-edge": 1951, "video-album-brightness-1-18": 1952}
+_ALL_MESSAGE_IDS = [1948, 1949, 1950, 1951, 1952]
+_BRIGHTNESS_QUOTE = "первая пересвет, я бы слабее делал на видео пересвет"
+_EDGE_QUOTE = (
+    "просто чёрный фон, и как будто карандашом белым нарисована девушка... Это невозможно смотреть"
+)
 _STATUSES = {"ready", "awaiting_verdict", "verdict_received", "no_candidates"}
 _FORBIDDEN_TOKENS = (
     "score",
@@ -56,7 +62,7 @@ def _params(case: dict[str, Any]) -> dict[str, dict[str, Any]]:
     return {effect["name"]: effect["params"] for effect in case["effects"]}
 
 
-def _expected_selection() -> list[str]:
+def _expected_initial() -> list[str]:
     candidates = [case for case in _load(_PROBE_REPORT)["cases"] if case["video_candidate"]]
     ordered = sorted(
         candidates,
@@ -65,104 +71,102 @@ def _expected_selection() -> list[str]:
     return [case["case_id"] for case in ordered[:3]]
 
 
-def test_cases_select_only_probe_candidates_in_rank_order() -> None:
-    """The album keeps the top three probe candidates and their exact recipes."""
-    document = _load(_CASES)
-    cases = load_cases(_CASES)
-    ids = [case.id for case in cases]
-    expected = _expected_selection()
-    assert expected
-    assert ids == expected
-    assert len(ids) == len(set(ids)) <= 3
-    assert all(case.attempts == (0,) for case in cases)
-    assert all(case.effects for case in cases)
-    probe_report = _load(_PROBE_REPORT)
-    candidate_ids = {case["case_id"] for case in probe_report["cases"] if case["video_candidate"]}
-    assert set(ids) <= candidate_ids
-    probe = _probe_cases()
-    for case_id, album_case in _album_cases().items():
-        assert album_case["effects"] == probe[case_id]["effects"], case_id
-        assert len(set(_names(album_case))) == len(_names(album_case)), case_id
-    assert document["cases"] == [probe[case_id] for case_id in expected]
-
-
-def test_case_bounds_pre_pass_and_no_assets() -> None:
-    """Recipes keep approved visual bounds, pre-pass order and no asset paths."""
-    for case_id, case in _album_cases().items():
-        names = _names(case)
-        params = _params(case)
-        pre_passes = [name for name in names if name in {"dct_perturb", "micro_cuts"}]
-        assert len(pre_passes) <= 1, case_id
-        if pre_passes:
-            assert names.index(pre_passes[0]) == 0, case_id
-        assert not {"dct_perturb", "micro_cuts"} <= set(names), case_id
-        if "rotate" in names:
-            rotate = params["rotate"]
-            assert 0.0 < rotate["rotate_min"] <= rotate["rotate_max"] <= 4.0, case_id
-        if "rotation_wobble" in names:
-            wobble = params["rotation_wobble"]
-            assert 0.0 < wobble["rotation_wobble_depth_max"] <= 2.0, case_id
-        if "pip_composite" in names:
-            pip = params["pip_composite"]
-            assert pip["pip_composite_mode"] == "self_blur", case_id
-            assert pip["pip_require_asset"] is False, case_id
-            assert pip["pip_skip_min"] == pip["pip_skip_max"] == 0.0, case_id
-            assert pip["pip_self_blur_scale_min"] == pip["pip_self_blur_scale_max"] == 0.85
-            assert 1.10 <= pip["pip_self_blur_zoom_min"] <= pip["pip_self_blur_zoom_max"] <= 1.30
-            assert pip["pip_self_blur_blur_sigma_min"] >= 30.0, case_id
-            assert pip["pip_self_blur_blur_sigma_max"] <= 50.0, case_id
-        for effect in case["effects"]:
-            for key, value in effect["params"].items():
-                if key.endswith("_enabled"):
-                    assert value is True, (case_id, key)
-                if key.endswith("_probability_min"):
-                    assert value == 1.0, (case_id, key)
-                if key.endswith("_skip_min") or key.endswith("_channel_skip_min"):
-                    assert value == 0.0, (case_id, key)
-    text = _CASES.read_text(encoding="utf-8").lower()
-    for token in ("/home/", "/tmp/", "base64", ".mp4"):
-        assert token not in text
-
-
-def test_report_selection_sweep_and_size_gate() -> None:
-    """Report selection and size facts match the probe and the strict size gate."""
+def test_followup_selection_and_rounds() -> None:
+    """Round 1 keeps the probe ranking; round 2 follows the verdict request."""
     report = _load(_REPORTS / "video-album.json")
-    expected = _expected_selection()
+    selection = report["selection"]
     assert report["version"] == "v0.5.0"
     assert report["work_order"] == "video-album"
     assert report["corpus_manifest"] == "calibration/corpus/manifest.json"
     assert report["split"] == "tune"
     assert report["review_clip"] == _REVIEW_CLIP
     assert report["source_probe"] == "calibration/reports/v0.5.0/probe-video.json"
-    assert report["selection"]["selected"] == expected
-    assert report["selection"]["considered"] >= len(expected)
-    sweep = report["sweep"]
-    assert sweep["ok"] is True
-    assert sweep["runs"] == sweep["successes"] == len(expected)
-    assert sweep["failures"] == 0
-    assert sweep["video_filter"] == _REVIEW_CLIP
-    assert sweep["contact_sheets"] == 0
-    assert [case["case_id"] for case in report["candidates"]] == expected
-    for candidate in report["candidates"]:
-        size = candidate["size"]
-        assert size["source_bytes"] == _SOURCE_BYTES
-        assert size["max_output_bytes"] == _MAX_BYTES
-        assert size["limit_bytes"] == min(_MAX_BYTES, 2 * _SOURCE_BYTES) == _LIMIT_BYTES
-        actual = size["actual_bytes"]
-        assert isinstance(actual, int) and actual > 0
-        assert actual < size["limit_bytes"] and actual < size["max_output_bytes"]
-        assert size["status"] == "passed"
-        assert size["ratio_to_source"] == round(actual / _SOURCE_BYTES, 6)
-        assert size["ratio_to_limit"] == round(actual / _LIMIT_BYTES, 6)
-        assert size["cap_hit"] is (actual * 100 >= 95 * _LIMIT_BYTES)
-        assert candidate["shown"] is True
-        assert "rejected_reason" not in candidate
+    assert selection["initial"] == _expected_initial()
+    assert selection["selected"] == list(_album_cases()) == list(_NEW_MESSAGE_IDS)
+    assert selection["followup"]["verdict_message_ids"] == [1948, 1949, 1950]
+    assert selection["followup"]["brightness_upper_bound"] == 1.18
+    assert selection["followup"]["excluded_effects"] == ["edge_detect"]
+    assert selection["followup"]["removed_candidates"] == [
+        "probe-video-edge-detect",
+        "probe-video-cascade-particles-edge",
+        "probe-video-cascade-all-with-approved",
+        "probe-video-cascade-approved-color",
+    ]
+    assert selection["followup"]["request"]
+    assert [candidate["round"] for candidate in report["candidates"]] == [1, 1, 1, 2, 2]
+    assert report["candidates"][3]["case_id"] == "video-album-cascade-all-no-edge"
+    assert report["candidates"][4]["case_id"] == "video-album-brightness-1-18"
 
 
-def test_report_format_and_integrity_facts() -> None:
-    """Every shown render keeps 1080x1920, audio and integrity checks."""
+def test_cases_derive_from_probe_with_bounds_and_no_edge() -> None:
+    """The cascade drops edge_detect, brightness 1.18 stays at the new cap."""
+    document = _load(_CASES)
+    cases = load_cases(_CASES)
+    ids = [case.id for case in cases]
+    assert len(ids) == len(set(ids)) == 2
+    assert all(case.attempts == (0,) for case in cases)
+    probe = _probe_cases()
+    cascade = _album_cases()["video-album-cascade-all-no-edge"]
+    expected_effects = [
+        effect
+        for effect in probe["probe-video-cascade-all-with-approved"]["effects"]
+        if effect["name"] != "edge_detect"
+    ]
+    assert cascade["effects"] == expected_effects
+    assert "edge_detect" not in _names(cascade)
+    names = _names(cascade)
+    assert names[0] == "dct_perturb"
+    assert "micro_cuts" not in names
+    assert len(set(names)) == len(names)
+    params = _params(cascade)
+    assert 0.0 < params["rotate"]["rotate_max"] <= 4.0
+    assert 0.0 < params["rotation_wobble"]["rotation_wobble_depth_max"] <= 2.0
+    pip = params["pip_composite"]
+    assert pip["pip_composite_mode"] == "self_blur"
+    assert pip["pip_require_asset"] is False
+    assert pip["pip_skip_min"] == pip["pip_skip_max"] == 0.0
+    assert pip["pip_self_blur_scale_min"] == pip["pip_self_blur_scale_max"] == 0.85
+    assert 1.10 <= pip["pip_self_blur_zoom_min"] <= pip["pip_self_blur_zoom_max"] <= 1.30
+    assert pip["pip_self_blur_blur_sigma_min"] >= 30.0
+    assert pip["pip_self_blur_blur_sigma_max"] <= 50.0
+    brightness = _album_cases()["video-album-brightness-1-18"]
+    assert brightness["effects"] == [
+        {
+            "name": "brightness",
+            "params": {"brightness_min": 1.18, "brightness_max": 1.18},
+        }
+    ]
+    assert 0.0 <= brightness["effects"][0]["params"]["brightness_max"] <= 1.18
+    for case in document["cases"]:
+        for effect in case["effects"]:
+            for key, value in effect["params"].items():
+                if key.endswith("_enabled"):
+                    assert value is True, (case["id"], key)
+                if key.endswith("_probability_min"):
+                    assert value == 1.0, (case["id"], key)
+                if key.endswith("_skip_min") or key.endswith("_channel_skip_min"):
+                    assert value == 0.0, (case["id"], key)
+    text = _CASES.read_text(encoding="utf-8").lower()
+    for token in ("edge_detect", "/home/", "/tmp/", "base64", ".mp4"):
+        assert token not in text
+
+
+def test_new_candidates_format_size_and_qc() -> None:
+    """Both new renders keep 1080x1920, integrity QC and strict size."""
     report = _load(_REPORTS / "video-album.json")
-    for candidate in report["candidates"]:
+    cases = _album_cases()
+    new = [candidate for candidate in report["candidates"] if candidate["round"] == 2]
+    assert [candidate["case_id"] for candidate in new] == list(cases)
+    assert report["sweep"]["ok"] is True
+    assert report["sweep"]["runs"] == report["sweep"]["successes"] == 2
+    assert report["sweep"]["failures"] == 0
+    assert report["sweep"]["video_filter"] == _REVIEW_CLIP
+    assert report["sweep"]["contact_sheets"] == 0
+    for candidate in new:
+        case = cases[candidate["case_id"]]
+        assert candidate["effects"] == _names(case)
+        assert candidate["params"] == _params(case)
+        assert candidate["album_message_id"] == _NEW_MESSAGE_IDS[candidate["case_id"]]
         check = candidate["format_check"]
         assert check["frame_format"] == "1080x1920"
         assert (check["width"], check["height"]) == (1080, 1920)
@@ -173,24 +177,79 @@ def test_report_format_and_integrity_facts() -> None:
         assert check["qc_integrity"] == "passed"
         assert set(_REQUIRED_QC) <= set(check["qc_checks"])
         assert all(value == "pass" for value in check["qc_checks"].values())
+        size = candidate["size"]
+        assert size["source_bytes"] == _SOURCE_BYTES
+        assert size["max_output_bytes"] == _MAX_BYTES
+        assert size["limit_bytes"] == min(_MAX_BYTES, 2 * _SOURCE_BYTES) == _LIMIT_BYTES
+        actual = size["actual_bytes"]
+        assert actual < size["limit_bytes"] and actual < size["max_output_bytes"]
+        assert size["status"] == "passed"
+        assert size["ratio_to_source"] == round(actual / _SOURCE_BYTES, 6)
+        assert size["ratio_to_limit"] == round(actual / _LIMIT_BYTES, 6)
+        assert size["cap_hit"] is (actual * 100 >= 95 * _LIMIT_BYTES)
+        assert candidate["shown"] is True
+        assert "rejected_reason" not in candidate
 
 
-def test_album_and_verdicts_are_not_invented() -> None:
-    """Album batches match sent files, and pending verdicts stay empty."""
+def test_verdicts_are_verbatim_and_new_candidates_pending() -> None:
+    """Three old verdicts are recorded; the two new candidates await a verdict."""
+    report = _load(_REPORTS / "video-album.json")
+    verdicts = {verdict["case_id"]: verdict for verdict in report["verdicts"]}
+    assert set(verdicts) == set(report["selection"]["initial"])
+    brightness = verdicts["probe-video-brightness"]
+    assert brightness["verdict"] == "перебор"
+    assert brightness["quote"] == _BRIGHTNESS_QUOTE
+    assert brightness["date"] == "2026-12-29"
+    assert brightness["album_message_id"] == 1948
+    assert brightness["interpretation"].startswith("upper_bound_lowered")
+    assert brightness["accepted"] is False and brightness["rejected"] is True
+    assert brightness["upper_bound"]["max"] == 1.18
+    assert brightness["effect_rejected"] is False
+    for case_id in (
+        "probe-video-cascade-all-with-approved",
+        "probe-video-cascade-approved-color",
+    ):
+        rejected = verdicts[case_id]
+        assert rejected["verdict"] == "херня"
+        assert rejected["quote"] == _EDGE_QUOTE
+        assert rejected["date"] == "2026-12-29"
+        assert rejected["accepted"] is False and rejected["rejected"] is True
+        assert rejected["effect_rejected"] is True
+        assert rejected["rejected_effect"] == "edge_detect"
+    assert verdicts["probe-video-cascade-all-with-approved"]["album_message_id"] == 1949
+    assert verdicts["probe-video-cascade-approved-color"]["album_message_id"] == 1950
+    assert all(verdict["shown_before_reject"] is True for verdict in verdicts.values())
+    assert report["rejected_effects"] == ["edge_detect"]
+    assert report["status"] == "awaiting_verdict"
+    assert report["status"] in _STATUSES
+    assert not set(_NEW_MESSAGE_IDS) & set(verdicts)
+    for candidate in report["candidates"]:
+        if "edge_detect" in candidate["effects"]:
+            assert verdicts[candidate["case_id"]]["effect_rejected"] is True
+
+
+def test_album_batches_and_captions_match_sent_messages() -> None:
+    """Current album and its history match the five sent batches and captions."""
     report = _load(_REPORTS / "video-album.json")
     album = report["album"]
-    assert report["status"] in _STATUSES
     assert album["sent"] is True
-    ids = album["message_ids"]
-    assert len(ids) == len(set(ids)) == len(report["candidates"])
-    assert album["message_id"] == ids[0]
-    assert all(isinstance(message_id, int) and message_id > 0 for message_id in ids)
-    assert len(album["captions"]) == len(album["files"]) == len(album["batches"]) == len(ids)
-    assert all(path.startswith("$") and ".mp4" not in path for path in album["files"])
-    for candidate, message_id, caption in zip(
-        report["candidates"], ids, album["captions"], strict=True
-    ):
-        assert candidate["album_message_id"] == message_id
+    assert album["message_ids"] == [1951, 1952]
+    assert album["message_id"] == 1951
+    assert album["previous"]["message_ids"] == [1948, 1949, 1950]
+    assert album["previous"]["message_id"] == 1948
+    assert len(album["captions"]) == len(album["files"]) == len(album["batches"]) == 2
+    assert len(album["previous"]["captions"]) == 3
+    assert [batch["message_id"] for batch in album["batches"]] == [1951, 1952]
+    assert [batch["message_id"] for batch in album["previous"]["batches"]] == [1948, 1949, 1950]
+    assert sorted(album["message_ids"] + album["previous"]["message_ids"]) == _ALL_MESSAGE_IDS
+    assert album["all_message_ids"] == _ALL_MESSAGE_IDS
+    files = album["files"] + album["previous"]["files"]
+    assert all(path.startswith("$") and ".mp4" not in path for path in files)
+    candidates = {candidate["case_id"]: candidate for candidate in report["candidates"]}
+    for batch in album["batches"] + album["previous"]["batches"]:
+        assert candidates[batch["case_id"]]["album_message_id"] == batch["message_id"]
+    captions = album["previous"]["captions"] + album["captions"]
+    for caption, candidate in zip(captions, report["candidates"], strict=True):
         assert candidate["case_id"] in caption
         assert _REVIEW_CLIP in caption
         assert "ок / перебор / херня" in caption
@@ -198,25 +257,10 @@ def test_album_and_verdicts_are_not_invented() -> None:
         assert "слоты" in caption
         assert "rotate" in caption and "wobble" in caption
         assert "self" in caption and "blur" in caption
-    if report["status"] == "awaiting_verdict":
-        assert report["verdicts"] == []
-    for verdict in report["verdicts"]:
-        assert verdict["case_id"] in report["selection"]["selected"]
-        assert verdict["shown_before_reject"] is True
-        assert verdict["quote"]
-        assert verdict["album_message_id"] in ids
-        if verdict["verdict"] == "ок":
-            assert verdict["accepted"] is True
-            assert verdict["upper_bound"]
-        else:
-            assert verdict["rejected"] is True
-    shown = {candidate["case_id"] for candidate in report["candidates"] if candidate["shown"]}
-    rejected_auto = {
-        candidate["case_id"]
-        for candidate in report["candidates"]
-        if not candidate["shown"] and "rejected_reason" in candidate
-    }
-    assert not rejected_auto & shown
+    cascade_caption = album["captions"][0]
+    assert "edge_detect" in cascade_caption and "1.18" not in cascade_caption
+    brightness_caption = album["captions"][1]
+    assert "brightness=1.18" in brightness_caption and "edge_detect" not in brightness_caption
 
 
 def test_external_commands_and_artifacts_are_compact() -> None:

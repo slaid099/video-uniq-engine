@@ -191,11 +191,12 @@ def test_new_candidates_format_size_and_qc() -> None:
         assert "rejected_reason" not in candidate
 
 
-def test_verdicts_are_verbatim_and_new_candidates_pending() -> None:
-    """Three old verdicts are recorded; the two new candidates await a verdict."""
+def test_verdicts_are_verbatim_and_cover_the_album() -> None:
+    """All five shown candidates carry verbatim verdicts; round 2 is approved."""
     report = _load(_REPORTS / "video-album.json")
     verdicts = {verdict["case_id"]: verdict for verdict in report["verdicts"]}
-    assert set(verdicts) == set(report["selection"]["initial"])
+    expected_ids = set(report["selection"]["initial"]) | set(report["selection"]["selected"])
+    assert set(verdicts) == expected_ids
     brightness = verdicts["probe-video-brightness"]
     assert brightness["verdict"] == "перебор"
     assert brightness["quote"] == _BRIGHTNESS_QUOTE
@@ -218,14 +219,36 @@ def test_verdicts_are_verbatim_and_new_candidates_pending() -> None:
         assert rejected["rejected_effect"] == "edge_detect"
     assert verdicts["probe-video-cascade-all-with-approved"]["album_message_id"] == 1949
     assert verdicts["probe-video-cascade-approved-color"]["album_message_id"] == 1950
+    cases = _album_cases()
+    cascade = verdicts["video-album-cascade-all-no-edge"]
+    assert cascade["verdict"] == "ок"
+    assert cascade["quote"] == "Одобряю."
+    assert cascade["date"] == "2026-12-29"
+    assert cascade["album_message_id"] == 1951
+    assert cascade["interpretation"].startswith("accepted")
+    assert cascade["accepted"] is True and cascade["rejected"] is False
+    assert cascade["effect_rejected"] is False
+    bound = cascade["upper_bound"]
+    assert bound["effects"] == _names(cases["video-album-cascade-all-no-edge"])
+    assert bound["params"] == _params(cases["video-album-cascade-all-no-edge"])
+    assert bound["brightness_max"] == 1.18
+    assert bound["rejected_effects"] == ["edge_detect"]
+    approved = verdicts["video-album-brightness-1-18"]
+    assert approved["verdict"] == "ок"
+    assert approved["quote"] == "Одобряю."
+    assert approved["date"] == "2026-12-29"
+    assert approved["album_message_id"] == 1952
+    assert approved["accepted"] is True and approved["rejected"] is False
+    assert approved["upper_bound"] == {"effect": "brightness", "max": 1.18, "engine_min": 0.0}
     assert all(verdict["shown_before_reject"] is True for verdict in verdicts.values())
     assert report["rejected_effects"] == ["edge_detect"]
-    assert report["status"] == "awaiting_verdict"
+    assert report["status"] == "verdict_received"
     assert report["status"] in _STATUSES
-    assert not set(_NEW_MESSAGE_IDS) & set(verdicts)
     for candidate in report["candidates"]:
         if "edge_detect" in candidate["effects"]:
             assert verdicts[candidate["case_id"]]["effect_rejected"] is True
+        if candidate["round"] == 2:
+            assert verdicts[candidate["case_id"]]["accepted"] is True
 
 
 def test_album_batches_and_captions_match_sent_messages() -> None:

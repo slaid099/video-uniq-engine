@@ -682,12 +682,168 @@
       "effect_rejected": true,
       "rejected_effect": "edge_detect",
       "shown_before_reject": true
+    },
+    {
+      "case_id": "video-album-cascade-all-no-edge",
+      "verdict": "ок",
+      "quote": "Одобряю.",
+      "date": "2026-12-29",
+      "album_message_id": 1951,
+      "interpretation": "accepted: the shown cascade and its parameters are approved; brightness stays within the 1.18 upper bound",
+      "accepted": true,
+      "rejected": false,
+      "effect_rejected": false,
+      "upper_bound": {
+        "effects": [
+          "dct_perturb",
+          "pixel_perturb",
+          "ghost_composite",
+          "particles",
+          "frame_blend",
+          "frame_ghosting",
+          "gate_weave",
+          "camera_jitter",
+          "zoom_breathing",
+          "unsharp",
+          "curves",
+          "rotate",
+          "rotation_wobble",
+          "pip_composite"
+        ],
+        "params": {
+          "dct_perturb": {
+            "dct_perturb_block_size": 4,
+            "dct_perturb_strength_min": 0.2,
+            "dct_perturb_strength_max": 0.2,
+            "dct_perturb_channel_skip_min": 0.0,
+            "dct_perturb_channel_skip_max": 0.0
+          },
+          "pixel_perturb": {
+            "pixel_perturb_strength_min": 6.0,
+            "pixel_perturb_strength_max": 6.0,
+            "pixel_perturb_probability_min": 1.0,
+            "pixel_perturb_probability_max": 1.0
+          },
+          "ghost_composite": {
+            "ghost_composite_mode": "blurred_clone",
+            "ghost_composite_skip_min": 0.0,
+            "ghost_composite_skip_max": 0.0,
+            "ghost_composite_opacity_min": 0.9,
+            "ghost_composite_opacity_max": 0.9,
+            "ghost_composite_blur_sigma_min": 40.0,
+            "ghost_composite_blur_sigma_max": 40.0
+          },
+          "particles": {
+            "particles_enabled": true,
+            "particles_density_min": 100,
+            "particles_density_max": 100,
+            "particles_opacity_min": 0.8,
+            "particles_opacity_max": 0.8,
+            "particles_size_min": 6,
+            "particles_size_max": 6,
+            "particles_speed_min": 0.8,
+            "particles_speed_max": 0.8
+          },
+          "frame_blend": {
+            "frame_blend_enabled": true,
+            "frame_blend_probability_min": 1.0,
+            "frame_blend_probability_max": 1.0,
+            "frame_blend_opacity_min": 0.7,
+            "frame_blend_opacity_max": 0.7
+          },
+          "frame_ghosting": {
+            "frame_ghosting_enabled": true,
+            "frame_ghosting_channel_skip_min": 0.0,
+            "frame_ghosting_channel_skip_max": 0.0,
+            "frame_ghosting_opacity_min": 0.5,
+            "frame_ghosting_opacity_max": 0.5
+          },
+          "gate_weave": {
+            "gate_weave_amplitude_min": 1.0,
+            "gate_weave_amplitude_max": 1.0,
+            "gate_weave_probability_min": 1.0,
+            "gate_weave_probability_max": 1.0
+          },
+          "camera_jitter": {
+            "camera_jitter_amplitude_min": 2.0,
+            "camera_jitter_amplitude_max": 2.0,
+            "camera_jitter_duration_intensity_min": 0.05,
+            "camera_jitter_duration_intensity_max": 0.05,
+            "camera_jitter_gap_intensity_min": 0.1,
+            "camera_jitter_gap_intensity_max": 0.1,
+            "camera_jitter_freq_min": 8.0,
+            "camera_jitter_freq_max": 8.0
+          },
+          "zoom_breathing": {
+            "zoom_breathing_depth_min": 5.0,
+            "zoom_breathing_depth_max": 5.0,
+            "zoom_breathing_duration_intensity_min": 0.1,
+            "zoom_breathing_duration_intensity_max": 0.1,
+            "zoom_breathing_gap_intensity_min": 0.2,
+            "zoom_breathing_gap_intensity_max": 0.2,
+            "zoom_breathing_center_x_min": -1.0,
+            "zoom_breathing_center_x_max": 1.0,
+            "zoom_breathing_center_y_min": -1.0,
+            "zoom_breathing_center_y_max": 1.0
+          },
+          "unsharp": {
+            "unsharp_min": 1.2,
+            "unsharp_max": 1.2
+          },
+          "curves": {
+            "curves_probability_min": 1.0,
+            "curves_probability_max": 1.0
+          },
+          "rotate": {
+            "rotate_min": 4.0,
+            "rotate_max": 4.0
+          },
+          "rotation_wobble": {
+            "rotation_wobble_depth_min": 2.0,
+            "rotation_wobble_depth_max": 2.0
+          },
+          "pip_composite": {
+            "pip_composite_mode": "self_blur",
+            "pip_require_asset": false,
+            "pip_skip_min": 0.0,
+            "pip_skip_max": 0.0,
+            "pip_self_blur_zoom_min": 1.3,
+            "pip_self_blur_zoom_max": 1.3,
+            "pip_self_blur_blur_sigma_min": 50.0,
+            "pip_self_blur_blur_sigma_max": 50.0,
+            "pip_self_blur_scale_min": 0.85,
+            "pip_self_blur_scale_max": 0.85
+          }
+        },
+        "brightness_max": 1.18,
+        "rejected_effects": [
+          "edge_detect"
+        ]
+      },
+      "shown_before_reject": true
+    },
+    {
+      "case_id": "video-album-brightness-1-18",
+      "verdict": "ок",
+      "quote": "Одобряю.",
+      "date": "2026-12-29",
+      "album_message_id": 1952,
+      "interpretation": "accepted: solo brightness is approved at the shown value 1.18",
+      "accepted": true,
+      "rejected": false,
+      "effect_rejected": false,
+      "upper_bound": {
+        "effect": "brightness",
+        "max": 1.18,
+        "engine_min": 0.0
+      },
+      "shown_before_reject": true
     }
   ],
   "rejected_effects": [
     "edge_detect"
   ],
-  "status": "awaiting_verdict",
+  "status": "verdict_received",
   "external": {
     "corpus_dir": "$CORPUS_DIR",
     "ffmpeg_dir": "$FFMPEG_DIR",

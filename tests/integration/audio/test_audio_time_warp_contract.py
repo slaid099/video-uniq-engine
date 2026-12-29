@@ -37,6 +37,42 @@ _AUDIO = (
 
 
 @pytest.fixture(scope="session")
+def video_only_source(
+    tmp_path_factory: pytest.TempPathFactory,
+    ffmpeg_path: str,
+) -> Path:
+    """Encode a short video-only source without any audio stream."""
+    directory = tmp_path_factory.mktemp("audio-time-warp-video-only")
+    destination = directory / "video-only.mp4"
+    subprocess.run(
+        [
+            ffmpeg_path,
+            "-v",
+            "error",
+            "-y",
+            "-f",
+            "lavfi",
+            "-i",
+            "color=c=0x203040:size=320x240:rate=30:duration=1.0,"
+            "drawbox=x='mod(t*120,320)':y=40:w=80:h=80:color=white@1:t=fill",
+            "-c:v",
+            "libx264",
+            "-preset",
+            "ultrafast",
+            "-crf",
+            "28",
+            "-pix_fmt",
+            "yuv420p",
+            "-an",
+            str(destination),
+        ],
+        check=True,
+        capture_output=True,
+    )
+    return destination
+
+
+@pytest.fixture(scope="session")
 def vertical_speech_source(
     tmp_path_factory: pytest.TempPathFactory,
     ffmpeg_path: str,
@@ -201,6 +237,28 @@ def test_audio_time_warp_replays_identical_bytes_for_the_same_seed(
     assert first["effects"] == second["effects"]
     assert first["output_sha256"] == second["output_sha256"]
     assert decode_pcm(ffmpeg_path, first_output) == decode_pcm(ffmpeg_path, second_output)
+
+
+def test_video_only_source_completes_with_a_no_audio_skip(
+    video_only_source: Path,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """A source without audio completes instead of failing the audio QC."""
+    profile = register_effect(
+        monkeypatch,
+        "audio_time_warp",
+        _strength(0.8),
+        profile_id="test/time-warp-video-only",
+    )
+    payload, output = _render(video_only_source, profile, tmp_path, "video-only")
+
+    assert payload["status"] == "completed"
+    assert payload["qc"]["passed"] is True
+    assert payload["effects"][0]["name"] == "audio_time_warp"
+    assert payload["effects"][0]["applied"] is False
+    assert payload["effects"][0]["reason"] == "no_audio"
+    assert output.stat().st_size > 0
 
 
 def test_audio_time_warp_skips_with_zero_probability(

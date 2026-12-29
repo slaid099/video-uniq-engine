@@ -154,8 +154,15 @@ def time_warp_graph(plan: TimeWarpPlan) -> str:
 
 
 def _plan(context: EffectContext, entry: AppliedEffect, *, graph: str | None) -> EffectPlan:
-    """Attach the declared audio contract only when a graph is present."""
-    qc_profile = QcProfile(expected_audio_streams=1)
+    """Declare an audio stream only when the source has one to preserve.
+
+    A source without audio must keep the empty QC profile, exactly like
+    ``audio.py::_no_audio_plan``: an ``expected_audio_streams=1`` declaration
+    would make the merged QC fail a render the effect cannot produce audio for.
+    """
+    qc_profile = QcProfile()
+    if context.has_audio:
+        qc_profile = QcProfile(expected_audio_streams=1)
     if graph is not None:
         layout, channels = _layout(context)
         qc_profile = QcProfile(

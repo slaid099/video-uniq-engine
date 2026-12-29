@@ -24,15 +24,16 @@ _MAX_ATTEMPTS = 16
 
 
 def test_matrix_covers_every_registry_effect_once() -> None:
-    """The matrix must list exactly 61 registry effects once each."""
-    assert len(EFFECT_NAMES) == 61
-    assert len(set(EFFECT_NAMES)) == 61
+    """The matrix must list exactly 62 registry effects once each."""
+    assert len(EFFECT_NAMES) == 62
+    assert len(set(EFFECT_NAMES)) == 62
     assert set(EFFECT_NAMES) == set(EFFECT_REGISTRY)
     assert "aspect_ratio_fill" in EFFECT_NAMES
     assert "audio_time_warp" in EFFECT_NAMES
     assert "audio_quiet_bed" in EFFECT_NAMES
+    assert "audio_modulation" in EFFECT_NAMES
     assert "encoding" in EFFECT_NAMES
-    assert len(EFFECT_REGISTRY) == 61
+    assert len(EFFECT_REGISTRY) == 62
 
 
 @pytest.mark.parametrize(

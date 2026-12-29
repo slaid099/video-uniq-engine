@@ -19,6 +19,7 @@ __all__ = [
     "AudioBassParams",
     "AudioEchoParams",
     "AudioMidrangeParams",
+    "AudioModulationParams",
     "AudioNoiseParams",
     "AudioPhaserParams",
     "AudioPitchParams",
@@ -188,6 +189,33 @@ class AudioQuietBedParams(RangeModel):
     audio_quiet_bed_probability_max: float = Field(default=1.0, ge=0.0, le=1.0, strict=True)
     audio_quiet_bed_level_min: float = Field(default=0.175, ge=0.10, le=0.25, strict=True)
     audio_quiet_bed_level_max: float = Field(default=0.175, ge=0.10, le=0.25, strict=True)
+
+
+class AudioModulationParams(RangeModel):
+    """Parameters of the clean ``audio_modulation`` effect.
+
+    Every range follows the natural hearing window of the 360 Uniquizer
+    chorus/flanger/vibrato/tremolo/delay/compression set: depth ``0.1..0.7``,
+    rate ``0.5..8.0`` Hz, echo decay ``0.0..0.6``, reverb room ``0.0..0.7`` and
+    compression ratio ``2.0..6.0``. ``probability`` and ``channel_skip`` are
+    application gates only; neither changes the modulation amount.
+    """
+
+    audio_modulation_enabled: bool = True
+    audio_modulation_probability_min: float = Field(default=1.0, ge=0.0, le=1.0)
+    audio_modulation_probability_max: float = Field(default=1.0, ge=0.0, le=1.0)
+    audio_modulation_channel_skip_min: float = Field(default=0.0, ge=0.0, le=1.0)
+    audio_modulation_channel_skip_max: float = Field(default=0.0, ge=0.0, le=1.0)
+    audio_modulation_depth_min: float = Field(default=0.4, ge=0.1, le=0.7, strict=True)
+    audio_modulation_depth_max: float = Field(default=0.4, ge=0.1, le=0.7, strict=True)
+    audio_modulation_rate_min: float = Field(default=4.0, ge=0.5, le=8.0, strict=True)
+    audio_modulation_rate_max: float = Field(default=4.0, ge=0.5, le=8.0, strict=True)
+    audio_modulation_echo_decay_min: float = Field(default=0.3, ge=0.0, le=0.6, strict=True)
+    audio_modulation_echo_decay_max: float = Field(default=0.3, ge=0.0, le=0.6, strict=True)
+    audio_modulation_reverb_room_min: float = Field(default=0.3, ge=0.0, le=0.7, strict=True)
+    audio_modulation_reverb_room_max: float = Field(default=0.3, ge=0.0, le=0.7, strict=True)
+    audio_modulation_compression_ratio_min: float = Field(default=3.0, ge=2.0, le=6.0, strict=True)
+    audio_modulation_compression_ratio_max: float = Field(default=3.0, ge=2.0, le=6.0, strict=True)
 
 
 class LoudnormParams(RangeModel):

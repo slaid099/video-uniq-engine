@@ -202,10 +202,10 @@ def test_quiet_bed_graph_is_stable_for_a_fixed_plan() -> None:
     assert "aformat=sample_rates=44100:channel_layouts=stereo[aout]" in graph
 
 
-def test_registry_grows_to_sixty_one_without_touching_existing_effects() -> None:
-    """The registry keeps all 60 effects and adds exactly the new one."""
+def test_registry_grows_to_sixty_two_without_touching_existing_effects() -> None:
+    """The registry keeps every existing effect and adds exactly the new one."""
     definition = EFFECT_REGISTRY[EFFECT_NAME]
-    assert len(EFFECT_REGISTRY) == 61
+    assert len(EFFECT_REGISTRY) == 62
     assert definition.params_model is AudioQuietBedParams
     assert definition.group is None
     assert "audio_time_warp" in EFFECT_REGISTRY

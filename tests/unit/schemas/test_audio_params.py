@@ -18,6 +18,7 @@ from video_uniq_engine.schemas.effect.audio_params import (
     AudioSpectralPoisonParams,
     AudioStereoSwapParams,
     AudioStereoWidenParams,
+    AudioTimeWarpParams,
     AudioTrebleParams,
     AudioVolumeParams,
     LoudnormParams,
@@ -91,6 +92,17 @@ def test_delay_noise_and_norm_defaults_are_the_donor_ranges() -> None:
     ) == (0.2, 0.4)
 
 
+def test_time_warp_defaults_are_identity_strength_and_forced_gate() -> None:
+    """The new clean effect defaults to half strength and always applies."""
+    params = AudioTimeWarpParams()
+    assert params.audio_time_warp_enabled is True
+    assert (params.audio_time_warp_probability_min, params.audio_time_warp_probability_max) == (
+        1.0,
+        1.0,
+    )
+    assert (params.audio_time_warp_strength_min, params.audio_time_warp_strength_max) == (0.5, 0.5)
+
+
 def test_replace_defaults_and_policy() -> None:
     """Replacement defaults match the donor pre-pass and reject unsafe dirs."""
     params = AudioReplaceParams()
@@ -126,6 +138,10 @@ def test_replace_defaults_and_policy() -> None:
         (AudioSpectralPoisonParams, "audio_spectral_poison_noise_level_min", -0.01),
         (AudioReplaceParams, "audio_replace_strength_min", -0.01),
         (AudioReplaceParams, "audio_replace_strength_max", 1.01),
+        (AudioTimeWarpParams, "audio_time_warp_strength_min", -0.01),
+        (AudioTimeWarpParams, "audio_time_warp_strength_max", 1.01),
+        (AudioTimeWarpParams, "audio_time_warp_probability_min", -0.01),
+        (AudioTimeWarpParams, "audio_time_warp_probability_max", 1.01),
     ],
 )
 def test_technical_bounds_reject_unrepresentable_values(
@@ -156,6 +172,7 @@ def test_technical_bounds_reject_unrepresentable_values(
         LoudnormParams,
         AudioSpectralPoisonParams,
         AudioReplaceParams,
+        AudioTimeWarpParams,
     ],
 )
 def test_inverted_ranges_are_rejected(model: type[object]) -> None:
@@ -210,3 +227,43 @@ def test_replace_strength_accepts_the_closed_mix_interval() -> None:
         audio_replace_strength_max=1.0,
     )
     assert (source.audio_replace_strength_min, source.audio_replace_strength_max) == (0.0, 1.0)
+
+
+@pytest.mark.parametrize("value", [True, False, float("nan"), float("inf"), float("-inf")])
+@pytest.mark.parametrize(
+    "field",
+    ["audio_time_warp_strength_min", "audio_time_warp_strength_max"],
+)
+def test_time_warp_strength_rejects_bool_and_non_finite_values(
+    field: str,
+    value: object,
+) -> None:
+    """Strength is a strict finite float on the closed 0.0..1.0 interval."""
+    with pytest.raises(ValidationError):
+        AudioTimeWarpParams.model_validate({field: value})
+
+
+@pytest.mark.parametrize("value", [float("nan"), float("inf"), float("-inf")])
+@pytest.mark.parametrize(
+    "field",
+    ["audio_time_warp_probability_min", "audio_time_warp_probability_max"],
+)
+def test_time_warp_probability_rejects_non_finite_values(field: str, value: object) -> None:
+    """The probability gate is a finite float on the closed 0.0..1.0 interval."""
+    with pytest.raises(ValidationError):
+        AudioTimeWarpParams.model_validate({field: value})
+
+
+def test_time_warp_strength_and_probability_accept_the_closed_interval() -> None:
+    """Both endpoints of every new range are valid and stay independent."""
+    params = AudioTimeWarpParams(
+        audio_time_warp_strength_min=0.0,
+        audio_time_warp_strength_max=1.0,
+        audio_time_warp_probability_min=0.0,
+        audio_time_warp_probability_max=1.0,
+    )
+    assert (params.audio_time_warp_strength_min, params.audio_time_warp_strength_max) == (0.0, 1.0)
+    assert (params.audio_time_warp_probability_min, params.audio_time_warp_probability_max) == (
+        0.0,
+        1.0,
+    )

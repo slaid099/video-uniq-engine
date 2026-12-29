@@ -28,6 +28,7 @@ __all__ = [
     "AudioSpectralPoisonParams",
     "AudioStereoSwapParams",
     "AudioStereoWidenParams",
+    "AudioTimeWarpParams",
     "AudioTrebleParams",
     "AudioVolumeParams",
     "LoudnormParams",
@@ -155,6 +156,21 @@ class AudioStereoWidenParams(RangeModel):
     audio_stereo_widen_probability_max: float = Field(default=0.4, ge=0.0, le=1.0)
     audio_stereo_widen_min: float = Field(default=0.6, ge=0.0, le=10.0)
     audio_stereo_widen_max: float = Field(default=1.4, ge=0.0, le=10.0)
+
+
+class AudioTimeWarpParams(RangeModel):
+    """Parameters of the clean short-window ``audio_time_warp`` effect.
+
+    ``strength`` is the warp amount: ``0.0`` keeps the source audio and a
+    larger value shortens the reordered windows. ``probability`` is only an
+    application gate and never changes the amount.
+    """
+
+    audio_time_warp_enabled: bool = True
+    audio_time_warp_probability_min: float = Field(default=1.0, ge=0.0, le=1.0)
+    audio_time_warp_probability_max: float = Field(default=1.0, ge=0.0, le=1.0)
+    audio_time_warp_strength_min: float = Field(default=0.5, ge=0.0, le=1.0, strict=True)
+    audio_time_warp_strength_max: float = Field(default=0.5, ge=0.0, le=1.0, strict=True)
 
 
 class LoudnormParams(RangeModel):

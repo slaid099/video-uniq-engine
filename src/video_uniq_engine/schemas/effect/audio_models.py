@@ -12,7 +12,19 @@ __all__ = [
     "ReplaceRolls",
     "SpectralDraw",
     "SpectralPlan",
+    "TimeWarpPlan",
 ]
+
+
+@dataclass(frozen=True)
+class TimeWarpPlan:
+    """Resolved window grid and output order of one time-warp stage."""
+
+    strength: float
+    window: float
+    fade: float
+    segments: tuple[tuple[float, float], ...]
+    swaps: int
 
 
 @dataclass(frozen=True)

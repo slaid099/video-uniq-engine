@@ -9,6 +9,7 @@ __all__ = [
     "AudioChain",
     "AudioDraw",
     "NoisePlan",
+    "QuietBedPlan",
     "ReplaceRolls",
     "SpectralDraw",
     "SpectralPlan",
@@ -25,6 +26,21 @@ class TimeWarpPlan:
     fade: float
     segments: tuple[tuple[float, float], ...]
     swaps: int
+
+
+@dataclass(frozen=True)
+class QuietBedPlan:
+    """Resolved level, chord and modulation of one quiet bed stage."""
+
+    level: float
+    root: float
+    third: float
+    fifth: float
+    mod_rate: float
+    phase: float
+    duration: float
+    sample_rate: int
+    channel_layout: str
 
 
 @dataclass(frozen=True)

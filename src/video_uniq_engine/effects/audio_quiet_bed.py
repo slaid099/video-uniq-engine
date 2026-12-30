@@ -11,11 +11,11 @@ layout are restored at the tail.
 from __future__ import annotations
 
 import random
-from dataclasses import dataclass
 from typing import Any
 
+from video_uniq_engine.effects.audio_stage import channel_layout
 from video_uniq_engine.effects.params import effect_rng
-from video_uniq_engine.schemas.effect.audio_models import AudioDraw
+from video_uniq_engine.schemas.effect.audio_models import AudioDraw, QuietBedPlan
 from video_uniq_engine.schemas.effect.audio_params import AudioQuietBedParams
 from video_uniq_engine.schemas.effect.models import EffectContext, EffectPlan
 from video_uniq_engine.schemas.qc.models import QcProfile
@@ -42,28 +42,14 @@ _MIN_MOD_RATE = 0.08
 _MAX_MOD_RATE = 0.18
 
 
-@dataclass(frozen=True)
-class QuietBedPlan:
-    """Resolved level, chord and modulation of one quiet bed stage."""
-
-    level: float
-    root: float
-    third: float
-    fifth: float
-    mod_rate: float
-    phase: float
-    duration: float
-    sample_rate: int
-    channel_layout: str
-
-    def expression(self) -> str:
-        """Return the deterministic ``aevalsrc`` chord expression."""
-        return (
-            f"({_ROOT_GAIN:.6f}*sin(2*PI*{self.root:.3f}*t)"
-            f"+{_THIRD_GAIN:.6f}*sin(2*PI*{self.third:.3f}*t)"
-            f"+{_FIFTH_GAIN:.6f}*sin(2*PI*{self.fifth:.3f}*t)"
-            f")*(0.72+0.28*sin(2*PI*{self.mod_rate:.6f}*t+{self.phase:.6f}))"
-        )
+def _expression(plan: QuietBedPlan) -> str:
+    """Return the deterministic ``aevalsrc`` chord expression."""
+    return (
+        f"({_ROOT_GAIN:.6f}*sin(2*PI*{plan.root:.3f}*t)"
+        f"+{_THIRD_GAIN:.6f}*sin(2*PI*{plan.third:.3f}*t)"
+        f"+{_FIFTH_GAIN:.6f}*sin(2*PI*{plan.fifth:.3f}*t)"
+        f")*(0.72+0.28*sin(2*PI*{plan.mod_rate:.6f}*t+{plan.phase:.6f}))"
+    )
 
 
 def draw_quiet_bed(
@@ -77,15 +63,7 @@ def draw_quiet_bed(
     """Resolve the probability gate, level and the seeded chord."""
     if not params.audio_quiet_bed_enabled:
         return AudioDraw(resolved={"enabled": False}, reason="disabled_by_default"), None
-    probability = rng.uniform(
-        params.audio_quiet_bed_probability_min,
-        params.audio_quiet_bed_probability_max,
-    )
-    roll = rng.random()
-    resolved: dict[str, Any] = {
-        "probability": round(probability, 6),
-        "roll": round(roll, 6),
-    }
+    probability, roll, resolved = _gate(params, rng)
     if roll >= probability:
         return AudioDraw(resolved=resolved, reason="probability_skip"), None
     level = round(
@@ -95,32 +73,68 @@ def draw_quiet_bed(
         ),
         6,
     )
+    plan = _draw_chord(
+        rng,
+        level=level,
+        duration=duration,
+        sample_rate=sample_rate,
+        channel_layout=channel_layout,
+    )
+    resolved.update(
+        level=level,
+        root=plan.root,
+        third=plan.third,
+        fifth=plan.fifth,
+        mod_rate=plan.mod_rate,
+        phase=plan.phase,
+    )
+    return AudioDraw(resolved=resolved, applied=True), plan
+
+
+def _gate(
+    params: AudioQuietBedParams,
+    rng: random.Random,
+) -> tuple[float, float, dict[str, Any]]:
+    """Draw the probability pair and the application roll."""
+    probability = rng.uniform(
+        params.audio_quiet_bed_probability_min,
+        params.audio_quiet_bed_probability_max,
+    )
+    roll = rng.random()
+    return (
+        probability,
+        roll,
+        {
+            "probability": round(probability, 6),
+            "roll": round(roll, 6),
+        },
+    )
+
+
+def _draw_chord(
+    rng: random.Random,
+    *,
+    level: float,
+    duration: float,
+    sample_rate: int,
+    channel_layout: str,
+) -> QuietBedPlan:
+    """Draw the seeded chord, modulation and mix plan."""
     root = _ROOTS[rng.randrange(len(_ROOTS))]
     third_ratio = _MAJOR_THIRD if rng.random() < 0.5 else _MINOR_THIRD
     mod_rate = round(rng.uniform(_MIN_MOD_RATE, _MAX_MOD_RATE), 6)
     phase = round(rng.uniform(0.0, 2.0 * 3.141592653589793), 6)
-    third = round(root * third_ratio, 3)
-    fifth = round(root * _FIFTH, 3)
-    resolved.update(
+    return QuietBedPlan(
         level=level,
         root=root,
-        third=third,
-        fifth=fifth,
-        mod_rate=mod_rate,
-        phase=phase,
-    )
-    plan = QuietBedPlan(
-        level=level,
-        root=root,
-        third=third,
-        fifth=fifth,
+        third=round(root * third_ratio, 3),
+        fifth=round(root * _FIFTH, 3),
         mod_rate=mod_rate,
         phase=phase,
         duration=duration,
         sample_rate=sample_rate,
         channel_layout=channel_layout,
     )
-    return AudioDraw(resolved=resolved, applied=True), plan
 
 
 def plan_audio_quiet_bed(context: EffectContext, params: AudioQuietBedParams) -> EffectPlan:
@@ -132,7 +146,8 @@ def plan_audio_quiet_bed(context: EffectContext, params: AudioQuietBedParams) ->
             AppliedEffect(name=EFFECT_NAME, params=data, applied=False, reason="no_audio"),
             graph=None,
         )
-    layout, channels = _layout(context)
+    layout = channel_layout(context.source.audio_channel_layout, context.source.audio_channels)
+    channels = context.source.audio_channels
     sample_rate = context.source.audio_sample_rate or 48000
     draw, bed = draw_quiet_bed(
         params,
@@ -167,7 +182,7 @@ def plan_audio_quiet_bed(context: EffectContext, params: AudioQuietBedParams) ->
 def quiet_bed_graph(plan: QuietBedPlan) -> str:
     """Return the labeled mix of the untouched source and the quiet pad."""
     return (
-        f"aevalsrc={plan.expression()}:s={plan.sample_rate}:d={plan.duration:.6f}[aqbbed];"
+        f"aevalsrc={_expression(plan)}:s={plan.sample_rate}:d={plan.duration:.6f}[aqbbed];"
         f"[aqbbed]volume={plan.level:.6f},aformat=sample_rates={plan.sample_rate}:"
         f"channel_layouts={plan.channel_layout}[aqblayer];"
         "[ain]volume=1.0[aqborig];"
@@ -194,16 +209,3 @@ def _plan(
         qc_profile=qc_profile or QcProfile(),
         applied_effects=(entry,),
     )
-
-
-def _layout(context: EffectContext) -> tuple[str, int | None]:
-    """Resolve the expected layout and channel count from the source probe."""
-    channels = context.source.audio_channels
-    layout = context.source.audio_channel_layout
-    if not layout:
-        layout = "stereo" if channels is None or channels >= 2 else "mono"
-    if layout == "mono":
-        return layout, 1
-    if layout == "stereo":
-        return layout, 2
-    return layout, channels

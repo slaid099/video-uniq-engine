@@ -25,6 +25,28 @@ VIDEO = "family/cascade-all-no-edge"
 MODULATION = "family/audio-modulation"
 QUIET_BED = "family/audio-quiet-bed"
 
+# Approved combined audio values, duplicated here on purpose: they must not be
+# read back from summary.json or the approval record, otherwise the same drift
+# could update the report and still pass the check.
+B_WEAK_MODULATION = {
+    "audio_modulation_enabled": True,
+    "audio_modulation_probability_min": 1.0,
+    "audio_modulation_probability_max": 1.0,
+    "audio_modulation_channel_skip_min": 0.0,
+    "audio_modulation_channel_skip_max": 0.0,
+    "audio_modulation_depth_min": 0.2,
+    "audio_modulation_depth_max": 0.2,
+    "audio_modulation_rate_min": 4.0,
+    "audio_modulation_rate_max": 4.0,
+    "audio_modulation_echo_decay_min": 0.1,
+    "audio_modulation_echo_decay_max": 0.1,
+    "audio_modulation_reverb_room_min": 0.15,
+    "audio_modulation_reverb_room_max": 0.15,
+    "audio_modulation_compression_ratio_min": 2.5,
+    "audio_modulation_compression_ratio_max": 2.5,
+}
+C_QUIET_BED_LEVEL = 0.25
+
 
 def _load(path: Path) -> dict[str, Any]:
     return json.loads(path.read_text(encoding="utf-8"))
@@ -147,10 +169,23 @@ def test_combined_profiles_pick_video_and_each_audio_lever() -> None:
     ):
         entry = combined[profile_id]
         profile = resolve_profile(profile_id)
-        names = {effect.name for effect in profile.effects}
+        params = {effect.name: effect.params for effect in profile.effects}
+        names = set(params)
         assert video_names <= names and set(_params(audio_id)) <= names
         assert entry["family_ids"] == [VIDEO, audio_id]
         assert entry["slots"] == {"video": "microgeometry", "audio": "audio"}
+        if audio_id == MODULATION:
+            assert params["audio_modulation"] == B_WEAK_MODULATION
+        else:
+            assert audio_id == QUIET_BED
+            quiet_bed = params["audio_quiet_bed"]
+            assert quiet_bed["audio_quiet_bed_enabled"] is True
+            assert quiet_bed["audio_quiet_bed_probability_min"] == 1.0
+            assert quiet_bed["audio_quiet_bed_probability_max"] == 1.0
+            assert quiet_bed["audio_quiet_bed_level_min"] == C_QUIET_BED_LEVEL
+            assert quiet_bed["audio_quiet_bed_level_max"] == C_QUIET_BED_LEVEL
+            assert quiet_bed["audio_quiet_bed_level_min"] <= 0.25
+            assert quiet_bed["audio_quiet_bed_level_max"] <= 0.25
         effects = tuple(
             ProfileEffect(name=effect["name"], params=effect["params"])
             for effect in entry["effects"]

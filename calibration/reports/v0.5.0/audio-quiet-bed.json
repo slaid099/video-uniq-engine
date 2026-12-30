@@ -1,0 +1,405 @@
+{
+  "version": "v0.5.0",
+  "corpus_manifest": "calibration/corpus/manifest.json",
+  "split": "tune",
+  "review_clip": "voice/53_02_04",
+  "lever": {
+    "kind": "audio_quiet_bed",
+    "effect": "audio_quiet_bed",
+    "slot": "audio",
+    "selection_reason": "Clean synthesized music pad under the untouched source track: no noise, no replacement, no external asset, and the original stays at full weight.",
+    "ladder_parameter": "audio_quiet_bed_level"
+  },
+  "case_file": "calibration/cases/v0.5.0/audio-quiet-bed.json",
+  "values": [
+    {
+      "label": "weak",
+      "case_id": "audio-quiet-bed-weak",
+      "effects": [
+        "audio_quiet_bed"
+      ],
+      "params": {
+        "audio_quiet_bed_enabled": true,
+        "audio_quiet_bed_probability_min": 1.0,
+        "audio_quiet_bed_probability_max": 1.0,
+        "audio_quiet_bed_level_min": 0.1,
+        "audio_quiet_bed_level_max": 0.1
+      },
+      "level": 0.1,
+      "bed_percent": 10.0,
+      "seed": 5604072836024232586,
+      "applied": {
+        "probability": 1.0,
+        "roll": 0.317564,
+        "level": 0.1,
+        "root": 196.0,
+        "third": 246.945,
+        "fifth": 293.668,
+        "mod_rate": 0.097057,
+        "phase": 3.395073
+      },
+      "runs": 8,
+      "successes": 8,
+      "failures": 0
+    },
+    {
+      "label": "medium",
+      "case_id": "audio-quiet-bed-medium",
+      "effects": [
+        "audio_quiet_bed"
+      ],
+      "params": {
+        "audio_quiet_bed_enabled": true,
+        "audio_quiet_bed_probability_min": 1.0,
+        "audio_quiet_bed_probability_max": 1.0,
+        "audio_quiet_bed_level_min": 0.175,
+        "audio_quiet_bed_level_max": 0.175
+      },
+      "level": 0.175,
+      "bed_percent": 17.5,
+      "seed": 3674149366267895459,
+      "applied": {
+        "probability": 1.0,
+        "roll": 0.622719,
+        "level": 0.175,
+        "root": 246.942,
+        "third": 293.665,
+        "fifth": 369.995,
+        "mod_rate": 0.096673,
+        "phase": 2.584804
+      },
+      "runs": 8,
+      "successes": 8,
+      "failures": 0
+    },
+    {
+      "label": "strong",
+      "case_id": "audio-quiet-bed-strong",
+      "effects": [
+        "audio_quiet_bed"
+      ],
+      "params": {
+        "audio_quiet_bed_enabled": true,
+        "audio_quiet_bed_probability_min": 1.0,
+        "audio_quiet_bed_probability_max": 1.0,
+        "audio_quiet_bed_level_min": 0.25,
+        "audio_quiet_bed_level_max": 0.25
+      },
+      "level": 0.25,
+      "bed_percent": 25.0,
+      "seed": 288010977315314486,
+      "applied": {
+        "probability": 1.0,
+        "roll": 0.58817,
+        "level": 0.25,
+        "root": 196.0,
+        "third": 246.945,
+        "fifth": 293.668,
+        "mod_rate": 0.168312,
+        "phase": 3.2156
+      },
+      "runs": 8,
+      "successes": 8,
+      "failures": 0
+    }
+  ],
+  "probe": {
+    "judge_version": "2026-12-21.1",
+    "renders": 24,
+    "comparisons": 24,
+    "passed": 0,
+    "failed": 24,
+    "audio_broken": 0,
+    "video_broken": 0,
+    "both_broken": 0,
+    "failure_codes": {
+      "video_fingerprint_match": 24,
+      "audio_fingerprint_match": 24
+    },
+    "applied": 24,
+    "skipped": 0,
+    "no_candidate_reason": "Every comparison kept audio_fingerprint_match, so no case qualified as an audio candidate and no album was built.",
+    "matrix": [
+      {
+        "video_id": "music/009",
+        "weak": {
+          "passed": 0,
+          "failed": 1,
+          "audio_broken": 0,
+          "video_broken": 0,
+          "both_broken": 0
+        },
+        "medium": {
+          "passed": 0,
+          "failed": 1,
+          "audio_broken": 0,
+          "video_broken": 0,
+          "both_broken": 0
+        },
+        "strong": {
+          "passed": 0,
+          "failed": 1,
+          "audio_broken": 0,
+          "video_broken": 0,
+          "both_broken": 0
+        }
+      },
+      {
+        "video_id": "music/010",
+        "weak": {
+          "passed": 0,
+          "failed": 1,
+          "audio_broken": 0,
+          "video_broken": 0,
+          "both_broken": 0
+        },
+        "medium": {
+          "passed": 0,
+          "failed": 1,
+          "audio_broken": 0,
+          "video_broken": 0,
+          "both_broken": 0
+        },
+        "strong": {
+          "passed": 0,
+          "failed": 1,
+          "audio_broken": 0,
+          "video_broken": 0,
+          "both_broken": 0
+        }
+      },
+      {
+        "video_id": "music/011",
+        "weak": {
+          "passed": 0,
+          "failed": 1,
+          "audio_broken": 0,
+          "video_broken": 0,
+          "both_broken": 0
+        },
+        "medium": {
+          "passed": 0,
+          "failed": 1,
+          "audio_broken": 0,
+          "video_broken": 0,
+          "both_broken": 0
+        },
+        "strong": {
+          "passed": 0,
+          "failed": 1,
+          "audio_broken": 0,
+          "video_broken": 0,
+          "both_broken": 0
+        }
+      },
+      {
+        "video_id": "music/022",
+        "weak": {
+          "passed": 0,
+          "failed": 1,
+          "audio_broken": 0,
+          "video_broken": 0,
+          "both_broken": 0
+        },
+        "medium": {
+          "passed": 0,
+          "failed": 1,
+          "audio_broken": 0,
+          "video_broken": 0,
+          "both_broken": 0
+        },
+        "strong": {
+          "passed": 0,
+          "failed": 1,
+          "audio_broken": 0,
+          "video_broken": 0,
+          "both_broken": 0
+        }
+      },
+      {
+        "video_id": "music/023",
+        "weak": {
+          "passed": 0,
+          "failed": 1,
+          "audio_broken": 0,
+          "video_broken": 0,
+          "both_broken": 0
+        },
+        "medium": {
+          "passed": 0,
+          "failed": 1,
+          "audio_broken": 0,
+          "video_broken": 0,
+          "both_broken": 0
+        },
+        "strong": {
+          "passed": 0,
+          "failed": 1,
+          "audio_broken": 0,
+          "video_broken": 0,
+          "both_broken": 0
+        }
+      },
+      {
+        "video_id": "voice/53_02_04",
+        "weak": {
+          "passed": 0,
+          "failed": 1,
+          "audio_broken": 0,
+          "video_broken": 0,
+          "both_broken": 0
+        },
+        "medium": {
+          "passed": 0,
+          "failed": 1,
+          "audio_broken": 0,
+          "video_broken": 0,
+          "both_broken": 0
+        },
+        "strong": {
+          "passed": 0,
+          "failed": 1,
+          "audio_broken": 0,
+          "video_broken": 0,
+          "both_broken": 0
+        }
+      },
+      {
+        "video_id": "voice/53_02_05",
+        "weak": {
+          "passed": 0,
+          "failed": 1,
+          "audio_broken": 0,
+          "video_broken": 0,
+          "both_broken": 0
+        },
+        "medium": {
+          "passed": 0,
+          "failed": 1,
+          "audio_broken": 0,
+          "video_broken": 0,
+          "both_broken": 0
+        },
+        "strong": {
+          "passed": 0,
+          "failed": 1,
+          "audio_broken": 0,
+          "video_broken": 0,
+          "both_broken": 0
+        }
+      },
+      {
+        "video_id": "voice/53_02_06",
+        "weak": {
+          "passed": 0,
+          "failed": 1,
+          "audio_broken": 0,
+          "video_broken": 0,
+          "both_broken": 0
+        },
+        "medium": {
+          "passed": 0,
+          "failed": 1,
+          "audio_broken": 0,
+          "video_broken": 0,
+          "both_broken": 0
+        },
+        "strong": {
+          "passed": 0,
+          "failed": 1,
+          "audio_broken": 0,
+          "video_broken": 0,
+          "both_broken": 0
+        }
+      }
+    ]
+  },
+  "precheck": {
+    "status": "not_run",
+    "reason": "no_candidate",
+    "format": "1080x1920",
+    "video_unchanged": true,
+    "audio_stream": true,
+    "audio_level": "pass",
+    "original_audible_dominant": null,
+    "speech_foreground": null,
+    "bed_clean_no_noise_no_hiss": null,
+    "no_replace": true,
+    "frames": 0,
+    "size": {
+      "all_under_limit": true,
+      "max_actual": 8030263,
+      "max_limit_ratio": 0.52455,
+      "cap_hits": 0
+    }
+  },
+  "size": {
+    "review_clip": "voice/53_02_04",
+    "S": 3782355,
+    "M": 50000000,
+    "L": 7564710,
+    "source": "default",
+    "values": {
+      "weak": {
+        "actual": 3639713,
+        "ratio_source": 0.962288,
+        "ratio_limit": 0.481144,
+        "cap_hit": false,
+        "status": "pass"
+      },
+      "medium": {
+        "actual": 3640323,
+        "ratio_source": 0.962449,
+        "ratio_limit": 0.481224,
+        "cap_hit": false,
+        "status": "pass"
+      },
+      "strong": {
+        "actual": 3640946,
+        "ratio_source": 0.962614,
+        "ratio_limit": 0.481307,
+        "cap_hit": false,
+        "status": "pass"
+      }
+    },
+    "all_renders": {
+      "count": 24,
+      "max_actual": 8030263,
+      "max_limit_ratio": 0.52455,
+      "all_under_limit": true,
+      "cap_hits": 0
+    }
+  },
+  "album": {
+    "sent": false,
+    "message_id": null,
+    "files": [],
+    "batches": 0,
+    "captions": [],
+    "reason": "no_candidate"
+  },
+  "verdict": {
+    "verdict": null,
+    "quote": null,
+    "date": null,
+    "album_message_id": null,
+    "interpretation": "not_requested_no_candidate",
+    "accepted": false,
+    "upper_bound": null,
+    "rejected": false,
+    "shown_before_reject": false
+  },
+  "rejected_effects": [],
+  "status": "no_candidate",
+  "external": {
+    "corpus_dir": "$CORPUS_DIR",
+    "ffmpeg_dir": "$FFMPEG_DIR",
+    "uv_cache_dir": "$UV_CACHE_DIR",
+    "sweep_output_dir": "$OUT/audio-quiet-bed-sweep",
+    "baseline_output_dir": "$OUT/audio-quiet-bed-baseline"
+  },
+  "rerun_commands": [
+    "PATH=$FFMPEG_DIR:$PATH UV_CACHE_DIR=$UV_CACHE_DIR uv run python -m video_uniq_engine.calibration sweep --manifest calibration/corpus/manifest.json --corpus-dir $CORPUS_DIR --cases calibration/cases/v0.5.0/audio-quiet-bed.json --output-dir $OUT/audio-quiet-bed-sweep --split tune --no-contact-sheets",
+    "PATH=$FFMPEG_DIR:$PATH UV_CACHE_DIR=$UV_CACHE_DIR uv run python -m video_uniq_engine.calibration baseline --manifest calibration/corpus/manifest.json --corpus-dir $CORPUS_DIR --output-dir $OUT/audio-quiet-bed-baseline --split tune --copies 1 --renders-dir $OUT/audio-quiet-bed-sweep --judge-cmd \"content-id\" --timeout 120"
+  ]
+}

@@ -22,6 +22,7 @@ __all__ = [
     "AudioNoiseParams",
     "AudioPhaserParams",
     "AudioPitchParams",
+    "AudioQuietBedParams",
     "AudioRateParams",
     "AudioReplaceParams",
     "AudioReverbParams",
@@ -171,6 +172,22 @@ class AudioTimeWarpParams(RangeModel):
     audio_time_warp_probability_max: float = Field(default=1.0, ge=0.0, le=1.0)
     audio_time_warp_strength_min: float = Field(default=0.5, ge=0.0, le=1.0, strict=True)
     audio_time_warp_strength_max: float = Field(default=0.5, ge=0.0, le=1.0, strict=True)
+
+
+class AudioQuietBedParams(RangeModel):
+    """Parameters of the clean ``audio_quiet_bed`` music pad.
+
+    ``level`` is the linear mix weight of the synthesized bed against the
+    original track, which always stays at weight ``1.0``. The 0.10..0.25
+    interval keeps the bed quiet while the source speech remains dominant.
+    ``probability`` is only an application gate and never a volume.
+    """
+
+    audio_quiet_bed_enabled: bool = True
+    audio_quiet_bed_probability_min: float = Field(default=1.0, ge=0.0, le=1.0, strict=True)
+    audio_quiet_bed_probability_max: float = Field(default=1.0, ge=0.0, le=1.0, strict=True)
+    audio_quiet_bed_level_min: float = Field(default=0.175, ge=0.10, le=0.25, strict=True)
+    audio_quiet_bed_level_max: float = Field(default=0.175, ge=0.10, le=0.25, strict=True)
 
 
 class LoudnormParams(RangeModel):

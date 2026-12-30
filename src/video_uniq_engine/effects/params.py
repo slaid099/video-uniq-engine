@@ -48,6 +48,7 @@ SEED_OFFSETS: dict[str, int] = {
     "time_trim": 1300,
     "encoding": 1400,
     "audio_time_warp": 1510,
+    "audio_quiet_bed": 1520,
 }
 
 

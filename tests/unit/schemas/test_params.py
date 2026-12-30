@@ -179,6 +179,7 @@ def test_seed_offsets_match_the_donor() -> None:
         "audio_spectral_poison": 980,
         "audio_replace": 1200,
         "audio_time_warp": 1510,
+        "audio_quiet_bed": 1520,
         "encoding": 1400,
     }
 

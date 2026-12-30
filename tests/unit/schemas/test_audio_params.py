@@ -9,6 +9,7 @@ from video_uniq_engine.schemas.effect.audio_params import (
     AudioBassParams,
     AudioEchoParams,
     AudioMidrangeParams,
+    AudioModulationParams,
     AudioNoiseParams,
     AudioPhaserParams,
     AudioPitchParams,
@@ -104,6 +105,64 @@ def test_time_warp_defaults_are_identity_strength_and_forced_gate() -> None:
     assert (params.audio_time_warp_strength_min, params.audio_time_warp_strength_max) == (0.5, 0.5)
 
 
+def test_modulation_defaults_follow_the_natural_windows() -> None:
+    """The new clean effect defaults to the middle of every natural window."""
+    params = AudioModulationParams()
+    assert params.audio_modulation_enabled is True
+    assert (
+        params.audio_modulation_probability_min,
+        params.audio_modulation_probability_max,
+    ) == (1.0, 1.0)
+    assert (
+        params.audio_modulation_channel_skip_min,
+        params.audio_modulation_channel_skip_max,
+    ) == (0.0, 0.0)
+    assert (params.audio_modulation_depth_min, params.audio_modulation_depth_max) == (0.4, 0.4)
+    assert (params.audio_modulation_rate_min, params.audio_modulation_rate_max) == (4.0, 4.0)
+    assert (
+        params.audio_modulation_echo_decay_min,
+        params.audio_modulation_echo_decay_max,
+    ) == (0.3, 0.3)
+    assert (
+        params.audio_modulation_reverb_room_min,
+        params.audio_modulation_reverb_room_max,
+    ) == (0.3, 0.3)
+    assert (
+        params.audio_modulation_compression_ratio_min,
+        params.audio_modulation_compression_ratio_max,
+    ) == (3.0, 3.0)
+
+
+def test_modulation_accepts_every_natural_endpoint() -> None:
+    """Depth, rate, echo, room and ratio accept both schema endpoints."""
+    params = AudioModulationParams(
+        audio_modulation_depth_min=0.1,
+        audio_modulation_depth_max=0.7,
+        audio_modulation_rate_min=0.5,
+        audio_modulation_rate_max=8.0,
+        audio_modulation_echo_decay_min=0.0,
+        audio_modulation_echo_decay_max=0.6,
+        audio_modulation_reverb_room_min=0.0,
+        audio_modulation_reverb_room_max=0.7,
+        audio_modulation_compression_ratio_min=2.0,
+        audio_modulation_compression_ratio_max=6.0,
+    )
+    assert (params.audio_modulation_depth_min, params.audio_modulation_depth_max) == (0.1, 0.7)
+    assert (params.audio_modulation_rate_min, params.audio_modulation_rate_max) == (0.5, 8.0)
+    assert (params.audio_modulation_echo_decay_min, params.audio_modulation_echo_decay_max) == (
+        0.0,
+        0.6,
+    )
+    assert (params.audio_modulation_reverb_room_min, params.audio_modulation_reverb_room_max) == (
+        0.0,
+        0.7,
+    )
+    assert (
+        params.audio_modulation_compression_ratio_min,
+        params.audio_modulation_compression_ratio_max,
+    ) == (2.0, 6.0)
+
+
 def test_replace_defaults_and_policy() -> None:
     """Replacement defaults match the donor pre-pass and reject unsafe dirs."""
     params = AudioReplaceParams()
@@ -143,6 +202,20 @@ def test_replace_defaults_and_policy() -> None:
         (AudioTimeWarpParams, "audio_time_warp_strength_max", 1.01),
         (AudioTimeWarpParams, "audio_time_warp_probability_min", -0.01),
         (AudioTimeWarpParams, "audio_time_warp_probability_max", 1.01),
+        (AudioModulationParams, "audio_modulation_depth_min", 0.09),
+        (AudioModulationParams, "audio_modulation_depth_max", 0.71),
+        (AudioModulationParams, "audio_modulation_rate_min", 0.49),
+        (AudioModulationParams, "audio_modulation_rate_max", 8.01),
+        (AudioModulationParams, "audio_modulation_echo_decay_min", -0.01),
+        (AudioModulationParams, "audio_modulation_echo_decay_max", 0.61),
+        (AudioModulationParams, "audio_modulation_reverb_room_min", -0.01),
+        (AudioModulationParams, "audio_modulation_reverb_room_max", 0.71),
+        (AudioModulationParams, "audio_modulation_compression_ratio_min", 1.99),
+        (AudioModulationParams, "audio_modulation_compression_ratio_max", 6.01),
+        (AudioModulationParams, "audio_modulation_probability_min", -0.01),
+        (AudioModulationParams, "audio_modulation_probability_max", 1.01),
+        (AudioModulationParams, "audio_modulation_channel_skip_min", -0.01),
+        (AudioModulationParams, "audio_modulation_channel_skip_max", 1.01),
     ],
 )
 def test_technical_bounds_reject_unrepresentable_values(
@@ -174,6 +247,7 @@ def test_technical_bounds_reject_unrepresentable_values(
         AudioSpectralPoisonParams,
         AudioReplaceParams,
         AudioTimeWarpParams,
+        AudioModulationParams,
     ],
 )
 def test_inverted_ranges_are_rejected(model: type[object]) -> None:
@@ -253,6 +327,47 @@ def test_time_warp_probability_rejects_non_finite_values(field: str, value: obje
     """The probability gate is a finite float on the closed 0.0..1.0 interval."""
     with pytest.raises(ValidationError):
         AudioTimeWarpParams.model_validate({field: value})
+
+
+_MODULATION_AMOUNT_FIELDS = (
+    "audio_modulation_depth_min",
+    "audio_modulation_depth_max",
+    "audio_modulation_rate_min",
+    "audio_modulation_rate_max",
+    "audio_modulation_echo_decay_min",
+    "audio_modulation_echo_decay_max",
+    "audio_modulation_reverb_room_min",
+    "audio_modulation_reverb_room_max",
+    "audio_modulation_compression_ratio_min",
+    "audio_modulation_compression_ratio_max",
+)
+
+
+@pytest.mark.parametrize("value", [True, False, float("nan"), float("inf"), float("-inf")])
+@pytest.mark.parametrize("field", _MODULATION_AMOUNT_FIELDS)
+def test_modulation_amounts_reject_bool_and_non_finite_values(
+    field: str,
+    value: object,
+) -> None:
+    """Every modulation amount is a strict finite float in its natural window."""
+    with pytest.raises(ValidationError):
+        AudioModulationParams.model_validate({field: value})
+
+
+@pytest.mark.parametrize("value", [True, False, float("nan"), float("inf"), float("-inf")])
+@pytest.mark.parametrize(
+    "field",
+    [
+        "audio_modulation_probability_min",
+        "audio_modulation_probability_max",
+        "audio_modulation_channel_skip_min",
+        "audio_modulation_channel_skip_max",
+    ],
+)
+def test_modulation_gates_reject_bool_and_non_finite_values(field: str, value: object) -> None:
+    """Both gates are strict finite floats on the closed 0.0..1.0 interval."""
+    with pytest.raises(ValidationError):
+        AudioModulationParams.model_validate({field: value})
 
 
 def test_time_warp_strength_and_probability_accept_the_closed_interval() -> None:

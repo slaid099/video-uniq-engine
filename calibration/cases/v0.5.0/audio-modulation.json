@@ -1,0 +1,82 @@
+{
+  "cases": [
+    {
+      "id": "audio-modulation-weak",
+      "effects": [
+        {
+          "name": "audio_modulation",
+          "params": {
+            "audio_modulation_enabled": true,
+            "audio_modulation_probability_min": 1.0,
+            "audio_modulation_probability_max": 1.0,
+            "audio_modulation_channel_skip_min": 0.0,
+            "audio_modulation_channel_skip_max": 0.0,
+            "audio_modulation_depth_min": 0.2,
+            "audio_modulation_depth_max": 0.2,
+            "audio_modulation_rate_min": 4.0,
+            "audio_modulation_rate_max": 4.0,
+            "audio_modulation_echo_decay_min": 0.1,
+            "audio_modulation_echo_decay_max": 0.1,
+            "audio_modulation_reverb_room_min": 0.15,
+            "audio_modulation_reverb_room_max": 0.15,
+            "audio_modulation_compression_ratio_min": 2.5,
+            "audio_modulation_compression_ratio_max": 2.5
+          }
+        }
+      ],
+      "attempts": [0]
+    },
+    {
+      "id": "audio-modulation-medium",
+      "effects": [
+        {
+          "name": "audio_modulation",
+          "params": {
+            "audio_modulation_enabled": true,
+            "audio_modulation_probability_min": 1.0,
+            "audio_modulation_probability_max": 1.0,
+            "audio_modulation_channel_skip_min": 0.0,
+            "audio_modulation_channel_skip_max": 0.0,
+            "audio_modulation_depth_min": 0.45,
+            "audio_modulation_depth_max": 0.45,
+            "audio_modulation_rate_min": 4.0,
+            "audio_modulation_rate_max": 4.0,
+            "audio_modulation_echo_decay_min": 0.35,
+            "audio_modulation_echo_decay_max": 0.35,
+            "audio_modulation_reverb_room_min": 0.4,
+            "audio_modulation_reverb_room_max": 0.4,
+            "audio_modulation_compression_ratio_min": 4.0,
+            "audio_modulation_compression_ratio_max": 4.0
+          }
+        }
+      ],
+      "attempts": [0]
+    },
+    {
+      "id": "audio-modulation-strong",
+      "effects": [
+        {
+          "name": "audio_modulation",
+          "params": {
+            "audio_modulation_enabled": true,
+            "audio_modulation_probability_min": 1.0,
+            "audio_modulation_probability_max": 1.0,
+            "audio_modulation_channel_skip_min": 0.0,
+            "audio_modulation_channel_skip_max": 0.0,
+            "audio_modulation_depth_min": 0.7,
+            "audio_modulation_depth_max": 0.7,
+            "audio_modulation_rate_min": 4.0,
+            "audio_modulation_rate_max": 4.0,
+            "audio_modulation_echo_decay_min": 0.6,
+            "audio_modulation_echo_decay_max": 0.6,
+            "audio_modulation_reverb_room_min": 0.7,
+            "audio_modulation_reverb_room_max": 0.7,
+            "audio_modulation_compression_ratio_min": 6.0,
+            "audio_modulation_compression_ratio_max": 6.0
+          }
+        }
+      ],
+      "attempts": [0]
+    }
+  ]
+}

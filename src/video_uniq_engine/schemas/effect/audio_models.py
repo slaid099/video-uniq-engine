@@ -8,6 +8,7 @@ from typing import Any
 __all__ = [
     "AudioChain",
     "AudioDraw",
+    "ModulationPlan",
     "NoisePlan",
     "QuietBedPlan",
     "ReplaceRolls",
@@ -26,6 +27,19 @@ class TimeWarpPlan:
     fade: float
     segments: tuple[tuple[float, float], ...]
     swaps: int
+
+
+@dataclass(frozen=True)
+class ModulationPlan:
+    """Resolved module values and seeded graph inputs of one modulation stage."""
+
+    depth: float
+    rate: float
+    echo_decay: float
+    reverb_room: float
+    compression_ratio: float
+    tremolo_depth: float
+    tremolo_rate: float
 
 
 @dataclass(frozen=True)

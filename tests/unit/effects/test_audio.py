@@ -60,7 +60,7 @@ def test_quiet_bed_is_a_separate_audio_stage_and_not_the_merged_group() -> None:
     assert "audio_quiet_bed" in EFFECT_REGISTRY
     assert "audio_quiet_bed" not in AUDIO_EFFECT_MODELS
     assert EFFECT_REGISTRY["audio_quiet_bed"].group is None
-    assert len(EFFECT_REGISTRY) == 61
+    assert len(EFFECT_REGISTRY) == 62
     assert len(AUDIO_EFFECT_NAMES) == 14
     assert EFFECT_REGISTRY["audio_time_warp"].group is None
 
@@ -303,3 +303,11 @@ def test_audio_replace_stays_a_separate_prepass_with_strength_parameters() -> No
     fields = set(definition.params_model.model_fields)
     assert {"audio_replace_strength_min", "audio_replace_strength_max"} <= fields
     assert {"audio_replace_probability_min", "audio_replace_probability_max"} <= fields
+
+
+def test_modulation_stays_out_of_the_merged_audio_group() -> None:
+    """The clean modulation effect owns its stage and keeps the catalog at 62."""
+    assert len(EFFECT_REGISTRY) == 62
+    assert len(AUDIO_EFFECT_NAMES) == 14
+    assert "audio_modulation" not in AUDIO_EFFECT_MODELS
+    assert EFFECT_REGISTRY["audio_modulation"].group is None

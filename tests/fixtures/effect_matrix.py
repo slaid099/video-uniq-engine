@@ -1,4 +1,4 @@
-"""The explicit objective sweep matrix: 61 registry effects.
+"""The explicit objective sweep matrix: 62 registry effects.
 
 Every registry name appears exactly once. The three parameter vectors are a
 lower boundary, the donor defaults and an upper boundary; they are never a
@@ -49,6 +49,7 @@ EFFECT_NAMES: tuple[str, ...] = (
     "audio_spectral_poison",
     "audio_time_warp",
     "audio_quiet_bed",
+    "audio_modulation",
     "audio_replace",
     "noise_main",
     "noise_dust",
@@ -108,6 +109,32 @@ _ACTIVE: dict[str, dict[str, Any]] = {
 }
 
 _BOUNDS: dict[str, tuple[dict[str, Any], dict[str, Any]]] = {
+    "audio_modulation": (
+        {
+            "audio_modulation_depth_min": 0.1,
+            "audio_modulation_depth_max": 0.1,
+            "audio_modulation_rate_min": 0.5,
+            "audio_modulation_rate_max": 0.5,
+            "audio_modulation_echo_decay_min": 0.0,
+            "audio_modulation_echo_decay_max": 0.0,
+            "audio_modulation_reverb_room_min": 0.0,
+            "audio_modulation_reverb_room_max": 0.0,
+            "audio_modulation_compression_ratio_min": 2.0,
+            "audio_modulation_compression_ratio_max": 2.0,
+        },
+        {
+            "audio_modulation_depth_min": 0.7,
+            "audio_modulation_depth_max": 0.7,
+            "audio_modulation_rate_min": 8.0,
+            "audio_modulation_rate_max": 8.0,
+            "audio_modulation_echo_decay_min": 0.6,
+            "audio_modulation_echo_decay_max": 0.6,
+            "audio_modulation_reverb_room_min": 0.7,
+            "audio_modulation_reverb_room_max": 0.7,
+            "audio_modulation_compression_ratio_min": 6.0,
+            "audio_modulation_compression_ratio_max": 6.0,
+        },
+    ),
     "audio_time_warp": (
         {"audio_time_warp_strength_min": 0.0, "audio_time_warp_strength_max": 0.0},
         {"audio_time_warp_strength_min": 1.0, "audio_time_warp_strength_max": 1.0},
@@ -154,7 +181,7 @@ class SweepCase:
 
 
 def sweep_cases() -> tuple[SweepCase, ...]:
-    """Build the 61 effects times three valid parameter vectors."""
+    """Build the 62 effects times three valid parameter vectors."""
     cases: list[SweepCase] = []
     for name in EFFECT_NAMES:
         fixture = _FIXTURES.get(name, "synthetic_source")

@@ -154,33 +154,33 @@
         "curves_probability_max": 1.0
       },
       "rotate": {
-        "rotate_min": -180.0,
+        "rotate_min": 4.0,
         "rotate_max": 4.0
       },
       "rotation_wobble": {
-        "rotation_wobble_depth_min": 0.0,
+        "rotation_wobble_depth_min": 2.0,
         "rotation_wobble_depth_max": 2.0,
-        "rotation_wobble_duration_intensity_min": 1.0,
-        "rotation_wobble_duration_intensity_max": 1.0,
-        "rotation_wobble_gap_intensity_min": 1.0,
-        "rotation_wobble_gap_intensity_max": 1.0
+        "rotation_wobble_duration_intensity_min": 0.02,
+        "rotation_wobble_duration_intensity_max": 0.07,
+        "rotation_wobble_gap_intensity_min": 0.02,
+        "rotation_wobble_gap_intensity_max": 0.1
       },
       "pip_composite": {
         "pip_skip_min": 0.0,
         "pip_skip_max": 0.0,
-        "pip_scale_min": 0.85,
-        "pip_scale_max": 0.85,
+        "pip_scale_min": 0.7,
+        "pip_scale_max": 0.9,
         "pip_composite_mode": "self_blur",
         "pip_self_blur_scale_min": 0.85,
         "pip_self_blur_scale_max": 0.85,
-        "pip_self_blur_zoom_min": 1.1,
+        "pip_self_blur_zoom_min": 1.3,
         "pip_self_blur_zoom_max": 1.3,
-        "pip_self_blur_blur_sigma_min": 30.0,
+        "pip_self_blur_blur_sigma_min": 50.0,
         "pip_self_blur_blur_sigma_max": 50.0,
         "pip_require_asset": false
       },
       "brightness": {
-        "brightness_min": 0.0,
+        "brightness_min": 1.18,
         "brightness_max": 1.18
       }
     },
@@ -204,18 +204,24 @@
       }
     ],
     "accepted": {
-      "brightness_min": 0.0,
+      "brightness_min": 1.18,
       "brightness_max": 1.18,
-      "rotate_min": -180.0,
+      "rotate_min": 4.0,
       "rotate_max": 4.0,
-      "rotation_wobble_depth_min": 0.0,
+      "rotation_wobble_depth_min": 2.0,
       "rotation_wobble_depth_max": 2.0,
       "pip_self_blur_scale_min": 0.85,
       "pip_self_blur_scale_max": 0.85,
-      "pip_self_blur_zoom_min": 1.1,
+      "pip_self_blur_zoom_min": 1.3,
       "pip_self_blur_zoom_max": 1.3,
-      "pip_self_blur_blur_sigma_min": 30.0,
-      "pip_self_blur_blur_sigma_max": 50.0
+      "pip_self_blur_blur_sigma_min": 50.0,
+      "pip_self_blur_blur_sigma_max": 50.0,
+      "rotation_wobble_duration_intensity_min": 0.02,
+      "rotation_wobble_duration_intensity_max": 0.07,
+      "rotation_wobble_gap_intensity_min": 0.02,
+      "rotation_wobble_gap_intensity_max": 0.1,
+      "pip_scale_min": 0.7,
+      "pip_scale_max": 0.9
     },
     "upper_bound": {
       "brightness": 1.18,
@@ -670,5 +676,184 @@
   "rerun_commands": [
     "PATH=$FFMPEG_DIR:$PATH UV_CACHE_DIR=$UV_CACHE_DIR flock $HEAVY_LOCK nice -n 10 uv run python -m video_uniq_engine.calibration sweep --manifest calibration/corpus/manifest.json --corpus-dir $CORPUS_DIR --cases calibration/cases/v0.5.0/combo.json --output-dir $OUT/sweep --split tune --no-contact-sheets",
     "PATH=$FFMPEG_DIR:$PATH UV_CACHE_DIR=$UV_CACHE_DIR flock $HEAVY_LOCK nice -n 10 uv run python -m video_uniq_engine.calibration baseline --manifest calibration/corpus/manifest.json --corpus-dir $CORPUS_DIR --output-dir $OUT/baseline --split tune --copies 1 --renders-dir $OUT/sweep --judge-cmd \"uv run --directory $CONTENT_ID_DIR --no-sync content-id\" --timeout 120"
+  ],
+  "profiles": [
+    {
+      "profile_id": "calib/color-1",
+      "kind": "family",
+      "family_id": "family/color",
+      "recipe_version": "2dfeb7fa84df69f0b537440fa060dfaaed9981a54d0a99351277d1c1455338d0"
+    },
+    {
+      "profile_id": "calib/grain-8",
+      "kind": "family",
+      "family_id": "family/grain",
+      "recipe_version": "78b8a5583562aa98f3c49936c38247a18337c9b9dea947c23306292ade242623"
+    },
+    {
+      "profile_id": "calib/microgeometry-15",
+      "kind": "family",
+      "family_id": "family/microgeometry",
+      "recipe_version": "6fccce280cc6c106bda807a611155bae5b1dad97332b75bf78d6d56fa0d4ff32"
+    },
+    {
+      "profile_id": "calib/audio-3",
+      "kind": "family",
+      "family_id": "family/audio",
+      "recipe_version": "4d8d374bbe87952892a79b69fc4aefab1df3773823a24e2f885a0f9e0950b4e8"
+    },
+    {
+      "profile_id": "calib/encoding-10",
+      "kind": "family",
+      "family_id": "family/encoding",
+      "recipe_version": "43667a1a5537bb346149d74c382d86bc3d1be827e1590173a5f766a2a261177f"
+    },
+    {
+      "profile_id": "calib/color-grain-28",
+      "kind": "family",
+      "family_id": "family/color-grain",
+      "recipe_version": "258f507021321e60156a1ab212abba5f53e78d84df5d582209bcd6f124608f2f"
+    },
+    {
+      "profile_id": "calib/microgeometry-encoding-28",
+      "kind": "family",
+      "family_id": "family/microgeometry-encoding",
+      "recipe_version": "1f19c3f12e3fe55a16a4e016a787db4b5204338d7a4202e67922577e7a803ce3"
+    },
+    {
+      "profile_id": "calib/color-grain-audio-2",
+      "kind": "family",
+      "family_id": "family/color-grain-audio",
+      "recipe_version": "59b36d59633895a89f3bf0572cbafd7a9bb6d33f101379dce85c66117ed2be03"
+    },
+    {
+      "profile_id": "calib/color-grade-56",
+      "kind": "family",
+      "family_id": "family/color-grade",
+      "recipe_version": "77c6f97f7894409d2dc08bb0795b826e6449f8ef61afcfd48d5e56687d4ec7d4"
+    },
+    {
+      "profile_id": "calib/audio-rate-64",
+      "kind": "family",
+      "family_id": "family/audio-rate",
+      "recipe_version": "ead343124a99852518f104a6f9614a41fdb916fe4765b51d2445cd4a483b3b9b"
+    },
+    {
+      "profile_id": "calib/audio-midrange-echo-13",
+      "kind": "family",
+      "family_id": "family/audio-midrange-echo",
+      "recipe_version": "7298c74075755544f9a5bc3d372e82bc6ed96058f93a88b5d4ca259138661a7b"
+    },
+    {
+      "profile_id": "calib/overlay-max-61",
+      "kind": "family",
+      "family_id": "family/overlay-max",
+      "recipe_version": "1e96dc11f9062640ef55c42bacb0ab9a69ea595b5f774193bb2877ed44b034a8"
+    },
+    {
+      "profile_id": "calib/segment-speed-9",
+      "kind": "family",
+      "family_id": "family/segment-speed",
+      "recipe_version": "e1164ea1d86a1cf13ba8b9823f8bb8008845d46b442851b2cbb98a8a13626855"
+    },
+    {
+      "profile_id": "calib/speed-3",
+      "kind": "family",
+      "family_id": "family/speed",
+      "recipe_version": "3983fab8533db39f193bf8e6e3f69c4766f3c8d6cb1fd0d784db1128e2b2357f"
+    },
+    {
+      "profile_id": "calib/frame-repeat-6",
+      "kind": "family",
+      "family_id": "family/frame-repeat",
+      "recipe_version": "06d059347ee996e9507f4acc5ebb030699d2e1248089db253f2ee43efb1a31d2"
+    },
+    {
+      "profile_id": "calib/rotate-18",
+      "kind": "family",
+      "family_id": "family/rotate",
+      "recipe_version": "4f15157b6877330a2406859b70701d5c5848609b29396d49b1a0a6cb2ebafa05"
+    },
+    {
+      "profile_id": "calib/rotation-wobble-31",
+      "kind": "family",
+      "family_id": "family/rotation-wobble",
+      "recipe_version": "b733525b519b5da7f0869f2556065d45cf462fa71454297cd1cfba9d6d2b1ec9"
+    },
+    {
+      "profile_id": "calib/pip-composite-38",
+      "kind": "family",
+      "family_id": "family/pip-composite",
+      "recipe_version": "e42a813d96d20cbc00881d33119b91431a126ceafafe81e66150e87e1cbcc818"
+    },
+    {
+      "profile_id": "calib/cascade-all-no-edge-27",
+      "kind": "family",
+      "family_id": "family/cascade-all-no-edge",
+      "recipe_version": "4e5a4e5b89f10a0fbce3127dc4f5c0e51c5f0ed171a38f19098f35719f30f41e"
+    },
+    {
+      "profile_id": "calib/audio-modulation-34",
+      "kind": "family",
+      "family_id": "family/audio-modulation",
+      "recipe_version": "a109251b2d579006c625d2275dd1a838764cdef8455b7d8d5e79dec0d5fa6722"
+    },
+    {
+      "profile_id": "calib/audio-quiet-bed-51",
+      "kind": "family",
+      "family_id": "family/audio-quiet-bed",
+      "recipe_version": "54c330cc972456fbee78345ba889a9a2cba652cb7a358f826948e6bb1e97e93b"
+    },
+    {
+      "profile_id": "calib/overlay-max-82",
+      "kind": "family",
+      "family_id": "family/overlay-max",
+      "recipe_version": "45f42100c239b646c70f16b6e3d98c4b6b0ede3b85e08768111d0d11f21b95d0"
+    },
+    {
+      "profile_id": "calib/combo-cascade-audio-modulation",
+      "kind": "combined",
+      "family_id": "family/cascade-all-no-edge",
+      "recipe_version": "867b5b273412657fce3b70b8e80c5fd9965edd863c67f71f4debd1ca9538d8d8",
+      "family_ids": [
+        "family/cascade-all-no-edge",
+        "family/audio-modulation"
+      ]
+    },
+    {
+      "profile_id": "calib/combo-cascade-audio-quiet-bed",
+      "kind": "combined",
+      "family_id": "family/cascade-all-no-edge",
+      "recipe_version": "a664bb81836b9961d66fe91ffb5b1ffcf9735a6135094291ea603ee23520cfd2",
+      "family_ids": [
+        "family/cascade-all-no-edge",
+        "family/audio-quiet-bed"
+      ]
+    }
+  ],
+  "approved_family_count": 21,
+  "non_overlay_profile_ids": [
+    "calib/color-1",
+    "calib/grain-8",
+    "calib/microgeometry-15",
+    "calib/audio-3",
+    "calib/encoding-10",
+    "calib/color-grain-28",
+    "calib/microgeometry-encoding-28",
+    "calib/color-grain-audio-2",
+    "calib/color-grade-56",
+    "calib/audio-rate-64",
+    "calib/audio-midrange-echo-13",
+    "calib/segment-speed-9",
+    "calib/speed-3",
+    "calib/frame-repeat-6",
+    "calib/rotate-18",
+    "calib/rotation-wobble-31",
+    "calib/pip-composite-38",
+    "calib/cascade-all-no-edge-27",
+    "calib/audio-modulation-34",
+    "calib/audio-quiet-bed-51",
+    "calib/combo-cascade-audio-modulation",
+    "calib/combo-cascade-audio-quiet-bed"
   ]
 }

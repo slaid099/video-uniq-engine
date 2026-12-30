@@ -19,6 +19,10 @@ from typing import TYPE_CHECKING, Any
 
 from video_uniq_engine.exceptions import EngineError
 from video_uniq_engine.render.profile_family_data import FAMILIES
+from video_uniq_engine.render.profile_family_v050 import (
+    V050_COMBINED_AUDIO_EFFECTS,
+    V050_PROFILE_BLUEPRINTS,
+)
 from video_uniq_engine.schemas.job.models import ProfileEffect
 from video_uniq_engine.schemas.profile.models import ProfileFamily
 
@@ -108,10 +112,36 @@ def generate_profile(profile_id: str, *, allow_candidates: bool = False) -> Prof
         raise _not_calibrated(profile_id)
     _reject_duplicate_ids(families)
     validated = [(family, validate_profile_family(family)) for family in families]
+    blueprint = V050_PROFILE_BLUEPRINTS.get(profile_id)
+    if blueprint is not None:
+        return _generate_blueprint(profile_id, blueprint, validated)
     family, effects = validated[_profile_hash(profile_id) % len(validated)]
     from video_uniq_engine.render.profiles import build_profile
 
     return build_profile(profile_id, _sample_effects(profile_id, family.id, effects))
+
+
+def _generate_blueprint(
+    profile_id: str,
+    family_ids: Sequence[str],
+    validated: Sequence[tuple[ProfileFamily, tuple[ProfileEffect, ...]]],
+) -> Profile:
+    """Build a pinned profile from its explicit family blueprint."""
+    from video_uniq_engine.render.profiles import build_profile
+
+    by_id = {family.id: (family, effects) for family, effects in validated}
+    if any(family_id not in by_id for family_id in family_ids):
+        raise _not_calibrated(profile_id)
+    chosen = [by_id[family_id] for family_id in family_ids]
+    if len(chosen) == 1:
+        family, effects = chosen[0]
+        return build_profile(profile_id, _sample_effects(profile_id, family.id, effects))
+    effects = tuple(
+        V050_COMBINED_AUDIO_EFFECTS.get(family.id, effect)
+        for family, family_effects in chosen
+        for effect in family_effects
+    )
+    return build_profile(profile_id, effects)
 
 
 def _eligible_families(allow_candidates: bool) -> tuple[ProfileFamily, ...]:

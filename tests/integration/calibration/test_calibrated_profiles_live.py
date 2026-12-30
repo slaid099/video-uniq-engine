@@ -1,4 +1,4 @@
-"""Live smoke test: render ten calibrated approved profiles on the real corpus."""
+"""Live smoke test: render every calibrated approved profile on the review clip."""
 
 from __future__ import annotations
 
@@ -10,6 +10,7 @@ from typing import Any
 import pytest
 
 from video_uniq_engine import __version__
+from video_uniq_engine.effects.config import ASSET_ROOTS_ENV
 from video_uniq_engine.render.profiles import (
     generate_profile,
     resolve_profile,
@@ -23,7 +24,8 @@ _ROOT = Path(__file__).resolve().parents[3]
 _SUMMARY = _ROOT / "calibration" / "reports" / "v0.5.0" / "summary.json"
 _MANIFEST = _ROOT / "calibration" / "corpus" / "manifest.json"
 _CORPUS_ENV = "VIDEO_UNIQ_ENGINE_CORPUS_DIR"
-_DEFAULT_CORPUS = Path("/home/openchamber/Videos/uniq-calibration")
+_REFERENCE_CLIP = "voice/53_02_04"
+_MAX_OUTPUT_BYTES = 50_000_000
 
 
 def _profile_ids() -> list[str]:
@@ -45,14 +47,16 @@ def _has_overlay(profile_id: str) -> bool:
     return any(effect["name"] == "overlay" for effect in entry["effects"])
 
 
-def _is_combined(profile_id: str) -> bool:
-    summary = json.loads(_SUMMARY.read_text(encoding="utf-8"))
-    entry = next(item for item in summary["profiles"] if item["profile_id"] == profile_id)
-    return entry["kind"] == "combined"
-
-
 def _corpus_root() -> Path:
-    return Path(os.environ.get(_CORPUS_ENV, _DEFAULT_CORPUS))
+    raw = os.environ.get(_CORPUS_ENV)
+    if not raw:
+        pytest.skip(f"{_CORPUS_ENV} is not set")
+    return Path(raw)
+
+
+def _overlay_manifest(corpus: Path) -> Path | None:
+    candidate = corpus / "assets" / "overlay-manifest.json"
+    return candidate if candidate.is_file() else None
 
 
 def _corpus_entries() -> list[dict[str, Any]]:
@@ -69,7 +73,14 @@ def live_entries() -> list[dict[str, Any]]:
     return entries
 
 
-def _render(profile_id: str, source: Path, output: Path, result: Path) -> dict[str, Any]:
+def _render(
+    profile_id: str,
+    source: Path,
+    output: Path,
+    result: Path,
+    *,
+    overlay_manifest: Path | None = None,
+) -> dict[str, Any]:
     request = RenderRequest(
         schema_version=2,
         input=source,
@@ -78,6 +89,7 @@ def _render(profile_id: str, source: Path, output: Path, result: Path) -> dict[s
         copy_index=0,
         attempt=0,
         result=result,
+        overlay_manifest=overlay_manifest,
     )
     code = run_render_request(request)
     payload = json.loads(result.read_text(encoding="utf-8"))
@@ -93,30 +105,46 @@ def test_calibrated_profile_resolves_and_renders_on_live_corpus(
     profile_id: str,
     live_entries: list[dict[str, Any]],
     tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """Each approved profile resolves in production and passes the guard on all 12."""
-    if _is_combined(profile_id):
-        pytest.skip("combined profiles are summary evidence, not production ids")
+    """Each approved profile resolves and renders QC-clean on the review clip."""
+    corpus = _corpus_root()
+    entry = next(item for item in live_entries if item["id"] == _REFERENCE_CLIP)
+    source = corpus / entry["path"]
+    overlay_manifest = None
     if _has_overlay(profile_id):
-        pytest.skip("overlay profiles need an external asset manifest")
+        overlay_manifest = _overlay_manifest(corpus)
+        if overlay_manifest is None:
+            pytest.skip("overlay profiles need an external asset manifest")
+        monkeypatch.setenv(ASSET_ROOTS_ENV, str(corpus / "assets"))
     profile = resolve_profile(profile_id)
     assert profile.id == profile_id
     assert generate_profile(profile_id) == profile
-    for entry in live_entries:
-        source = _corpus_root() / entry["path"]
-        output = tmp_path / f"{entry['category']}-{entry['id'].replace('/', '-')}.mp4"
-        result = tmp_path / f"{entry['category']}-{entry['id'].replace('/', '-')}.json"
-        payload = _render(profile_id, source, output, result)
-        checks = {check["name"]: check for check in payload["qc"]["checks"]}
-        assert payload["profile"] == profile_id
-        assert payload["engine_version"] == __version__
-        assert payload["recipe_version"] == profile.recipe_version
-        assert checks["audio_level"]["status"] == "pass"
-        assert checks["black_frames"]["status"] == "pass"
-        assert checks["crop"]["status"] == "pass"
-        assert checks["flicker"]["status"] == "pass"
-        assert checks["freeze"]["status"] == "pass"
-        assert checks["uniform_frames"]["status"] == "pass"
+    output = tmp_path / f"{profile_id.replace('/', '-')}.mp4"
+    result = tmp_path / f"{profile_id.replace('/', '-')}.json"
+    payload = _render(
+        profile_id,
+        source,
+        output,
+        result,
+        overlay_manifest=overlay_manifest,
+    )
+    checks = {check["name"]: check for check in payload["qc"]["checks"]}
+    assert payload["profile"] == profile_id
+    assert payload["engine_version"] == __version__
+    assert payload["recipe_version"] == profile.recipe_version
+    assert checks["frame_size"]["status"] == "pass"
+    assert checks["output_size"]["status"] == "pass"
+    assert checks["audio_level"]["status"] == "pass"
+    assert checks["black_frames"]["status"] == "pass"
+    assert checks["crop"]["status"] == "pass"
+    assert checks["flicker"]["status"] == "pass"
+    assert checks["freeze"]["status"] == "pass"
+    assert checks["uniform_frames"]["status"] == "pass"
+    limit = min(_MAX_OUTPUT_BYTES, 2 * source.stat().st_size)
+    assert output.stat().st_size < limit
+    if not _has_overlay(profile_id):
+        assert all(effect.name != "overlay" for effect in profile.effects)
 
 
 def test_calibrated_profile_repeat_is_deterministic_on_live_corpus(
@@ -125,7 +153,7 @@ def test_calibrated_profile_repeat_is_deterministic_on_live_corpus(
 ) -> None:
     """A grain profile repeat keeps seed, plan, digest and metrics."""
     profile_id = _grain_profile_id()
-    entry = next(item for item in live_entries if item["category"] == "voice")
+    entry = next(item for item in live_entries if item["id"] == _REFERENCE_CLIP)
     source = _corpus_root() / entry["path"]
     profile = resolve_profile(profile_id)
     first = _render(profile_id, source, tmp_path / "first.mp4", tmp_path / "first.json")

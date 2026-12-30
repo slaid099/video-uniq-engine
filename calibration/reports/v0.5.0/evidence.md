@@ -17,8 +17,11 @@ Approved cascade `cascade-all-no-edge` from `video-album.json` without
 `pip_composite`, `brightness`.
 
 Upper bounds: `brightness` 1.18, `rotate` 4.0, `rotation_wobble` 2.0,
-SELF-BLUR scale 0.85 / zoom 1.10-1.30 / blur 30-50, no assets. `edge_detect`
-was shown and rejected wholly; it is absent from every family and slot.
+SELF-BLUR scale 0.85 / zoom 1.10-1.30 / blur 30-50, no assets. Every approved
+cascade profile and both combined profiles use the album pins: `brightness`
+1.18, `rotate` 4.0, `rotation_wobble` 2.0, SELF-BLUR scale 0.85 / zoom 1.30 /
+blur 50. `edge_detect` was shown and rejected wholly; it is absent from every
+family and slot.
 
 ## Audio levers
 
@@ -35,6 +38,15 @@ was shown and rejected wholly; it is absent from every family and slot.
   replacement were not approved.
 - The closed `audio-album.json` from issue #116 is not required; A is recorded
   as rejected by fact.
+
+## Profiles
+
+24 approved profiles over 21 approved families: 22 non-overlay profiles,
+including `calib/cascade-all-no-edge-27` and the combined
+`calib/combo-cascade-audio-modulation` (B weak) and
+`calib/combo-cascade-audio-quiet-bed` (C 0.25), plus two overlay profiles.
+Every id is pinned to its family composition and `recipe_version` in
+`evidence.json`; the rows match `summary.json` and the runtime blueprint.
 
 ## Probe and combo facts
 

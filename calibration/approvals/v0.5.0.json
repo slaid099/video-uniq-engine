@@ -6,9 +6,9 @@
   "date": "2026-12-30",
   "confirmation": "Смотри, ничего страшного, что судья не одобрит. Будем продолжать дальше. То есть выпустим следующую чепущую версию, пусть даже просто расширим количество эффектов. В любом случае, возможно, постепенно будем ещё добавлять. То есть, может быть, какие-то эффекты ещё сверху мы придумаем, которые дополнительно вместе с этими сработают эффективно. Пока двигаемся так. Всё, что я уже одобрил, мы будем потихоньку вливать. Версия за версией выпускать, пока не обойдём, контент дойдём.",
   "report": "calibration/reports/v0.5.0/summary.json",
-  "report_sha256": "0cae43f91d75668a4bf9381732a80874cacd43ff2e380c51b5d7fd8f3a702e70",
+  "report_sha256": "a78fd757e5ad380c9d3c3efe339f2f1eb16fd221acf5b031bb3616b0c60a14fa",
   "report_markdown": "calibration/reports/v0.5.0/summary.md",
-  "report_markdown_sha256": "c236b1bd3735c46dfaa1b425fc1a5b12127567a06402940b6ed7d554e6b0cfb6",
+  "report_markdown_sha256": "6ef14694aaa44eb43f409f1f93600b735f156c8c17dc0555f3467bcfbf2c8c45",
   "approved_family_ids": [
     "family/audio",
     "family/audio-midrange-echo",
@@ -211,33 +211,33 @@
           "curves_probability_max": 1.0
         },
         "rotate": {
-          "rotate_min": -180.0,
+          "rotate_min": 4.0,
           "rotate_max": 4.0
         },
         "rotation_wobble": {
-          "rotation_wobble_depth_min": 0.0,
+          "rotation_wobble_depth_min": 2.0,
           "rotation_wobble_depth_max": 2.0,
-          "rotation_wobble_duration_intensity_min": 1.0,
-          "rotation_wobble_duration_intensity_max": 1.0,
-          "rotation_wobble_gap_intensity_min": 1.0,
-          "rotation_wobble_gap_intensity_max": 1.0
+          "rotation_wobble_duration_intensity_min": 0.02,
+          "rotation_wobble_duration_intensity_max": 0.07,
+          "rotation_wobble_gap_intensity_min": 0.02,
+          "rotation_wobble_gap_intensity_max": 0.1
         },
         "pip_composite": {
           "pip_skip_min": 0.0,
           "pip_skip_max": 0.0,
-          "pip_scale_min": 0.85,
-          "pip_scale_max": 0.85,
+          "pip_scale_min": 0.7,
+          "pip_scale_max": 0.9,
           "pip_composite_mode": "self_blur",
           "pip_self_blur_scale_min": 0.85,
           "pip_self_blur_scale_max": 0.85,
-          "pip_self_blur_zoom_min": 1.1,
+          "pip_self_blur_zoom_min": 1.3,
           "pip_self_blur_zoom_max": 1.3,
-          "pip_self_blur_blur_sigma_min": 30.0,
+          "pip_self_blur_blur_sigma_min": 50.0,
           "pip_self_blur_blur_sigma_max": 50.0,
           "pip_require_asset": false
         },
         "brightness": {
-          "brightness_min": 0.0,
+          "brightness_min": 1.18,
           "brightness_max": 1.18
         }
       },
@@ -261,18 +261,24 @@
         }
       ],
       "accepted": {
-        "brightness_min": 0.0,
+        "brightness_min": 1.18,
         "brightness_max": 1.18,
-        "rotate_min": -180.0,
+        "rotate_min": 4.0,
         "rotate_max": 4.0,
-        "rotation_wobble_depth_min": 0.0,
+        "rotation_wobble_depth_min": 2.0,
         "rotation_wobble_depth_max": 2.0,
         "pip_self_blur_scale_min": 0.85,
         "pip_self_blur_scale_max": 0.85,
-        "pip_self_blur_zoom_min": 1.1,
+        "pip_self_blur_zoom_min": 1.3,
         "pip_self_blur_zoom_max": 1.3,
-        "pip_self_blur_blur_sigma_min": 30.0,
-        "pip_self_blur_blur_sigma_max": 50.0
+        "pip_self_blur_blur_sigma_min": 50.0,
+        "pip_self_blur_blur_sigma_max": 50.0,
+        "rotation_wobble_duration_intensity_min": 0.02,
+        "rotation_wobble_duration_intensity_max": 0.07,
+        "rotation_wobble_gap_intensity_min": 0.02,
+        "rotation_wobble_gap_intensity_max": 0.1,
+        "pip_scale_min": 0.7,
+        "pip_scale_max": 0.9
       },
       "upper_bound": {
         "brightness": 1.18,

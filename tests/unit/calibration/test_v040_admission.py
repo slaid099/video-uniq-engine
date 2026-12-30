@@ -292,10 +292,11 @@ def test_v030_approval_ranges_slots_and_profiles_stay_frozen() -> None:
 
 
 def test_version_and_release_are_superseded() -> None:
-    """The engine stays at 0.3.0 and no v0.4.0 release artifacts appear."""
-    assert __version__ == "0.3.0"
+    """README matches the engine version and the rejected v0.4.0 stays historical."""
+    assert __version__ != "0.4.0"
     readme = (ROOT / "README.md").read_text(encoding="utf-8")
-    assert "Current release: `0.3.0`" in readme
+    assert f"Current release: `{__version__}`" in readme
+    assert "Current release: `0.4.0`" not in readme
     assert "0.4.0" not in (ROOT / "src" / "video_uniq_engine" / "__init__.py").read_text(
         encoding="utf-8"
     )

@@ -5,4 +5,4 @@ from video_uniq_engine import __version__
 
 def test_version_is_production_release() -> None:
     """The package exposes the current production release version."""
-    assert __version__ == "0.3.0"
+    assert __version__ == "0.5.0"

@@ -6,8 +6,14 @@ import json
 from pathlib import Path
 from typing import Any
 
+import pytest
+
 from video_uniq_engine.render.profile_family_data import FAMILIES
-from video_uniq_engine.render.profiles import build_profile, generate_profile
+from video_uniq_engine.render.profiles import (
+    build_profile,
+    generate_profile,
+    resolve_profile,
+)
 from video_uniq_engine.schemas.job.models import ProfileEffect
 
 ROOT = Path(__file__).resolve().parents[3]
@@ -65,8 +71,69 @@ def test_profiles_cover_every_family_and_stay_inside_bounds() -> None:
     )
 
 
+def test_all_approved_profiles_resolve_to_their_summary_recipe() -> None:
+    """Every approved id resolves to the exact committed family and recipe."""
+    approval = _load(APPROVAL)
+    entries = {entry["profile_id"]: entry for entry in _load(SUMMARY_JSON)["profiles"]}
+    assert set(approval["approved_profile_ids"]) == set(entries)
+    assert len(entries) == 24
+    assert len(approval["approved_family_ids"]) == 21
+    for profile_id in approval["approved_profile_ids"]:
+        entry = entries[profile_id]
+        profile = resolve_profile(profile_id)
+        assert profile.id == profile_id
+        assert profile.recipe_version == entry["recipe_version"]
+        assert [effect.model_dump(mode="json") for effect in profile.effects] == entry["effects"]
+        assert generate_profile(profile_id) == profile
+        assert generate_profile(profile_id, allow_candidates=True) == profile
+    evidence = _load(EVIDENCE_JSON)
+    assert [item["profile_id"] for item in evidence["profiles"]] == list(entries)
+    assert evidence["approved_family_count"] == 21
+    assert len(evidence["non_overlay_profile_ids"]) == 22
+    for item in evidence["profiles"]:
+        assert item["recipe_version"] == entries[item["profile_id"]]["recipe_version"]
+
+
+def test_approved_ids_never_take_the_hash_family_fallback(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """The explicit blueprint wins for every approved id, never the hash."""
+    from video_uniq_engine.render import profile_families
+
+    def fail(*_: object) -> int:
+        raise AssertionError("hash family fallback used for an approved id")
+
+    monkeypatch.setattr(profile_families, "_profile_hash", fail)
+    for profile_id in _load(APPROVAL)["approved_profile_ids"]:
+        assert resolve_profile(profile_id).id == profile_id
+
+
+def test_cascade_profiles_use_the_album_pins() -> None:
+    """The cascade and both combined profiles pin rotate/wobble/SELF-BLUR."""
+    for profile_id in (
+        "calib/cascade-all-no-edge-27",
+        "calib/combo-cascade-audio-modulation",
+        "calib/combo-cascade-audio-quiet-bed",
+    ):
+        params = {effect.name: effect.params for effect in resolve_profile(profile_id).effects}
+        assert params["rotate"] == {"rotate_min": 4.0, "rotate_max": 4.0}
+        assert params["rotation_wobble"]["rotation_wobble_depth_min"] == 2.0
+        assert params["rotation_wobble"]["rotation_wobble_depth_max"] == 2.0
+        pip = params["pip_composite"]
+        assert pip["pip_composite_mode"] == "self_blur" and pip["pip_require_asset"] is False
+        assert (pip["pip_self_blur_scale_min"], pip["pip_self_blur_scale_max"]) == (0.85, 0.85)
+        assert (pip["pip_self_blur_zoom_min"], pip["pip_self_blur_zoom_max"]) == (1.3, 1.3)
+        assert (pip["pip_self_blur_blur_sigma_min"], pip["pip_self_blur_blur_sigma_max"]) == (
+            50.0,
+            50.0,
+        )
+        assert params["brightness"]["brightness_max"] <= 1.18
+        assert params["brightness"]["brightness_min"] == 1.18
+
+
 def test_combined_profiles_pick_video_and_each_audio_lever() -> None:
     """Two combined profiles join the cascade with B weak and C <= 0.25."""
+    approval = _load(APPROVAL)
     entries = _load(SUMMARY_JSON)["profiles"]
     combined = {entry["profile_id"]: entry for entry in entries if entry["kind"] == "combined"}
     assert set(combined) == {
@@ -79,7 +146,8 @@ def test_combined_profiles_pick_video_and_each_audio_lever() -> None:
         ("calib/combo-cascade-audio-quiet-bed", QUIET_BED),
     ):
         entry = combined[profile_id]
-        names = {effect["name"] for effect in entry["effects"]}
+        profile = resolve_profile(profile_id)
+        names = {effect.name for effect in profile.effects}
         assert video_names <= names and set(_params(audio_id)) <= names
         assert entry["family_ids"] == [VIDEO, audio_id]
         assert entry["slots"] == {"video": "microgeometry", "audio": "audio"}
@@ -88,6 +156,25 @@ def test_combined_profiles_pick_video_and_each_audio_lever() -> None:
             for effect in entry["effects"]
         )
         assert build_profile(profile_id, effects).recipe_version == entry["recipe_version"]
+        assert build_profile(profile_id, effects) == profile
+        assert "overlay" not in names
+        assert all(effect.name != "overlay" for effect in profile.effects)
+    assert set(approval["approved_profile_ids"]) >= set(combined)
+
+
+def test_non_overlay_profiles_need_no_assets_or_manifest() -> None:
+    """Every non-overlay approved profile carries no overlay effect."""
+    entries = _load(SUMMARY_JSON)["profiles"]
+    non_overlay = [
+        entry
+        for entry in entries
+        if not any(effect["name"] == "overlay" for effect in entry["effects"])
+    ]
+    assert len(non_overlay) == 22
+    for entry in non_overlay:
+        profile = resolve_profile(entry["profile_id"])
+        assert all(effect.name != "overlay" for effect in profile.effects)
+        assert entry["family_id"] != "family/overlay-max"
 
 
 def test_combo_facts_are_honest_and_pass_is_not_required() -> None:

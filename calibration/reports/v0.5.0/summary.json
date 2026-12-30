@@ -698,19 +698,19 @@
         {
           "name": "rotate",
           "params": {
-            "rotate_min": -180.0,
+            "rotate_min": 4.0,
             "rotate_max": 4.0
           }
         },
         {
           "name": "rotation_wobble",
           "params": {
-            "rotation_wobble_depth_min": 0.0,
+            "rotation_wobble_depth_min": 2.0,
             "rotation_wobble_depth_max": 2.0,
-            "rotation_wobble_duration_intensity_min": 1.0,
-            "rotation_wobble_duration_intensity_max": 1.0,
-            "rotation_wobble_gap_intensity_min": 1.0,
-            "rotation_wobble_gap_intensity_max": 1.0
+            "rotation_wobble_duration_intensity_min": 0.02,
+            "rotation_wobble_duration_intensity_max": 0.07,
+            "rotation_wobble_gap_intensity_min": 0.02,
+            "rotation_wobble_gap_intensity_max": 0.1
           }
         },
         {
@@ -718,14 +718,14 @@
           "params": {
             "pip_skip_min": 0.0,
             "pip_skip_max": 0.0,
-            "pip_scale_min": 0.85,
-            "pip_scale_max": 0.85,
+            "pip_scale_min": 0.7,
+            "pip_scale_max": 0.9,
             "pip_composite_mode": "self_blur",
             "pip_self_blur_scale_min": 0.85,
             "pip_self_blur_scale_max": 0.85,
-            "pip_self_blur_zoom_min": 1.1,
+            "pip_self_blur_zoom_min": 1.3,
             "pip_self_blur_zoom_max": 1.3,
-            "pip_self_blur_blur_sigma_min": 30.0,
+            "pip_self_blur_blur_sigma_min": 50.0,
             "pip_self_blur_blur_sigma_max": 50.0,
             "pip_require_asset": false
           }
@@ -733,7 +733,7 @@
         {
           "name": "brightness",
           "params": {
-            "brightness_min": 0.0,
+            "brightness_min": 1.18,
             "brightness_max": 1.18
           }
         }
@@ -1924,7 +1924,7 @@
       "profile_id": "calib/cascade-all-no-edge-27",
       "family_id": "family/cascade-all-no-edge",
       "kind": "family",
-      "recipe_version": "c25a0f8053ee6458b2bade74f34aa5abb971570770e471105ae4aeda507f774f",
+      "recipe_version": "4e5a4e5b89f10a0fbce3127dc4f5c0e51c5f0ed171a38f19098f35719f30f41e",
       "effects": [
         {
           "name": "dct_perturb",
@@ -2064,19 +2064,19 @@
         {
           "name": "rotate",
           "params": {
-            "rotate_min": -94.064352,
-            "rotate_max": -41.702058
+            "rotate_min": 4.0,
+            "rotate_max": 4.0
           }
         },
         {
           "name": "rotation_wobble",
           "params": {
-            "rotation_wobble_depth_min": 0.967894,
-            "rotation_wobble_depth_max": 1.878907,
-            "rotation_wobble_duration_intensity_min": 1.0,
-            "rotation_wobble_duration_intensity_max": 1.0,
-            "rotation_wobble_gap_intensity_min": 1.0,
-            "rotation_wobble_gap_intensity_max": 1.0
+            "rotation_wobble_depth_min": 2.0,
+            "rotation_wobble_depth_max": 2.0,
+            "rotation_wobble_duration_intensity_min": 0.044197,
+            "rotation_wobble_duration_intensity_max": 0.066973,
+            "rotation_wobble_gap_intensity_min": 0.031466,
+            "rotation_wobble_gap_intensity_max": 0.063045
           }
         },
         {
@@ -2085,8 +2085,8 @@
             "pip_dir": "backgrounds",
             "pip_skip_min": 0.0,
             "pip_skip_max": 0.0,
-            "pip_scale_min": 0.85,
-            "pip_scale_max": 0.85,
+            "pip_scale_min": 0.775425,
+            "pip_scale_max": 0.867675,
             "pip_composite_mode": "self_blur",
             "pip_mode_pool": [
               "pip",
@@ -2106,10 +2106,10 @@
               "vertical"
             ],
             "pip_require_asset": false,
-            "pip_self_blur_zoom_min": 1.119411,
-            "pip_self_blur_zoom_max": 1.221196,
-            "pip_self_blur_blur_sigma_min": 37.542475,
-            "pip_self_blur_blur_sigma_max": 46.767491,
+            "pip_self_blur_zoom_min": 1.3,
+            "pip_self_blur_zoom_max": 1.3,
+            "pip_self_blur_blur_sigma_min": 50.0,
+            "pip_self_blur_blur_sigma_max": 50.0,
             "pip_self_blur_scale_min": 0.85,
             "pip_self_blur_scale_max": 0.85
           }
@@ -2117,8 +2117,8 @@
         {
           "name": "brightness",
           "params": {
-            "brightness_min": 0.002196,
-            "brightness_max": 0.361226
+            "brightness_min": 1.18,
+            "brightness_max": 1.18
           }
         }
       ],
@@ -2261,19 +2261,19 @@
         {
           "effect": "rotate",
           "range": {
-            "rotate_min": -94.064352,
-            "rotate_max": -41.702058
+            "rotate_min": 4.0,
+            "rotate_max": 4.0
           }
         },
         {
           "effect": "rotation_wobble",
           "range": {
-            "rotation_wobble_depth_min": 0.967894,
-            "rotation_wobble_depth_max": 1.878907,
-            "rotation_wobble_duration_intensity_min": 1.0,
-            "rotation_wobble_duration_intensity_max": 1.0,
-            "rotation_wobble_gap_intensity_min": 1.0,
-            "rotation_wobble_gap_intensity_max": 1.0
+            "rotation_wobble_depth_min": 2.0,
+            "rotation_wobble_depth_max": 2.0,
+            "rotation_wobble_duration_intensity_min": 0.044197,
+            "rotation_wobble_duration_intensity_max": 0.066973,
+            "rotation_wobble_gap_intensity_min": 0.031466,
+            "rotation_wobble_gap_intensity_max": 0.063045
           }
         },
         {
@@ -2282,8 +2282,8 @@
             "pip_dir": "backgrounds",
             "pip_skip_min": 0.0,
             "pip_skip_max": 0.0,
-            "pip_scale_min": 0.85,
-            "pip_scale_max": 0.85,
+            "pip_scale_min": 0.775425,
+            "pip_scale_max": 0.867675,
             "pip_composite_mode": "self_blur",
             "pip_mode_pool": [
               "pip",
@@ -2303,10 +2303,10 @@
               "vertical"
             ],
             "pip_require_asset": false,
-            "pip_self_blur_zoom_min": 1.119411,
-            "pip_self_blur_zoom_max": 1.221196,
-            "pip_self_blur_blur_sigma_min": 37.542475,
-            "pip_self_blur_blur_sigma_max": 46.767491,
+            "pip_self_blur_zoom_min": 1.3,
+            "pip_self_blur_zoom_max": 1.3,
+            "pip_self_blur_blur_sigma_min": 50.0,
+            "pip_self_blur_blur_sigma_max": 50.0,
             "pip_self_blur_scale_min": 0.85,
             "pip_self_blur_scale_max": 0.85
           }
@@ -2314,8 +2314,8 @@
         {
           "effect": "brightness",
           "range": {
-            "brightness_min": 0.002196,
-            "brightness_max": 0.361226
+            "brightness_min": 1.18,
+            "brightness_max": 1.18
           }
         }
       ],
@@ -2516,7 +2516,7 @@
         "video": "microgeometry",
         "audio": "audio"
       },
-      "recipe_version": "c2051dbc7400b0edde5501b50b5d47d13bf323032c92d3430a99c1ebfa92d5c0",
+      "recipe_version": "867b5b273412657fce3b70b8e80c5fd9965edd863c67f71f4debd1ca9538d8d8",
       "effects": [
         {
           "name": "dct_perturb",
@@ -2656,19 +2656,19 @@
         {
           "name": "rotate",
           "params": {
-            "rotate_min": -180.0,
+            "rotate_min": 4.0,
             "rotate_max": 4.0
           }
         },
         {
           "name": "rotation_wobble",
           "params": {
-            "rotation_wobble_depth_min": 0.0,
+            "rotation_wobble_depth_min": 2.0,
             "rotation_wobble_depth_max": 2.0,
-            "rotation_wobble_duration_intensity_min": 1.0,
-            "rotation_wobble_duration_intensity_max": 1.0,
-            "rotation_wobble_gap_intensity_min": 1.0,
-            "rotation_wobble_gap_intensity_max": 1.0
+            "rotation_wobble_duration_intensity_min": 0.02,
+            "rotation_wobble_duration_intensity_max": 0.07,
+            "rotation_wobble_gap_intensity_min": 0.02,
+            "rotation_wobble_gap_intensity_max": 0.1
           }
         },
         {
@@ -2677,8 +2677,8 @@
             "pip_dir": "backgrounds",
             "pip_skip_min": 0.0,
             "pip_skip_max": 0.0,
-            "pip_scale_min": 0.85,
-            "pip_scale_max": 0.85,
+            "pip_scale_min": 0.7,
+            "pip_scale_max": 0.9,
             "pip_composite_mode": "self_blur",
             "pip_mode_pool": [
               "pip",
@@ -2698,9 +2698,9 @@
               "vertical"
             ],
             "pip_require_asset": false,
-            "pip_self_blur_zoom_min": 1.1,
+            "pip_self_blur_zoom_min": 1.3,
             "pip_self_blur_zoom_max": 1.3,
-            "pip_self_blur_blur_sigma_min": 30.0,
+            "pip_self_blur_blur_sigma_min": 50.0,
             "pip_self_blur_blur_sigma_max": 50.0,
             "pip_self_blur_scale_min": 0.85,
             "pip_self_blur_scale_max": 0.85
@@ -2709,7 +2709,7 @@
         {
           "name": "brightness",
           "params": {
-            "brightness_min": 0.0,
+            "brightness_min": 1.18,
             "brightness_max": 1.18
           }
         },
@@ -2721,15 +2721,15 @@
             "audio_modulation_probability_max": 1.0,
             "audio_modulation_channel_skip_min": 0.0,
             "audio_modulation_channel_skip_max": 0.0,
-            "audio_modulation_depth_min": 0.1,
+            "audio_modulation_depth_min": 0.2,
             "audio_modulation_depth_max": 0.2,
-            "audio_modulation_rate_min": 0.5,
+            "audio_modulation_rate_min": 4.0,
             "audio_modulation_rate_max": 4.0,
-            "audio_modulation_echo_decay_min": 0.0,
+            "audio_modulation_echo_decay_min": 0.1,
             "audio_modulation_echo_decay_max": 0.1,
-            "audio_modulation_reverb_room_min": 0.0,
+            "audio_modulation_reverb_room_min": 0.15,
             "audio_modulation_reverb_room_max": 0.15,
-            "audio_modulation_compression_ratio_min": 2.0,
+            "audio_modulation_compression_ratio_min": 2.5,
             "audio_modulation_compression_ratio_max": 2.5
           }
         }
@@ -2873,19 +2873,19 @@
         {
           "effect": "rotate",
           "range": {
-            "rotate_min": -180.0,
+            "rotate_min": 4.0,
             "rotate_max": 4.0
           }
         },
         {
           "effect": "rotation_wobble",
           "range": {
-            "rotation_wobble_depth_min": 0.0,
+            "rotation_wobble_depth_min": 2.0,
             "rotation_wobble_depth_max": 2.0,
-            "rotation_wobble_duration_intensity_min": 1.0,
-            "rotation_wobble_duration_intensity_max": 1.0,
-            "rotation_wobble_gap_intensity_min": 1.0,
-            "rotation_wobble_gap_intensity_max": 1.0
+            "rotation_wobble_duration_intensity_min": 0.02,
+            "rotation_wobble_duration_intensity_max": 0.07,
+            "rotation_wobble_gap_intensity_min": 0.02,
+            "rotation_wobble_gap_intensity_max": 0.1
           }
         },
         {
@@ -2894,8 +2894,8 @@
             "pip_dir": "backgrounds",
             "pip_skip_min": 0.0,
             "pip_skip_max": 0.0,
-            "pip_scale_min": 0.85,
-            "pip_scale_max": 0.85,
+            "pip_scale_min": 0.7,
+            "pip_scale_max": 0.9,
             "pip_composite_mode": "self_blur",
             "pip_mode_pool": [
               "pip",
@@ -2915,9 +2915,9 @@
               "vertical"
             ],
             "pip_require_asset": false,
-            "pip_self_blur_zoom_min": 1.1,
+            "pip_self_blur_zoom_min": 1.3,
             "pip_self_blur_zoom_max": 1.3,
-            "pip_self_blur_blur_sigma_min": 30.0,
+            "pip_self_blur_blur_sigma_min": 50.0,
             "pip_self_blur_blur_sigma_max": 50.0,
             "pip_self_blur_scale_min": 0.85,
             "pip_self_blur_scale_max": 0.85
@@ -2926,7 +2926,7 @@
         {
           "effect": "brightness",
           "range": {
-            "brightness_min": 0.0,
+            "brightness_min": 1.18,
             "brightness_max": 1.18
           }
         },
@@ -2938,15 +2938,15 @@
             "audio_modulation_probability_max": 1.0,
             "audio_modulation_channel_skip_min": 0.0,
             "audio_modulation_channel_skip_max": 0.0,
-            "audio_modulation_depth_min": 0.1,
+            "audio_modulation_depth_min": 0.2,
             "audio_modulation_depth_max": 0.2,
-            "audio_modulation_rate_min": 0.5,
+            "audio_modulation_rate_min": 4.0,
             "audio_modulation_rate_max": 4.0,
-            "audio_modulation_echo_decay_min": 0.0,
+            "audio_modulation_echo_decay_min": 0.1,
             "audio_modulation_echo_decay_max": 0.1,
-            "audio_modulation_reverb_room_min": 0.0,
+            "audio_modulation_reverb_room_min": 0.15,
             "audio_modulation_reverb_room_max": 0.15,
-            "audio_modulation_compression_ratio_min": 2.0,
+            "audio_modulation_compression_ratio_min": 2.5,
             "audio_modulation_compression_ratio_max": 2.5
           }
         }
@@ -2965,7 +2965,7 @@
         "video": "microgeometry",
         "audio": "audio"
       },
-      "recipe_version": "125a9d9f168a2c3b707cf5f4afa007431828ae2269ac19c15b5a957dc41a7a87",
+      "recipe_version": "a664bb81836b9961d66fe91ffb5b1ffcf9735a6135094291ea603ee23520cfd2",
       "effects": [
         {
           "name": "dct_perturb",
@@ -3105,19 +3105,19 @@
         {
           "name": "rotate",
           "params": {
-            "rotate_min": -180.0,
+            "rotate_min": 4.0,
             "rotate_max": 4.0
           }
         },
         {
           "name": "rotation_wobble",
           "params": {
-            "rotation_wobble_depth_min": 0.0,
+            "rotation_wobble_depth_min": 2.0,
             "rotation_wobble_depth_max": 2.0,
-            "rotation_wobble_duration_intensity_min": 1.0,
-            "rotation_wobble_duration_intensity_max": 1.0,
-            "rotation_wobble_gap_intensity_min": 1.0,
-            "rotation_wobble_gap_intensity_max": 1.0
+            "rotation_wobble_duration_intensity_min": 0.02,
+            "rotation_wobble_duration_intensity_max": 0.07,
+            "rotation_wobble_gap_intensity_min": 0.02,
+            "rotation_wobble_gap_intensity_max": 0.1
           }
         },
         {
@@ -3126,8 +3126,8 @@
             "pip_dir": "backgrounds",
             "pip_skip_min": 0.0,
             "pip_skip_max": 0.0,
-            "pip_scale_min": 0.85,
-            "pip_scale_max": 0.85,
+            "pip_scale_min": 0.7,
+            "pip_scale_max": 0.9,
             "pip_composite_mode": "self_blur",
             "pip_mode_pool": [
               "pip",
@@ -3147,9 +3147,9 @@
               "vertical"
             ],
             "pip_require_asset": false,
-            "pip_self_blur_zoom_min": 1.1,
+            "pip_self_blur_zoom_min": 1.3,
             "pip_self_blur_zoom_max": 1.3,
-            "pip_self_blur_blur_sigma_min": 30.0,
+            "pip_self_blur_blur_sigma_min": 50.0,
             "pip_self_blur_blur_sigma_max": 50.0,
             "pip_self_blur_scale_min": 0.85,
             "pip_self_blur_scale_max": 0.85
@@ -3158,7 +3158,7 @@
         {
           "name": "brightness",
           "params": {
-            "brightness_min": 0.0,
+            "brightness_min": 1.18,
             "brightness_max": 1.18
           }
         },
@@ -3168,7 +3168,7 @@
             "audio_quiet_bed_enabled": true,
             "audio_quiet_bed_probability_min": 1.0,
             "audio_quiet_bed_probability_max": 1.0,
-            "audio_quiet_bed_level_min": 0.1,
+            "audio_quiet_bed_level_min": 0.25,
             "audio_quiet_bed_level_max": 0.25
           }
         }
@@ -3312,19 +3312,19 @@
         {
           "effect": "rotate",
           "range": {
-            "rotate_min": -180.0,
+            "rotate_min": 4.0,
             "rotate_max": 4.0
           }
         },
         {
           "effect": "rotation_wobble",
           "range": {
-            "rotation_wobble_depth_min": 0.0,
+            "rotation_wobble_depth_min": 2.0,
             "rotation_wobble_depth_max": 2.0,
-            "rotation_wobble_duration_intensity_min": 1.0,
-            "rotation_wobble_duration_intensity_max": 1.0,
-            "rotation_wobble_gap_intensity_min": 1.0,
-            "rotation_wobble_gap_intensity_max": 1.0
+            "rotation_wobble_duration_intensity_min": 0.02,
+            "rotation_wobble_duration_intensity_max": 0.07,
+            "rotation_wobble_gap_intensity_min": 0.02,
+            "rotation_wobble_gap_intensity_max": 0.1
           }
         },
         {
@@ -3333,8 +3333,8 @@
             "pip_dir": "backgrounds",
             "pip_skip_min": 0.0,
             "pip_skip_max": 0.0,
-            "pip_scale_min": 0.85,
-            "pip_scale_max": 0.85,
+            "pip_scale_min": 0.7,
+            "pip_scale_max": 0.9,
             "pip_composite_mode": "self_blur",
             "pip_mode_pool": [
               "pip",
@@ -3354,9 +3354,9 @@
               "vertical"
             ],
             "pip_require_asset": false,
-            "pip_self_blur_zoom_min": 1.1,
+            "pip_self_blur_zoom_min": 1.3,
             "pip_self_blur_zoom_max": 1.3,
-            "pip_self_blur_blur_sigma_min": 30.0,
+            "pip_self_blur_blur_sigma_min": 50.0,
             "pip_self_blur_blur_sigma_max": 50.0,
             "pip_self_blur_scale_min": 0.85,
             "pip_self_blur_scale_max": 0.85
@@ -3365,7 +3365,7 @@
         {
           "effect": "brightness",
           "range": {
-            "brightness_min": 0.0,
+            "brightness_min": 1.18,
             "brightness_max": 1.18
           }
         },
@@ -3375,7 +3375,7 @@
             "audio_quiet_bed_enabled": true,
             "audio_quiet_bed_probability_min": 1.0,
             "audio_quiet_bed_probability_max": 1.0,
-            "audio_quiet_bed_level_min": 0.1,
+            "audio_quiet_bed_level_min": 0.25,
             "audio_quiet_bed_level_max": 0.25
           }
         }
@@ -3614,33 +3614,33 @@
           "curves_probability_max": 1.0
         },
         "rotate": {
-          "rotate_min": -180.0,
+          "rotate_min": 4.0,
           "rotate_max": 4.0
         },
         "rotation_wobble": {
-          "rotation_wobble_depth_min": 0.0,
+          "rotation_wobble_depth_min": 2.0,
           "rotation_wobble_depth_max": 2.0,
-          "rotation_wobble_duration_intensity_min": 1.0,
-          "rotation_wobble_duration_intensity_max": 1.0,
-          "rotation_wobble_gap_intensity_min": 1.0,
-          "rotation_wobble_gap_intensity_max": 1.0
+          "rotation_wobble_duration_intensity_min": 0.02,
+          "rotation_wobble_duration_intensity_max": 0.07,
+          "rotation_wobble_gap_intensity_min": 0.02,
+          "rotation_wobble_gap_intensity_max": 0.1
         },
         "pip_composite": {
           "pip_skip_min": 0.0,
           "pip_skip_max": 0.0,
-          "pip_scale_min": 0.85,
-          "pip_scale_max": 0.85,
+          "pip_scale_min": 0.7,
+          "pip_scale_max": 0.9,
           "pip_composite_mode": "self_blur",
           "pip_self_blur_scale_min": 0.85,
           "pip_self_blur_scale_max": 0.85,
-          "pip_self_blur_zoom_min": 1.1,
+          "pip_self_blur_zoom_min": 1.3,
           "pip_self_blur_zoom_max": 1.3,
-          "pip_self_blur_blur_sigma_min": 30.0,
+          "pip_self_blur_blur_sigma_min": 50.0,
           "pip_self_blur_blur_sigma_max": 50.0,
           "pip_require_asset": false
         },
         "brightness": {
-          "brightness_min": 0.0,
+          "brightness_min": 1.18,
           "brightness_max": 1.18
         }
       },
@@ -3664,18 +3664,24 @@
         }
       ],
       "accepted": {
-        "brightness_min": 0.0,
+        "brightness_min": 1.18,
         "brightness_max": 1.18,
-        "rotate_min": -180.0,
+        "rotate_min": 4.0,
         "rotate_max": 4.0,
-        "rotation_wobble_depth_min": 0.0,
+        "rotation_wobble_depth_min": 2.0,
         "rotation_wobble_depth_max": 2.0,
         "pip_self_blur_scale_min": 0.85,
         "pip_self_blur_scale_max": 0.85,
-        "pip_self_blur_zoom_min": 1.1,
+        "pip_self_blur_zoom_min": 1.3,
         "pip_self_blur_zoom_max": 1.3,
-        "pip_self_blur_blur_sigma_min": 30.0,
-        "pip_self_blur_blur_sigma_max": 50.0
+        "pip_self_blur_blur_sigma_min": 50.0,
+        "pip_self_blur_blur_sigma_max": 50.0,
+        "rotation_wobble_duration_intensity_min": 0.02,
+        "rotation_wobble_duration_intensity_max": 0.07,
+        "rotation_wobble_gap_intensity_min": 0.02,
+        "rotation_wobble_gap_intensity_max": 0.1,
+        "pip_scale_min": 0.7,
+        "pip_scale_max": 0.9
       },
       "upper_bound": {
         "brightness": 1.18,

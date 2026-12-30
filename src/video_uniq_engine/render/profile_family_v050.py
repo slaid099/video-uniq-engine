@@ -13,7 +13,11 @@ from typing import Any
 from video_uniq_engine.schemas.job.models import ProfileEffect
 from video_uniq_engine.schemas.profile.models import ProfileFamily
 
-__all__ = ["V050_FAMILIES"]
+__all__ = [
+    "V050_COMBINED_AUDIO_EFFECTS",
+    "V050_FAMILIES",
+    "V050_PROFILE_BLUEPRINTS",
+]
 
 _EVIDENCE = "calibration/reports/v0.5.0/evidence.json"
 
@@ -127,33 +131,59 @@ _CURVES = _effect(
     curves_probability_min=1.0,
     curves_probability_max=1.0,
 )
-_CASCADE_ROTATE = _effect("rotate", rotate_min=-180.0, rotate_max=4.0)
+_CASCADE_ROTATE = _effect("rotate", rotate_min=4.0, rotate_max=4.0)
 _CASCADE_WOBBLE = _effect(
     "rotation_wobble",
-    rotation_wobble_depth_min=0.0,
+    rotation_wobble_depth_min=2.0,
     rotation_wobble_depth_max=2.0,
-    rotation_wobble_duration_intensity_min=1.0,
-    rotation_wobble_duration_intensity_max=1.0,
-    rotation_wobble_gap_intensity_min=1.0,
-    rotation_wobble_gap_intensity_max=1.0,
+    rotation_wobble_duration_intensity_min=0.02,
+    rotation_wobble_duration_intensity_max=0.07,
+    rotation_wobble_gap_intensity_min=0.02,
+    rotation_wobble_gap_intensity_max=0.1,
 )
 _CASCADE_SELF_BLUR = _effect(
     "pip_composite",
     pip_skip_min=0.0,
     pip_skip_max=0.0,
-    pip_scale_min=0.85,
-    pip_scale_max=0.85,
+    pip_scale_min=0.7,
+    pip_scale_max=0.9,
     pip_composite_mode="self_blur",
     pip_self_blur_scale_min=0.85,
     pip_self_blur_scale_max=0.85,
-    pip_self_blur_zoom_min=1.10,
+    pip_self_blur_zoom_min=1.30,
     pip_self_blur_zoom_max=1.30,
-    pip_self_blur_blur_sigma_min=30.0,
+    pip_self_blur_blur_sigma_min=50.0,
     pip_self_blur_blur_sigma_max=50.0,
     pip_require_asset=False,
 )
-_BRIGHTNESS = _effect("brightness", brightness_min=0.0, brightness_max=1.18)
+_BRIGHTNESS = _effect("brightness", brightness_min=1.18, brightness_max=1.18)
 
+_COMBINED_AUDIO_MODULATION = _effect(
+    "audio_modulation",
+    audio_modulation_enabled=True,
+    audio_modulation_probability_min=1.0,
+    audio_modulation_probability_max=1.0,
+    audio_modulation_channel_skip_min=0.0,
+    audio_modulation_channel_skip_max=0.0,
+    audio_modulation_depth_min=0.2,
+    audio_modulation_depth_max=0.2,
+    audio_modulation_rate_min=4.0,
+    audio_modulation_rate_max=4.0,
+    audio_modulation_echo_decay_min=0.1,
+    audio_modulation_echo_decay_max=0.1,
+    audio_modulation_reverb_room_min=0.15,
+    audio_modulation_reverb_room_max=0.15,
+    audio_modulation_compression_ratio_min=2.5,
+    audio_modulation_compression_ratio_max=2.5,
+)
+_COMBINED_AUDIO_QUIET_BED = _effect(
+    "audio_quiet_bed",
+    audio_quiet_bed_enabled=True,
+    audio_quiet_bed_probability_min=1.0,
+    audio_quiet_bed_probability_max=1.0,
+    audio_quiet_bed_level_min=0.25,
+    audio_quiet_bed_level_max=0.25,
+)
 _AUDIO_MODULATION = _effect(
     "audio_modulation",
     audio_modulation_enabled=True,
@@ -221,3 +251,46 @@ V050_FAMILIES: tuple[ProfileFamily, ...] = (
         ),
     ),
 )
+
+# The combined profiles render the canonical cascade (album pins) with the
+# approved audio lever at its accepted value: B weak and C strong 25%.
+V050_COMBINED_AUDIO_EFFECTS: dict[str, ProfileEffect] = {
+    "family/audio-modulation": _COMBINED_AUDIO_MODULATION,
+    "family/audio-quiet-bed": _COMBINED_AUDIO_QUIET_BED,
+}
+
+# The 24 committed v0.5.0 profiles are pinned to explicit families: the
+# SHA-256 fallback may not silently substitute a different approved family for
+# an approved id. Combined ids join the cascade with exactly one audio lever.
+V050_PROFILE_BLUEPRINTS: dict[str, tuple[str, ...]] = {
+    "calib/color-1": ("family/color",),
+    "calib/grain-8": ("family/grain",),
+    "calib/microgeometry-15": ("family/microgeometry",),
+    "calib/audio-3": ("family/audio",),
+    "calib/encoding-10": ("family/encoding",),
+    "calib/color-grain-28": ("family/color-grain",),
+    "calib/microgeometry-encoding-28": ("family/microgeometry-encoding",),
+    "calib/color-grain-audio-2": ("family/color-grain-audio",),
+    "calib/color-grade-56": ("family/color-grade",),
+    "calib/audio-rate-64": ("family/audio-rate",),
+    "calib/audio-midrange-echo-13": ("family/audio-midrange-echo",),
+    "calib/overlay-max-61": ("family/overlay-max",),
+    "calib/segment-speed-9": ("family/segment-speed",),
+    "calib/speed-3": ("family/speed",),
+    "calib/frame-repeat-6": ("family/frame-repeat",),
+    "calib/rotate-18": ("family/rotate",),
+    "calib/rotation-wobble-31": ("family/rotation-wobble",),
+    "calib/pip-composite-38": ("family/pip-composite",),
+    "calib/cascade-all-no-edge-27": ("family/cascade-all-no-edge",),
+    "calib/audio-modulation-34": ("family/audio-modulation",),
+    "calib/audio-quiet-bed-51": ("family/audio-quiet-bed",),
+    "calib/overlay-max-82": ("family/overlay-max",),
+    "calib/combo-cascade-audio-modulation": (
+        "family/cascade-all-no-edge",
+        "family/audio-modulation",
+    ),
+    "calib/combo-cascade-audio-quiet-bed": (
+        "family/cascade-all-no-edge",
+        "family/audio-quiet-bed",
+    ),
+}

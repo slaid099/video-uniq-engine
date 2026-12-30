@@ -94,6 +94,11 @@ def test_approval_hashes_reports_and_lists_all_ids() -> None:
     assert record["approved_profile_ids"] == sorted(
         entry["profile_id"] for entry in summary["profiles"]
     )
+    evidence = _load(EVIDENCE_JSON)
+    assert {item["profile_id"] for item in evidence["profiles"]} == set(
+        record["approved_profile_ids"]
+    )
+    assert evidence["approved_family_count"] == len(record["approved_family_ids"])
     for path in (APPROVAL, EVIDENCE_JSON, EVIDENCE_MD, SUMMARY_MD):
         assert_no_tokens(path)
 
@@ -136,16 +141,21 @@ def test_video_block_keeps_cascade_without_edge_detect() -> None:
     assert video["case_file"] == "calibration/cases/v0.5.0/video-album.json"
     assert set(video["effects"]) == set(params) and "edge_detect" not in video["effects"]
     assert params["brightness"]["brightness_max"] == 1.18
-    assert params["rotate"] == {"rotate_min": -180.0, "rotate_max": 4.0}
+    assert params["rotate"] == {"rotate_min": 4.0, "rotate_max": 4.0}
+    assert params["rotation_wobble"]["rotation_wobble_depth_min"] == 2.0
     assert params["rotation_wobble"]["rotation_wobble_depth_max"] == 2.0
     pip = params["pip_composite"]
     assert pip["pip_composite_mode"] == "self_blur" and pip["pip_require_asset"] is False
     assert pip["pip_self_blur_scale_min"] == pip["pip_self_blur_scale_max"] == 0.85
-    assert (pip["pip_self_blur_zoom_min"], pip["pip_self_blur_zoom_max"]) == (1.1, 1.3)
+    assert (pip["pip_self_blur_zoom_min"], pip["pip_self_blur_zoom_max"]) == (1.3, 1.3)
     assert (pip["pip_self_blur_blur_sigma_min"], pip["pip_self_blur_blur_sigma_max"]) == (
-        30.0,
+        50.0,
         50.0,
     )
+    assert video["accepted"]["rotate_min"] == 4.0
+    assert video["accepted"]["rotation_wobble_depth_min"] == 2.0
+    assert video["accepted"]["pip_self_blur_zoom_min"] == 1.3
+    assert video["accepted"]["pip_self_blur_blur_sigma_min"] == 50.0
     assert video["upper_bound"]["brightness"] == 1.18
     assert video["upper_bound"]["rotate"] == 4.0
     assert video["upper_bound"]["rotation_wobble"] == 2.0
@@ -208,15 +218,16 @@ def test_audio_levers_record_all_three_outcomes() -> None:
 
 
 def test_family_ranges_span_engine_min_to_approved_maximum() -> None:
-    """Range levers are wide ranges ending at the approved maximum."""
+    """The cascade is pinned to album values; audio levers keep their ranges."""
     assert len(FAMILIES) == 21
     assert {family.status for family in FAMILIES} == {"approved"}
     params = _params(VIDEO)
     assert (params["brightness"]["brightness_min"], params["brightness"]["brightness_max"]) == (
-        0.0,
+        1.18,
         1.18,
     )
-    assert params["rotate"] == {"rotate_min": -180.0, "rotate_max": 4.0}
+    assert params["rotate"] == {"rotate_min": 4.0, "rotate_max": 4.0}
+    assert params["rotation_wobble"]["rotation_wobble_depth_min"] == 2.0
     assert params["rotation_wobble"]["rotation_wobble_depth_max"] == 2.0
     expected = {
         "audio_modulation_depth": (0.1, 0.2),

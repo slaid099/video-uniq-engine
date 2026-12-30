@@ -20,6 +20,9 @@ if TYPE_CHECKING:
 
 __all__ = ["CHANNEL_SLOTS", "SLOT_OPTIONS", "assemble_channel_profile"]
 
+_PREPASS_EFFECTS = frozenset({"dct_perturb"})
+_SEGMENT_MAP_EFFECTS = frozenset({"segment_speed"})
+
 CHANNEL_SLOTS: tuple[str, ...] = (
     "color",
     "grain",
@@ -74,6 +77,7 @@ def assemble_channel_profile(channel_id: str) -> Profile:
             selected.extend(_dedupe_effects(selected, chosen))
     if not selected:
         selected.extend(_fallback_effects(slot_effects))
+    selected = _planning_order(selected)
     from video_uniq_engine.render.profiles import build_profile
 
     return build_profile(profile_id, tuple(selected))
@@ -150,6 +154,25 @@ def _dedupe_effects(
     """
     names = {effect.name for effect in selected}
     return [effect for effect in incoming if effect.name not in names]
+
+
+def _planning_order(effects: list[ProfileEffect]) -> list[ProfileEffect]:
+    """Return effects in a valid order for ``plan_profile``.
+
+    The fixed slot order puts ``microgeometry`` before ``segment_speed``, but
+    the approved video cascade contains a pre-pass and a duration-changing
+    stage. A pre-pass must be first, and a segment map must precede every
+    duration-changing effect, so both groups move ahead of the other effects
+    while keeping their relative order.
+    """
+    prepass = [effect for effect in effects if effect.name in _PREPASS_EFFECTS]
+    segments = [effect for effect in effects if effect.name in _SEGMENT_MAP_EFFECTS]
+    rest = [
+        effect
+        for effect in effects
+        if effect.name not in _PREPASS_EFFECTS and effect.name not in _SEGMENT_MAP_EFFECTS
+    ]
+    return [*prepass, *segments, *rest]
 
 
 def _fallback_effects(

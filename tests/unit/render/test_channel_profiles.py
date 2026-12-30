@@ -152,6 +152,16 @@ def test_assemble_channel_profile_is_deterministic_and_matches_pure_hash() -> No
                     continue
                 selected_names.add(effect.name)
                 expected_effects.append(effect)
+    prepass_names = {"audio_replace", "dct_perturb", "micro_cuts"}
+    expected_effects = [
+        *[effect for effect in expected_effects if effect.name in prepass_names],
+        *[effect for effect in expected_effects if effect.name == "segment_speed"],
+        *[
+            effect
+            for effect in expected_effects
+            if effect.name not in prepass_names | {"segment_speed"}
+        ],
+    ]
     expected = build_profile("channel/ch-2", tuple(expected_effects))
 
     assert profile == assemble_channel_profile("ch-2")
@@ -400,6 +410,52 @@ def test_v050_options_are_selectable_from_their_slots() -> None:
     pip = next(effect for effect in pip_profile.effects if effect.name == "pip_composite")
     assert pip.params["pip_composite_mode"] == "self_blur"
     assert pip.params["pip_require_asset"] is False
+
+
+def test_cascade_with_color_and_grain_plans_prepass_first() -> None:
+    """Cascade plus earlier slots keep the pre-pass first and plan cleanly."""
+    channel_id = _find_channel_id(
+        lambda candidate: (
+            _index(candidate, "microgeometry", 5) == 4
+            and _index(candidate, "color", 3) in (1, 2)
+            and _index(candidate, "grain", 2) == 1
+            and _index(candidate, "overlay", 3) == 0
+        )
+    )
+
+    profile = assemble_channel_profile(channel_id)
+    names = [effect.name for effect in profile.effects]
+
+    assert names[0] == "dct_perturb"
+    assert {"noise_grain", "hue_shift"} & set(names)
+
+    plan = plan_profile(_media(), profile, 42, "7.0.2")
+    assert plan.effects[0].name == "dct_perturb"
+
+
+def test_cascade_with_segment_speed_plans_segment_map_before_ghosting() -> None:
+    """Cascade plus segment_speed keeps the map before duration-changing stages."""
+    channel_id = _find_channel_id(
+        lambda candidate: (
+            _index(candidate, "microgeometry", 5) == 4
+            and _index(candidate, "segment_speed", 2) == 1
+            and _index(candidate, "frame_repeat", 2) == 1
+            and _index(candidate, "overlay", 3) == 0
+        )
+    )
+
+    profile = assemble_channel_profile(channel_id)
+    names = [effect.name for effect in profile.effects]
+
+    assert names[0] == "dct_perturb"
+    assert names.index("segment_speed") < names.index("frame_ghosting")
+
+    plan = plan_profile(_media(), profile, 42, "7.0.2")
+    planned = [entry.name for entry in plan.effects]
+
+    assert planned[0] == "dct_perturb"
+    assert planned.index("segment_speed") < planned.index("frame_ghosting")
+    assert planned.index("segment_speed") < planned.index("frame_repeat")
 
 
 def test_cross_slot_temporal_and_audio_combinations_plan_segment_speed_first() -> None:

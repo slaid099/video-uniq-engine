@@ -157,8 +157,45 @@ pip-композита для слота `overlay`.
   «херня» → rejected, семейства нет. Нет вердикта/противоречие/границы вне
   схемы → `needs-decision`, вердикт не выдумывать.
 
+## Политика v0.5.0: pass судьи не блокирует
+
+Решение пользователя 2026-12-30: провал судьи не останавливает цикл.
+Одобренные эффекты накапливаются и вливаются версия за версией, пока
+content-id не будет обойдён. `both_fingerprints_broken=false`, `passed=0` и
+`failed>0` фиксируются честно в combo/evidence/summary/approval и не являются
+причиной `needs-decision`; `no_candidate` в tune-пробе не отменяет явно
+одобренное значение. `needs-decision` остаётся только для отсутствующего,
+неоднозначного или противоречивого вердикта пользователя и противоречивых
+данных approval. Подгонка эффектов, диапазонов и профилей под судью
+запрещена. Новый default approval — `calibration/approvals/v0.5.0.json`.
+
+- Одобренный видео-рычаг: `family/cascade-all-no-edge` без `edge_detect`,
+  `brightness` <= 1.18, `rotate` <= 4.0, `rotation_wobble` <= 2.0,
+  SELF-BLUR scale 0.85 / zoom 1.10–1.30 / blur 30–50, без ассетов;
+  слот `microgeometry`.
+- B `family/audio-modulation`: только weak, depth <= 0.2, rate <= 4.0 Гц,
+  echo_decay <= 0.1, reverb_room <= 0.15, compression_ratio <= 2.5;
+  medium/strong не одобрены. Слот `audio`.
+- C `family/audio-quiet-bed`: strong mix 25%, `audio_quiet_bed_level` в
+  `[0.10, 0.25]`, верхний предел 0.25. Слот `audio`; B и C — альтернативы
+  одного слота и вместе не комбинируются.
+- A `audio_time_warp` отвергнут целиком и в approved-опции не входит, хотя
+  эффект остаётся зарегистрированным в каталоге.
+- `edge_detect`, `audio_replace`, `audio_noise`, шум/шипение и замена дорожки
+  в approved-семействах и слотах отсутствуют.
+
 ## История отказов
 
+- **v0.5.0, видео и аудио рычаги** — видео `cascade-all-no-edge` и
+  `brightness` <= 1.18 одобрены ранее, `edge_detect` отвергнут целиком по
+  показанному альбому. A `audio_time_warp` отвергнут целиком («Текущий эффект
+  отклоняю целиком. Давай следующее.»), PR #124 закрыт, issue #116 закрыт,
+  значения 1.0/0.25/0.50/0.80 исключены. B `audio_modulation` одобрен только
+  weak («Одобряю самый слабый.»), PR #127 merged; tune-проба
+  `no_candidate` зафиксирована честно. C `audio_quiet_bed` одобрен strong 25%
+  («Одобряю самый сильный.»), merged `1d50967`, верхний предел 0.25. Combo
+  tune: `both_fingerprints_broken=false`, `passed=0`, `failed=16` — честный
+  факт, не блокирует admission/release. Новый default approval — v0.5.0.
 - **v0.4.0, `audio_replace`** — rejected по вердикту пользователя 2026-12-28
   (Telegram-альбом `1945`, review clip `voice/53_02_04`, дословно: «ничего не
   слышно, даже на самой слабой версии, слишком сильный шум»). Слабейшее
@@ -217,9 +254,9 @@ CHANNEL_SLOTS = (
 | --- | --- |
 | `color` | `family/color`, `family/color-grade` |
 | `grain` | `family/grain` |
-| `microgeometry` | `family/microgeometry`, `family/rotate`, `family/rotation-wobble` |
+| `microgeometry` | `family/microgeometry`, `family/rotate`, `family/rotation-wobble`, `family/cascade-all-no-edge` |
 | `overlay` | `family/overlay-max`, `family/pip-composite` |
-| `audio` | `family/audio`, `family/audio-rate`, `family/audio-midrange-echo` |
+| `audio` | `family/audio`, `family/audio-rate`, `family/audio-midrange-echo`, `family/audio-modulation`, `family/audio-quiet-bed` |
 | `segment_speed` | `family/segment-speed` |
 | `speed` | `family/speed` |
 | `frame_repeat` | `family/frame-repeat` |
@@ -419,8 +456,10 @@ Approval-файл `calibration/approvals/<version>.json` сохраняет су
 - метрики сходства и визуальные пороги в approval не записываются; approval
   без `visual_approval` или без явного подтверждения пользователя не
   считается approved;
-- approval v0.1.0/v0.2.0 не изменяются; для v0.3.0 используется отдельный файл
-  `calibration/approvals/v0.3.0.json`.
+- approval v0.1.0/v0.2.0/v0.3.0 не изменяются; для v0.3.0 и v0.5.0
+  используются отдельные файлы `calibration/approvals/v0.3.0.json` и
+  `calibration/approvals/v0.5.0.json`; default указывает на v0.5.0, старые
+  доступны через явный `--approvals`.
 
 ## Граничные случаи
 
@@ -517,3 +556,7 @@ uv run pytest
   (`1080x1920`), политика размера `max_output_bytes` + `L = min(M, 2*S)` и
   правила SELF-BLUR (no asset, scale `0.85` upper bound, 3 weak mp4, album
   1938 INVALID); similarity/порогов нет.
+- История v0.5.0 на месте: видео `cascade-all-no-edge`/`brightness` <= 1.18,
+  A `audio_time_warp` rejected (PR #124 closed), B `audio_modulation` weak
+  (PR #127 merged), C `audio_quiet_bed` strong 25% (#128 merged), combo-факты
+  честные, политика «pass судьи не блокирует».

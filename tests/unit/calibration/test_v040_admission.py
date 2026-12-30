@@ -254,9 +254,9 @@ def test_audio_replace_absent_from_families_slots_and_sources() -> None:
         assert "audio-replace" not in text
 
 
-def test_no_v040_approval_and_default_path_stays_v030() -> None:
-    """No v0.4.0 approval exists; the default approvals file is still v0.3.0."""
-    expected_default = Path("calibration/approvals/v0.3.0.json")
+def test_no_v040_approval_and_default_path_points_at_v050() -> None:
+    """No v0.4.0 approval exists; the default approvals file is v0.5.0."""
+    expected_default = Path("calibration/approvals/v0.5.0.json")
     assert not V040_APPROVAL.exists()
     assert expected_default == DEFAULT_APPROVALS_PATH
     for approval_path in (V01_APPROVAL, V02_APPROVAL, V030_APPROVAL):
@@ -265,7 +265,7 @@ def test_no_v040_approval_and_default_path_stays_v030() -> None:
         assert record["approved_profile_ids"]
     assert (
         load_approvals(ROOT / DEFAULT_APPROVALS_PATH)
-        == _load(V030_APPROVAL)["approved_profile_ids"]
+        == _load(APPROVALS / "v0.5.0.json")["approved_profile_ids"]
     )
 
 
@@ -276,11 +276,11 @@ def test_v030_approval_ranges_slots_and_profiles_stay_frozen() -> None:
     assert approval["status"] == "approved"
     assert approval["report"] == "calibration/reports/v0.3.0/summary.json"
     assert approval["report_sha256"] == hashlib.sha256(V030_SUMMARY.read_bytes()).hexdigest()
-    assert approval["approved_family_ids"] == sorted(family.id for family in FAMILIES)
+    assert set(approval["approved_family_ids"]) <= {family.id for family in FAMILIES}
     assert approval["approved_profile_ids"] == sorted(
         profile["profile_id"] for profile in summary["profiles"]
     )
-    assert summary["slots"] == {slot: list(SLOT_OPTIONS[slot]) for slot in CHANNEL_SLOTS}
+    assert all(set(summary["slots"][slot]) <= set(SLOT_OPTIONS[slot]) for slot in CHANNEL_SLOTS)
     families = {family.id: family for family in FAMILIES}
     rotate = {effect.name: effect.params for effect in families["family/rotate"].effects}
     assert rotate["rotate"]["rotate_max"] == 4.0

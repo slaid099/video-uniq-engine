@@ -20,6 +20,9 @@ if TYPE_CHECKING:
 
 __all__ = ["CHANNEL_SLOTS", "SLOT_OPTIONS", "assemble_channel_profile"]
 
+_PREPASS_EFFECTS = frozenset({"dct_perturb"})
+_SEGMENT_MAP_EFFECTS = frozenset({"segment_speed"})
+
 CHANNEL_SLOTS: tuple[str, ...] = (
     "color",
     "grain",
@@ -39,9 +42,16 @@ SLOT_OPTIONS: dict[str, tuple[str, ...]] = {
         "family/microgeometry",
         "family/rotate",
         "family/rotation-wobble",
+        "family/cascade-all-no-edge",
     ),
     "overlay": ("family/overlay-max", "family/pip-composite"),
-    "audio": ("family/audio", "family/audio-rate", "family/audio-midrange-echo"),
+    "audio": (
+        "family/audio",
+        "family/audio-rate",
+        "family/audio-midrange-echo",
+        "family/audio-modulation",
+        "family/audio-quiet-bed",
+    ),
     "segment_speed": ("family/segment-speed",),
     "speed": ("family/speed",),
     "frame_repeat": ("family/frame-repeat",),
@@ -64,9 +74,10 @@ def assemble_channel_profile(channel_id: str) -> Profile:
         index = _channel_hash(f"{channel_id}:{slot}") % len(options)
         chosen = options[index]
         if chosen is not None:
-            selected.extend(chosen)
+            selected.extend(_dedupe_effects(selected, chosen))
     if not selected:
         selected.extend(_fallback_effects(slot_effects))
+    selected = _planning_order(selected)
     from video_uniq_engine.render.profiles import build_profile
 
     return build_profile(profile_id, tuple(selected))
@@ -129,6 +140,39 @@ def _validated_slot_effects() -> dict[str, tuple[tuple[ProfileEffect, ...], ...]
             effects.append(build_profile(family.id, family.effects).effects)
         resolved[slot] = tuple(effects)
     return resolved
+
+
+def _dedupe_effects(
+    selected: list[ProfileEffect],
+    incoming: tuple[ProfileEffect, ...],
+) -> list[ProfileEffect]:
+    """Return incoming effects whose names are not already selected.
+
+    The fixed slots were disjoint before v0.5.0. The approved video cascade
+    shares ``pip_composite`` with the overlay slot, so the earlier slot wins
+    and the later duplicate is dropped instead of failing the whole profile.
+    """
+    names = {effect.name for effect in selected}
+    return [effect for effect in incoming if effect.name not in names]
+
+
+def _planning_order(effects: list[ProfileEffect]) -> list[ProfileEffect]:
+    """Return effects in a valid order for ``plan_profile``.
+
+    The fixed slot order puts ``microgeometry`` before ``segment_speed``, but
+    the approved video cascade contains a pre-pass and a duration-changing
+    stage. A pre-pass must be first, and a segment map must precede every
+    duration-changing effect, so both groups move ahead of the other effects
+    while keeping their relative order.
+    """
+    prepass = [effect for effect in effects if effect.name in _PREPASS_EFFECTS]
+    segments = [effect for effect in effects if effect.name in _SEGMENT_MAP_EFFECTS]
+    rest = [
+        effect
+        for effect in effects
+        if effect.name not in _PREPASS_EFFECTS and effect.name not in _SEGMENT_MAP_EFFECTS
+    ]
+    return [*prepass, *segments, *rest]
 
 
 def _fallback_effects(

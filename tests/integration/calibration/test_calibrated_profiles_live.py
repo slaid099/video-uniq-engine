@@ -20,7 +20,7 @@ from video_uniq_engine.schemas.job.models import RenderRequest
 pytestmark = [pytest.mark.live, pytest.mark.integration]
 
 _ROOT = Path(__file__).resolve().parents[3]
-_SUMMARY = _ROOT / "calibration" / "reports" / "v0.2.0" / "summary.json"
+_SUMMARY = _ROOT / "calibration" / "reports" / "v0.5.0" / "summary.json"
 _MANIFEST = _ROOT / "calibration" / "corpus" / "manifest.json"
 _CORPUS_ENV = "VIDEO_UNIQ_ENGINE_CORPUS_DIR"
 _DEFAULT_CORPUS = Path("/home/openchamber/Videos/uniq-calibration")
@@ -43,6 +43,12 @@ def _has_overlay(profile_id: str) -> bool:
     summary = json.loads(_SUMMARY.read_text(encoding="utf-8"))
     entry = next(item for item in summary["profiles"] if item["profile_id"] == profile_id)
     return any(effect["name"] == "overlay" for effect in entry["effects"])
+
+
+def _is_combined(profile_id: str) -> bool:
+    summary = json.loads(_SUMMARY.read_text(encoding="utf-8"))
+    entry = next(item for item in summary["profiles"] if item["profile_id"] == profile_id)
+    return entry["kind"] == "combined"
 
 
 def _corpus_root() -> Path:
@@ -89,6 +95,8 @@ def test_calibrated_profile_resolves_and_renders_on_live_corpus(
     tmp_path: Path,
 ) -> None:
     """Each approved profile resolves in production and passes the guard on all 12."""
+    if _is_combined(profile_id):
+        pytest.skip("combined profiles are summary evidence, not production ids")
     if _has_overlay(profile_id):
         pytest.skip("overlay profiles need an external asset manifest")
     profile = resolve_profile(profile_id)

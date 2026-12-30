@@ -56,9 +56,16 @@ _EXPECTED_OPTIONS = {
         "family/microgeometry",
         "family/rotate",
         "family/rotation-wobble",
+        "family/cascade-all-no-edge",
     ),
     "overlay": ("family/overlay-max", "family/pip-composite"),
-    "audio": ("family/audio", "family/audio-rate", "family/audio-midrange-echo"),
+    "audio": (
+        "family/audio",
+        "family/audio-rate",
+        "family/audio-midrange-echo",
+        "family/audio-modulation",
+        "family/audio-quiet-bed",
+    ),
     "segment_speed": ("family/segment-speed",),
     "speed": ("family/speed",),
     "frame_repeat": ("family/frame-repeat",),
@@ -135,11 +142,26 @@ def test_assemble_channel_profile_is_deterministic_and_matches_pure_hash() -> No
     """The same channel id always assembles the same profile and recipe version."""
     profile = assemble_channel_profile("ch-2")
     expected_effects: list[ProfileEffect] = []
+    selected_names: set[str] = set()
     for slot in CHANNEL_SLOTS:
         slot_options = SLOT_OPTIONS[slot]
         index = _index("ch-2", slot, len(slot_options) + 1)
         if index > 0:
-            expected_effects.extend(_family_effects(slot_options[index - 1]))
+            for effect in _family_effects(slot_options[index - 1]):
+                if effect.name in selected_names:
+                    continue
+                selected_names.add(effect.name)
+                expected_effects.append(effect)
+    prepass_names = {"audio_replace", "dct_perturb", "micro_cuts"}
+    expected_effects = [
+        *[effect for effect in expected_effects if effect.name in prepass_names],
+        *[effect for effect in expected_effects if effect.name == "segment_speed"],
+        *[
+            effect
+            for effect in expected_effects
+            if effect.name not in prepass_names | {"segment_speed"}
+        ],
+    ]
     expected = build_profile("channel/ch-2", tuple(expected_effects))
 
     assert profile == assemble_channel_profile("ch-2")
@@ -324,37 +346,63 @@ def test_empty_slots_are_nothing_until_an_option_is_added(
     assert "segment_speed" in [effect.name for effect in changed.effects]
 
 
-def test_new_approved_options_are_selectable_from_their_slots() -> None:
-    """New v0.2.0 solo options can be selected by their own slot hashes."""
+def test_existing_solo_options_are_selectable_from_their_slots() -> None:
+    """Existing v0.2.0/v0.3.0 solo options can be selected by their slot hashes."""
     color_grade_id = _find_channel_id(lambda channel_id: _index(channel_id, "color", 3) == 2)
     color_profile = assemble_channel_profile(color_grade_id)
     color_names = {effect.name for effect in color_profile.effects}
     assert {"contrast", "gamma"} <= color_names
     assert "hue_shift" not in color_names
 
-    audio_rate_id = _find_channel_id(lambda channel_id: _index(channel_id, "audio", 4) == 2)
+    audio_rate_id = _find_channel_id(lambda channel_id: _index(channel_id, "audio", 6) == 2)
     audio_rate_profile = assemble_channel_profile(audio_rate_id)
     assert "audio_rate" in {effect.name for effect in audio_rate_profile.effects}
 
-    midrange_id = _find_channel_id(lambda channel_id: _index(channel_id, "audio", 4) == 3)
+    midrange_id = _find_channel_id(lambda channel_id: _index(channel_id, "audio", 6) == 3)
     midrange_profile = assemble_channel_profile(midrange_id)
     midrange_names = {effect.name for effect in midrange_profile.effects}
     assert {"audio_midrange", "audio_echo"} <= midrange_names
+
+
+def test_v050_options_are_selectable_from_their_slots() -> None:
+    """New v0.5.0 audio and microgeometry options stay inside approved bounds."""
+    modulation_id = _find_channel_id(lambda channel_id: _index(channel_id, "audio", 6) == 4)
+    modulation = next(
+        effect
+        for effect in assemble_channel_profile(modulation_id).effects
+        if effect.name == "audio_modulation"
+    )
+    assert modulation.params["audio_modulation_depth_max"] <= 0.2
+
+    quiet_bed_id = _find_channel_id(lambda channel_id: _index(channel_id, "audio", 6) == 5)
+    quiet_bed = next(
+        effect
+        for effect in assemble_channel_profile(quiet_bed_id).effects
+        if effect.name == "audio_quiet_bed"
+    )
+    assert quiet_bed.params["audio_quiet_bed_level_max"] <= 0.25
 
     overlay_id = _find_channel_id(lambda channel_id: _index(channel_id, "overlay", 3) == 1)
     overlay_profile = assemble_channel_profile(overlay_id)
     overlay = next(effect for effect in overlay_profile.effects if effect.name == "overlay")
     assert overlay.params["overlay_probability_min"] > 0.0
 
-    rotate_id = _find_channel_id(lambda channel_id: _index(channel_id, "microgeometry", 4) == 2)
+    rotate_id = _find_channel_id(lambda channel_id: _index(channel_id, "microgeometry", 5) == 2)
     rotate_profile = assemble_channel_profile(rotate_id)
     rotate = next(effect for effect in rotate_profile.effects if effect.name == "rotate")
     assert rotate.params["rotate_max"] <= 4.0
 
-    wobble_id = _find_channel_id(lambda channel_id: _index(channel_id, "microgeometry", 4) == 3)
+    wobble_id = _find_channel_id(lambda channel_id: _index(channel_id, "microgeometry", 5) == 3)
     wobble_profile = assemble_channel_profile(wobble_id)
     wobble = next(effect for effect in wobble_profile.effects if effect.name == "rotation_wobble")
     assert wobble.params["rotation_wobble_depth_max"] <= 2.0
+
+    cascade_id = _find_channel_id(lambda channel_id: _index(channel_id, "microgeometry", 5) == 4)
+    cascade = assemble_channel_profile(cascade_id)
+    cascade_names = {effect.name for effect in cascade.effects}
+    assert {"dct_perturb", "curves", "pip_composite", "brightness"} <= cascade_names
+    brightness = next(effect for effect in cascade.effects if effect.name == "brightness")
+    assert brightness.params["brightness_max"] <= 1.18
 
     pip_id = _find_channel_id(lambda channel_id: _index(channel_id, "overlay", 3) == 2)
     pip_profile = assemble_channel_profile(pip_id)
@@ -364,12 +412,58 @@ def test_new_approved_options_are_selectable_from_their_slots() -> None:
     assert pip.params["pip_require_asset"] is False
 
 
+def test_cascade_with_color_and_grain_plans_prepass_first() -> None:
+    """Cascade plus earlier slots keep the pre-pass first and plan cleanly."""
+    channel_id = _find_channel_id(
+        lambda candidate: (
+            _index(candidate, "microgeometry", 5) == 4
+            and _index(candidate, "color", 3) in (1, 2)
+            and _index(candidate, "grain", 2) == 1
+            and _index(candidate, "overlay", 3) == 0
+        )
+    )
+
+    profile = assemble_channel_profile(channel_id)
+    names = [effect.name for effect in profile.effects]
+
+    assert names[0] == "dct_perturb"
+    assert {"noise_grain", "hue_shift"} & set(names)
+
+    plan = plan_profile(_media(), profile, 42, "7.0.2")
+    assert plan.effects[0].name == "dct_perturb"
+
+
+def test_cascade_with_segment_speed_plans_segment_map_before_ghosting() -> None:
+    """Cascade plus segment_speed keeps the map before duration-changing stages."""
+    channel_id = _find_channel_id(
+        lambda candidate: (
+            _index(candidate, "microgeometry", 5) == 4
+            and _index(candidate, "segment_speed", 2) == 1
+            and _index(candidate, "frame_repeat", 2) == 1
+            and _index(candidate, "overlay", 3) == 0
+        )
+    )
+
+    profile = assemble_channel_profile(channel_id)
+    names = [effect.name for effect in profile.effects]
+
+    assert names[0] == "dct_perturb"
+    assert names.index("segment_speed") < names.index("frame_ghosting")
+
+    plan = plan_profile(_media(), profile, 42, "7.0.2")
+    planned = [entry.name for entry in plan.effects]
+
+    assert planned[0] == "dct_perturb"
+    assert planned.index("segment_speed") < planned.index("frame_ghosting")
+    assert planned.index("segment_speed") < planned.index("frame_repeat")
+
+
 def test_cross_slot_temporal_and_audio_combinations_plan_segment_speed_first() -> None:
     """segment_speed pairs with audio_rate and speed+frame_repeat in slot order."""
     channel_id = _find_channel_id(
         lambda candidate: (
             _index(candidate, "overlay", 3) == 0
-            and _index(candidate, "audio", 4) in (2, 3)
+            and _index(candidate, "audio", 6) in (2, 3)
             and _index(candidate, "segment_speed", 2) == 1
             and _index(candidate, "speed", 2) == 1
             and _index(candidate, "frame_repeat", 2) == 1

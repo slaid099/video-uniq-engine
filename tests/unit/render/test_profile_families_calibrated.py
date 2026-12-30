@@ -1,4 +1,4 @@
-"""Unit tests for admitted v0.3.0 families, slots, summary and approvals."""
+"""Unit tests for admitted v0.5.0 families, slots, summary and approvals."""
 
 from __future__ import annotations
 
@@ -31,7 +31,7 @@ from video_uniq_engine.schemas.job.models import ProfileEffect
 from video_uniq_engine.schemas.profile.models import ProfileFamily
 
 ROOT = Path(__file__).resolve().parents[3]
-SUMMARY_PATH = ROOT / "calibration" / "reports" / "v0.3.0" / "summary.json"
+SUMMARY_PATH = ROOT / "calibration" / "reports" / "v0.5.0" / "summary.json"
 V02_SUMMARY_PATH = ROOT / "calibration" / "reports" / "v0.2.0" / "summary.json"
 V02_APPROVAL_PATH = ROOT / "calibration" / "approvals" / "v0.2.0.json"
 V01_SUMMARY_PATH = ROOT / "calibration" / "reports" / "v0.1.0" / "summary.json"
@@ -78,6 +78,11 @@ _V030_FAMILY_IDS = {
     "family/rotation-wobble",
     "family/pip-composite",
 }
+_V050_FAMILY_IDS = {
+    "family/cascade-all-no-edge",
+    "family/audio-modulation",
+    "family/audio-quiet-bed",
+}
 _FORBIDDEN_SIMILARITY = (
     "ss" + "im",
     "ps" + "nr",
@@ -94,6 +99,18 @@ def _load(path: Path) -> dict[str, Any]:
 
 def _summary() -> dict[str, Any]:
     return _load(SUMMARY_PATH)
+
+
+def _family_evidence_matches(family: Any) -> bool:
+    if family.id in _V030_FAMILY_IDS:
+        expected = "calibration/reports/v0.3.0/evidence.json"
+    elif family.id in _V050_FAMILY_IDS:
+        expected = "calibration/reports/v0.5.0/evidence.json"
+    elif family.id in _V020_FAMILY_IDS:
+        expected = "calibration/reports/v0.2.0/evidence.json"
+    else:
+        return family.evidence == "calibration/reports/v0.1.0/summary.json"
+    return family.evidence == expected and bool(family.description) and family.budget == 0.0
 
 
 def test_calibrated_families_are_approved_with_existing_evidence() -> None:
@@ -113,7 +130,9 @@ def test_calibrated_families_are_approved_with_existing_evidence() -> None:
             "calibration/reports/v0.1.0/summary.json",
             "calibration/reports/v0.2.0/evidence.json",
             "calibration/reports/v0.3.0/evidence.json",
+            "calibration/reports/v0.5.0/evidence.json",
         }
+        assert _family_evidence_matches(family)
         built = build_profile(family.id, family.effects)
         assert build_profile(family.id, built.effects) == built
         assert profile_families.validate_profile_family(family, repo_root=ROOT) == built.effects
@@ -133,17 +152,6 @@ def test_calibrated_families_are_approved_with_existing_evidence() -> None:
     assert any(effect.name == "noise_grain" for family in families for effect in family.effects)
     assert any(effect.name == "encoding" for family in families for effect in family.effects)
     assert any(effect.name == "audio_pitch" for family in families for effect in family.effects)
-    for family in families:
-        if family.id in _V030_FAMILY_IDS:
-            assert family.evidence == "calibration/reports/v0.3.0/evidence.json"
-            assert family.description
-            assert family.budget == 0.0
-        elif family.id in _V020_FAMILY_IDS:
-            assert family.evidence == "calibration/reports/v0.2.0/evidence.json"
-            assert family.description
-            assert family.budget == 0.0
-        else:
-            assert family.evidence == "calibration/reports/v0.1.0/summary.json"
 
 
 def test_new_families_match_confirmed_evidence_and_skip_overlay_min() -> None:
@@ -203,6 +211,8 @@ def test_installed_package_resolves_evidence_from_packaged_reports(
         ("v0.2.0", "summary.json"),
         ("v0.3.0", "evidence.json"),
         ("v0.3.0", "summary.json"),
+        ("v0.5.0", "evidence.json"),
+        ("v0.5.0", "summary.json"),
     ):
         packaged = package_root / "calibration" / "reports" / version / name
         packaged.parent.mkdir(parents=True, exist_ok=True)
@@ -249,9 +259,9 @@ def test_color_family_hue_shift_stays_in_natural_range() -> None:
 def test_summary_describes_current_families_and_fixed_slots() -> None:
     """The committed v0.3 summary matches every approved family and slot table."""
     summary = _summary()
-    assert summary["version"] == "v0.3.0"
+    assert summary["version"] == "v0.5.0"
     assert summary["corpus_manifest"] == "calibration/corpus/manifest.json"
-    assert summary["evidence"] == "calibration/reports/v0.3.0/evidence.json"
+    assert summary["evidence"] == "calibration/reports/v0.5.0/evidence.json"
     assert summary["slots"] == {slot: list(SLOT_OPTIONS[slot]) for slot in CHANNEL_SLOTS}
     approved = {family.id for family in profile_families.FAMILIES if family.status == "approved"}
     slots = {option for options in summary["slots"].values() for option in options}
@@ -281,6 +291,18 @@ def test_summary_profiles_generate_deterministically_inside_family_bounds() -> N
     for profile_id, entry in entries.items():
         assert _PROFILE_ID.fullmatch(profile_id)
         assert not profile_id.startswith(("uniq/", "legacy/"))
+        if entry["kind"] == "combined":
+            effects = tuple(
+                ProfileEffect(name=effect["name"], params=effect["params"])
+                for effect in entry["effects"]
+            )
+            built = build_profile(profile_id, effects)
+            assert built.id == profile_id
+            assert built.recipe_version == entry["recipe_version"]
+            assert entry["effects"] == [effect.model_dump(mode="json") for effect in built.effects]
+            assert set(entry["family_ids"]) <= set(families)
+            recipes.add(canonical_recipe(built.effects))
+            continue
         profile = resolve_profile(profile_id)
         assert profile.id == profile_id
         assert build_profile(profile.id, profile.effects) == profile
@@ -306,13 +328,26 @@ def test_summary_profiles_generate_deterministically_inside_family_bounds() -> N
         family = families[entry["family_id"]]
         params = family.effects[0].params
         assert params["overlay_probability_min"] > 0.0
+
+
+def test_summary_records_probe_and_rejected_effects() -> None:
+    """The summary pins the judge, the honest probe totals and rejections."""
+    summary = _summary()
     assert summary["external"]["content_id_judge_version"] == "2026-12-21.1"
     assert summary["probe"]["judge_version"] == "2026-12-21.1"
-    assert summary["probe"]["totals"]["comparisons"] == 296
+    assert summary["probe"]["totals"]["comparisons"] == 240
     rejected = {entry["effect"]: entry for entry in summary["rejected_effects"]}
-    assert {"brightness_flicker", "aspect_ratio_fill", "pad"} <= set(rejected)
+    assert {
+        "edge_detect",
+        "audio_time_warp",
+        "audio_replace",
+        "audio_noise",
+        "aspect_ratio_fill",
+        "pad",
+        "brightness_flicker",
+    } <= set(rejected)
     assert rejected["brightness_flicker"]["status"] == "rejected_by_size"
-    assert summary["visual_approval"]["control_rejected"] is True
+    assert summary["visual_approval"]["date"] == "2026-12-30"
     assert "control" not in summary
 
 
@@ -361,11 +396,11 @@ def test_v020_approval_record_stays_frozen_and_consistent() -> None:
             assert not set(value) & {"metrics", "ssim", "psnr"}
 
 
-def test_default_approvals_load_v030_and_resolve_its_profiles(
+def test_default_approvals_load_v050_and_resolve_its_profiles(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """The default approval path points at v0.3.0 and resolves its profile list."""
-    assert Path("calibration/approvals/v0.3.0.json") == DEFAULT_APPROVALS_PATH
+    """The default approval path points at v0.5.0 and resolves its profile list."""
+    assert Path("calibration/approvals/v0.5.0.json") == DEFAULT_APPROVALS_PATH
     monkeypatch.chdir(ROOT)
     record = _load(ROOT / DEFAULT_APPROVALS_PATH)
     loaded = load_approvals(DEFAULT_APPROVALS_PATH)
@@ -376,6 +411,8 @@ def test_default_approvals_load_v030_and_resolve_its_profiles(
         resolve_profiles(["calib/not-approved"], DEFAULT_APPROVALS_PATH)
     for approval in (V01_APPROVAL_PATH, V02_APPROVAL_PATH):
         assert load_approvals(approval) == _load(approval)["approved_profile_ids"]
+    v03 = ROOT / "calibration" / "approvals" / "v0.3.0.json"
+    assert load_approvals(v03) == _load(v03)["approved_profile_ids"]
 
 
 def test_overlay_profiles_prepare_a_temporary_manifest_without_invalid_job(

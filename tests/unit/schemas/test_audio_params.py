@@ -354,7 +354,7 @@ def test_modulation_amounts_reject_bool_and_non_finite_values(
         AudioModulationParams.model_validate({field: value})
 
 
-@pytest.mark.parametrize("value", [float("nan"), float("inf"), float("-inf")])
+@pytest.mark.parametrize("value", [True, False, float("nan"), float("inf"), float("-inf")])
 @pytest.mark.parametrize(
     "field",
     [
@@ -364,8 +364,8 @@ def test_modulation_amounts_reject_bool_and_non_finite_values(
         "audio_modulation_channel_skip_max",
     ],
 )
-def test_modulation_gates_reject_non_finite_values(field: str, value: object) -> None:
-    """Both gates stay finite floats on the closed 0.0..1.0 interval."""
+def test_modulation_gates_reject_bool_and_non_finite_values(field: str, value: object) -> None:
+    """Both gates are strict finite floats on the closed 0.0..1.0 interval."""
     with pytest.raises(ValidationError):
         AudioModulationParams.model_validate({field: value})
 

@@ -202,10 +202,10 @@ class AudioModulationParams(RangeModel):
     """
 
     audio_modulation_enabled: bool = True
-    audio_modulation_probability_min: float = Field(default=1.0, ge=0.0, le=1.0)
-    audio_modulation_probability_max: float = Field(default=1.0, ge=0.0, le=1.0)
-    audio_modulation_channel_skip_min: float = Field(default=0.0, ge=0.0, le=1.0)
-    audio_modulation_channel_skip_max: float = Field(default=0.0, ge=0.0, le=1.0)
+    audio_modulation_probability_min: float = Field(default=1.0, ge=0.0, le=1.0, strict=True)
+    audio_modulation_probability_max: float = Field(default=1.0, ge=0.0, le=1.0, strict=True)
+    audio_modulation_channel_skip_min: float = Field(default=0.0, ge=0.0, le=1.0, strict=True)
+    audio_modulation_channel_skip_max: float = Field(default=0.0, ge=0.0, le=1.0, strict=True)
     audio_modulation_depth_min: float = Field(default=0.4, ge=0.1, le=0.7, strict=True)
     audio_modulation_depth_max: float = Field(default=0.4, ge=0.1, le=0.7, strict=True)
     audio_modulation_rate_min: float = Field(default=4.0, ge=0.5, le=8.0, strict=True)

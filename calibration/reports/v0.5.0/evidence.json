@@ -1,0 +1,674 @@
+{
+  "version": "v0.5.0",
+  "work_order": "admit-v050",
+  "corpus_manifest": "calibration/corpus/manifest.json",
+  "split": "tune",
+  "review_clip": "voice/53_02_04",
+  "frame_format": {
+    "width": 1080,
+    "height": 1920,
+    "aspect": "9:16"
+  },
+  "judge_version": "2026-12-21.1",
+  "reports": {
+    "probe_video": "calibration/reports/v0.5.0/probe-video.json",
+    "video_album": "calibration/reports/v0.5.0/video-album.json",
+    "probe_audio": "calibration/reports/v0.5.0/probe-audio.json",
+    "audio_quiet_bed": "calibration/reports/v0.5.0/audio-quiet-bed.json",
+    "audio_modulation": "calibration/reports/v0.5.0/audio-modulation.json",
+    "combo": "calibration/reports/v0.5.0/combo.json"
+  },
+  "closed_audio_album": {
+    "required": false,
+    "issue": 116,
+    "pr": 124,
+    "state": "closed",
+    "reported_as": "A audio_time_warp rejected wholly; the album file is not required"
+  },
+  "probe": {
+    "video": {
+      "comparisons": 240,
+      "passed": 0,
+      "failed": 240,
+      "video_broken": 45,
+      "audio_broken": 0,
+      "both_broken": 0
+    },
+    "audio": {
+      "comparisons": 40,
+      "passed": 0,
+      "failed": 40,
+      "video_broken": 0,
+      "audio_broken": 0,
+      "both_broken": 0
+    }
+  },
+  "video": {
+    "cascade": "cascade-all-no-edge",
+    "case_file": "calibration/cases/v0.5.0/video-album.json",
+    "case_ids": [
+      "video-album-cascade-all-no-edge",
+      "video-album-brightness-1-18"
+    ],
+    "report": "calibration/reports/v0.5.0/video-album.json",
+    "review_clip": "voice/53_02_04",
+    "effects": [
+      "dct_perturb",
+      "pixel_perturb",
+      "ghost_composite",
+      "particles",
+      "frame_blend",
+      "frame_ghosting",
+      "gate_weave",
+      "camera_jitter",
+      "zoom_breathing",
+      "unsharp",
+      "curves",
+      "rotate",
+      "rotation_wobble",
+      "pip_composite",
+      "brightness"
+    ],
+    "params": {
+      "dct_perturb": {
+        "dct_perturb_block_size": 4,
+        "dct_perturb_strength_min": 0.2,
+        "dct_perturb_strength_max": 0.2,
+        "dct_perturb_channel_skip_min": 0.0,
+        "dct_perturb_channel_skip_max": 0.0
+      },
+      "pixel_perturb": {
+        "pixel_perturb_strength_min": 6.0,
+        "pixel_perturb_strength_max": 6.0,
+        "pixel_perturb_probability_min": 1.0,
+        "pixel_perturb_probability_max": 1.0
+      },
+      "ghost_composite": {
+        "ghost_composite_mode": "blurred_clone",
+        "ghost_composite_skip_min": 0.0,
+        "ghost_composite_skip_max": 0.0,
+        "ghost_composite_opacity_min": 0.9,
+        "ghost_composite_opacity_max": 0.9,
+        "ghost_composite_blur_sigma_min": 40.0,
+        "ghost_composite_blur_sigma_max": 40.0
+      },
+      "particles": {
+        "particles_enabled": true,
+        "particles_density_min": 100,
+        "particles_density_max": 100,
+        "particles_opacity_min": 0.8,
+        "particles_opacity_max": 0.8,
+        "particles_size_min": 6,
+        "particles_size_max": 6,
+        "particles_speed_min": 0.8,
+        "particles_speed_max": 0.8
+      },
+      "frame_blend": {
+        "frame_blend_enabled": true,
+        "frame_blend_probability_min": 1.0,
+        "frame_blend_probability_max": 1.0,
+        "frame_blend_opacity_min": 0.7,
+        "frame_blend_opacity_max": 0.7
+      },
+      "frame_ghosting": {
+        "frame_ghosting_enabled": true,
+        "frame_ghosting_channel_skip_min": 0.0,
+        "frame_ghosting_channel_skip_max": 0.0,
+        "frame_ghosting_opacity_min": 0.5,
+        "frame_ghosting_opacity_max": 0.5
+      },
+      "gate_weave": {
+        "gate_weave_amplitude_min": 1.0,
+        "gate_weave_amplitude_max": 1.0,
+        "gate_weave_probability_min": 1.0,
+        "gate_weave_probability_max": 1.0
+      },
+      "camera_jitter": {
+        "camera_jitter_amplitude_min": 2.0,
+        "camera_jitter_amplitude_max": 2.0,
+        "camera_jitter_duration_intensity_min": 0.05,
+        "camera_jitter_duration_intensity_max": 0.05,
+        "camera_jitter_gap_intensity_min": 0.1,
+        "camera_jitter_gap_intensity_max": 0.1,
+        "camera_jitter_freq_min": 8.0,
+        "camera_jitter_freq_max": 8.0
+      },
+      "zoom_breathing": {
+        "zoom_breathing_depth_min": 5.0,
+        "zoom_breathing_depth_max": 5.0,
+        "zoom_breathing_duration_intensity_min": 0.1,
+        "zoom_breathing_duration_intensity_max": 0.1,
+        "zoom_breathing_gap_intensity_min": 0.2,
+        "zoom_breathing_gap_intensity_max": 0.2,
+        "zoom_breathing_center_x_min": -1.0,
+        "zoom_breathing_center_x_max": 1.0,
+        "zoom_breathing_center_y_min": -1.0,
+        "zoom_breathing_center_y_max": 1.0
+      },
+      "unsharp": {
+        "unsharp_min": 1.2,
+        "unsharp_max": 1.2
+      },
+      "curves": {
+        "curves_probability_min": 1.0,
+        "curves_probability_max": 1.0
+      },
+      "rotate": {
+        "rotate_min": -180.0,
+        "rotate_max": 4.0
+      },
+      "rotation_wobble": {
+        "rotation_wobble_depth_min": 0.0,
+        "rotation_wobble_depth_max": 2.0,
+        "rotation_wobble_duration_intensity_min": 1.0,
+        "rotation_wobble_duration_intensity_max": 1.0,
+        "rotation_wobble_gap_intensity_min": 1.0,
+        "rotation_wobble_gap_intensity_max": 1.0
+      },
+      "pip_composite": {
+        "pip_skip_min": 0.0,
+        "pip_skip_max": 0.0,
+        "pip_scale_min": 0.85,
+        "pip_scale_max": 0.85,
+        "pip_composite_mode": "self_blur",
+        "pip_self_blur_scale_min": 0.85,
+        "pip_self_blur_scale_max": 0.85,
+        "pip_self_blur_zoom_min": 1.1,
+        "pip_self_blur_zoom_max": 1.3,
+        "pip_self_blur_blur_sigma_min": 30.0,
+        "pip_self_blur_blur_sigma_max": 50.0,
+        "pip_require_asset": false
+      },
+      "brightness": {
+        "brightness_min": 0.0,
+        "brightness_max": 1.18
+      }
+    },
+    "values": {
+      "brightness": 1.18
+    },
+    "values_shown": [
+      {
+        "label": "above_bound",
+        "brightness": 1.35,
+        "status": "rejected_by_user",
+        "verdict": "Ты говоришь, обычный диапазон до 1.18. Ну, окей, давай до 1.18 сделаем",
+        "shown": true
+      },
+      {
+        "label": "approved",
+        "brightness": 1.18,
+        "status": "approved",
+        "verdict": "Одобряю.",
+        "shown": true
+      }
+    ],
+    "accepted": {
+      "brightness_min": 0.0,
+      "brightness_max": 1.18,
+      "rotate_min": -180.0,
+      "rotate_max": 4.0,
+      "rotation_wobble_depth_min": 0.0,
+      "rotation_wobble_depth_max": 2.0,
+      "pip_self_blur_scale_min": 0.85,
+      "pip_self_blur_scale_max": 0.85,
+      "pip_self_blur_zoom_min": 1.1,
+      "pip_self_blur_zoom_max": 1.3,
+      "pip_self_blur_blur_sigma_min": 30.0,
+      "pip_self_blur_blur_sigma_max": 50.0
+    },
+    "upper_bound": {
+      "brightness": 1.18,
+      "rotate": 4.0,
+      "rotation_wobble": 2.0,
+      "self_blur": {
+        "scale": 0.85,
+        "zoom_min": 1.1,
+        "zoom_max": 1.3,
+        "blur_min": 30.0,
+        "blur_max": 50.0,
+        "assets": false
+      }
+    },
+    "verdict": "Одобряю.",
+    "date": "2026-12-29",
+    "format_check": "passed",
+    "size_check": {
+      "effect": "cascade-all-no-edge",
+      "case_id": "video-album-cascade-all-no-edge",
+      "actual_sizes_bytes": {
+        "review_clip": 6854265
+      },
+      "source_size_bytes": 3782355,
+      "max_output_bytes": 50000000,
+      "limit_bytes": 7564710,
+      "ratio_to_source": 1.812169,
+      "cap_hit": false,
+      "status": "passed",
+      "shown": true,
+      "verdict": "Одобряю.",
+      "date": "2026-12-29"
+    },
+    "shown": true,
+    "edge_detect": {
+      "status": "rejected",
+      "scope": "wholly",
+      "verdict": "просто чёрный фон, и как будто карандашом белым нарисована девушка... Это невозможно смотреть",
+      "shown_before_reject": true,
+      "reason": "rejected wholly by the user after the shown album",
+      "case_ids": [
+        "probe-video-cascade-all-with-approved",
+        "probe-video-cascade-approved-color"
+      ]
+    }
+  },
+  "audio": {
+    "lever": "C",
+    "lever_kind": "audio_quiet_bed",
+    "effect": "audio_quiet_bed",
+    "case_file": "calibration/cases/v0.5.0/audio-quiet-bed.json",
+    "case_ids": [
+      "audio-quiet-bed-weak",
+      "audio-quiet-bed-medium",
+      "audio-quiet-bed-strong"
+    ],
+    "report": "calibration/reports/v0.5.0/audio-quiet-bed.json",
+    "review_clip": "voice/53_02_04",
+    "effects": [
+      "audio_quiet_bed"
+    ],
+    "params": {
+      "audio_quiet_bed": {
+        "audio_quiet_bed_enabled": true,
+        "audio_quiet_bed_probability_min": 1.0,
+        "audio_quiet_bed_probability_max": 1.0,
+        "audio_quiet_bed_level_min": 0.1,
+        "audio_quiet_bed_level_max": 0.25
+      }
+    },
+    "values": {
+      "audio_quiet_bed_level": 0.25,
+      "mix_percent": 25.0
+    },
+    "values_shown": [
+      {
+        "label": "weak",
+        "level": 0.1
+      },
+      {
+        "label": "medium",
+        "level": 0.175
+      },
+      {
+        "label": "strong",
+        "level": 0.25
+      }
+    ],
+    "forbidden_above": [
+      {
+        "level": 0.5,
+        "status": "forbidden_by_upper_bound",
+        "shown": false,
+        "reason": "above the approved 0.25 maximum; never rendered"
+      }
+    ],
+    "accepted": {
+      "audio_quiet_bed_level_min": 0.1,
+      "audio_quiet_bed_level_max": 0.25
+    },
+    "upper_bound": {
+      "audio_quiet_bed_level": 0.25
+    },
+    "verdict": "Одобряю самый сильный.",
+    "format_check": "passed",
+    "size_check": {
+      "effect": "audio_quiet_bed",
+      "case_id": "combo-v050-max",
+      "actual_sizes_bytes": {
+        "review_clip": 5412394
+      },
+      "source_size_bytes": 3782355,
+      "max_output_bytes": 50000000,
+      "limit_bytes": 7564710,
+      "ratio_to_source": 1.431035,
+      "cap_hit": false,
+      "status": "passed",
+      "shown": true,
+      "verdict": "Одобряю самый сильный.",
+      "date": "2026-12-30"
+    },
+    "shown": true
+  },
+  "audio_levers": [
+    {
+      "lever": "A",
+      "effect": "audio_time_warp",
+      "status": "rejected",
+      "scope": "wholly",
+      "verdict": "Текущий эффект отклоняю целиком. Давай следующее.",
+      "values_shown": [
+        1.0,
+        0.25,
+        0.5,
+        0.8
+      ],
+      "shown_before_reject": true,
+      "pr": 124,
+      "pr_state": "closed",
+      "issue": 116,
+      "issue_state": "closed",
+      "reason": "rejected wholly by the user; excluded from profiles, approval and evidence"
+    },
+    {
+      "lever": "B",
+      "effect": "audio_modulation",
+      "status": "approved",
+      "approved_strength": "weak",
+      "upper_bound": "weak",
+      "case_file": "calibration/cases/v0.5.0/audio-modulation.json",
+      "case_ids": [
+        "audio-modulation-weak",
+        "audio-modulation-medium",
+        "audio-modulation-strong"
+      ],
+      "review_clip": "voice/53_02_04",
+      "verdict": "Одобряю самый слабый.",
+      "values": {
+        "depth": 0.2,
+        "rate_hz": 4.0,
+        "echo_decay": 0.1,
+        "reverb_room": 0.15,
+        "compression_ratio": 2.5
+      },
+      "values_shown": [
+        {
+          "label": "weak",
+          "depth": 0.2,
+          "accepted": true
+        },
+        {
+          "label": "medium",
+          "depth": 0.45,
+          "accepted": false
+        },
+        {
+          "label": "strong",
+          "depth": 0.7,
+          "accepted": false
+        }
+      ],
+      "accepted": {
+        "audio_modulation_depth_min": 0.1,
+        "audio_modulation_depth_max": 0.2,
+        "audio_modulation_rate_min": 0.5,
+        "audio_modulation_rate_max": 4.0,
+        "audio_modulation_echo_decay_min": 0.0,
+        "audio_modulation_echo_decay_max": 0.1,
+        "audio_modulation_reverb_room_min": 0.0,
+        "audio_modulation_reverb_room_max": 0.15,
+        "audio_modulation_compression_ratio_min": 2.0,
+        "audio_modulation_compression_ratio_max": 2.5
+      },
+      "shown": true,
+      "probe_status": "no_candidate",
+      "probe_album_sent": false,
+      "probe_blocks_combo": false,
+      "pr": 127,
+      "pr_state": "merged",
+      "commit": "5bce41c3a7f781d267c5351ae71fb8424b3d7af0"
+    },
+    {
+      "lever": "C",
+      "effect": "audio_quiet_bed",
+      "status": "approved",
+      "approved_strength": "strong",
+      "upper_bound": {
+        "audio_quiet_bed_level": 0.25
+      },
+      "case_file": "calibration/cases/v0.5.0/audio-quiet-bed.json",
+      "case_ids": [
+        "audio-quiet-bed-weak",
+        "audio-quiet-bed-medium",
+        "audio-quiet-bed-strong"
+      ],
+      "review_clip": "voice/53_02_04",
+      "verdict": "Одобряю самый сильный.",
+      "values": {
+        "audio_quiet_bed_level": 0.25,
+        "mix_percent": 25.0
+      },
+      "values_shown": [
+        {
+          "label": "weak",
+          "level": 0.1
+        },
+        {
+          "label": "medium",
+          "level": 0.175
+        },
+        {
+          "label": "strong",
+          "level": 0.25
+        }
+      ],
+      "accepted": {
+        "audio_quiet_bed_level_min": 0.1,
+        "audio_quiet_bed_level_max": 0.25
+      },
+      "shown": true,
+      "probe_status": "no_candidate",
+      "probe_album_sent": false,
+      "probe_blocks_combo": false,
+      "pr": 128,
+      "pr_state": "merged",
+      "commit": "1d50967016dc58ada40bf7b1225a1b082986c831"
+    }
+  ],
+  "combo": {
+    "case_file": "calibration/cases/v0.5.0/combo.json",
+    "report": "calibration/reports/v0.5.0/combo.json",
+    "judge_version": "2026-12-21.1",
+    "comparisons": 16,
+    "passed": 0,
+    "failed": 16,
+    "unverified": 0,
+    "judge_errors": 0,
+    "render_errors": 0,
+    "both_broken": 0,
+    "both_fingerprints_broken": false,
+    "judge_passed": false,
+    "status": "no_pass",
+    "qc_passed": 16,
+    "format_passed": 16
+  },
+  "rejected_effects": [
+    {
+      "effect": "edge_detect",
+      "status": "rejected",
+      "scope": "wholly",
+      "verdict": "просто чёрный фон, и как будто карандашом белым нарисована девушка... Это невозможно смотреть",
+      "shown_before_reject": true,
+      "reason": "rejected wholly by the user; excluded from the cascade and every profile"
+    },
+    {
+      "effect": "audio_time_warp",
+      "status": "rejected",
+      "scope": "wholly",
+      "verdict": "Текущий эффект отклоняю целиком. Давай следующее.",
+      "shown_before_reject": true,
+      "reason": "rejected wholly by the user; the effect stays in the catalog but not as a lever"
+    },
+    {
+      "effect": "audio_replace",
+      "status": "rejected",
+      "scope": "wholly",
+      "verdict": "херня",
+      "shown_before_reject": true,
+      "reason": "rejected wholly in v0.4.0; never proposed again"
+    },
+    {
+      "effect": "audio_noise",
+      "status": "rejected",
+      "scope": "wholly",
+      "verdict": null,
+      "shown_before_reject": false,
+      "reason": "noise, whisper and wholesale track replacement were not approved in this cycle"
+    },
+    {
+      "effect": "aspect_ratio_fill",
+      "status": "rejected_by_user",
+      "scope": "format",
+      "verdict": "format changed; vertical frame lost",
+      "shown_before_reject": true,
+      "reason": "format-changing; the user rejected the 1080x1600/1080x1300/1080x1080 variants"
+    },
+    {
+      "effect": "pad",
+      "status": "rejected_format",
+      "scope": "format",
+      "verdict": null,
+      "shown_before_reject": false,
+      "reason": "format-changing; auto-rejected for 1086x1926/1120x1960/1180x2020"
+    },
+    {
+      "effect": "brightness_flicker",
+      "status": "rejected_by_size",
+      "shown_before_reject": false,
+      "reason": "auto-rejected by the strict size gate; no rendering was shown"
+    }
+  ],
+  "format_rejections": [
+    {
+      "effect": "aspect_ratio_fill",
+      "status": "rejected_by_user",
+      "shown": true,
+      "reason": "format-changing; user rejected the 1080x1600/1080x1300/1080x1080 variants"
+    },
+    {
+      "effect": "pad",
+      "status": "rejected_format",
+      "shown": false,
+      "reason": "format-changing; rejected automatically for 1086x1926/1120x1960/1180x2020"
+    }
+  ],
+  "size_policy": {
+    "max_output_bytes": 50000000,
+    "max_output_bytes_source": "default",
+    "limit_formula": "min(max_output_bytes, 2 * source_size_bytes)",
+    "review_clip": "voice/53_02_04",
+    "source_size_bytes": 3782355,
+    "limit_bytes": 7564710
+  },
+  "size_rejections": [
+    {
+      "effect": "brightness_flicker",
+      "case_id": "probe-brightness-flicker",
+      "slot": "color",
+      "album_message_id": 1929,
+      "status": "rejected_by_size",
+      "actual_sizes_bytes": {
+        "weak": 66159995,
+        "medium": 119424553,
+        "strong": 127955375
+      },
+      "source_size_bytes": 3782355,
+      "max_output_bytes": 50000000,
+      "max_output_bytes_source": "default",
+      "limit_bytes": 7564710,
+      "ratio_to_source": {
+        "weak": 17.5,
+        "medium": 31.6,
+        "strong": 33.8
+      },
+      "statuses": {
+        "weak": "output_too_large",
+        "medium": "output_too_large",
+        "strong": "output_too_large"
+      },
+      "files_deleted": true,
+      "shown": false,
+      "reason": "output_too_large: every rendered size is at or above the strict limit; auto-rejected without showing",
+      "date": "2026-12-27"
+    }
+  ],
+  "size_checks": [
+    {
+      "effect": "cascade-all-no-edge",
+      "case_id": "video-album-cascade-all-no-edge",
+      "actual_sizes_bytes": {
+        "review_clip": 6854265
+      },
+      "source_size_bytes": 3782355,
+      "max_output_bytes": 50000000,
+      "limit_bytes": 7564710,
+      "ratio_to_source": 1.812169,
+      "cap_hit": false,
+      "status": "passed",
+      "shown": true,
+      "verdict": "Одобряю.",
+      "date": "2026-12-29"
+    },
+    {
+      "effect": "brightness",
+      "case_id": "video-album-brightness-1-18",
+      "actual_sizes_bytes": {
+        "review_clip": 3633272
+      },
+      "source_size_bytes": 3782355,
+      "max_output_bytes": 50000000,
+      "limit_bytes": 7564710,
+      "ratio_to_source": 0.960585,
+      "cap_hit": false,
+      "status": "passed",
+      "shown": true,
+      "verdict": "Ты говоришь, обычный диапазон до 1.18. Ну, окей, давай до 1.18 сделаем",
+      "date": "2026-12-29"
+    },
+    {
+      "effect": "audio_modulation",
+      "case_id": "combo-v050-b-weak",
+      "actual_sizes_bytes": {
+        "review_clip": 6612498
+      },
+      "source_size_bytes": 3782355,
+      "max_output_bytes": 50000000,
+      "limit_bytes": 7564710,
+      "ratio_to_source": 1.74825,
+      "cap_hit": false,
+      "status": "passed",
+      "shown": true,
+      "verdict": "Одобряю самый слабый.",
+      "date": "2026-12-30"
+    },
+    {
+      "effect": "audio_quiet_bed",
+      "case_id": "combo-v050-max",
+      "actual_sizes_bytes": {
+        "review_clip": 5412394
+      },
+      "source_size_bytes": 3782355,
+      "max_output_bytes": 50000000,
+      "limit_bytes": 7564710,
+      "ratio_to_source": 1.431035,
+      "cap_hit": false,
+      "status": "passed",
+      "shown": true,
+      "verdict": "Одобряю самый сильный.",
+      "date": "2026-12-30"
+    }
+  ],
+  "external": {
+    "corpus_dir": "$CORPUS_DIR",
+    "assets_dir": "$ASSETS",
+    "output_dir": "$OUT",
+    "ffmpeg_dir": "$FFMPEG_DIR",
+    "uv_cache_dir": "$UV_CACHE_DIR",
+    "heavy_lock": "$HEAVY_LOCK",
+    "content_id_dir": "$CONTENT_ID_DIR",
+    "content_id_judge_version": "2026-12-21.1"
+  },
+  "rerun_commands": [
+    "PATH=$FFMPEG_DIR:$PATH UV_CACHE_DIR=$UV_CACHE_DIR flock $HEAVY_LOCK nice -n 10 uv run python -m video_uniq_engine.calibration sweep --manifest calibration/corpus/manifest.json --corpus-dir $CORPUS_DIR --cases calibration/cases/v0.5.0/combo.json --output-dir $OUT/sweep --split tune --no-contact-sheets",
+    "PATH=$FFMPEG_DIR:$PATH UV_CACHE_DIR=$UV_CACHE_DIR flock $HEAVY_LOCK nice -n 10 uv run python -m video_uniq_engine.calibration baseline --manifest calibration/corpus/manifest.json --corpus-dir $CORPUS_DIR --output-dir $OUT/baseline --split tune --copies 1 --renders-dir $OUT/sweep --judge-cmd \"uv run --directory $CONTENT_ID_DIR --no-sync content-id\" --timeout 120"
+  ]
+}

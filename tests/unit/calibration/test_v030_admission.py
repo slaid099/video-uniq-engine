@@ -80,7 +80,7 @@ def test_approval_hashes_reports_and_lists_every_approved_id() -> None:
     assert record["report_markdown_sha256"] == hashlib.sha256(SUMMARY_MD.read_bytes()).hexdigest()
     family_ids = sorted(entry["id"] for entry in summary["families"])
     assert record["approved_family_ids"] == family_ids
-    assert family_ids == sorted(family.id for family in FAMILIES)
+    assert set(family_ids) <= {family.id for family in FAMILIES}
     profile_ids = sorted(entry["profile_id"] for entry in summary["profiles"])
     assert record["approved_profile_ids"] == profile_ids
     _assert_forbidden(APPROVAL)
@@ -179,7 +179,7 @@ def test_self_blur_ladder_replaces_invalid_asset_album() -> None:
     assert params["pip_self_blur_scale_min"] == params["pip_self_blur_scale_max"] == 0.85
     assert {effect.name for effect in family.effects} == {"pip_composite"}
     assert "pip_dir" not in params
-    profile = resolve_profile("calib/pip-composite-8")
+    profile = resolve_profile("calib/pip-composite-38")
     assert {effect.name for effect in profile.effects} == {"pip_composite"}
     previous = visual["previous_asset_album"]
     assert previous["message_id"] == 1938
@@ -252,20 +252,22 @@ def test_format_policy_keeps_vertical_frame_and_rejects_changers() -> None:
     assert "1086x1926/1120x1960/1180x2020" in rejections["pad"]["reason"]
     effects = {effect.name for family in FAMILIES for effect in family.effects}
     options = {option for values in SLOT_OPTIONS.values() for option in values}
-    for effect in ("aspect_ratio_fill", "pad", "brightness_flicker", "audio_replace", "curves"):
+    for effect in ("aspect_ratio_fill", "pad", "brightness_flicker", "audio_replace"):
         assert effect not in effects
         assert not any(effect.replace("_", "-") in option for option in options)
 
 
-def test_default_approvals_point_at_v030_and_history_stays_loadable(
+def test_default_approvals_point_at_v050_and_history_stays_loadable(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """The default is v0.3.0; v0.1.0 and v0.2.0 still load through explicit paths."""
-    assert Path("calibration/approvals/v0.3.0.json") == DEFAULT_APPROVALS_PATH
+    """The default is v0.5.0; v0.1.0, v0.2.0 and v0.3.0 load through explicit paths."""
+    assert Path("calibration/approvals/v0.5.0.json") == DEFAULT_APPROVALS_PATH
     monkeypatch.chdir(ROOT)
-    assert load_approvals(DEFAULT_APPROVALS_PATH) == _approval()["approved_profile_ids"]
-    assert resolve_profiles(["calib/rotate-13"], DEFAULT_APPROVALS_PATH) == ["calib/rotate-13"]
-    for path in (V01_APPROVAL, V02_APPROVAL):
+    record = _load(ROOT / DEFAULT_APPROVALS_PATH)
+    loaded = load_approvals(DEFAULT_APPROVALS_PATH)
+    assert loaded == record["approved_profile_ids"]
+    assert resolve_profiles([loaded[0]], DEFAULT_APPROVALS_PATH) == [loaded[0]]
+    for path in (V01_APPROVAL, V02_APPROVAL, APPROVAL):
         record = _load(path)
         summary = _load(ROOT / record["report"])
         assert load_approvals(path) == record["approved_profile_ids"]

@@ -39,9 +39,16 @@ SLOT_OPTIONS: dict[str, tuple[str, ...]] = {
         "family/microgeometry",
         "family/rotate",
         "family/rotation-wobble",
+        "family/cascade-all-no-edge",
     ),
     "overlay": ("family/overlay-max", "family/pip-composite"),
-    "audio": ("family/audio", "family/audio-rate", "family/audio-midrange-echo"),
+    "audio": (
+        "family/audio",
+        "family/audio-rate",
+        "family/audio-midrange-echo",
+        "family/audio-modulation",
+        "family/audio-quiet-bed",
+    ),
     "segment_speed": ("family/segment-speed",),
     "speed": ("family/speed",),
     "frame_repeat": ("family/frame-repeat",),
@@ -64,7 +71,7 @@ def assemble_channel_profile(channel_id: str) -> Profile:
         index = _channel_hash(f"{channel_id}:{slot}") % len(options)
         chosen = options[index]
         if chosen is not None:
-            selected.extend(chosen)
+            selected.extend(_dedupe_effects(selected, chosen))
     if not selected:
         selected.extend(_fallback_effects(slot_effects))
     from video_uniq_engine.render.profiles import build_profile
@@ -129,6 +136,20 @@ def _validated_slot_effects() -> dict[str, tuple[tuple[ProfileEffect, ...], ...]
             effects.append(build_profile(family.id, family.effects).effects)
         resolved[slot] = tuple(effects)
     return resolved
+
+
+def _dedupe_effects(
+    selected: list[ProfileEffect],
+    incoming: tuple[ProfileEffect, ...],
+) -> list[ProfileEffect]:
+    """Return incoming effects whose names are not already selected.
+
+    The fixed slots were disjoint before v0.5.0. The approved video cascade
+    shares ``pip_composite`` with the overlay slot, so the earlier slot wins
+    and the later duplicate is dropped instead of failing the whole profile.
+    """
+    names = {effect.name for effect in selected}
+    return [effect for effect in incoming if effect.name not in names]
 
 
 def _fallback_effects(

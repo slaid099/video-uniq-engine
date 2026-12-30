@@ -1,4 +1,4 @@
-"""The explicit objective sweep matrix: 60 registry effects.
+"""The explicit objective sweep matrix: 61 registry effects.
 
 Every registry name appears exactly once. The three parameter vectors are a
 lower boundary, the donor defaults and an upper boundary; they are never a
@@ -48,6 +48,7 @@ EFFECT_NAMES: tuple[str, ...] = (
     "loudnorm",
     "audio_spectral_poison",
     "audio_time_warp",
+    "audio_quiet_bed",
     "audio_replace",
     "noise_main",
     "noise_dust",
@@ -111,6 +112,10 @@ _BOUNDS: dict[str, tuple[dict[str, Any], dict[str, Any]]] = {
         {"audio_time_warp_strength_min": 0.0, "audio_time_warp_strength_max": 0.0},
         {"audio_time_warp_strength_min": 1.0, "audio_time_warp_strength_max": 1.0},
     ),
+    "audio_quiet_bed": (
+        {"audio_quiet_bed_level_min": 0.10, "audio_quiet_bed_level_max": 0.10},
+        {"audio_quiet_bed_level_min": 0.25, "audio_quiet_bed_level_max": 0.25},
+    ),
     "aspect_ratio_fill": (
         {"target_width": 240, "target_height": 360},
         {"target_width": 480, "target_height": 360},
@@ -149,7 +154,7 @@ class SweepCase:
 
 
 def sweep_cases() -> tuple[SweepCase, ...]:
-    """Build the 60 effects times three valid parameter vectors."""
+    """Build the 61 effects times three valid parameter vectors."""
     cases: list[SweepCase] = []
     for name in EFFECT_NAMES:
         fixture = _FIXTURES.get(name, "synthetic_source")

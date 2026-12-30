@@ -55,6 +55,16 @@ def test_catalog_contains_each_audio_effect_exactly_once() -> None:
     assert EFFECT_REGISTRY["audio_replace"].group is None
 
 
+def test_quiet_bed_is_a_separate_audio_stage_and_not_the_merged_group() -> None:
+    """The standalone quiet bed is registered once without joining the chain."""
+    assert "audio_quiet_bed" in EFFECT_REGISTRY
+    assert "audio_quiet_bed" not in AUDIO_EFFECT_MODELS
+    assert EFFECT_REGISTRY["audio_quiet_bed"].group is None
+    assert len(EFFECT_REGISTRY) == 61
+    assert len(AUDIO_EFFECT_NAMES) == 14
+    assert EFFECT_REGISTRY["audio_time_warp"].group is None
+
+
 def test_main_chain_replays_the_donor_draw_order() -> None:
     """The shared ``seed + 250`` stream resolves values in donor order."""
     plan_context = context()

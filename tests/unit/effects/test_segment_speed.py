@@ -324,6 +324,7 @@ def test_registry_is_an_explicit_effect_dictionary() -> None:
         "loudnorm",
         "audio_spectral_poison",
         "audio_time_warp",
+        "audio_quiet_bed",
         "audio_replace",
         "encoding",
     }
@@ -339,6 +340,7 @@ def test_registry_is_an_explicit_effect_dictionary() -> None:
         "time_trim",
         "audio_replace",
         "audio_time_warp",
+        "audio_quiet_bed",
         "encoding",
     }
     assert EFFECT_REGISTRY["dct_perturb"].normalizes_geometry is True

@@ -12,6 +12,7 @@ from video_uniq_engine.schemas.effect.audio_params import (
     AudioNoiseParams,
     AudioPhaserParams,
     AudioPitchParams,
+    AudioQuietBedParams,
     AudioRateParams,
     AudioReplaceParams,
     AudioReverbParams,
@@ -267,3 +268,82 @@ def test_time_warp_strength_and_probability_accept_the_closed_interval() -> None
         0.0,
         1.0,
     )
+
+
+def test_quiet_bed_defaults_are_a_quiet_always_on_bed() -> None:
+    """The bed defaults to 17.5 percent and an always-open gate."""
+    params = AudioQuietBedParams()
+    assert params.audio_quiet_bed_enabled is True
+    assert (
+        params.audio_quiet_bed_probability_min,
+        params.audio_quiet_bed_probability_max,
+    ) == (1.0, 1.0)
+    assert (params.audio_quiet_bed_level_min, params.audio_quiet_bed_level_max) == (
+        0.175,
+        0.175,
+    )
+
+
+def test_quiet_bed_accepts_the_closed_level_and_probability_intervals() -> None:
+    """Both endpoints of 0.10..0.25 and 0.0..1.0 are valid."""
+    params = AudioQuietBedParams(
+        audio_quiet_bed_probability_min=0.0,
+        audio_quiet_bed_probability_max=1.0,
+        audio_quiet_bed_level_min=0.10,
+        audio_quiet_bed_level_max=0.25,
+    )
+    assert (params.audio_quiet_bed_level_min, params.audio_quiet_bed_level_max) == (0.10, 0.25)
+
+
+@pytest.mark.parametrize(
+    ("low", "high"),
+    [(0.20, 0.10), (0.10, 0.251), (0.099, 0.25)],
+)
+def test_quiet_bed_rejects_inverted_or_out_of_range_levels(low: float, high: float) -> None:
+    """A level outside 0.10..0.25 or an inverted pair is invalid."""
+    with pytest.raises(ValidationError):
+        AudioQuietBedParams(
+            audio_quiet_bed_level_min=low,
+            audio_quiet_bed_level_max=high,
+        )
+
+
+@pytest.mark.parametrize(
+    ("low", "high"),
+    [(0.8, 0.5), (-0.1, 1.0), (0.0, 1.1)],
+)
+def test_quiet_bed_rejects_invalid_probability_ranges(low: float, high: float) -> None:
+    """The probability gate stays on the closed 0.0..1.0 interval."""
+    with pytest.raises(ValidationError):
+        AudioQuietBedParams(
+            audio_quiet_bed_probability_min=low,
+            audio_quiet_bed_probability_max=high,
+        )
+
+
+@pytest.mark.parametrize("value", [True, False, float("nan"), float("inf"), float("-inf")])
+@pytest.mark.parametrize(
+    "field",
+    ["audio_quiet_bed_level_min", "audio_quiet_bed_level_max"],
+)
+def test_quiet_bed_level_rejects_bool_and_non_finite_values(
+    field: str,
+    value: object,
+) -> None:
+    """The bed level is a strict finite float inside 0.10..0.25."""
+    with pytest.raises(ValidationError):
+        AudioQuietBedParams.model_validate({field: value})
+
+
+@pytest.mark.parametrize("value", [True, False, float("nan"), float("inf"), float("-inf")])
+@pytest.mark.parametrize(
+    "field",
+    ["audio_quiet_bed_probability_min", "audio_quiet_bed_probability_max"],
+)
+def test_quiet_bed_probability_rejects_bool_and_non_finite_values(
+    field: str,
+    value: object,
+) -> None:
+    """The probability gate is a strict finite float inside 0.0..1.0."""
+    with pytest.raises(ValidationError):
+        AudioQuietBedParams.model_validate({field: value})

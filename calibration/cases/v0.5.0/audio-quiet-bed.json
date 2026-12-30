@@ -1,0 +1,58 @@
+{
+  "cases": [
+    {
+      "id": "audio-quiet-bed-weak",
+      "effects": [
+        {
+          "name": "audio_quiet_bed",
+          "params": {
+            "audio_quiet_bed_enabled": true,
+            "audio_quiet_bed_probability_min": 1.0,
+            "audio_quiet_bed_probability_max": 1.0,
+            "audio_quiet_bed_level_min": 0.1,
+            "audio_quiet_bed_level_max": 0.1
+          }
+        }
+      ],
+      "attempts": [
+        0
+      ]
+    },
+    {
+      "id": "audio-quiet-bed-medium",
+      "effects": [
+        {
+          "name": "audio_quiet_bed",
+          "params": {
+            "audio_quiet_bed_enabled": true,
+            "audio_quiet_bed_probability_min": 1.0,
+            "audio_quiet_bed_probability_max": 1.0,
+            "audio_quiet_bed_level_min": 0.175,
+            "audio_quiet_bed_level_max": 0.175
+          }
+        }
+      ],
+      "attempts": [
+        0
+      ]
+    },
+    {
+      "id": "audio-quiet-bed-strong",
+      "effects": [
+        {
+          "name": "audio_quiet_bed",
+          "params": {
+            "audio_quiet_bed_enabled": true,
+            "audio_quiet_bed_probability_min": 1.0,
+            "audio_quiet_bed_probability_max": 1.0,
+            "audio_quiet_bed_level_min": 0.25,
+            "audio_quiet_bed_level_max": 0.25
+          }
+        }
+      ],
+      "attempts": [
+        0
+      ]
+    }
+  ]
+}

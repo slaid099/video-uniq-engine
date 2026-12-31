@@ -21,7 +21,7 @@ from video_uniq_engine.schemas.job.models import RenderRequest
 pytestmark = [pytest.mark.live, pytest.mark.integration]
 
 _ROOT = Path(__file__).resolve().parents[3]
-_SUMMARY = _ROOT / "calibration" / "reports" / "v0.5.0" / "summary.json"
+_SUMMARY = _ROOT / "calibration" / "reports" / "v0.6.0" / "summary.json"
 _MANIFEST = _ROOT / "calibration" / "corpus" / "manifest.json"
 _CORPUS_ENV = "VIDEO_UNIQ_ENGINE_CORPUS_DIR"
 _REFERENCE_CLIP = "voice/53_02_04"
@@ -30,6 +30,7 @@ _MAX_OUTPUT_BYTES = 50_000_000
 
 def _profile_ids() -> list[str]:
     summary = json.loads(_SUMMARY.read_text(encoding="utf-8"))
+    assert summary["version"] == "v0.6.0"
     return [entry["profile_id"] for entry in summary["profiles"]]
 
 

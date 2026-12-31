@@ -5,7 +5,8 @@ The v0.1.0 ranges were validated on the 12-video real corpus at
 solo families were validated at ``calibration/reports/v0.2.0/evidence.json``
 (approved 2026-12-23). The v0.3.0 upper bounds were approved on 2026-12-27 and
 the SELF-BLUR album on 2026-12-28; the v0.5.0 levers were approved on
-2026-12-30. Evidence and approvals live under ``calibration``.
+2026-12-30; the v0.6.0 clean audio effects were approved on 2026-12-31.
+Evidence and approvals live under ``calibration``.
 """
 
 from __future__ import annotations
@@ -13,6 +14,7 @@ from __future__ import annotations
 from typing import Any
 
 from video_uniq_engine.render.profile_family_v050 import V050_FAMILIES
+from video_uniq_engine.render.profile_family_v060 import V060_FAMILIES
 from video_uniq_engine.schemas.job.models import ProfileEffect
 from video_uniq_engine.schemas.profile.models import ProfileFamily
 
@@ -296,4 +298,6 @@ FAMILIES: tuple[ProfileFamily, ...] = (
         evidence=_V03_EVIDENCE,
         description="SELF-BLUR without assets; scale upper bound 0.85, accepted 2026-12-28.",
     ),
-) + V050_FAMILIES
+    *V050_FAMILIES,
+    *V060_FAMILIES,
+)

@@ -15,7 +15,7 @@ from video_uniq_engine.calibration.baseline_common import (
     resolve_profiles,
 )
 from video_uniq_engine.effects import EFFECT_REGISTRY
-from video_uniq_engine.render.channel_profiles import CHANNEL_SLOTS, SLOT_OPTIONS
+from video_uniq_engine.render.channel_profiles import SLOT_OPTIONS
 from video_uniq_engine.render.profile_family_data import FAMILIES
 
 ROOT = Path(__file__).resolve().parents[3]
@@ -90,7 +90,10 @@ def test_approval_hashes_reports_and_lists_all_ids() -> None:
     assert record["report_markdown"] == "calibration/reports/v0.5.0/summary.md"
     assert record["report_markdown_sha256"] == hashlib.sha256(SUMMARY_MD.read_bytes()).hexdigest()
     approved = sorted(family.id for family in FAMILIES if family.status == "approved")
-    assert record["approved_family_ids"] == approved
+    frozen_families = sorted(entry["id"] for entry in _load(SUMMARY_JSON)["families"])
+    assert len(frozen_families) == 21
+    assert record["approved_family_ids"] == frozen_families
+    assert set(frozen_families) <= set(approved)
     assert record["approved_profile_ids"] == sorted(
         entry["profile_id"] for entry in summary["profiles"]
     )
@@ -219,7 +222,9 @@ def test_audio_levers_record_all_three_outcomes() -> None:
 
 def test_family_ranges_span_engine_min_to_approved_maximum() -> None:
     """The cascade is pinned to album values; audio levers keep their ranges."""
-    assert len(FAMILIES) == 21
+    frozen = {entry["id"] for entry in _load(SUMMARY_JSON)["families"]}
+    approved = {family.id for family in FAMILIES if family.status == "approved"}
+    assert len(frozen) == 21 and frozen <= approved
     assert {family.status for family in FAMILIES} == {"approved"}
     params = _params(VIDEO)
     assert (params["brightness"]["brightness_min"], params["brightness"]["brightness_max"]) == (
@@ -254,10 +259,19 @@ def test_slots_families_and_approval_exclude_rejected_effects() -> None:
     options = {option for values in SLOT_OPTIONS.values() for option in values}
     assert options <= approved
     assert SLOT_OPTIONS["microgeometry"][-1] == VIDEO
-    assert SLOT_OPTIONS["audio"][-2:] == (MODULATION, QUIET_BED)
+    assert SLOT_OPTIONS["audio"][:5] == (
+        "family/audio",
+        "family/audio-rate",
+        "family/audio-midrange-echo",
+        MODULATION,
+        QUIET_BED,
+    )
     summary = _load(SUMMARY_JSON)
-    assert summary["slots"] == {slot: list(SLOT_OPTIONS[slot]) for slot in CHANNEL_SLOTS}
-    assert {entry["id"] for entry in summary["families"]} == approved
+    assert summary["slots"] == {
+        slot: list(SLOT_OPTIONS[slot][: len(options)]) for slot, options in summary["slots"].items()
+    }
+    frozen_families = {entry["id"] for entry in summary["families"]}
+    assert len(frozen_families) == 21 and frozen_families <= approved
     names = {effect.name for family in FAMILIES for effect in family.effects}
     for effect in ("audio_time_warp", "edge_detect", "audio_replace", "audio_noise"):
         assert effect not in names and effect not in options
@@ -265,15 +279,20 @@ def test_slots_families_and_approval_exclude_rejected_effects() -> None:
     assert all(effect.name != "audio_time_warp" for family in FAMILIES for effect in family.effects)
 
 
-def test_default_approvals_catalog_and_skill_document_v050(
+def test_default_approvals_catalog_and_skill_keep_v050_history(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """Default is v0.5.0; the catalog keeps every v0.5.0 effect and the skill does too."""
-    assert Path("calibration/approvals/v0.5.0.json") == DEFAULT_APPROVALS_PATH
+    """The default moved to v0.6.0; the v0.5.0 record still loads explicitly."""
+    assert Path("calibration/approvals/v0.6.0.json") == DEFAULT_APPROVALS_PATH
     assert not (ROOT / "calibration" / "approvals" / "v0.4.0.json").exists()
     monkeypatch.chdir(ROOT)
-    assert load_approvals(DEFAULT_APPROVALS_PATH) == _approval()["approved_profile_ids"]
-    assert resolve_profiles(["calib/rotate-18"], DEFAULT_APPROVALS_PATH) == ["calib/rotate-18"]
+    v050 = ROOT / "calibration" / "approvals" / "v0.5.0.json"
+    assert load_approvals(v050) == _load(v050)["approved_profile_ids"]
+    assert resolve_profiles(["calib/rotate-18"], v050) == ["calib/rotate-18"]
+    assert (
+        load_approvals(DEFAULT_APPROVALS_PATH)
+        == _load(DEFAULT_APPROVALS_PATH)["approved_profile_ids"]
+    )
     for version in ("v0.1.0", "v0.2.0", "v0.3.0"):
         path = ROOT / "calibration" / "approvals" / f"{version}.json"
         assert load_approvals(path) == _load(path)["approved_profile_ids"]

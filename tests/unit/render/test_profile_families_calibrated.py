@@ -83,6 +83,12 @@ _V050_FAMILY_IDS = {
     "family/audio-modulation",
     "family/audio-quiet-bed",
 }
+_V060_FAMILY_IDS = {
+    "family/audio-chorus",
+    "family/audio-flanger",
+    "family/audio-compression",
+    "family/audio-modulation-quiet-bed",
+}
 _FORBIDDEN_SIMILARITY = (
     "ss" + "im",
     "ps" + "nr",
@@ -106,6 +112,8 @@ def _family_evidence_matches(family: Any) -> bool:
         expected = "calibration/reports/v0.3.0/evidence.json"
     elif family.id in _V050_FAMILY_IDS:
         expected = "calibration/reports/v0.5.0/evidence.json"
+    elif family.id in _V060_FAMILY_IDS:
+        expected = "calibration/reports/v0.6.0/evidence.json"
     elif family.id in _V020_FAMILY_IDS:
         expected = "calibration/reports/v0.2.0/evidence.json"
     else:
@@ -131,6 +139,7 @@ def test_calibrated_families_are_approved_with_existing_evidence() -> None:
             "calibration/reports/v0.2.0/evidence.json",
             "calibration/reports/v0.3.0/evidence.json",
             "calibration/reports/v0.5.0/evidence.json",
+            "calibration/reports/v0.6.0/evidence.json",
         }
         assert _family_evidence_matches(family)
         built = build_profile(family.id, family.effects)
@@ -213,6 +222,8 @@ def test_installed_package_resolves_evidence_from_packaged_reports(
         ("v0.3.0", "summary.json"),
         ("v0.5.0", "evidence.json"),
         ("v0.5.0", "summary.json"),
+        ("v0.6.0", "evidence.json"),
+        ("v0.6.0", "summary.json"),
     ):
         packaged = package_root / "calibration" / "reports" / version / name
         packaged.parent.mkdir(parents=True, exist_ok=True)
@@ -262,16 +273,20 @@ def test_summary_describes_current_families_and_fixed_slots() -> None:
     assert summary["version"] == "v0.5.0"
     assert summary["corpus_manifest"] == "calibration/corpus/manifest.json"
     assert summary["evidence"] == "calibration/reports/v0.5.0/evidence.json"
-    assert summary["slots"] == {slot: list(SLOT_OPTIONS[slot]) for slot in CHANNEL_SLOTS}
+    assert summary["slots"] == {
+        slot: list(SLOT_OPTIONS[slot][: len(options)]) for slot, options in summary["slots"].items()
+    }
     approved = {family.id for family in profile_families.FAMILIES if family.status == "approved"}
     slots = {option for options in summary["slots"].values() for option in options}
     assert slots <= approved
     assert not slots & _COMBINED_FAMILY_IDS
     assert summary["slots"]["overlay"]
     summary_families = {entry["id"]: entry for entry in summary["families"]}
-    assert set(summary_families) == {family.id for family in profile_families.FAMILIES}
-    for family in profile_families.FAMILIES:
-        entry = summary_families[family.id]
+    families = {family.id: family for family in profile_families.FAMILIES}
+    assert len(summary_families) == 21
+    assert set(summary_families) <= set(families)
+    for family_id, entry in summary_families.items():
+        family = families[family_id]
         assert entry["status"] == "approved"
         assert entry["evidence"] == family.evidence
         assert entry["budget"] == family.budget
@@ -283,7 +298,7 @@ def test_summary_profiles_generate_deterministically_inside_family_bounds() -> N
     """The summary ids cover every family and include two overlay profiles."""
     summary = _summary()
     entries = {entry["profile_id"]: entry for entry in summary["profiles"]}
-    assert len(entries) >= len(profile_families.FAMILIES)
+    assert len(entries) >= len(summary["families"]) == 21
     families = {family.id: family for family in profile_families.FAMILIES}
     recipes: set[str] = set()
     covered: set[str] = set()
@@ -322,7 +337,7 @@ def test_summary_profiles_generate_deterministically_inside_family_bounds() -> N
         if overlay is not None and overlay.params["overlay_probability_min"] > 0.0:
             overlay_profiles.append(entry)
     assert len(recipes) == len(entries)
-    assert covered == set(families)
+    assert covered == {entry["id"] for entry in summary["families"]}
     assert len(overlay_profiles) >= 2
     for entry in overlay_profiles:
         family = families[entry["family_id"]]
@@ -396,11 +411,11 @@ def test_v020_approval_record_stays_frozen_and_consistent() -> None:
             assert not set(value) & {"metrics", "ssim", "psnr"}
 
 
-def test_default_approvals_load_v050_and_resolve_its_profiles(
+def test_default_approvals_load_v060_and_resolve_its_profiles(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """The default approval path points at v0.5.0 and resolves its profile list."""
-    assert Path("calibration/approvals/v0.5.0.json") == DEFAULT_APPROVALS_PATH
+    """The default approval path points at v0.6.0 and resolves its profile list."""
+    assert Path("calibration/approvals/v0.6.0.json") == DEFAULT_APPROVALS_PATH
     monkeypatch.chdir(ROOT)
     record = _load(ROOT / DEFAULT_APPROVALS_PATH)
     loaded = load_approvals(DEFAULT_APPROVALS_PATH)
@@ -409,10 +424,13 @@ def test_default_approvals_load_v050_and_resolve_its_profiles(
     assert resolve_profiles([loaded[0]], DEFAULT_APPROVALS_PATH) == [loaded[0]]
     with pytest.raises(EngineError):
         resolve_profiles(["calib/not-approved"], DEFAULT_APPROVALS_PATH)
-    for approval in (V01_APPROVAL_PATH, V02_APPROVAL_PATH):
+    for approval in (
+        V01_APPROVAL_PATH,
+        V02_APPROVAL_PATH,
+        ROOT / "calibration" / "approvals" / "v0.3.0.json",
+        ROOT / "calibration" / "approvals" / "v0.5.0.json",
+    ):
         assert load_approvals(approval) == _load(approval)["approved_profile_ids"]
-    v03 = ROOT / "calibration" / "approvals" / "v0.3.0.json"
-    assert load_approvals(v03) == _load(v03)["approved_profile_ids"]
 
 
 def test_overlay_profiles_prepare_a_temporary_manifest_without_invalid_job(

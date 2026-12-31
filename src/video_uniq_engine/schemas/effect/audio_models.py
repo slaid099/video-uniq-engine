@@ -9,6 +9,7 @@ __all__ = [
     "AudioChain",
     "AudioDraw",
     "ChorusPlan",
+    "FlangerPlan",
     "ModulationPlan",
     "NoisePlan",
     "QuietBedPlan",
@@ -37,6 +38,17 @@ class ChorusPlan:
     depth: float
     rate: float
     delay_ms: float
+    mix: float
+
+
+@dataclass(frozen=True)
+class FlangerPlan:
+    """Resolved depth, rate, delay, feedback and wet mix of one flanger stage."""
+
+    depth: float
+    rate: float
+    delay_ms: float
+    feedback: float
     mix: float
 
 

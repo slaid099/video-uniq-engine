@@ -182,6 +182,7 @@ def test_seed_offsets_match_the_donor() -> None:
         "audio_quiet_bed": 1520,
         "audio_modulation": 1530,
         "audio_chorus": 1540,
+        "audio_flanger": 1550,
         "encoding": 1400,
     }
 

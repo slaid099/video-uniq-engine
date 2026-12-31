@@ -9,6 +9,7 @@ from video_uniq_engine.schemas.effect.audio_params import (
     AudioBassParams,
     AudioChorusParams,
     AudioEchoParams,
+    AudioFlangerParams,
     AudioMidrangeParams,
     AudioModulationParams,
     AudioNoiseParams,
@@ -248,6 +249,112 @@ def test_chorus_rejects_bool_and_non_finite_values(field: str, value: object) ->
     """Every chorus amount and gate is a strict finite float."""
     with pytest.raises(ValidationError):
         AudioChorusParams.model_validate({field: value})
+
+
+def test_flanger_defaults_follow_the_natural_windows() -> None:
+    """The clean flanger defaults to the middle of every natural window."""
+    params = AudioFlangerParams()
+    assert params.audio_flanger_enabled is True
+    assert (
+        params.audio_flanger_probability_min,
+        params.audio_flanger_probability_max,
+    ) == (1.0, 1.0)
+    assert (
+        params.audio_flanger_channel_skip_min,
+        params.audio_flanger_channel_skip_max,
+    ) == (0.0, 0.0)
+    assert (params.audio_flanger_depth_min, params.audio_flanger_depth_max) == (0.35, 0.35)
+    assert (params.audio_flanger_rate_min, params.audio_flanger_rate_max) == (0.5, 0.5)
+    assert (
+        params.audio_flanger_delay_ms_min,
+        params.audio_flanger_delay_ms_max,
+    ) == (3.0, 3.0)
+    assert (
+        params.audio_flanger_feedback_min,
+        params.audio_flanger_feedback_max,
+    ) == (0.3, 0.3)
+    assert (params.audio_flanger_mix_min, params.audio_flanger_mix_max) == (0.3, 0.3)
+
+
+def test_flanger_accepts_every_natural_endpoint() -> None:
+    """Depth, rate, delay, feedback and mix accept both schema endpoints."""
+    params = AudioFlangerParams(
+        audio_flanger_depth_min=0.1,
+        audio_flanger_depth_max=0.7,
+        audio_flanger_rate_min=0.1,
+        audio_flanger_rate_max=5.0,
+        audio_flanger_delay_ms_min=1.0,
+        audio_flanger_delay_ms_max=10.0,
+        audio_flanger_feedback_min=0.0,
+        audio_flanger_feedback_max=0.7,
+        audio_flanger_mix_min=0.1,
+        audio_flanger_mix_max=0.5,
+    )
+    assert (params.audio_flanger_depth_min, params.audio_flanger_depth_max) == (0.1, 0.7)
+    assert (params.audio_flanger_rate_min, params.audio_flanger_rate_max) == (0.1, 5.0)
+    assert (params.audio_flanger_delay_ms_min, params.audio_flanger_delay_ms_max) == (1.0, 10.0)
+    assert (params.audio_flanger_feedback_min, params.audio_flanger_feedback_max) == (0.0, 0.7)
+    assert (params.audio_flanger_mix_min, params.audio_flanger_mix_max) == (0.1, 0.5)
+
+
+@pytest.mark.parametrize(
+    ("field", "value"),
+    [
+        ("audio_flanger_depth_min", 0.09),
+        ("audio_flanger_depth_max", 0.71),
+        ("audio_flanger_rate_min", 0.09),
+        ("audio_flanger_rate_max", 5.01),
+        ("audio_flanger_delay_ms_min", 0.99),
+        ("audio_flanger_delay_ms_max", 10.01),
+        ("audio_flanger_feedback_min", -0.01),
+        ("audio_flanger_feedback_max", 0.71),
+        ("audio_flanger_mix_min", 0.09),
+        ("audio_flanger_mix_max", 0.51),
+        ("audio_flanger_probability_min", -0.01),
+        ("audio_flanger_probability_max", 1.01),
+        ("audio_flanger_channel_skip_min", -0.01),
+        ("audio_flanger_channel_skip_max", 1.01),
+    ],
+)
+def test_flanger_rejects_values_outside_the_natural_windows(field: str, value: float) -> None:
+    """Every flanger field stays on its documented natural interval."""
+    with pytest.raises(ValidationError):
+        AudioFlangerParams.model_validate({field: value})
+
+
+@pytest.mark.parametrize("value", [True, False, float("nan"), float("inf"), float("-inf")])
+@pytest.mark.parametrize(
+    "field",
+    [
+        "audio_flanger_depth_min",
+        "audio_flanger_depth_max",
+        "audio_flanger_rate_min",
+        "audio_flanger_rate_max",
+        "audio_flanger_delay_ms_min",
+        "audio_flanger_delay_ms_max",
+        "audio_flanger_feedback_min",
+        "audio_flanger_feedback_max",
+        "audio_flanger_mix_min",
+        "audio_flanger_mix_max",
+        "audio_flanger_probability_min",
+        "audio_flanger_probability_max",
+        "audio_flanger_channel_skip_min",
+        "audio_flanger_channel_skip_max",
+    ],
+)
+def test_flanger_rejects_bool_and_non_finite_values(field: str, value: object) -> None:
+    """Every flanger amount and gate is a strict finite float."""
+    with pytest.raises(ValidationError):
+        AudioFlangerParams.model_validate({field: value})
+
+
+def test_flanger_rejects_an_inverted_range() -> None:
+    """A min above its paired max is rejected before planning."""
+    with pytest.raises(ValidationError):
+        AudioFlangerParams(
+            audio_flanger_depth_min=0.6,
+            audio_flanger_depth_max=0.4,
+        )
 
 
 def test_replace_defaults_and_policy() -> None:

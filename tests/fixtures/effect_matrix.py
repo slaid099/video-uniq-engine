@@ -1,4 +1,4 @@
-"""The explicit objective sweep matrix: 63 registry effects.
+"""The explicit objective sweep matrix: 64 registry effects.
 
 Every registry name appears exactly once. The three parameter vectors are a
 lower boundary, the donor defaults and an upper boundary; they are never a
@@ -51,6 +51,7 @@ EFFECT_NAMES: tuple[str, ...] = (
     "audio_quiet_bed",
     "audio_modulation",
     "audio_chorus",
+    "audio_flanger",
     "audio_replace",
     "noise_main",
     "noise_dust",
@@ -166,6 +167,32 @@ _BOUNDS: dict[str, tuple[dict[str, Any], dict[str, Any]]] = {
             "audio_chorus_mix_max": 0.5,
         },
     ),
+    "audio_flanger": (
+        {
+            "audio_flanger_depth_min": 0.1,
+            "audio_flanger_depth_max": 0.1,
+            "audio_flanger_rate_min": 0.1,
+            "audio_flanger_rate_max": 0.1,
+            "audio_flanger_delay_ms_min": 1.0,
+            "audio_flanger_delay_ms_max": 1.0,
+            "audio_flanger_feedback_min": 0.0,
+            "audio_flanger_feedback_max": 0.0,
+            "audio_flanger_mix_min": 0.1,
+            "audio_flanger_mix_max": 0.1,
+        },
+        {
+            "audio_flanger_depth_min": 0.7,
+            "audio_flanger_depth_max": 0.7,
+            "audio_flanger_rate_min": 5.0,
+            "audio_flanger_rate_max": 5.0,
+            "audio_flanger_delay_ms_min": 10.0,
+            "audio_flanger_delay_ms_max": 10.0,
+            "audio_flanger_feedback_min": 0.7,
+            "audio_flanger_feedback_max": 0.7,
+            "audio_flanger_mix_min": 0.5,
+            "audio_flanger_mix_max": 0.5,
+        },
+    ),
     "aspect_ratio_fill": (
         {"target_width": 240, "target_height": 360},
         {"target_width": 480, "target_height": 360},
@@ -204,7 +231,7 @@ class SweepCase:
 
 
 def sweep_cases() -> tuple[SweepCase, ...]:
-    """Build the 63 effects times three valid parameter vectors."""
+    """Build the 64 effects times three valid parameter vectors."""
     cases: list[SweepCase] = []
     for name in EFFECT_NAMES:
         fixture = _FIXTURES.get(name, "synthetic_source")

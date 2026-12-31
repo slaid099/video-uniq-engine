@@ -9,6 +9,7 @@ __all__ = [
     "AudioChain",
     "AudioDraw",
     "ChorusPlan",
+    "CompressionPlan",
     "FlangerPlan",
     "ModulationPlan",
     "NoisePlan",
@@ -39,6 +40,17 @@ class ChorusPlan:
     rate: float
     delay_ms: float
     mix: float
+
+
+@dataclass(frozen=True)
+class CompressionPlan:
+    """Resolved threshold, ratio, attack, release and makeup of one stage."""
+
+    threshold_db: float
+    ratio: float
+    attack_ms: float
+    release_ms: float
+    makeup_db: float
 
 
 @dataclass(frozen=True)

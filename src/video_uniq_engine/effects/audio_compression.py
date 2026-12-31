@@ -14,12 +14,11 @@ not a pre-pass.
 from __future__ import annotations
 
 import random
-from dataclasses import dataclass
 
 from video_uniq_engine.effects.audio_draws import draw_gates
 from video_uniq_engine.effects.audio_stage import channel_layout, plan_audio_stage
 from video_uniq_engine.effects.params import effect_rng
-from video_uniq_engine.schemas.effect.audio_models import AudioDraw
+from video_uniq_engine.schemas.effect.audio_models import AudioDraw, CompressionPlan
 from video_uniq_engine.schemas.effect.audio_params import AudioCompressionParams
 from video_uniq_engine.schemas.effect.models import EffectContext, EffectPlan
 from video_uniq_engine.schemas.result.models import AppliedEffect
@@ -36,17 +35,6 @@ EFFECT_NAME = "audio_compression"
 _FALLBACK_SAMPLE_RATE = 48000
 _KNEE_DB = 2.88
 _LIMITER_LIMIT = 0.95
-
-
-@dataclass(frozen=True)
-class CompressionPlan:
-    """Resolved threshold, ratio, attack, release and makeup of one stage."""
-
-    threshold_db: float
-    ratio: float
-    attack_ms: float
-    release_ms: float
-    makeup_db: float
 
 
 def draw_compression(

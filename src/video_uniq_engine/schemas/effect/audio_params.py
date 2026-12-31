@@ -15,6 +15,7 @@ from pydantic import Field, field_validator, model_validator
 
 from video_uniq_engine.schemas.effect.audio_clean_params import (
     AudioChorusParams,
+    AudioCompressionParams,
     AudioFlangerParams,
 )
 from video_uniq_engine.schemas.effect.range import RangeModel
@@ -220,32 +221,6 @@ class AudioModulationParams(RangeModel):
     audio_modulation_reverb_room_max: float = Field(default=0.3, ge=0.0, le=0.7, strict=True)
     audio_modulation_compression_ratio_min: float = Field(default=3.0, ge=2.0, le=6.0, strict=True)
     audio_modulation_compression_ratio_max: float = Field(default=3.0, ge=2.0, le=6.0, strict=True)
-
-
-class AudioCompressionParams(RangeModel):
-    """Parameters of the clean ``audio_compression`` dynamics effect.
-
-    Every range follows the natural compressor window: threshold
-    ``-30.0..-5.0`` dB, ratio ``1.5..6.0``, attack ``5.0..50.0`` ms, release
-    ``50.0..400.0`` ms and makeup gain ``0.0..6.0`` dB. ``probability`` and
-    ``channel_skip`` are application gates only; neither changes the amount.
-    """
-
-    audio_compression_enabled: bool = True
-    audio_compression_probability_min: float = Field(default=1.0, ge=0.0, le=1.0, strict=True)
-    audio_compression_probability_max: float = Field(default=1.0, ge=0.0, le=1.0, strict=True)
-    audio_compression_channel_skip_min: float = Field(default=0.0, ge=0.0, le=1.0, strict=True)
-    audio_compression_channel_skip_max: float = Field(default=0.0, ge=0.0, le=1.0, strict=True)
-    audio_compression_threshold_db_min: float = Field(default=-18.0, ge=-30.0, le=-5.0, strict=True)
-    audio_compression_threshold_db_max: float = Field(default=-18.0, ge=-30.0, le=-5.0, strict=True)
-    audio_compression_ratio_min: float = Field(default=3.0, ge=1.5, le=6.0, strict=True)
-    audio_compression_ratio_max: float = Field(default=3.0, ge=1.5, le=6.0, strict=True)
-    audio_compression_attack_ms_min: float = Field(default=10.0, ge=5.0, le=50.0, strict=True)
-    audio_compression_attack_ms_max: float = Field(default=10.0, ge=5.0, le=50.0, strict=True)
-    audio_compression_release_ms_min: float = Field(default=120.0, ge=50.0, le=400.0, strict=True)
-    audio_compression_release_ms_max: float = Field(default=120.0, ge=50.0, le=400.0, strict=True)
-    audio_compression_makeup_db_min: float = Field(default=0.0, ge=0.0, le=6.0, strict=True)
-    audio_compression_makeup_db_max: float = Field(default=0.0, ge=0.0, le=6.0, strict=True)
 
 
 class LoudnormParams(RangeModel):

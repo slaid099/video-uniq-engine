@@ -13,12 +13,17 @@ from typing import Literal, Self
 
 from pydantic import Field, field_validator, model_validator
 
+from video_uniq_engine.schemas.effect.audio_clean_params import (
+    AudioChorusParams,
+    AudioFlangerParams,
+)
 from video_uniq_engine.schemas.effect.range import RangeModel
 
 __all__ = [
     "AudioBassParams",
     "AudioChorusParams",
     "AudioEchoParams",
+    "AudioFlangerParams",
     "AudioMidrangeParams",
     "AudioModulationParams",
     "AudioNoiseParams",
@@ -187,24 +192,6 @@ class AudioQuietBedParams(RangeModel):
     audio_quiet_bed_probability_max: float = Field(default=1.0, ge=0.0, le=1.0, strict=True)
     audio_quiet_bed_level_min: float = Field(default=0.175, ge=0.10, le=0.25, strict=True)
     audio_quiet_bed_level_max: float = Field(default=0.175, ge=0.10, le=0.25, strict=True)
-
-
-class AudioChorusParams(RangeModel):
-    """Parameters of the clean ``audio_chorus`` effect."""
-
-    audio_chorus_enabled: bool = True
-    audio_chorus_probability_min: float = Field(default=1.0, ge=0.0, le=1.0, strict=True)
-    audio_chorus_probability_max: float = Field(default=1.0, ge=0.0, le=1.0, strict=True)
-    audio_chorus_channel_skip_min: float = Field(default=0.0, ge=0.0, le=1.0, strict=True)
-    audio_chorus_channel_skip_max: float = Field(default=0.0, ge=0.0, le=1.0, strict=True)
-    audio_chorus_depth_min: float = Field(default=0.4, ge=0.1, le=0.7, strict=True)
-    audio_chorus_depth_max: float = Field(default=0.4, ge=0.1, le=0.7, strict=True)
-    audio_chorus_rate_min: float = Field(default=1.0, ge=0.1, le=5.0, strict=True)
-    audio_chorus_rate_max: float = Field(default=1.0, ge=0.1, le=5.0, strict=True)
-    audio_chorus_delay_ms_min: float = Field(default=15.0, ge=5.0, le=40.0, strict=True)
-    audio_chorus_delay_ms_max: float = Field(default=15.0, ge=5.0, le=40.0, strict=True)
-    audio_chorus_mix_min: float = Field(default=0.3, ge=0.1, le=0.5, strict=True)
-    audio_chorus_mix_max: float = Field(default=0.3, ge=0.1, le=0.5, strict=True)
 
 
 class AudioModulationParams(RangeModel):

@@ -13,6 +13,8 @@ from dataclasses import replace
 from video_uniq_engine.effects.audio import AUDIO_EFFECT_DEFINITIONS
 from video_uniq_engine.effects.audio_chorus import EFFECT_NAME as CHORUS_NAME
 from video_uniq_engine.effects.audio_chorus import plan_audio_chorus
+from video_uniq_engine.effects.audio_flanger import EFFECT_NAME as FLANGER_NAME
+from video_uniq_engine.effects.audio_flanger import plan_audio_flanger
 from video_uniq_engine.effects.audio_modulation import (
     EFFECT_NAME as MODULATION_NAME,
 )
@@ -62,6 +64,7 @@ from video_uniq_engine.effects.texture import (
 from video_uniq_engine.effects.time_trim import plan_time_trim
 from video_uniq_engine.schemas.effect.audio_params import (
     AudioChorusParams,
+    AudioFlangerParams,
     AudioModulationParams,
     AudioQuietBedParams,
     AudioReplaceParams,
@@ -106,6 +109,7 @@ EFFECT_REGISTRY: dict[str, EffectDefinition] = {
     TIME_WARP_NAME: EffectDefinition(AudioTimeWarpParams, plan_audio_time_warp),
     MODULATION_NAME: EffectDefinition(AudioModulationParams, plan_audio_modulation),
     CHORUS_NAME: EffectDefinition(AudioChorusParams, plan_audio_chorus),
+    FLANGER_NAME: EffectDefinition(AudioFlangerParams, plan_audio_flanger),
     QUIET_BED_NAME: EffectDefinition(AudioQuietBedParams, plan_audio_quiet_bed),
     REPLACE_NAME: EffectDefinition(AudioReplaceParams, plan_audio_replace),
     **TEXTURE_EFFECT_DEFINITIONS,

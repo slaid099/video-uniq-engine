@@ -16,7 +16,7 @@ from video_uniq_engine.utils.ffmpeg import probe_media
 
 pytestmark = pytest.mark.integration
 
-RELEASE_VERSION = "0.5.0"
+RELEASE_VERSION = "0.6.0"
 
 UNIQ_SEGMENT_SPEED_V1_RECIPE_VERSION = (
     "460a14ae91839aa7c0fb1b636fa83685bcc558342ae3c0b2d21ef221ac0d48c6"

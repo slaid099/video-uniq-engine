@@ -179,10 +179,7 @@ class AudioTimeWarpParams(RangeModel):
 class AudioQuietBedParams(RangeModel):
     """Parameters of the clean ``audio_quiet_bed`` music pad.
 
-    ``level`` is the linear mix weight of the synthesized bed against the
-    original track, which always stays at weight ``1.0``. The 0.10..0.25
-    interval keeps the bed quiet while the source speech remains dominant.
-    ``probability`` is only an application gate and never a volume.
+    ``level`` mixes against the original at ``1.0``; ``probability`` is a gate.
     """
 
     audio_quiet_bed_enabled: bool = True
@@ -193,15 +190,7 @@ class AudioQuietBedParams(RangeModel):
 
 
 class AudioChorusParams(RangeModel):
-    """Parameters of the clean ``audio_chorus`` effect.
-
-    The effect adds a deterministic modulated copy of the source track below
-    the untouched original. ``depth`` follows the natural 0.1..0.7 chorus
-    window, ``rate`` stays inside 0.1..5.0 Hz, ``delay_ms`` inside 5.0..40.0 ms
-    and the wet ``mix`` weight inside 0.1..0.5, so the dry track always
-    dominates. ``probability`` and ``channel_skip`` are application gates only
-    and never scale the modulation amount.
-    """
+    """Parameters of the clean ``audio_chorus`` effect."""
 
     audio_chorus_enabled: bool = True
     audio_chorus_probability_min: float = Field(default=1.0, ge=0.0, le=1.0, strict=True)

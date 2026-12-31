@@ -31,6 +31,7 @@ from video_uniq_engine.schemas.effect.audio_params import (
 
 __all__ = [
     "AudioDraw",
+    "draw_gates",
     "draw_loudnorm",
     "draw_noise",
     "draw_phaser",
@@ -219,6 +220,33 @@ def draw_spectral(
         sample_rate=sample_rate,
         channel_layout=channel_layout,
         duration=duration,
+    )
+
+
+def draw_gates(
+    rng: random.Random,
+    *,
+    probability_min: float,
+    probability_max: float,
+    channel_skip_min: float,
+    channel_skip_max: float,
+) -> tuple[float, float, float, float, dict[str, float | int | str]]:
+    """Draw both application gates without consuming their parameter stream."""
+    probability = rng.uniform(probability_min, probability_max)
+    roll = rng.random()
+    skip_threshold = rng.uniform(channel_skip_min, channel_skip_max)
+    skip_roll = rng.random()
+    return (
+        probability,
+        roll,
+        skip_threshold,
+        skip_roll,
+        {
+            "probability": round(probability, 6),
+            "roll": round(roll, 6),
+            "channel_skip": round(skip_threshold, 6),
+            "channel_skip_roll": round(skip_roll, 6),
+        },
     )
 
 

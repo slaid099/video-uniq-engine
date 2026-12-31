@@ -16,12 +16,12 @@ from __future__ import annotations
 
 import random
 
-from video_uniq_engine.effects.audio_stage import channel_layout
+from video_uniq_engine.effects.audio_draws import draw_gates
+from video_uniq_engine.effects.audio_stage import channel_layout, plan_audio_stage
 from video_uniq_engine.effects.params import effect_rng
 from video_uniq_engine.schemas.effect.audio_models import AudioDraw, ChorusPlan
 from video_uniq_engine.schemas.effect.audio_params import AudioChorusParams
 from video_uniq_engine.schemas.effect.models import EffectContext, EffectPlan
-from video_uniq_engine.schemas.qc.models import QcProfile
 from video_uniq_engine.schemas.result.models import AppliedEffect
 
 __all__ = [
@@ -51,7 +51,13 @@ def draw_chorus(
     """
     if not params.audio_chorus_enabled:
         return AudioDraw(resolved={"enabled": False}, reason="disabled_by_default"), None
-    probability, roll, skip_threshold, skip_roll, resolved = _draw_gates(params, rng)
+    probability, roll, skip_threshold, skip_roll, resolved = draw_gates(
+        rng,
+        probability_min=params.audio_chorus_probability_min,
+        probability_max=params.audio_chorus_probability_max,
+        channel_skip_min=params.audio_chorus_channel_skip_min,
+        channel_skip_max=params.audio_chorus_channel_skip_max,
+    )
     if roll >= probability:
         return AudioDraw(resolved=resolved, reason="probability_skip"), None
     if skip_roll < skip_threshold:
@@ -65,35 +71,6 @@ def draw_chorus(
         audio="modify",
     )
     return AudioDraw(resolved=resolved, applied=True), plan
-
-
-def _draw_gates(
-    params: AudioChorusParams,
-    rng: random.Random,
-) -> tuple[float, float, float, float, dict[str, float | int | str]]:
-    """Draw both application gates without consuming the parameter stream."""
-    probability = rng.uniform(
-        params.audio_chorus_probability_min,
-        params.audio_chorus_probability_max,
-    )
-    roll = rng.random()
-    skip_threshold = rng.uniform(
-        params.audio_chorus_channel_skip_min,
-        params.audio_chorus_channel_skip_max,
-    )
-    skip_roll = rng.random()
-    return (
-        probability,
-        roll,
-        skip_threshold,
-        skip_roll,
-        {
-            "probability": round(probability, 6),
-            "roll": round(roll, 6),
-            "channel_skip": round(skip_threshold, 6),
-            "channel_skip_roll": round(skip_roll, 6),
-        },
-    )
 
 
 def _draw_plan(params: AudioChorusParams, rng: random.Random) -> ChorusPlan:
@@ -124,7 +101,7 @@ def plan_audio_chorus(context: EffectContext, params: AudioChorusParams) -> Effe
     """Build the audio-only dry/wet stage, or an explicit skip for no audio."""
     data = params.model_dump(mode="json")
     if not context.has_audio or not context.source.has_audio:
-        return _plan(
+        return plan_audio_stage(
             context,
             AppliedEffect(name=EFFECT_NAME, params=data, applied=False, reason="no_audio"),
             graph=None,
@@ -150,7 +127,7 @@ def plan_audio_chorus(context: EffectContext, params: AudioChorusParams) -> Effe
                 context.source.audio_channels,
             ),
         )
-    return _plan(context, entry, graph=graph)
+    return plan_audio_stage(context, entry, graph=graph)
 
 
 def chorus_graph(
@@ -180,41 +157,3 @@ def chorus_graph(
         f"apad,atrim=duration={duration:.6f},asetpts=PTS-STARTPTS,"
         f"aformat=sample_rates={sample_rate}:channel_layouts={layout}[aout]"
     )
-
-
-def _plan(context: EffectContext, entry: AppliedEffect, *, graph: str | None) -> EffectPlan:
-    """Declare an audio stream only when the source has one to preserve."""
-    return EffectPlan(
-        segments=None,
-        filter_complex=graph,
-        expected_duration=context.input_duration,
-        geometry=None,
-        qc_profile=_qc_profile(context, graph),
-        applied_effects=(entry,),
-    )
-
-
-def _qc_profile(context: EffectContext, graph: str | None) -> QcProfile:
-    """Describe the expected stream only when the effect will produce audio."""
-    if graph is None:
-        return QcProfile(expected_audio_streams=1) if context.has_audio else QcProfile()
-    layout = channel_layout(
-        context.source.audio_channel_layout,
-        context.source.audio_channels,
-    )
-    return QcProfile(
-        expected_audio_streams=1,
-        expected_audio_duration=context.input_duration,
-        expected_audio_sample_rate=context.source.audio_sample_rate or _FALLBACK_SAMPLE_RATE,
-        expected_audio_channels=_channels(layout, context.source.audio_channels),
-        expected_audio_channel_layout=layout,
-    )
-
-
-def _channels(layout: str, channels: int | None) -> int | None:
-    """Normalize the channel count for an explicit mono or stereo layout."""
-    if layout == "mono":
-        return 1
-    if layout == "stereo":
-        return 2
-    return channels

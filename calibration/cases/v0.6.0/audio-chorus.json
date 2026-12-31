@@ -1,0 +1,82 @@
+{
+  "cases": [
+    {
+      "id": "audio-chorus-weak",
+      "effects": [
+        {
+          "name": "audio_chorus",
+          "params": {
+            "audio_chorus_enabled": true,
+            "audio_chorus_probability_min": 1.0,
+            "audio_chorus_probability_max": 1.0,
+            "audio_chorus_channel_skip_min": 0.0,
+            "audio_chorus_channel_skip_max": 0.0,
+            "audio_chorus_depth_min": 0.2,
+            "audio_chorus_depth_max": 0.2,
+            "audio_chorus_rate_min": 1.0,
+            "audio_chorus_rate_max": 1.0,
+            "audio_chorus_delay_ms_min": 15.0,
+            "audio_chorus_delay_ms_max": 15.0,
+            "audio_chorus_mix_min": 0.15,
+            "audio_chorus_mix_max": 0.15
+          }
+        }
+      ],
+      "attempts": [
+        0
+      ]
+    },
+    {
+      "id": "audio-chorus-medium",
+      "effects": [
+        {
+          "name": "audio_chorus",
+          "params": {
+            "audio_chorus_enabled": true,
+            "audio_chorus_probability_min": 1.0,
+            "audio_chorus_probability_max": 1.0,
+            "audio_chorus_channel_skip_min": 0.0,
+            "audio_chorus_channel_skip_max": 0.0,
+            "audio_chorus_depth_min": 0.4,
+            "audio_chorus_depth_max": 0.4,
+            "audio_chorus_rate_min": 1.0,
+            "audio_chorus_rate_max": 1.0,
+            "audio_chorus_delay_ms_min": 15.0,
+            "audio_chorus_delay_ms_max": 15.0,
+            "audio_chorus_mix_min": 0.3,
+            "audio_chorus_mix_max": 0.3
+          }
+        }
+      ],
+      "attempts": [
+        0
+      ]
+    },
+    {
+      "id": "audio-chorus-strong",
+      "effects": [
+        {
+          "name": "audio_chorus",
+          "params": {
+            "audio_chorus_enabled": true,
+            "audio_chorus_probability_min": 1.0,
+            "audio_chorus_probability_max": 1.0,
+            "audio_chorus_channel_skip_min": 0.0,
+            "audio_chorus_channel_skip_max": 0.0,
+            "audio_chorus_depth_min": 0.6,
+            "audio_chorus_depth_max": 0.6,
+            "audio_chorus_rate_min": 1.0,
+            "audio_chorus_rate_max": 1.0,
+            "audio_chorus_delay_ms_min": 15.0,
+            "audio_chorus_delay_ms_max": 15.0,
+            "audio_chorus_mix_min": 0.45,
+            "audio_chorus_mix_max": 0.45
+          }
+        }
+      ],
+      "attempts": [
+        0
+      ]
+    }
+  ]
+}

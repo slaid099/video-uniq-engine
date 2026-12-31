@@ -17,6 +17,7 @@ from video_uniq_engine.schemas.effect.range import RangeModel
 
 __all__ = [
     "AudioBassParams",
+    "AudioChorusParams",
     "AudioEchoParams",
     "AudioMidrangeParams",
     "AudioModulationParams",
@@ -178,10 +179,7 @@ class AudioTimeWarpParams(RangeModel):
 class AudioQuietBedParams(RangeModel):
     """Parameters of the clean ``audio_quiet_bed`` music pad.
 
-    ``level`` is the linear mix weight of the synthesized bed against the
-    original track, which always stays at weight ``1.0``. The 0.10..0.25
-    interval keeps the bed quiet while the source speech remains dominant.
-    ``probability`` is only an application gate and never a volume.
+    ``level`` mixes against the original at ``1.0``; ``probability`` is a gate.
     """
 
     audio_quiet_bed_enabled: bool = True
@@ -189,6 +187,24 @@ class AudioQuietBedParams(RangeModel):
     audio_quiet_bed_probability_max: float = Field(default=1.0, ge=0.0, le=1.0, strict=True)
     audio_quiet_bed_level_min: float = Field(default=0.175, ge=0.10, le=0.25, strict=True)
     audio_quiet_bed_level_max: float = Field(default=0.175, ge=0.10, le=0.25, strict=True)
+
+
+class AudioChorusParams(RangeModel):
+    """Parameters of the clean ``audio_chorus`` effect."""
+
+    audio_chorus_enabled: bool = True
+    audio_chorus_probability_min: float = Field(default=1.0, ge=0.0, le=1.0, strict=True)
+    audio_chorus_probability_max: float = Field(default=1.0, ge=0.0, le=1.0, strict=True)
+    audio_chorus_channel_skip_min: float = Field(default=0.0, ge=0.0, le=1.0, strict=True)
+    audio_chorus_channel_skip_max: float = Field(default=0.0, ge=0.0, le=1.0, strict=True)
+    audio_chorus_depth_min: float = Field(default=0.4, ge=0.1, le=0.7, strict=True)
+    audio_chorus_depth_max: float = Field(default=0.4, ge=0.1, le=0.7, strict=True)
+    audio_chorus_rate_min: float = Field(default=1.0, ge=0.1, le=5.0, strict=True)
+    audio_chorus_rate_max: float = Field(default=1.0, ge=0.1, le=5.0, strict=True)
+    audio_chorus_delay_ms_min: float = Field(default=15.0, ge=5.0, le=40.0, strict=True)
+    audio_chorus_delay_ms_max: float = Field(default=15.0, ge=5.0, le=40.0, strict=True)
+    audio_chorus_mix_min: float = Field(default=0.3, ge=0.1, le=0.5, strict=True)
+    audio_chorus_mix_max: float = Field(default=0.3, ge=0.1, le=0.5, strict=True)
 
 
 class AudioModulationParams(RangeModel):

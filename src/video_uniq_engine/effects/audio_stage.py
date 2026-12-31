@@ -42,9 +42,13 @@ from video_uniq_engine.schemas.effect.audio_params import (
     AudioVolumeParams,
     LoudnormParams,
 )
-from video_uniq_engine.schemas.effect.models import EffectContext
+from video_uniq_engine.schemas.effect.models import EffectContext, EffectPlan
+from video_uniq_engine.schemas.qc.models import QcProfile
+from video_uniq_engine.schemas.result.models import AppliedEffect
 
-__all__ = ["draw_all", "filters"]
+__all__ = ["draw_all", "filters", "plan_audio_stage"]
+
+_FALLBACK_SAMPLE_RATE = 48000
 
 
 def draw_all(context: EffectContext, by_name: dict[str, BaseModel]) -> dict[str, AudioDraw]:
@@ -194,6 +198,49 @@ def channel_layout(layout: str | None, channels: int | None) -> str:
     if layout:
         return layout
     return "stereo" if channels is None or channels >= 2 else "mono"
+
+
+def plan_audio_stage(
+    context: EffectContext,
+    entry: AppliedEffect,
+    *,
+    graph: str | None,
+) -> EffectPlan:
+    """Declare an audio stream only when the source has one to preserve."""
+    return EffectPlan(
+        segments=None,
+        filter_complex=graph,
+        expected_duration=context.input_duration,
+        geometry=None,
+        qc_profile=_qc_profile(context, graph),
+        applied_effects=(entry,),
+    )
+
+
+def _qc_profile(context: EffectContext, graph: str | None) -> QcProfile:
+    """Describe the expected stream only when the effect will produce audio."""
+    if graph is None:
+        return QcProfile(expected_audio_streams=1) if context.has_audio else QcProfile()
+    layout = channel_layout(
+        context.source.audio_channel_layout,
+        context.source.audio_channels,
+    )
+    return QcProfile(
+        expected_audio_streams=1,
+        expected_audio_duration=context.input_duration,
+        expected_audio_sample_rate=(context.source.audio_sample_rate or _FALLBACK_SAMPLE_RATE),
+        expected_audio_channels=_channels(layout, context.source.audio_channels),
+        expected_audio_channel_layout=layout,
+    )
+
+
+def _channels(layout: str, channels: int | None) -> int | None:
+    """Normalize the channel count for an explicit mono or stereo layout."""
+    if layout == "mono":
+        return 1
+    if layout == "stereo":
+        return 2
+    return channels
 
 
 def _echo_reverb(

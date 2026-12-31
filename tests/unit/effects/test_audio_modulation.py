@@ -209,7 +209,7 @@ def test_silent_source_is_an_explicit_no_audio_skip() -> None:
 def test_registry_grows_to_sixty_two_without_touching_existing_effects() -> None:
     """The registry keeps every existing effect and adds exactly the new one."""
     definition = EFFECT_REGISTRY[EFFECT_NAME]
-    assert len(EFFECT_REGISTRY) == 62
+    assert len(EFFECT_REGISTRY) == 63
     assert definition.params_model is AudioModulationParams
     assert definition.group is None
     assert EFFECT_REGISTRY["audio_time_warp"].group is None

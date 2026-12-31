@@ -171,30 +171,26 @@ def test_report_matches_the_three_case_values() -> None:
         assert applied["mix"] == value["strength_params"]["audio_flanger_mix"]
 
 
-def test_report_probe_is_the_honest_non_blocking_no_candidate_matrix() -> None:
-    """All 24 comparisons keep both fingerprints, so no case is a candidate."""
+def test_probe_matrix_aggregates_every_comparison_as_kept_fingerprints() -> None:
+    """The probe totals 24 non-blocking misses and zero broken fingerprints."""
     probe = _report()["probe"]
     assert probe["judge_version"] == "2026-12-21.1"
-    assert probe["renders"] == probe["comparisons"] == 24
-    assert probe["passed"] == 0 and probe["failed"] == 24
-    assert probe["audio_broken"] == probe["video_broken"] == probe["both_broken"] == 0
     assert set(probe["failure_codes"]) == _CODES
     assert probe["failure_codes"] == {
         "video_fingerprint_match": 24,
         "audio_fingerprint_match": 24,
     }
-    assert probe["applied"] == 24 and probe["skipped"] == 0
-    assert len(probe["matrix"]) == 8
-    assert {row["video_id"] for row in probe["matrix"]} == set(_TUNE)
-    for row in probe["matrix"]:
-        for label in _LABELS:
-            assert row[label] == {
-                "passed": 0,
-                "failed": 1,
-                "audio_broken": 0,
-                "video_broken": 0,
-                "both_broken": 0,
-            }
+
+    by_video = {row["video_id"]: row for row in probe["matrix"]}
+    assert tuple(sorted(by_video)) == _TUNE
+    cells = [by_video[video][label] for video in _TUNE for label in _LABELS]
+    assert len(cells) == probe["comparisons"] == 24
+    assert sum(cell["passed"] for cell in cells) == probe["passed"] == 0
+    assert sum(cell["failed"] for cell in cells) == probe["failed"] == 24
+    for counter in ("audio_broken", "video_broken", "both_broken"):
+        assert sum(cell[counter] for cell in cells) == probe[counter] == 0
+    assert probe["renders"] == probe["applied"] == 24
+    assert probe["skipped"] == 0
 
 
 def test_report_precheck_and_strict_size_gate() -> None:

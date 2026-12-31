@@ -1,12 +1,7 @@
 """Calibrated approved profile family data.
 
-The v0.1.0 ranges were validated on the 12-video real corpus at
-``calibration/reports/v0.1.0/summary.json`` (approved 2026-12-20). The v0.2.0
-solo families were validated at ``calibration/reports/v0.2.0/evidence.json``
-(approved 2026-12-23). The v0.3.0 upper bounds were approved on 2026-12-27 and
-the SELF-BLUR album on 2026-12-28; the v0.5.0 levers were approved on
-2026-12-30; the v0.6.0 clean audio effects were approved on 2026-12-31.
-Evidence and approvals live under ``calibration``.
+Ranges and evidence per version live under ``calibration``: reports in
+``calibration/reports/<version>`` and approvals in ``calibration/approvals``.
 """
 
 from __future__ import annotations

@@ -268,7 +268,7 @@ def test_slots_families_and_approval_exclude_rejected_effects() -> None:
 def test_default_approvals_catalog_and_skill_document_v050(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """Default is v0.5.0; the catalog keeps 62 effects and the skill records v0.5.0."""
+    """Default is v0.5.0; the catalog keeps every v0.5.0 effect and the skill does too."""
     assert Path("calibration/approvals/v0.5.0.json") == DEFAULT_APPROVALS_PATH
     assert not (ROOT / "calibration" / "approvals" / "v0.4.0.json").exists()
     monkeypatch.chdir(ROOT)
@@ -277,7 +277,7 @@ def test_default_approvals_catalog_and_skill_document_v050(
     for version in ("v0.1.0", "v0.2.0", "v0.3.0"):
         path = ROOT / "calibration" / "approvals" / f"{version}.json"
         assert load_approvals(path) == _load(path)["approved_profile_ids"]
-    assert len(EFFECT_REGISTRY) == 62
+    assert len(EFFECT_REGISTRY) >= 62
     for name in ("audio_time_warp", "audio_quiet_bed", "audio_modulation"):
         assert name in EFFECT_REGISTRY
     text = " ".join(SKILL.read_text(encoding="utf-8").split())

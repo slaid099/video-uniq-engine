@@ -7,6 +7,7 @@ from pydantic import ValidationError
 
 from video_uniq_engine.schemas.effect.audio_params import (
     AudioBassParams,
+    AudioChorusParams,
     AudioEchoParams,
     AudioMidrangeParams,
     AudioModulationParams,
@@ -163,6 +164,92 @@ def test_modulation_accepts_every_natural_endpoint() -> None:
     ) == (2.0, 6.0)
 
 
+def test_chorus_defaults_follow_the_natural_windows() -> None:
+    """The clean chorus defaults to the middle of every natural window."""
+    params = AudioChorusParams()
+    assert params.audio_chorus_enabled is True
+    assert (
+        params.audio_chorus_probability_min,
+        params.audio_chorus_probability_max,
+    ) == (1.0, 1.0)
+    assert (
+        params.audio_chorus_channel_skip_min,
+        params.audio_chorus_channel_skip_max,
+    ) == (0.0, 0.0)
+    assert (params.audio_chorus_depth_min, params.audio_chorus_depth_max) == (0.4, 0.4)
+    assert (params.audio_chorus_rate_min, params.audio_chorus_rate_max) == (1.0, 1.0)
+    assert (
+        params.audio_chorus_delay_ms_min,
+        params.audio_chorus_delay_ms_max,
+    ) == (15.0, 15.0)
+    assert (params.audio_chorus_mix_min, params.audio_chorus_mix_max) == (0.3, 0.3)
+
+
+def test_chorus_accepts_every_natural_endpoint() -> None:
+    """Depth, rate, delay and mix accept both schema endpoints."""
+    params = AudioChorusParams(
+        audio_chorus_depth_min=0.1,
+        audio_chorus_depth_max=0.7,
+        audio_chorus_rate_min=0.1,
+        audio_chorus_rate_max=5.0,
+        audio_chorus_delay_ms_min=5.0,
+        audio_chorus_delay_ms_max=40.0,
+        audio_chorus_mix_min=0.1,
+        audio_chorus_mix_max=0.5,
+    )
+    assert (params.audio_chorus_depth_min, params.audio_chorus_depth_max) == (0.1, 0.7)
+    assert (params.audio_chorus_rate_min, params.audio_chorus_rate_max) == (0.1, 5.0)
+    assert (params.audio_chorus_delay_ms_min, params.audio_chorus_delay_ms_max) == (5.0, 40.0)
+    assert (params.audio_chorus_mix_min, params.audio_chorus_mix_max) == (0.1, 0.5)
+
+
+@pytest.mark.parametrize(
+    ("field", "value"),
+    [
+        ("audio_chorus_depth_min", 0.09),
+        ("audio_chorus_depth_max", 0.71),
+        ("audio_chorus_rate_min", 0.09),
+        ("audio_chorus_rate_max", 5.01),
+        ("audio_chorus_delay_ms_min", 4.99),
+        ("audio_chorus_delay_ms_max", 40.01),
+        ("audio_chorus_mix_min", 0.09),
+        ("audio_chorus_mix_max", 0.51),
+        ("audio_chorus_probability_min", -0.01),
+        ("audio_chorus_probability_max", 1.01),
+        ("audio_chorus_channel_skip_min", -0.01),
+        ("audio_chorus_channel_skip_max", 1.01),
+    ],
+)
+def test_chorus_rejects_values_outside_the_natural_windows(field: str, value: float) -> None:
+    """Every chorus field stays on its documented natural interval."""
+    with pytest.raises(ValidationError):
+        AudioChorusParams.model_validate({field: value})
+
+
+@pytest.mark.parametrize("value", [True, False, float("nan"), float("inf"), float("-inf")])
+@pytest.mark.parametrize(
+    "field",
+    [
+        "audio_chorus_depth_min",
+        "audio_chorus_depth_max",
+        "audio_chorus_rate_min",
+        "audio_chorus_rate_max",
+        "audio_chorus_delay_ms_min",
+        "audio_chorus_delay_ms_max",
+        "audio_chorus_mix_min",
+        "audio_chorus_mix_max",
+        "audio_chorus_probability_min",
+        "audio_chorus_probability_max",
+        "audio_chorus_channel_skip_min",
+        "audio_chorus_channel_skip_max",
+    ],
+)
+def test_chorus_rejects_bool_and_non_finite_values(field: str, value: object) -> None:
+    """Every chorus amount and gate is a strict finite float."""
+    with pytest.raises(ValidationError):
+        AudioChorusParams.model_validate({field: value})
+
+
 def test_replace_defaults_and_policy() -> None:
     """Replacement defaults match the donor pre-pass and reject unsafe dirs."""
     params = AudioReplaceParams()
@@ -248,6 +335,7 @@ def test_technical_bounds_reject_unrepresentable_values(
         AudioReplaceParams,
         AudioTimeWarpParams,
         AudioModulationParams,
+        AudioChorusParams,
     ],
 )
 def test_inverted_ranges_are_rejected(model: type[object]) -> None:

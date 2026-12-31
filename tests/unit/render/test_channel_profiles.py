@@ -65,6 +65,10 @@ _EXPECTED_OPTIONS = {
         "family/audio-midrange-echo",
         "family/audio-modulation",
         "family/audio-quiet-bed",
+        "family/audio-chorus",
+        "family/audio-flanger",
+        "family/audio-compression",
+        "family/audio-modulation-quiet-bed",
     ),
     "segment_speed": ("family/segment-speed",),
     "speed": ("family/speed",),
@@ -354,11 +358,15 @@ def test_existing_solo_options_are_selectable_from_their_slots() -> None:
     assert {"contrast", "gamma"} <= color_names
     assert "hue_shift" not in color_names
 
-    audio_rate_id = _find_channel_id(lambda channel_id: _index(channel_id, "audio", 6) == 2)
+    audio_rate_id = _find_channel_id(
+        lambda channel_id: _index(channel_id, "audio", len(SLOT_OPTIONS["audio"]) + 1) == 2
+    )
     audio_rate_profile = assemble_channel_profile(audio_rate_id)
     assert "audio_rate" in {effect.name for effect in audio_rate_profile.effects}
 
-    midrange_id = _find_channel_id(lambda channel_id: _index(channel_id, "audio", 6) == 3)
+    midrange_id = _find_channel_id(
+        lambda channel_id: _index(channel_id, "audio", len(SLOT_OPTIONS["audio"]) + 1) == 3
+    )
     midrange_profile = assemble_channel_profile(midrange_id)
     midrange_names = {effect.name for effect in midrange_profile.effects}
     assert {"audio_midrange", "audio_echo"} <= midrange_names
@@ -366,7 +374,9 @@ def test_existing_solo_options_are_selectable_from_their_slots() -> None:
 
 def test_v050_options_are_selectable_from_their_slots() -> None:
     """New v0.5.0 audio and microgeometry options stay inside approved bounds."""
-    modulation_id = _find_channel_id(lambda channel_id: _index(channel_id, "audio", 6) == 4)
+    modulation_id = _find_channel_id(
+        lambda channel_id: _index(channel_id, "audio", len(SLOT_OPTIONS["audio"]) + 1) == 4
+    )
     modulation = next(
         effect
         for effect in assemble_channel_profile(modulation_id).effects
@@ -374,7 +384,9 @@ def test_v050_options_are_selectable_from_their_slots() -> None:
     )
     assert modulation.params["audio_modulation_depth_max"] <= 0.2
 
-    quiet_bed_id = _find_channel_id(lambda channel_id: _index(channel_id, "audio", 6) == 5)
+    quiet_bed_id = _find_channel_id(
+        lambda channel_id: _index(channel_id, "audio", len(SLOT_OPTIONS["audio"]) + 1) == 5
+    )
     quiet_bed = next(
         effect
         for effect in assemble_channel_profile(quiet_bed_id).effects
@@ -410,6 +422,30 @@ def test_v050_options_are_selectable_from_their_slots() -> None:
     pip = next(effect for effect in pip_profile.effects if effect.name == "pip_composite")
     assert pip.params["pip_composite_mode"] == "self_blur"
     assert pip.params["pip_require_asset"] is False
+
+
+def test_v060_audio_options_are_selectable_from_their_slots() -> None:
+    """New v0.6.0 audio options keep their approved strong upper bounds."""
+    count = len(SLOT_OPTIONS["audio"]) + 1
+    expected = {
+        6: ("audio_chorus", "audio_chorus_depth_max", 0.6),
+        7: ("audio_flanger", "audio_flanger_feedback_max", 0.5),
+        8: ("audio_compression", "audio_compression_ratio_max", 5.0),
+    }
+    for option_index, (effect_name, bound_key, bound) in expected.items():
+        channel_id = _find_channel_id(
+            lambda candidate, index=option_index: _index(candidate, "audio", count) == index
+        )
+        effects = assemble_channel_profile(channel_id).effects
+        effect = next(effect for effect in effects if effect.name == effect_name)
+        assert effect.params[bound_key] <= bound
+
+    joint_id = _find_channel_id(lambda candidate: _index(candidate, "audio", count) == 9)
+    joint_effects = assemble_channel_profile(joint_id).effects
+    joint_names = {effect.name for effect in joint_effects}
+    assert {"audio_modulation", "audio_quiet_bed"} <= joint_names
+    bed = next(effect for effect in joint_effects if effect.name == "audio_quiet_bed")
+    assert bed.params["audio_quiet_bed_level_max"] <= 0.25
 
 
 def test_cascade_with_color_and_grain_plans_prepass_first() -> None:
@@ -463,7 +499,7 @@ def test_cross_slot_temporal_and_audio_combinations_plan_segment_speed_first() -
     channel_id = _find_channel_id(
         lambda candidate: (
             _index(candidate, "overlay", 3) == 0
-            and _index(candidate, "audio", 6) in (2, 3)
+            and _index(candidate, "audio", len(SLOT_OPTIONS["audio"]) + 1) in (2, 3)
             and _index(candidate, "segment_speed", 2) == 1
             and _index(candidate, "speed", 2) == 1
             and _index(candidate, "frame_repeat", 2) == 1

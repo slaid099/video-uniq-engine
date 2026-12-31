@@ -3,7 +3,7 @@
 Reads only committed JSON and Markdown: no FFmpeg, corpus, network or judge.
 Checks the three weak/medium/strong values, the honest no-candidate probe,
 the technical precheck, strict size gate, the already-sent album and the
-absence of an invented verdict while the user answer is still outstanding.
+received strong verdict.
 """
 
 from __future__ import annotations
@@ -253,9 +253,15 @@ def test_report_album_is_sent_once_and_no_verdict_is_invented() -> None:
     ):
         assert needle in caption
     assert "voice/53_02_04" in caption
-    assert report["verdicts"] == []
+    assert len(report["verdicts"]) == 1
+    verdict = report["verdicts"][0]
+    assert verdict["case_id"] == "audio-flanger-strong"
+    assert verdict["verdict"] == verdict["quote"] == "Одобряю самый жёсткий"
+    assert verdict["date"] == "2026-12-31"
+    assert verdict["album_message_id"] == 1969
+    assert verdict["accepted"] is True and verdict["rejected"] is False
     assert report["rejected_effects"] == []
-    assert report["status"] == "awaiting_verdict"
+    assert report["status"] == "verdict_received"
 
 
 def test_committed_reports_are_compact_and_free_of_forbidden_tokens() -> None:
@@ -267,7 +273,7 @@ def test_committed_reports_are_compact_and_free_of_forbidden_tokens() -> None:
         for token in _FORBIDDEN_TOKENS:
             assert token not in text, (path.name, token)
     report = _report()
-    assert report["status"] == "awaiting_verdict"
+    assert report["status"] == "verdict_received"
     assert report["external"]["sweep_dir"].startswith("$OUT/")
     assert report["rerun_commands"] and all(
         "$CORPUS_DIR" in item for item in report["rerun_commands"]
@@ -275,4 +281,5 @@ def test_committed_reports_are_compact_and_free_of_forbidden_tokens() -> None:
     markdown = _REPORT_MD.read_text(encoding="utf-8")
     assert "audio_flanger" in markdown
     assert "0.1–0.7" in markdown and "0.1–0.5" in markdown
-    assert "awaiting_verdict" in markdown
+    assert "verdict_received" in markdown
+    assert "Одобряю самый жёсткий" in markdown

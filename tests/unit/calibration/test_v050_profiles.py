@@ -64,7 +64,10 @@ def test_profiles_cover_every_family_and_stay_inside_bounds() -> None:
     """Family profiles regenerate deterministically and sample inside the bounds."""
     entries = _load(SUMMARY_JSON)["profiles"]
     family_entries = [entry for entry in entries if entry["kind"] == "family"]
-    assert {entry["family_id"] for entry in family_entries} == {family.id for family in FAMILIES}
+    frozen_families = {entry["id"] for entry in _load(SUMMARY_JSON)["families"]}
+    assert {entry["family_id"] for entry in family_entries} == frozen_families
+    assert len(frozen_families) == 21
+    assert frozen_families <= {family.id for family in FAMILIES}
     assert len([entry for entry in entries if entry["family_id"] == "family/overlay-max"]) >= 2
     for entry in family_entries:
         profile = generate_profile(entry["profile_id"])

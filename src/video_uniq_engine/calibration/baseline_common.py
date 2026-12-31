@@ -26,7 +26,7 @@ __all__ = [
 ]
 
 BASELINE_SCHEMA_VERSION = 1
-DEFAULT_APPROVALS_PATH = Path("calibration/approvals/v0.5.0.json")
+DEFAULT_APPROVALS_PATH = Path("calibration/approvals/v0.6.0.json")
 SWEEP_PROFILE_PREFIX = "calibration/"
 
 

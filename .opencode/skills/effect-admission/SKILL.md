@@ -157,7 +157,7 @@ pip-композита для слота `overlay`.
   «херня» → rejected, семейства нет. Нет вердикта/противоречие/границы вне
   схемы → `needs-decision`, вердикт не выдумывать.
 
-## Политика v0.5.0: pass судьи не блокирует
+## Политика v0.5.0–v0.6.0: pass судьи не блокирует
 
 Решение пользователя 2026-12-30: провал судьи не останавливает цикл.
 Одобренные эффекты накапливаются и вливаются версия за версией, пока
@@ -167,7 +167,8 @@ content-id не будет обойдён. `both_fingerprints_broken=false`, `pa
 одобренное значение. `needs-decision` остаётся только для отсутствующего,
 неоднозначного или противоречивого вердикта пользователя и противоречивых
 данных approval. Подгонка эффектов, диапазонов и профилей под судью
-запрещена. Новый default approval — `calibration/approvals/v0.5.0.json`.
+запрещена. Новый default approval — `calibration/approvals/v0.6.0.json`;
+исторические `v0.1.0`–`v0.5.0` доступны только через явный `--approvals`.
 
 - Одобренный видео-рычаг: `family/cascade-all-no-edge` без `edge_detect`,
   `brightness` <= 1.18, `rotate` <= 4.0, `rotation_wobble` <= 2.0,
@@ -184,8 +185,33 @@ content-id не будет обойдён. `both_fingerprints_broken=false`, `pa
 - `edge_detect`, `audio_replace`, `audio_noise`, шум/шипение и замена дорожки
   в approved-семействах и слотах отсутствуют.
 
+### v0.6.0: чистые аудио-эффекты и совместное B+C
+
+- `family/audio-chorus`: strong approved; depth `[0.1, 0.6]`, mix
+  `[0.1, 0.45]`, rate 1.0 Гц и delay 15 мс закреплены по показанному strong.
+- `family/audio-flanger`: strong approved; depth `[0.1, 0.6]`, feedback
+  `[0.0, 0.5]`, mix `[0.1, 0.45]`, rate 0.5 Гц и delay 3 мс закреплены.
+- `family/audio-compression`: strong approved; threshold `-24…-5` дБ
+  (сильнее `-24` запрещено), ratio `[1.5, 5.0]`, attack `[5, 50]` мс,
+  release `[60, 400]` мс, makeup `[0, 4.0]` дБ.
+- `family/audio-modulation-quiet-bed`: B weak закреплён (depth 0.2, rate
+  4.0 Гц, echo_decay 0.1, reverb_room 0.15, compression_ratio 2.5), C
+  `[0.10, 0.25]`; альтернатива слота `audio`, отдельные B и C сохраняются.
+- Все три новых эффекта и совместное семейство — альтернативы слота `audio`;
+  combined-профили видео + эффект и видео + B + C без overlay и без ассетов.
+- Combo tune v0.6.0: 40 сравнений, `passed=0`, `failed=40`,
+  `both_fingerprints_broken=false` — честный факт, не блокирует admission.
+
 ## История отказов
 
+- **v0.6.0, чистые аудио-эффекты** — `audio_chorus` показан альбомом `1966`,
+  вердикт «Одобряю самый сильный» и уточнение «слабее и равные strong
+  допустимы»; `audio_flanger` — альбом `1969`, «Одобряю самый жёсткий»;
+  `audio_compression` — альбом `1972`, «Одобряю самый сильный». Верхние
+  пределы — показанные strong-значения, выше них не входить. Joint B weak +
+  C 0.25 одобрен по сохранённым вердиктам v0.5.0; combo-tune v0.6.0:
+  `both_fingerprints_broken=false`, `passed=0`, `failed=40` — честный факт,
+  не блокирует admission. Новый default approval — v0.6.0.
 - **v0.5.0, видео и аудио рычаги** — видео `cascade-all-no-edge` и
   `brightness` <= 1.18 одобрены ранее, `edge_detect` отвергнут целиком по
   показанному альбому. A `audio_time_warp` отвергнут целиком («Текущий эффект
@@ -256,7 +282,7 @@ CHANNEL_SLOTS = (
 | `grain` | `family/grain` |
 | `microgeometry` | `family/microgeometry`, `family/rotate`, `family/rotation-wobble`, `family/cascade-all-no-edge` |
 | `overlay` | `family/overlay-max`, `family/pip-composite` |
-| `audio` | `family/audio`, `family/audio-rate`, `family/audio-midrange-echo`, `family/audio-modulation`, `family/audio-quiet-bed` |
+| `audio` | `family/audio`, `family/audio-rate`, `family/audio-midrange-echo`, `family/audio-modulation`, `family/audio-quiet-bed`, `family/audio-chorus`, `family/audio-flanger`, `family/audio-compression`, `family/audio-modulation-quiet-bed` |
 | `segment_speed` | `family/segment-speed` |
 | `speed` | `family/speed` |
 | `frame_repeat` | `family/frame-repeat` |
@@ -456,9 +482,10 @@ Approval-файл `calibration/approvals/<version>.json` сохраняет су
 - метрики сходства и визуальные пороги в approval не записываются; approval
   без `visual_approval` или без явного подтверждения пользователя не
   считается approved;
-- approval v0.1.0/v0.2.0/v0.3.0 не изменяются; для v0.3.0 и v0.5.0
-  используются отдельные файлы `calibration/approvals/v0.3.0.json` и
-  `calibration/approvals/v0.5.0.json`; default указывает на v0.5.0, старые
+- approval v0.1.0/v0.2.0/v0.3.0 не изменяются; для v0.3.0, v0.5.0 и v0.6.0
+  используются отдельные файлы `calibration/approvals/v0.3.0.json`,
+  `calibration/approvals/v0.5.0.json` и
+  `calibration/approvals/v0.6.0.json`; default указывает на v0.6.0, старые
   доступны через явный `--approvals`.
 
 ## Граничные случаи
@@ -556,7 +583,10 @@ uv run pytest
   (`1080x1920`), политика размера `max_output_bytes` + `L = min(M, 2*S)` и
   правила SELF-BLUR (no asset, scale `0.85` upper bound, 3 weak mp4, album
   1938 INVALID); similarity/порогов нет.
-- История v0.5.0 на месте: видео `cascade-all-no-edge`/`brightness` <= 1.18,
-  A `audio_time_warp` rejected (PR #124 closed), B `audio_modulation` weak
-  (PR #127 merged), C `audio_quiet_bed` strong 25% (#128 merged), combo-факты
-  честные, политика «pass судьи не блокирует».
+- История v0.6.0 на месте: `audio_chorus` strong (альбом 1966), `audio_flanger`
+  strong (1969), `audio_compression` strong (1972), joint B weak + C 0.25,
+  combo-факты честные, default approval v0.6.0. История v0.5.0 сохранена:
+  видео `cascade-all-no-edge`/`brightness` <= 1.18, A `audio_time_warp`
+  rejected (PR #124 closed), B `audio_modulation` weak (PR #127 merged),
+  C `audio_quiet_bed` strong 25% (#128 merged), политика «pass судьи не
+  блокирует».

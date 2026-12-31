@@ -473,9 +473,28 @@
       "audio_chorus · слот audio · voice/53_02_04\nслабый — depth 0.2, mix 0.15 (audio-chorus-weak)\nсредний — depth 0.4, mix 0.3 (audio-chorus-medium)\nсильный — depth 0.6, mix 0.45 (audio-chorus-strong)\nдиапазоны: depth 0.1–0.7, rate 0.1–5.0 Гц, delay 5–40 мс, mix 0.1–0.5\nответ: ок / перебор / херня. Верхний предел — по самому сильному одобренному варианту."
     ]
   },
-  "verdicts": [],
+  "verdicts": [
+    {
+      "case_id": "audio-chorus-strong",
+      "verdict": "Одобряю самый сильный",
+      "quote": "Одобряю самый сильный",
+      "date": "2026-12-31",
+      "album_message_id": 1966,
+      "interpretation": "accepted: the shown strong chorus is the approved upper bound; weaker and equal strong values are allowed",
+      "accepted": true,
+      "rejected": false,
+      "effect_rejected": false,
+      "upper_bound": {
+        "audio_chorus_depth": 0.6,
+        "audio_chorus_mix": 0.45,
+        "audio_chorus_rate": 1.0,
+        "audio_chorus_delay_ms": 15.0
+      },
+      "shown_before_reject": true
+    }
+  ],
   "rejected_effects": [],
-  "status": "awaiting_verdict",
+  "status": "verdict_received",
   "external": {
     "corpus": "$CORPUS_DIR",
     "sweep_dir": "$OUT/audio-chorus-sweep",

@@ -23,6 +23,7 @@ from video_uniq_engine.render.profile_family_v050 import (
     V050_COMBINED_AUDIO_EFFECTS,
     V050_PROFILE_BLUEPRINTS,
 )
+from video_uniq_engine.render.profile_family_v060 import V060_PROFILE_BLUEPRINTS
 from video_uniq_engine.schemas.job.models import ProfileEffect
 from video_uniq_engine.schemas.profile.models import ProfileFamily
 
@@ -113,6 +114,8 @@ def generate_profile(profile_id: str, *, allow_candidates: bool = False) -> Prof
     _reject_duplicate_ids(families)
     validated = [(family, validate_profile_family(family)) for family in families]
     blueprint = V050_PROFILE_BLUEPRINTS.get(profile_id)
+    if blueprint is None:
+        blueprint = V060_PROFILE_BLUEPRINTS.get(profile_id)
     if blueprint is not None:
         return _generate_blueprint(profile_id, blueprint, validated)
     family, effects = validated[_profile_hash(profile_id) % len(validated)]

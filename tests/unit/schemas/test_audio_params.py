@@ -8,6 +8,7 @@ from pydantic import ValidationError
 from video_uniq_engine.schemas.effect.audio_params import (
     AudioBassParams,
     AudioChorusParams,
+    AudioCompressionParams,
     AudioEchoParams,
     AudioFlangerParams,
     AudioMidrangeParams,
@@ -354,6 +355,136 @@ def test_flanger_rejects_an_inverted_range() -> None:
         AudioFlangerParams(
             audio_flanger_depth_min=0.6,
             audio_flanger_depth_max=0.4,
+        )
+
+
+def test_compression_defaults_follow_the_natural_windows() -> None:
+    """The clean compressor defaults to the middle of every natural window."""
+    params = AudioCompressionParams()
+    assert params.audio_compression_enabled is True
+    assert (
+        params.audio_compression_probability_min,
+        params.audio_compression_probability_max,
+    ) == (1.0, 1.0)
+    assert (
+        params.audio_compression_channel_skip_min,
+        params.audio_compression_channel_skip_max,
+    ) == (0.0, 0.0)
+    assert (
+        params.audio_compression_threshold_db_min,
+        params.audio_compression_threshold_db_max,
+    ) == (-18.0, -18.0)
+    assert (
+        params.audio_compression_ratio_min,
+        params.audio_compression_ratio_max,
+    ) == (3.0, 3.0)
+    assert (
+        params.audio_compression_attack_ms_min,
+        params.audio_compression_attack_ms_max,
+    ) == (10.0, 10.0)
+    assert (
+        params.audio_compression_release_ms_min,
+        params.audio_compression_release_ms_max,
+    ) == (120.0, 120.0)
+    assert (
+        params.audio_compression_makeup_db_min,
+        params.audio_compression_makeup_db_max,
+    ) == (0.0, 0.0)
+
+
+def test_compression_accepts_every_natural_endpoint() -> None:
+    """Threshold, ratio, attack, release and makeup accept both endpoints."""
+    params = AudioCompressionParams(
+        audio_compression_threshold_db_min=-30.0,
+        audio_compression_threshold_db_max=-5.0,
+        audio_compression_ratio_min=1.5,
+        audio_compression_ratio_max=6.0,
+        audio_compression_attack_ms_min=5.0,
+        audio_compression_attack_ms_max=50.0,
+        audio_compression_release_ms_min=50.0,
+        audio_compression_release_ms_max=400.0,
+        audio_compression_makeup_db_min=0.0,
+        audio_compression_makeup_db_max=6.0,
+    )
+    assert (
+        params.audio_compression_threshold_db_min,
+        params.audio_compression_threshold_db_max,
+    ) == (-30.0, -5.0)
+    assert (params.audio_compression_ratio_min, params.audio_compression_ratio_max) == (
+        1.5,
+        6.0,
+    )
+    assert (
+        params.audio_compression_attack_ms_min,
+        params.audio_compression_attack_ms_max,
+    ) == (5.0, 50.0)
+    assert (
+        params.audio_compression_release_ms_min,
+        params.audio_compression_release_ms_max,
+    ) == (50.0, 400.0)
+    assert (
+        params.audio_compression_makeup_db_min,
+        params.audio_compression_makeup_db_max,
+    ) == (0.0, 6.0)
+
+
+@pytest.mark.parametrize(
+    ("field", "value"),
+    [
+        ("audio_compression_threshold_db_min", -30.01),
+        ("audio_compression_threshold_db_max", -4.99),
+        ("audio_compression_ratio_min", 1.49),
+        ("audio_compression_ratio_max", 6.01),
+        ("audio_compression_attack_ms_min", 4.99),
+        ("audio_compression_attack_ms_max", 50.01),
+        ("audio_compression_release_ms_min", 49.99),
+        ("audio_compression_release_ms_max", 400.01),
+        ("audio_compression_makeup_db_min", -0.01),
+        ("audio_compression_makeup_db_max", 6.01),
+        ("audio_compression_probability_min", -0.01),
+        ("audio_compression_probability_max", 1.01),
+        ("audio_compression_channel_skip_min", -0.01),
+        ("audio_compression_channel_skip_max", 1.01),
+    ],
+)
+def test_compression_rejects_values_outside_the_natural_windows(field: str, value: float) -> None:
+    """Every compression field stays on its documented natural interval."""
+    with pytest.raises(ValidationError):
+        AudioCompressionParams.model_validate({field: value})
+
+
+@pytest.mark.parametrize("value", [True, False, float("nan"), float("inf"), float("-inf")])
+@pytest.mark.parametrize(
+    "field",
+    [
+        "audio_compression_threshold_db_min",
+        "audio_compression_threshold_db_max",
+        "audio_compression_ratio_min",
+        "audio_compression_ratio_max",
+        "audio_compression_attack_ms_min",
+        "audio_compression_attack_ms_max",
+        "audio_compression_release_ms_min",
+        "audio_compression_release_ms_max",
+        "audio_compression_makeup_db_min",
+        "audio_compression_makeup_db_max",
+        "audio_compression_probability_min",
+        "audio_compression_probability_max",
+        "audio_compression_channel_skip_min",
+        "audio_compression_channel_skip_max",
+    ],
+)
+def test_compression_rejects_bool_and_non_finite_values(field: str, value: object) -> None:
+    """Every compression amount and gate is a strict finite float."""
+    with pytest.raises(ValidationError):
+        AudioCompressionParams.model_validate({field: value})
+
+
+def test_compression_rejects_an_inverted_range() -> None:
+    """A min above its paired max is rejected before planning."""
+    with pytest.raises(ValidationError):
+        AudioCompressionParams(
+            audio_compression_ratio_min=5.0,
+            audio_compression_ratio_max=2.0,
         )
 
 

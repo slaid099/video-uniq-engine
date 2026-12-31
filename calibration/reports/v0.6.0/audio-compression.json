@@ -1,0 +1,504 @@
+{
+  "version": "v0.6.0",
+  "work_order": "audio-compression",
+  "corpus_manifest": "calibration/corpus/manifest.json",
+  "split": "tune",
+  "review_clip": "voice/53_02_04",
+  "lever": {
+    "kind": "audio_compression",
+    "effect": "audio_compression",
+    "slot": "audio",
+    "selection_reason": "Clean deterministic compressor: the original track is compressed in place with stock FFmpeg acompressor, with no noise source, external asset or replacement.",
+    "ladder_parameter": "audio_compression_threshold_db, audio_compression_ratio, audio_compression_makeup_db"
+  },
+  "case_file": "calibration/cases/v0.6.0/audio-compression.json",
+  "values": [
+    {
+      "label": "weak",
+      "case_id": "audio-compression-weak",
+      "effects": [
+        "audio_compression"
+      ],
+      "params": {
+        "audio_compression_enabled": true,
+        "audio_compression_probability_min": 1.0,
+        "audio_compression_probability_max": 1.0,
+        "audio_compression_channel_skip_min": 0.0,
+        "audio_compression_channel_skip_max": 0.0,
+        "audio_compression_threshold_db_min": -12.0,
+        "audio_compression_threshold_db_max": -12.0,
+        "audio_compression_ratio_min": 2.0,
+        "audio_compression_ratio_max": 2.0,
+        "audio_compression_attack_ms_min": 25.0,
+        "audio_compression_attack_ms_max": 25.0,
+        "audio_compression_release_ms_min": 250.0,
+        "audio_compression_release_ms_max": 250.0,
+        "audio_compression_makeup_db_min": 0.5,
+        "audio_compression_makeup_db_max": 0.5
+      },
+      "strength_params": {
+        "audio_compression_threshold_db": -12.0,
+        "audio_compression_ratio": 2.0,
+        "audio_compression_makeup_db": 0.5,
+        "audio_compression_attack_ms": 25.0,
+        "audio_compression_release_ms": 250.0
+      },
+      "seed": 18260619729576240357,
+      "applied": {
+        "probability": 1.0,
+        "roll": 0.272598,
+        "channel_skip": 0.0,
+        "channel_skip_roll": 0.34675,
+        "threshold_db": -12.0,
+        "ratio": 2.0,
+        "attack_ms": 25.0,
+        "release_ms": 250.0,
+        "makeup_db": 0.5,
+        "audio": "modify"
+      },
+      "runs": 8,
+      "successes": 8,
+      "failures": 0
+    },
+    {
+      "label": "medium",
+      "case_id": "audio-compression-medium",
+      "effects": [
+        "audio_compression"
+      ],
+      "params": {
+        "audio_compression_enabled": true,
+        "audio_compression_probability_min": 1.0,
+        "audio_compression_probability_max": 1.0,
+        "audio_compression_channel_skip_min": 0.0,
+        "audio_compression_channel_skip_max": 0.0,
+        "audio_compression_threshold_db_min": -18.0,
+        "audio_compression_threshold_db_max": -18.0,
+        "audio_compression_ratio_min": 3.5,
+        "audio_compression_ratio_max": 3.5,
+        "audio_compression_attack_ms_min": 10.0,
+        "audio_compression_attack_ms_max": 10.0,
+        "audio_compression_release_ms_min": 120.0,
+        "audio_compression_release_ms_max": 120.0,
+        "audio_compression_makeup_db_min": 2.0,
+        "audio_compression_makeup_db_max": 2.0
+      },
+      "strength_params": {
+        "audio_compression_threshold_db": -18.0,
+        "audio_compression_ratio": 3.5,
+        "audio_compression_makeup_db": 2.0,
+        "audio_compression_attack_ms": 10.0,
+        "audio_compression_release_ms": 120.0
+      },
+      "seed": 8814986100693286470,
+      "applied": {
+        "probability": 1.0,
+        "roll": 0.352777,
+        "channel_skip": 0.0,
+        "channel_skip_roll": 0.659076,
+        "threshold_db": -18.0,
+        "ratio": 3.5,
+        "attack_ms": 10.0,
+        "release_ms": 120.0,
+        "makeup_db": 2.0,
+        "audio": "modify"
+      },
+      "runs": 8,
+      "successes": 8,
+      "failures": 0
+    },
+    {
+      "label": "strong",
+      "case_id": "audio-compression-strong",
+      "effects": [
+        "audio_compression"
+      ],
+      "params": {
+        "audio_compression_enabled": true,
+        "audio_compression_probability_min": 1.0,
+        "audio_compression_probability_max": 1.0,
+        "audio_compression_channel_skip_min": 0.0,
+        "audio_compression_channel_skip_max": 0.0,
+        "audio_compression_threshold_db_min": -24.0,
+        "audio_compression_threshold_db_max": -24.0,
+        "audio_compression_ratio_min": 5.0,
+        "audio_compression_ratio_max": 5.0,
+        "audio_compression_attack_ms_min": 5.0,
+        "audio_compression_attack_ms_max": 5.0,
+        "audio_compression_release_ms_min": 60.0,
+        "audio_compression_release_ms_max": 60.0,
+        "audio_compression_makeup_db_min": 4.0,
+        "audio_compression_makeup_db_max": 4.0
+      },
+      "strength_params": {
+        "audio_compression_threshold_db": -24.0,
+        "audio_compression_ratio": 5.0,
+        "audio_compression_makeup_db": 4.0,
+        "audio_compression_attack_ms": 5.0,
+        "audio_compression_release_ms": 60.0
+      },
+      "seed": 12968490801762579272,
+      "applied": {
+        "probability": 1.0,
+        "roll": 0.501827,
+        "channel_skip": 0.0,
+        "channel_skip_roll": 0.936839,
+        "threshold_db": -24.0,
+        "ratio": 5.0,
+        "attack_ms": 5.0,
+        "release_ms": 60.0,
+        "makeup_db": 4.0,
+        "audio": "modify"
+      },
+      "runs": 8,
+      "successes": 8,
+      "failures": 0
+    }
+  ],
+  "probe": {
+    "judge_version": "2026-12-21.1",
+    "renders": 24,
+    "comparisons": 24,
+    "passed": 0,
+    "failed": 24,
+    "audio_broken": 0,
+    "video_broken": 0,
+    "both_broken": 0,
+    "failure_codes": {
+      "audio_fingerprint_match": 24,
+      "video_fingerprint_match": 24
+    },
+    "applied": 24,
+    "skipped": 0,
+    "no_candidate_reason": "Every comparison kept both fingerprints, so no case qualified as an audio candidate; the album was still sent because judge pass is non-blocking.",
+    "matrix": [
+      {
+        "video_id": "music/009",
+        "weak": {
+          "passed": 0,
+          "failed": 1,
+          "audio_broken": 0,
+          "video_broken": 0,
+          "both_broken": 0
+        },
+        "medium": {
+          "passed": 0,
+          "failed": 1,
+          "audio_broken": 0,
+          "video_broken": 0,
+          "both_broken": 0
+        },
+        "strong": {
+          "passed": 0,
+          "failed": 1,
+          "audio_broken": 0,
+          "video_broken": 0,
+          "both_broken": 0
+        }
+      },
+      {
+        "video_id": "music/010",
+        "weak": {
+          "passed": 0,
+          "failed": 1,
+          "audio_broken": 0,
+          "video_broken": 0,
+          "both_broken": 0
+        },
+        "medium": {
+          "passed": 0,
+          "failed": 1,
+          "audio_broken": 0,
+          "video_broken": 0,
+          "both_broken": 0
+        },
+        "strong": {
+          "passed": 0,
+          "failed": 1,
+          "audio_broken": 0,
+          "video_broken": 0,
+          "both_broken": 0
+        }
+      },
+      {
+        "video_id": "music/011",
+        "weak": {
+          "passed": 0,
+          "failed": 1,
+          "audio_broken": 0,
+          "video_broken": 0,
+          "both_broken": 0
+        },
+        "medium": {
+          "passed": 0,
+          "failed": 1,
+          "audio_broken": 0,
+          "video_broken": 0,
+          "both_broken": 0
+        },
+        "strong": {
+          "passed": 0,
+          "failed": 1,
+          "audio_broken": 0,
+          "video_broken": 0,
+          "both_broken": 0
+        }
+      },
+      {
+        "video_id": "music/022",
+        "weak": {
+          "passed": 0,
+          "failed": 1,
+          "audio_broken": 0,
+          "video_broken": 0,
+          "both_broken": 0
+        },
+        "medium": {
+          "passed": 0,
+          "failed": 1,
+          "audio_broken": 0,
+          "video_broken": 0,
+          "both_broken": 0
+        },
+        "strong": {
+          "passed": 0,
+          "failed": 1,
+          "audio_broken": 0,
+          "video_broken": 0,
+          "both_broken": 0
+        }
+      },
+      {
+        "video_id": "music/023",
+        "weak": {
+          "passed": 0,
+          "failed": 1,
+          "audio_broken": 0,
+          "video_broken": 0,
+          "both_broken": 0
+        },
+        "medium": {
+          "passed": 0,
+          "failed": 1,
+          "audio_broken": 0,
+          "video_broken": 0,
+          "both_broken": 0
+        },
+        "strong": {
+          "passed": 0,
+          "failed": 1,
+          "audio_broken": 0,
+          "video_broken": 0,
+          "both_broken": 0
+        }
+      },
+      {
+        "video_id": "voice/53_02_04",
+        "weak": {
+          "passed": 0,
+          "failed": 1,
+          "audio_broken": 0,
+          "video_broken": 0,
+          "both_broken": 0
+        },
+        "medium": {
+          "passed": 0,
+          "failed": 1,
+          "audio_broken": 0,
+          "video_broken": 0,
+          "both_broken": 0
+        },
+        "strong": {
+          "passed": 0,
+          "failed": 1,
+          "audio_broken": 0,
+          "video_broken": 0,
+          "both_broken": 0
+        }
+      },
+      {
+        "video_id": "voice/53_02_05",
+        "weak": {
+          "passed": 0,
+          "failed": 1,
+          "audio_broken": 0,
+          "video_broken": 0,
+          "both_broken": 0
+        },
+        "medium": {
+          "passed": 0,
+          "failed": 1,
+          "audio_broken": 0,
+          "video_broken": 0,
+          "both_broken": 0
+        },
+        "strong": {
+          "passed": 0,
+          "failed": 1,
+          "audio_broken": 0,
+          "video_broken": 0,
+          "both_broken": 0
+        }
+      },
+      {
+        "video_id": "voice/53_02_06",
+        "weak": {
+          "passed": 0,
+          "failed": 1,
+          "audio_broken": 0,
+          "video_broken": 0,
+          "both_broken": 0
+        },
+        "medium": {
+          "passed": 0,
+          "failed": 1,
+          "audio_broken": 0,
+          "video_broken": 0,
+          "both_broken": 0
+        },
+        "strong": {
+          "passed": 0,
+          "failed": 1,
+          "audio_broken": 0,
+          "video_broken": 0,
+          "both_broken": 0
+        }
+      }
+    ]
+  },
+  "precheck": {
+    "status": "pass",
+    "method": "technical_proxy_then_user_review",
+    "format": "1080x1920",
+    "video_unchanged": true,
+    "video_unchanged_method": "identical decoded video frame hashes across weak, medium and strong",
+    "audio_stream": true,
+    "audio_level": "pass",
+    "source_properties": {
+      "sample_rate": 32000,
+      "channels": 2,
+      "channel_layout": "stereo",
+      "fps": 24.0,
+      "duration_s": 5.167
+    },
+    "output_properties": {
+      "sample_rate": 32000,
+      "channels": 2,
+      "channel_layout": "stereo",
+      "fps": 24.0,
+      "duration_s": 5.167
+    },
+    "original_audible_dominant": true,
+    "original_audible_dominant_method": "in-place compressor on the only source track; lag-aligned decoded PCM correlation 0.87-0.93 and output RMS within 4.6 dB of the source",
+    "speech_audible": true,
+    "no_noise": true,
+    "no_replace": true,
+    "frames": 3,
+    "frame_times_s": [
+      1.0,
+      2.5,
+      4.0
+    ],
+    "sizes": {
+      "weak": {
+        "actual": 3641570,
+        "ratio_source": 0.962778,
+        "ratio_limit": 0.481389,
+        "cap_hit": false,
+        "status": "pass"
+      },
+      "medium": {
+        "actual": 3641252,
+        "ratio_source": 0.962694,
+        "ratio_limit": 0.481347,
+        "cap_hit": false,
+        "status": "pass"
+      },
+      "strong": {
+        "actual": 3640662,
+        "ratio_source": 0.962538,
+        "ratio_limit": 0.481269,
+        "cap_hit": false,
+        "status": "pass"
+      }
+    }
+  },
+  "size": {
+    "review_clip": "voice/53_02_04",
+    "S": 3782355,
+    "M": 50000000,
+    "L": 7564710,
+    "values": {
+      "weak": {
+        "actual": 3641570,
+        "ratio_source": 0.962778,
+        "ratio_limit": 0.481389,
+        "cap_hit": false,
+        "status": "pass"
+      },
+      "medium": {
+        "actual": 3641252,
+        "ratio_source": 0.962694,
+        "ratio_limit": 0.481347,
+        "cap_hit": false,
+        "status": "pass"
+      },
+      "strong": {
+        "actual": 3640662,
+        "ratio_source": 0.962538,
+        "ratio_limit": 0.481269,
+        "cap_hit": false,
+        "status": "pass"
+      }
+    },
+    "all_renders": {
+      "count": 24,
+      "all_under_limit": true,
+      "max_source_ratio": 1.04914,
+      "max_limit_ratio": 0.52457,
+      "cap_hits": 0
+    }
+  },
+  "album": {
+    "sent": true,
+    "message_ids": [
+      1972
+    ],
+    "messages": [
+      {
+        "kind": "album",
+        "id": 1972,
+        "files": [
+          "audio-compression-weak/voice_53_02_04",
+          "audio-compression-medium/voice_53_02_04",
+          "audio-compression-strong/voice_53_02_04"
+        ]
+      }
+    ],
+    "files": [
+      "audio-compression-weak/voice_53_02_04",
+      "audio-compression-medium/voice_53_02_04",
+      "audio-compression-strong/voice_53_02_04"
+    ],
+    "batches": 1,
+    "captions": [
+      "audio_compression · слот audio · voice/53_02_04\nслабый — threshold -12 dB, ratio 2.0, makeup 0.5 dB (audio-compression-weak)\nсредний — threshold -18 dB, ratio 3.5, makeup 2.0 dB (audio-compression-medium)\nсильный — threshold -24 dB, ratio 5.0, makeup 4.0 dB (audio-compression-strong)\nдиапазоны: threshold -30…-5 дБ, ratio 1.5–6.0, attack 5–50 мс, release 50–400 мс, makeup 0–6 дБ\nответ: ок / перебор / херня. Верхний предел — по самому сильному одобренному варианту."
+    ]
+  },
+  "verdicts": [],
+  "rejected_effects": [],
+  "status": "awaiting_verdict",
+  "external": {
+    "corpus": "$CORPUS_DIR",
+    "sweep_dir": "$OUT/audio-compression-sweep",
+    "baseline_dir": "$OUT/audio-compression-baseline",
+    "judge": "$CONTENT_ID_DIR",
+    "ffmpeg_dir": "$FFMPEG_DIR",
+    "uv_cache_dir": "$UV_CACHE_DIR",
+    "heavy_lock": "$HEAVY_LOCK"
+  },
+  "rerun_commands": [
+    "PATH=$FFMPEG_DIR:$PATH UV_CACHE_DIR=$UV_CACHE_DIR flock $HEAVY_LOCK nice -n 10 uv run python -m video_uniq_engine.calibration sweep --manifest calibration/corpus/manifest.json --corpus-dir $CORPUS_DIR --cases calibration/cases/v0.6.0/audio-compression.json --output-dir $OUT/audio-compression-sweep --split tune --no-contact-sheets",
+    "PATH=$FFMPEG_DIR:$PATH UV_CACHE_DIR=$UV_CACHE_DIR flock $HEAVY_LOCK nice -n 10 uv run python -m video_uniq_engine.calibration baseline --manifest calibration/corpus/manifest.json --corpus-dir $CORPUS_DIR --output-dir $OUT/audio-compression-baseline --split tune --copies 1 --renders-dir $OUT/audio-compression-sweep --judge-cmd \"uv run --directory $CONTENT_ID_DIR --no-sync content-id\" --timeout 120"
+  ]
+}

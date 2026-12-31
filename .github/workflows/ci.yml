@@ -12,7 +12,9 @@ permissions:
 jobs:
   check:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    # The apt mirror can be slow: installing FFmpeg took 10 minutes on one
+    # runner while the tests still needed their usual 8-10 minutes.
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
         with:

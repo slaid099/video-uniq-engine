@@ -15,6 +15,7 @@ from pydantic import Field, field_validator, model_validator
 
 from video_uniq_engine.schemas.effect.audio_clean_params import (
     AudioChorusParams,
+    AudioCompressionParams,
     AudioFlangerParams,
 )
 from video_uniq_engine.schemas.effect.range import RangeModel
@@ -22,6 +23,7 @@ from video_uniq_engine.schemas.effect.range import RangeModel
 __all__ = [
     "AudioBassParams",
     "AudioChorusParams",
+    "AudioCompressionParams",
     "AudioEchoParams",
     "AudioFlangerParams",
     "AudioMidrangeParams",

@@ -485,9 +485,29 @@
       "audio_flanger · слот audio · voice/53_02_04\nслабый — depth 0.2, feedback 0.15, mix 0.15 (audio-flanger-weak)\nсредний — depth 0.4, feedback 0.3, mix 0.3 (audio-flanger-medium)\nсильный — depth 0.6, feedback 0.5, mix 0.45 (audio-flanger-strong)\nдиапазоны: depth 0.1–0.7, rate 0.1–5.0 Гц, delay 1–10 мс, feedback 0–0.7, mix 0.1–0.5\nответ: ок / перебор / херня. Верхний предел — по самому сильному одобренному варианту."
     ]
   },
-  "verdicts": [],
+  "verdicts": [
+    {
+      "case_id": "audio-flanger-strong",
+      "verdict": "Одобряю самый жёсткий",
+      "quote": "Одобряю самый жёсткий",
+      "date": "2026-12-31",
+      "album_message_id": 1969,
+      "interpretation": "accepted: the shown strong flanger is the approved upper bound; weaker and equal strong values are allowed",
+      "accepted": true,
+      "rejected": false,
+      "effect_rejected": false,
+      "upper_bound": {
+        "audio_flanger_depth": 0.6,
+        "audio_flanger_feedback": 0.5,
+        "audio_flanger_mix": 0.45,
+        "audio_flanger_rate": 0.5,
+        "audio_flanger_delay_ms": 3.0
+      },
+      "shown_before_reject": true
+    }
+  ],
   "rejected_effects": [],
-  "status": "awaiting_verdict",
+  "status": "verdict_received",
   "external": {
     "corpus": "$CORPUS_DIR",
     "sweep_dir": "$OUT/audio-flanger-sweep",

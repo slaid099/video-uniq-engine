@@ -65,8 +65,9 @@ All 24 sweep renders stay strictly below their own `L`; no cap hits.
   order weak, medium, strong, with a short caption for the ladder, natural
   ranges, verdict format `ок / перебор / херня` and the upper-bound rule.
 - No auto rejections: all three values passed format, size and integrity.
-- Status: `awaiting_verdict`. The verbatim user verdict has not been received;
-  no verdict, upper bound or admission is invented.
+- Verdict: `Одобряю самый сильный` (verbatim, 2026-12-31, album message `1966`).
+- Status: `verdict_received`. The shown strong value is the approved upper
+  bound; weaker and equal strong values are allowed.
 
 ## External artifacts and rerun
 

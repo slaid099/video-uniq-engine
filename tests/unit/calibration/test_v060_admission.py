@@ -98,7 +98,12 @@ def test_visual_approval_keeps_new_verdicts_and_range_rule() -> None:
     assert visual["date"] == "2026-12-31"
     for quote in (*NEW_VERDICTS.values(), A_VERDICT, B_VERDICT, C_VERDICT):
         assert quote in visual["messages"]
-    assert "слабее и равные strong допустимы" in visual["messages"]
+    assert "слабее и равные strong допустимы" not in visual["messages"]
+    assert _approval()["confirmation"] == (
+        "audio_chorus: «Одобряю самый сильный»; "
+        "audio_flanger: «Одобряю самый жёсткий»; "
+        "audio_compression: «Одобряю самый сильный»."
+    )
     assert (
         visual["range_semantics"]
         == _summary()["range_semantics"]
@@ -150,6 +155,7 @@ def test_new_audio_levers_are_approved_at_strong() -> None:
         )
         assert lever["verdict"] == verdict
         assert lever["verdict_note"] == "weaker and equal strong values are allowed"
+        assert lever["date"] == "2026-12-31"
         assert lever["message_id"] in {1966, 1969, 1972}
         accepted = lever["accepted"]
         assert lever["upper_bound"]
@@ -170,6 +176,32 @@ def test_new_audio_levers_are_approved_at_strong() -> None:
     assert levers["audio_modulation"]["upper_bound"] == "weak"
     assert levers["audio_quiet_bed"]["verdict"] == C_VERDICT
     assert levers["audio_time_warp"]["status"] == "rejected"
+
+
+def test_effect_reports_record_the_approved_strong_verdicts() -> None:
+    """Each committed effect report carries the same verdict as the approval."""
+    levers = {lever["effect"]: lever for lever in _visual()["audio_levers"]}
+    for effect, verdict in NEW_VERDICTS.items():
+        stem = effect.replace("_", "-")
+        report = _load(REPORTS / f"{stem}.json")
+        markdown = (REPORTS / f"{stem}.md").read_text(encoding="utf-8")
+        lever = levers[effect]
+        assert report["status"] == "verdict_received"
+        assert report["rejected_effects"] == []
+        assert len(report["verdicts"]) == 1
+        entry = report["verdicts"][0]
+        assert entry["case_id"] == f"{stem}-strong"
+        assert (entry["verdict"], entry["quote"]) == (verdict, verdict)
+        assert entry["date"] == lever["date"] == "2026-12-31"
+        assert entry["album_message_id"] == lever["message_id"]
+        assert entry["upper_bound"] == lever["upper_bound"]
+        assert (entry["accepted"], entry["rejected"], entry["effect_rejected"]) == (
+            True,
+            False,
+            False,
+        )
+        assert "awaiting_verdict" not in json.dumps(report)
+        assert "verdict_received" in markdown and verdict in markdown
 
 
 def test_combo_records_honest_non_blocking_facts() -> None:

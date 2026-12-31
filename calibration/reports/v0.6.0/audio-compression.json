@@ -485,9 +485,29 @@
       "audio_compression · слот audio · voice/53_02_04\nслабый — threshold -12 dB, ratio 2.0, makeup 0.5 dB (audio-compression-weak)\nсредний — threshold -18 dB, ratio 3.5, makeup 2.0 dB (audio-compression-medium)\nсильный — threshold -24 dB, ratio 5.0, makeup 4.0 dB (audio-compression-strong)\nдиапазоны: threshold -30…-5 дБ, ratio 1.5–6.0, attack 5–50 мс, release 50–400 мс, makeup 0–6 дБ\nответ: ок / перебор / херня. Верхний предел — по самому сильному одобренному варианту."
     ]
   },
-  "verdicts": [],
+  "verdicts": [
+    {
+      "case_id": "audio-compression-strong",
+      "verdict": "Одобряю самый сильный",
+      "quote": "Одобряю самый сильный",
+      "date": "2026-12-31",
+      "album_message_id": 1972,
+      "interpretation": "accepted: the shown strong compression is the approved upper bound; weaker and equal strong values are allowed",
+      "accepted": true,
+      "rejected": false,
+      "effect_rejected": false,
+      "upper_bound": {
+        "audio_compression_threshold_db": -24.0,
+        "audio_compression_ratio": 5.0,
+        "audio_compression_makeup_db": 4.0,
+        "audio_compression_attack_ms": 5.0,
+        "audio_compression_release_ms": 60.0
+      },
+      "shown_before_reject": true
+    }
+  ],
   "rejected_effects": [],
-  "status": "awaiting_verdict",
+  "status": "verdict_received",
   "external": {
     "corpus": "$CORPUS_DIR",
     "sweep_dir": "$OUT/audio-compression-sweep",

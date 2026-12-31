@@ -4,9 +4,9 @@
   "status": "approved",
   "approver": "user",
   "date": "2026-12-31",
-  "confirmation": "audio_chorus: «Одобряю самый сильный»; audio_flanger: «Одобряю самый жёсткий»; audio_compression: «Одобряю самый сильный»; слабее и равные strong допустимы.",
+  "confirmation": "audio_chorus: «Одобряю самый сильный»; audio_flanger: «Одобряю самый жёсткий»; audio_compression: «Одобряю самый сильный».",
   "report": "calibration/reports/v0.6.0/summary.json",
-  "report_sha256": "283431bfbd830ef318d3d3cb0e2f671584e809198be5f952d890988ff3c65969",
+  "report_sha256": "b6b6493d97c08fb364bfd22ebfcd16f0a231ec73e10e3164ca62e27f7afc0a95",
   "report_markdown": "calibration/reports/v0.6.0/summary.md",
   "report_markdown_sha256": "15447bc97603a7d1e39e53d04beb91a21c61b461978cfbe454e90afd541f5d9d",
   "approved_family_ids": [
@@ -81,7 +81,6 @@
       "Одобряю самый сильный.",
       "Смотри, ничего страшного, что судья не одобрит. Будем продолжать дальше. То есть выпустим следующую чепущую версию, пусть даже просто расширим количество эффектов. В любом случае, возможно, постепенно будем ещё добавлять. То есть, может быть, какие-то эффекты ещё сверху мы придумаем, которые дополнительно вместе с этими сработают эффективно. Пока двигаемся так. Всё, что я уже одобрил, мы будем потихоньку вливать. Версия за версией выпускать, пока не обойдём, контент дойдём.",
       "Одобряю самый сильный",
-      "слабее и равные strong допустимы",
       "Одобряю самый жёсткий"
     ],
     "message_ids": {
@@ -728,7 +727,8 @@
         "shown": true,
         "probe_status": "no_candidate",
         "pr": 141,
-        "pr_state": "merged"
+        "pr_state": "merged",
+        "date": "2026-12-31"
       },
       {
         "lever_kind": "audio_flanger",
@@ -851,7 +851,8 @@
         "shown": true,
         "probe_status": "no_candidate",
         "pr": 142,
-        "pr_state": "merged"
+        "pr_state": "merged",
+        "date": "2026-12-31"
       },
       {
         "lever_kind": "audio_compression",
@@ -974,7 +975,8 @@
         "shown": true,
         "probe_status": "no_candidate",
         "pr": 143,
-        "pr_state": "merged"
+        "pr_state": "merged",
+        "date": "2026-12-31"
       }
     ],
     "format_checks": {

@@ -68,8 +68,9 @@ largest source ratio is 1.0492 and the largest limit ratio is 0.5246.
   order weak, medium, strong, with a short caption for the ladder, natural
   ranges, verdict format `ок / перебор / херня` and the upper-bound rule.
 - No auto rejections: all three values passed format, size and integrity.
-- Status: `awaiting_verdict`. The verbatim user verdict has not been received;
-  no verdict, upper bound or admission is invented.
+- Verdict: `Одобряю самый жёсткий` (verbatim, 2026-12-31, album message `1969`).
+- Status: `verdict_received`. The shown strong value is the approved upper
+  bound; weaker and equal strong values are allowed.
 
 ## External artifacts and rerun
 

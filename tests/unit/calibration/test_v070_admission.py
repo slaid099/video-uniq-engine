@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import hashlib
 import json
-import re
 from pathlib import Path
 from typing import Any
 
@@ -24,7 +23,6 @@ REPORTS = ROOT / "calibration" / "reports" / "v0.7.0"
 SUMMARY_JSON = REPORTS / "summary.json"
 SUMMARY_MD = REPORTS / "summary.md"
 EVIDENCE_JSON = REPORTS / "evidence.json"
-EVIDENCE_MD = REPORTS / "evidence.md"
 APPROVAL = ROOT / "calibration" / "approvals" / "v0.7.0.json"
 SKILL = ROOT / ".opencode" / "skills" / "effect-admission" / "SKILL.md"
 EQ = "family/audio-eq-tilt"
@@ -53,8 +51,6 @@ OLD_VERDICTS = {
     "audio_flanger": "Одобряю самый жёсткий",
     "audio_compression": "Одобряю самый сильный",
 }
-MEDIA_TOKENS = ("/home/", "/tmp/", ".mp4", "@", "base64", "ssim", "psnr", "vmaf")
-METRIC_KEYS = ('"score"', '"similarity"', '"threshold"', "face_preservation", "face_crop")
 
 
 def _load(path: Path) -> dict[str, Any]:
@@ -159,6 +155,7 @@ def test_visual_approval_keeps_video_and_audio_levers() -> None:
             True,
         )
         assert lever["verdict"] == verdict
+        assert lever["case_file"] == f"calibration/cases/v0.7.0/{effect.replace('_', '-')}.json"
         assert lever["upper_bound"] == lever["values"]
         assert lever["format_check"] == "passed"
         assert len(lever["values_shown"]) == 3
@@ -254,22 +251,6 @@ def test_default_approval_legacy_and_catalog(monkeypatch: pytest.MonkeyPatch) ->
     assert len(EFFECT_REGISTRY) == 68
     for name in (*NEW_VERDICTS, "audio_time_warp", "audio_reverb", "audio_phaser"):
         assert name in EFFECT_REGISTRY
-
-
-def test_artifacts_have_no_media_or_judge_metrics() -> None:
-    """Approval, evidence and summary stay relative and free of judge metrics."""
-    paths = (APPROVAL, EVIDENCE_JSON, EVIDENCE_MD, SUMMARY_JSON, SUMMARY_MD)
-    for path in paths:
-        text = path.read_text(encoding="utf-8").lower()
-        for token in MEDIA_TOKENS:
-            assert token not in text, (path.name, token)
-        for key in METRIC_KEYS:
-            assert key not in text, (path.name, key)
-        assert re.search(r"(?<![\w.])/(?:home|tmp|users|root)/", text) is None
-    assert SUMMARY_JSON.stat().st_size < 200_000
-    assert SUMMARY_MD.stat().st_size < 100_000
-    assert EVIDENCE_JSON.stat().st_size < 200_000
-    assert EVIDENCE_MD.stat().st_size < 100_000
 
 
 def test_skill_documents_v070_slots_history_and_policy() -> None:

@@ -54,6 +54,7 @@ SEED_OFFSETS: dict[str, int] = {
     "audio_flanger": 1550,
     "audio_compression": 1560,
     "audio_eq_tilt": 1570,
+    "audio_stereo_expand": 1580,
 }
 
 

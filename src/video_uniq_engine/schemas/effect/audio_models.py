@@ -18,6 +18,7 @@ __all__ = [
     "ReplaceRolls",
     "SpectralDraw",
     "SpectralPlan",
+    "StereoExpandPlan",
     "TimeWarpPlan",
 ]
 
@@ -134,6 +135,14 @@ class SpectralDraw:
     resolved: dict[str, Any] = field(default_factory=dict)
     applied: bool = False
     reason: str | None = None
+
+
+@dataclass(frozen=True)
+class StereoExpandPlan:
+    """Resolved extra side gain and wet share of one stereo expand stage."""
+
+    width: float
+    mix: float
 
 
 @dataclass(frozen=True)

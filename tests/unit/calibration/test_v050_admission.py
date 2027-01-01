@@ -282,8 +282,8 @@ def test_slots_families_and_approval_exclude_rejected_effects() -> None:
 def test_default_approvals_catalog_and_skill_keep_v050_history(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """The default moved to v0.6.0; the v0.5.0 record still loads explicitly."""
-    assert Path("calibration/approvals/v0.6.0.json") == DEFAULT_APPROVALS_PATH
+    """The default moved to v0.7.0; the v0.5.0 record still loads explicitly."""
+    assert Path("calibration/approvals/v0.7.0.json") == DEFAULT_APPROVALS_PATH
     assert not (ROOT / "calibration" / "approvals" / "v0.4.0.json").exists()
     monkeypatch.chdir(ROOT)
     v050 = ROOT / "calibration" / "approvals" / "v0.5.0.json"

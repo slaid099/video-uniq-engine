@@ -80,7 +80,7 @@ def test_approval_hashes_reports_and_lists_all_ids() -> None:
     assert record["report_sha256"] == hashlib.sha256(SUMMARY_JSON.read_bytes()).hexdigest()
     assert record["report_markdown"] == "calibration/reports/v0.6.0/summary.md"
     assert record["report_markdown_sha256"] == hashlib.sha256(SUMMARY_MD.read_bytes()).hexdigest()
-    approved = sorted(family.id for family in FAMILIES if family.status == "approved")
+    approved = sorted(entry["id"] for entry in summary["families"])
     assert record["approved_family_ids"] == approved
     assert record["approved_profile_ids"] == sorted(
         entry["profile_id"] for entry in summary["profiles"]
@@ -246,11 +246,14 @@ def test_size_policy_and_checks_are_strict() -> None:
 
 
 def test_default_approval_legacy_and_catalog(monkeypatch: pytest.MonkeyPatch) -> None:
-    """The default points at v0.6.0; legacy approvals still load explicitly."""
-    assert Path("calibration/approvals/v0.6.0.json") == DEFAULT_APPROVALS_PATH
+    """The default points at v0.7.0; legacy approvals still load explicitly."""
+    assert Path("calibration/approvals/v0.7.0.json") == DEFAULT_APPROVALS_PATH
     assert not (ROOT / "calibration" / "approvals" / "v0.4.0.json").exists()
     monkeypatch.chdir(ROOT)
-    assert load_approvals(DEFAULT_APPROVALS_PATH) == _approval()["approved_profile_ids"]
+    assert (
+        load_approvals(DEFAULT_APPROVALS_PATH)
+        == _load(DEFAULT_APPROVALS_PATH)["approved_profile_ids"]
+    )
     assert resolve_profiles(["calib/audio-chorus-71"], DEFAULT_APPROVALS_PATH) == [
         "calib/audio-chorus-71"
     ]
@@ -291,7 +294,7 @@ def test_skill_documents_v060_slots_history_and_policy() -> None:
         "audio_compression` strong (1972)",
         "both_fingerprints_broken=false",
         "pass судьи не блокирует",
-        "default approval v0.6.0",
+        "default approval v0.7.0",
         "1080x1920",
         "верхний предел",
         A_VERDICT,

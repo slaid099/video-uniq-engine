@@ -10,6 +10,7 @@ from typing import Any
 
 from video_uniq_engine.render.profile_family_v050 import V050_FAMILIES
 from video_uniq_engine.render.profile_family_v060 import V060_FAMILIES
+from video_uniq_engine.render.profile_family_v070 import V070_FAMILIES
 from video_uniq_engine.schemas.job.models import ProfileEffect
 from video_uniq_engine.schemas.profile.models import ProfileFamily
 
@@ -295,4 +296,5 @@ FAMILIES: tuple[ProfileFamily, ...] = (
     ),
     *V050_FAMILIES,
     *V060_FAMILIES,
+    *V070_FAMILIES,
 )

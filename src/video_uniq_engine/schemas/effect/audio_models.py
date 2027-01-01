@@ -10,6 +10,7 @@ __all__ = [
     "AudioDraw",
     "ChorusPlan",
     "CompressionPlan",
+    "EqTiltPlan",
     "FlangerPlan",
     "ModulationPlan",
     "NoisePlan",
@@ -51,6 +52,15 @@ class CompressionPlan:
     attack_ms: float
     release_ms: float
     makeup_db: float
+
+
+@dataclass(frozen=True)
+class EqTiltPlan:
+    """Resolved tilt, pivot and wet share of one spectral tilt stage."""
+
+    tilt_db: float
+    pivot_hz: float
+    mix: float
 
 
 @dataclass(frozen=True)

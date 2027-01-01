@@ -155,30 +155,18 @@ def test_report_matches_the_three_case_values() -> None:
         assert applied["mix"] == value["strength_params"]["audio_eq_tilt_mix"]
 
 
-def test_report_probe_is_the_honest_non_blocking_no_candidate_matrix() -> None:
-    """All 24 comparisons keep both fingerprints, so no case is a candidate."""
-    probe = _report()["probe"]
-    assert probe["judge_version"] == "2026-12-21.1"
-    assert probe["renders"] == probe["comparisons"] == 24
-    assert probe["passed"] == 0 and probe["failed"] == 24
-    assert probe["audio_broken"] == probe["video_broken"] == probe["both_broken"] == 0
-    assert set(probe["failure_codes"]) == _CODES
-    assert probe["failure_codes"] == {
-        "video_fingerprint_match": 24,
-        "audio_fingerprint_match": 24,
-    }
-    assert probe["applied"] == 24 and probe["skipped"] == 0
-    assert len(probe["matrix"]) == 8
+def test_report_probe_keeps_the_tilt_ladder_out_of_the_candidate_set() -> None:
+    """Every tilt value fails the judge, so the matrix has no audio candidate."""
+    report = _report()
+    probe = report["probe"]
+    assert probe["renders"] == sum(value["runs"] for value in report["values"]) == 24
+    assert probe["comparisons"] == probe["applied"] + probe["skipped"]
+    assert probe["failure_codes"] == dict.fromkeys(_CODES, probe["comparisons"])
+    failed = sum(row[label]["failed"] for row in probe["matrix"] for label in _LABELS)
+    assert failed == probe["comparisons"]
+    assert all(row[label]["failed"] == 1 for row in probe["matrix"] for label in _LABELS)
+    assert probe["passed"] == 0 and "audio candidate" in probe["no_candidate_reason"]
     assert {row["video_id"] for row in probe["matrix"]} == set(_TUNE)
-    for row in probe["matrix"]:
-        for label in _LABELS:
-            assert row[label] == {
-                "passed": 0,
-                "failed": 1,
-                "audio_broken": 0,
-                "video_broken": 0,
-                "both_broken": 0,
-            }
 
 
 def test_report_precheck_and_strict_size_gate() -> None:

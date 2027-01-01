@@ -15,19 +15,17 @@ not a pre-pass. A zero tilt is an exact identity: no filter is emitted.
 from __future__ import annotations
 
 import random
-from dataclasses import dataclass
 
 from video_uniq_engine.effects.audio_draws import draw_gates
 from video_uniq_engine.effects.audio_stage import channel_layout, plan_audio_stage
 from video_uniq_engine.effects.params import effect_rng
-from video_uniq_engine.schemas.effect.audio_models import AudioDraw
+from video_uniq_engine.schemas.effect.audio_models import AudioDraw, EqTiltPlan
 from video_uniq_engine.schemas.effect.audio_params import AudioEqTiltParams
 from video_uniq_engine.schemas.effect.models import EffectContext, EffectPlan
 from video_uniq_engine.schemas.result.models import AppliedEffect
 
 __all__ = [
     "EFFECT_NAME",
-    "EqTiltPlan",
     "draw_eq_tilt",
     "eq_tilt_graph",
     "plan_audio_eq_tilt",
@@ -37,15 +35,6 @@ EFFECT_NAME = "audio_eq_tilt"
 _FALLBACK_SAMPLE_RATE = 48000
 _SHELF_WIDTH_OCTAVES = 1.0
 _LIMITER_LIMIT = 0.95
-
-
-@dataclass(frozen=True)
-class EqTiltPlan:
-    """Resolved tilt, pivot and wet share of one spectral tilt stage."""
-
-    tilt_db: float
-    pivot_hz: float
-    mix: float
 
 
 def draw_eq_tilt(

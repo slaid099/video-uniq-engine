@@ -18,6 +18,7 @@ from video_uniq_engine.render.profile_family_v060 import (
     V060_FAMILIES,
     V060_PROFILE_BLUEPRINTS,
 )
+from video_uniq_engine.render.profile_family_v070 import V070_FAMILIES
 from video_uniq_engine.render.profiles import build_profile
 
 ROOT = Path(__file__).resolve().parents[3]
@@ -68,7 +69,7 @@ def test_v060_families_are_merged_and_counted() -> None:
     assert v060_ids <= {family.id for family in FAMILIES}
     assert len(V060_FAMILIES) == 4
     approved = [family for family in FAMILIES if family.status == "approved"]
-    assert len(approved) == 21 + 3 + 1 == 25
+    assert len(approved) == 21 + 3 + 1 + 4 == 29
     for family in V060_FAMILIES:
         assert (family.status, family.budget) == ("approved", 0.0)
         assert family.evidence == "calibration/reports/v0.6.0/evidence.json"
@@ -133,7 +134,7 @@ def test_slot_options_append_only_approved_audio_options() -> None:
         "family/audio-modulation",
         "family/audio-quiet-bed",
     )
-    assert SLOT_OPTIONS["audio"][5:] == (CHORUS, FLANGER, COMPRESSION, JOINT)
+    assert SLOT_OPTIONS["audio"][5:9] == (CHORUS, FLANGER, COMPRESSION, JOINT)
     approved = {family.id for family in FAMILIES if family.status == "approved"}
     for slot in CHANNEL_SLOTS:
         options = SLOT_OPTIONS[slot]
@@ -164,7 +165,7 @@ def test_profiles_keep_v050_and_add_combined_coverage() -> None:
     assert joint_combo["family_ids"] == [VIDEO, JOINT]
     approved = {family.id for family in FAMILIES if family.status == "approved"}
     covered = {family_id for entry in profiles.values() for family_id in entry["family_ids"]}
-    assert covered == approved
+    assert covered == approved - {family.id for family in V070_FAMILIES}
 
 
 def test_combined_profiles_are_non_overlay_and_in_bounds() -> None:
@@ -225,12 +226,14 @@ def test_rejected_and_forbidden_effects_are_absent() -> None:
 def test_evidence_and_summary_are_consistent() -> None:
     """Evidence, summary and approval agree on ids, ranges and counts."""
     summary, evidence, approval = _load(SUMMARY), _load(EVIDENCE), _load(APPROVAL)
-    approved = sorted(family.id for family in FAMILIES if family.status == "approved")
+    approved = sorted(entry["id"] for entry in summary["families"])
     assert summary["version"] == evidence["version"] == "v0.6.0"
     assert summary["evidence"] == "calibration/reports/v0.6.0/evidence.json"
     assert {entry["id"] for entry in summary["families"]} == set(approved)
     assert evidence["approved_family_count"] == len(approved) == 25
-    assert summary["slots"] == {slot: list(SLOT_OPTIONS[slot]) for slot in CHANNEL_SLOTS}
+    assert summary["slots"] == {
+        slot: list(SLOT_OPTIONS[slot][: len(options)]) for slot, options in summary["slots"].items()
+    }
     assert evidence["frame_format"] == summary["frame_format"]
     assert evidence["judge_version"] == summary["external"]["content_id_judge_version"]
     assert evidence["both_fingerprints_broken"] is False

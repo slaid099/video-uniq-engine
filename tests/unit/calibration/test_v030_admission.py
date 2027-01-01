@@ -260,8 +260,8 @@ def test_format_policy_keeps_vertical_frame_and_rejects_changers() -> None:
 def test_default_approvals_point_at_v060_and_history_stays_loadable(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """The default is v0.6.0; v0.1.0, v0.2.0 and v0.3.0 load through explicit paths."""
-    assert Path("calibration/approvals/v0.6.0.json") == DEFAULT_APPROVALS_PATH
+    """The default is v0.7.0; v0.1.0, v0.2.0 and v0.3.0 load through explicit paths."""
+    assert Path("calibration/approvals/v0.7.0.json") == DEFAULT_APPROVALS_PATH
     monkeypatch.chdir(ROOT)
     record = _load(ROOT / DEFAULT_APPROVALS_PATH)
     loaded = load_approvals(DEFAULT_APPROVALS_PATH)

@@ -157,7 +157,7 @@ pip-композита для слота `overlay`.
   «херня» → rejected, семейства нет. Нет вердикта/противоречие/границы вне
   схемы → `needs-decision`, вердикт не выдумывать.
 
-## Политика v0.5.0–v0.6.0: pass судьи не блокирует
+## Политика v0.5.0–v0.7.0: pass судьи не блокирует
 
 Решение пользователя 2026-12-30: провал судьи не останавливает цикл.
 Одобренные эффекты накапливаются и вливаются версия за версией, пока
@@ -167,8 +167,8 @@ content-id не будет обойдён. `both_fingerprints_broken=false`, `pa
 одобренное значение. `needs-decision` остаётся только для отсутствующего,
 неоднозначного или противоречивого вердикта пользователя и противоречивых
 данных approval. Подгонка эффектов, диапазонов и профилей под судью
-запрещена. Новый default approval — `calibration/approvals/v0.6.0.json`;
-исторические `v0.1.0`–`v0.5.0` доступны только через явный `--approvals`.
+запрещена. Новый default approval — `calibration/approvals/v0.7.0.json`;
+исторические `v0.1.0`–`v0.6.0` доступны только через явный `--approvals`.
 
 - Одобренный видео-рычаг: `family/cascade-all-no-edge` без `edge_detect`,
   `brightness` <= 1.18, `rotate` <= 4.0, `rotation_wobble` <= 2.0,
@@ -202,8 +202,43 @@ content-id не будет обойдён. `both_fingerprints_broken=false`, `pa
 - Combo tune v0.6.0: 40 сравнений, `passed=0`, `failed=40`,
   `both_fingerprints_broken=false` — честный факт, не блокирует admission.
 
+### v0.7.0: чистый эквалайзер, стерео-расширение и комнатный реверб
+
+- `family/audio-eq-tilt`: strong approved (альбом 1978); tilt
+  `[-6.0, 6.0]` дБ, pivot 1000 Гц закреплён, mix `[0.1, 1.0]`; верхний предел —
+  показанный strong, выше него не входить.
+- `family/audio-stereo-expand`: strong approved (альбом 1983); width
+  `[0.0, 0.6]`, mix `[0.1, 0.5]`, верхний предел strong.
+- `family/audio-room-reverb`: strong approved (альбом 1986); decay
+  `[0.1, 0.6]`, pre-delay 45 мс закреплён, mix `[0.1, 0.4]`, верхний предел
+  strong.
+- `family/audio-chorus-flanger-compression-modulation-quiet-bed`: chorus
+  strong + flanger strong + compression strong (диапазоны v0.6.0 до strong),
+  B weak закреплён, C `[0.10, 0.25]`; допущено по валидному combo-tune
+  v0.7.0. Все новые варианты — альтернативы слота `audio`, отдельные
+  семейства сохраняются.
+- Combo tune v0.7.0: 48 сравнений, `passed=0`, `failed=48`,
+  `both_fingerprints_broken=false`, QC 48/48 — честный факт, не блокирует
+  admission. Новый default approval — `calibration/approvals/v0.7.0.json`.
+- Combined-профили видео + каждый новый эффект и видео + пять аудио-эффектов
+  без overlay и без ассетов.
+
 ## История отказов
 
+- **v0.7.0, чистые аудио-эффекты** — `audio_eq_tilt` показан альбомом `1978`,
+  вердикт «Он несколько эффектов не прислал в телегу, одобряя всё по самому
+  сильному.» и уточнение «Там ничего не выдумывай. Всё только по моему
+  одобрению...»; `audio_stereo_expand` — альбом `1983`, «Он мне в телегу сейчас
+  прислал, одобряю самый сильный вариант.»; `audio_room_reverb` — альбом
+  `1986`, «Одобряю по самому сильному.». Одобрен strong каждого альбома, выше
+  strong запрещено; действует правило «Там ничего не выдумывай. Всё только по
+  моему одобрению. Если он что-то мне не прислал, не надо это одобрять. Что я
+  не знаю, правильно ли ты меня понимаешь или нет. Я сказал, по самому
+  сильному одобряем то, что он мне прислал в Телеграм.»; combo-tune v0.7.0:
+  `both_fingerprints_broken=false`,
+  `passed=0`, `failed=48` — честный факт, не блокирует admission. Новый
+  default approval — v0.7.0. `audio_time_warp`, `edge_detect`, `audio_replace`
+  и `audio_noise` не возвращаются.
 - **v0.6.0, чистые аудио-эффекты** — `audio_chorus` показан альбомом `1966`,
   вердикт «Одобряю самый сильный» и уточнение «слабее и равные strong
   допустимы»; `audio_flanger` — альбом `1969`, «Одобряю самый жёсткий»;
@@ -282,7 +317,7 @@ CHANNEL_SLOTS = (
 | `grain` | `family/grain` |
 | `microgeometry` | `family/microgeometry`, `family/rotate`, `family/rotation-wobble`, `family/cascade-all-no-edge` |
 | `overlay` | `family/overlay-max`, `family/pip-composite` |
-| `audio` | `family/audio`, `family/audio-rate`, `family/audio-midrange-echo`, `family/audio-modulation`, `family/audio-quiet-bed`, `family/audio-chorus`, `family/audio-flanger`, `family/audio-compression`, `family/audio-modulation-quiet-bed` |
+| `audio` | `family/audio`, `family/audio-rate`, `family/audio-midrange-echo`, `family/audio-modulation`, `family/audio-quiet-bed`, `family/audio-chorus`, `family/audio-flanger`, `family/audio-compression`, `family/audio-modulation-quiet-bed`, `family/audio-eq-tilt`, `family/audio-stereo-expand`, `family/audio-room-reverb`, `family/audio-chorus-flanger-compression-modulation-quiet-bed` |
 | `segment_speed` | `family/segment-speed` |
 | `speed` | `family/speed` |
 | `frame_repeat` | `family/frame-repeat` |
@@ -482,10 +517,11 @@ Approval-файл `calibration/approvals/<version>.json` сохраняет су
 - метрики сходства и визуальные пороги в approval не записываются; approval
   без `visual_approval` или без явного подтверждения пользователя не
   считается approved;
-- approval v0.1.0/v0.2.0/v0.3.0 не изменяются; для v0.3.0, v0.5.0 и v0.6.0
-  используются отдельные файлы `calibration/approvals/v0.3.0.json`,
-  `calibration/approvals/v0.5.0.json` и
-  `calibration/approvals/v0.6.0.json`; default указывает на v0.6.0, старые
+- approval v0.1.0/v0.2.0/v0.3.0 не изменяются; для v0.3.0, v0.5.0, v0.6.0 и
+  v0.7.0 используются отдельные файлы `calibration/approvals/v0.3.0.json`,
+  `calibration/approvals/v0.5.0.json`,
+  `calibration/approvals/v0.6.0.json` и
+  `calibration/approvals/v0.7.0.json`; default указывает на v0.7.0, старые
   доступны через явный `--approvals`.
 
 ## Граничные случаи
@@ -583,9 +619,13 @@ uv run pytest
   (`1080x1920`), политика размера `max_output_bytes` + `L = min(M, 2*S)` и
   правила SELF-BLUR (no asset, scale `0.85` upper bound, 3 weak mp4, album
   1938 INVALID); similarity/порогов нет.
-- История v0.6.0 на месте: `audio_chorus` strong (альбом 1966), `audio_flanger`
+- История v0.7.0 на месте: `audio_eq_tilt` strong (альбом 1978),
+  `audio_stereo_expand` strong (1983), `audio_room_reverb` strong (1986),
+  joint chorus/flanger/compression strong + B weak + C 0.25, combo-факты
+  честные, default approval v0.7.0. История v0.6.0 сохранена:
+  `audio_chorus` strong (альбом 1966), `audio_flanger`
   strong (1969), `audio_compression` strong (1972), joint B weak + C 0.25,
-  combo-факты честные, default approval v0.6.0. История v0.5.0 сохранена:
+  combo-факты честные. История v0.5.0 сохранена:
   видео `cascade-all-no-edge`/`brightness` <= 1.18, A `audio_time_warp`
   rejected (PR #124 closed), B `audio_modulation` weak (PR #127 merged),
   C `audio_quiet_bed` strong 25% (#128 merged), политика «pass судьи не

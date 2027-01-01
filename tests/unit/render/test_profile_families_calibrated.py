@@ -89,6 +89,12 @@ _V060_FAMILY_IDS = {
     "family/audio-compression",
     "family/audio-modulation-quiet-bed",
 }
+_V070_FAMILY_IDS = {
+    "family/audio-eq-tilt",
+    "family/audio-stereo-expand",
+    "family/audio-room-reverb",
+    "family/audio-chorus-flanger-compression-modulation-quiet-bed",
+}
 _FORBIDDEN_SIMILARITY = (
     "ss" + "im",
     "ps" + "nr",
@@ -114,6 +120,8 @@ def _family_evidence_matches(family: Any) -> bool:
         expected = "calibration/reports/v0.5.0/evidence.json"
     elif family.id in _V060_FAMILY_IDS:
         expected = "calibration/reports/v0.6.0/evidence.json"
+    elif family.id in _V070_FAMILY_IDS:
+        expected = "calibration/reports/v0.7.0/evidence.json"
     elif family.id in _V020_FAMILY_IDS:
         expected = "calibration/reports/v0.2.0/evidence.json"
     else:
@@ -140,6 +148,7 @@ def test_calibrated_families_are_approved_with_existing_evidence() -> None:
             "calibration/reports/v0.3.0/evidence.json",
             "calibration/reports/v0.5.0/evidence.json",
             "calibration/reports/v0.6.0/evidence.json",
+            "calibration/reports/v0.7.0/evidence.json",
         }
         assert _family_evidence_matches(family)
         built = build_profile(family.id, family.effects)
@@ -224,6 +233,8 @@ def test_installed_package_resolves_evidence_from_packaged_reports(
         ("v0.5.0", "summary.json"),
         ("v0.6.0", "evidence.json"),
         ("v0.6.0", "summary.json"),
+        ("v0.7.0", "evidence.json"),
+        ("v0.7.0", "summary.json"),
     ):
         packaged = package_root / "calibration" / "reports" / version / name
         packaged.parent.mkdir(parents=True, exist_ok=True)
@@ -414,8 +425,8 @@ def test_v020_approval_record_stays_frozen_and_consistent() -> None:
 def test_default_approvals_load_v060_and_resolve_its_profiles(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """The default approval path points at v0.6.0 and resolves its profile list."""
-    assert Path("calibration/approvals/v0.6.0.json") == DEFAULT_APPROVALS_PATH
+    """The default approval path points at v0.7.0 and resolves its profile list."""
+    assert Path("calibration/approvals/v0.7.0.json") == DEFAULT_APPROVALS_PATH
     monkeypatch.chdir(ROOT)
     record = _load(ROOT / DEFAULT_APPROVALS_PATH)
     loaded = load_approvals(DEFAULT_APPROVALS_PATH)

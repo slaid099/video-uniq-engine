@@ -1,0 +1,254 @@
+"""Committed v0.7.0 spectral tilt case and report invariants.
+
+Reads only committed JSON and Markdown: no FFmpeg, corpus, network or judge.
+Checks the three weak/medium/strong values, the honest no-candidate probe,
+the technical precheck, strict size gate, the already-sent album and the
+still-pending verdict.
+"""
+
+from __future__ import annotations
+
+import json
+from pathlib import Path
+from typing import Any
+
+from video_uniq_engine.calibration.cases import load_cases
+from video_uniq_engine.schemas.effect.audio_params import AudioEqTiltParams
+
+_ROOT = Path(__file__).resolve().parents[3]
+_CASES = _ROOT / "calibration" / "cases" / "v0.7.0" / "audio-eq-tilt.json"
+_REPORTS = _ROOT / "calibration" / "reports" / "v0.7.0"
+_REPORT_JSON = _REPORTS / "audio-eq-tilt.json"
+_REPORT_MD = _REPORTS / "audio-eq-tilt.md"
+_LABELS = ("weak", "medium", "strong")
+_TUNE = (
+    "music/009",
+    "music/010",
+    "music/011",
+    "music/022",
+    "music/023",
+    "voice/53_02_04",
+    "voice/53_02_05",
+    "voice/53_02_06",
+)
+_CODES = {"video_fingerprint_match", "audio_fingerprint_match"}
+_FORBIDDEN_TOKENS = (
+    "score",
+    "threshold",
+    "similarity",
+    "ssim",
+    "psnr",
+    "vmaf",
+    "face_preservation",
+    "face_crop",
+    "/home/",
+    "/tmp/",
+    ".mp4",
+    "base64",
+)
+_SOURCE = 3_782_355
+_MAX = 50_000_000
+_LIMIT = 7_564_710
+
+
+def _load(path: Path) -> Any:
+    return json.loads(path.read_text(encoding="utf-8"))
+
+
+def _cases() -> list[dict[str, Any]]:
+    return _load(_CASES)["cases"]
+
+
+def _report() -> dict[str, Any]:
+    return _load(_REPORT_JSON)
+
+
+def test_case_file_is_exactly_three_increasing_tilt_cases() -> None:
+    """Three unique tune cases carry one tilt with rising tilt and mix."""
+    raw = _cases()
+    assert len(raw) == 3
+    loaded = load_cases(_CASES)
+    assert [case.id for case in loaded] == [f"audio-eq-tilt-{label}" for label in _LABELS]
+    assert len({case.id for case in loaded}) == 3
+
+    tilts: list[float] = []
+    mixes: list[float] = []
+    for document in raw:
+        assert document["attempts"] == [0]
+        assert len(document["effects"]) == 1
+        effect = document["effects"][0]
+        assert effect["name"] == "audio_eq_tilt"
+        params = AudioEqTiltParams.model_validate(effect["params"])
+        assert params.audio_eq_tilt_enabled is True
+        assert params.audio_eq_tilt_probability_min == 1.0
+        assert params.audio_eq_tilt_probability_max == 1.0
+        assert params.audio_eq_tilt_channel_skip_min == 0.0
+        assert params.audio_eq_tilt_channel_skip_max == 0.0
+        assert params.audio_eq_tilt_tilt_db_min == params.audio_eq_tilt_tilt_db_max
+        assert params.audio_eq_tilt_pivot_hz_min == params.audio_eq_tilt_pivot_hz_max == 1000.0
+        assert params.audio_eq_tilt_mix_min == params.audio_eq_tilt_mix_max
+        assert -6.0 <= params.audio_eq_tilt_tilt_db_min <= 6.0
+        assert 200.0 <= params.audio_eq_tilt_pivot_hz_min <= 4000.0
+        assert 0.1 <= params.audio_eq_tilt_mix_min <= 1.0
+        tilts.append(params.audio_eq_tilt_tilt_db_min)
+        mixes.append(params.audio_eq_tilt_mix_min)
+    assert tilts == sorted(tilts) and len(set(tilts)) == 3
+    assert mixes == sorted(mixes) and len(set(mixes)) == 3
+    assert tilts == [2.0, 4.0, 6.0]
+    assert mixes == [0.35, 0.6, 1.0]
+
+
+def test_case_file_has_no_paths_media_noise_or_duplicate_effects() -> None:
+    """The case stays path-free and never names noise or replacement effects."""
+    text = _CASES.read_text(encoding="utf-8").lower()
+    for token in _FORBIDDEN_TOKENS:
+        assert token not in text, token
+    for document in _cases():
+        names = [effect["name"] for effect in document["effects"]]
+        assert names == ["audio_eq_tilt"]
+        params = document["effects"][0]["params"]
+        assert "audio_replace" not in params and "audio_noise" not in params
+        assert "asset" not in json.dumps(document).lower()
+
+
+def test_report_matches_the_three_case_values() -> None:
+    """The report mirrors the three cases with the exact applied parameters."""
+    report = _report()
+    assert report["version"] == "v0.7.0"
+    assert report["work_order"] == "audio-eq-tilt"
+    assert report["corpus_manifest"] == "calibration/corpus/manifest.json"
+    assert report["split"] == "tune"
+    assert report["review_clip"] == "voice/53_02_04"
+    assert report["case_file"] == "calibration/cases/v0.7.0/audio-eq-tilt.json"
+    assert report["lever"] == {
+        "kind": "audio_eq_tilt",
+        "effect": "audio_eq_tilt",
+        "slot": "audio",
+        "selection_reason": report["lever"]["selection_reason"],
+        "ladder_parameter": "audio_eq_tilt_tilt_db, audio_eq_tilt_mix",
+    }
+    values = report["values"]
+    assert [value["label"] for value in values] == list(_LABELS)
+    assert [value["strength_params"]["audio_eq_tilt_tilt_db"] for value in values] == [
+        2.0,
+        4.0,
+        6.0,
+    ]
+    assert [value["strength_params"]["audio_eq_tilt_mix"] for value in values] == [0.35, 0.6, 1.0]
+    for value in values:
+        assert value["case_id"] == f"audio-eq-tilt-{value['label']}"
+        assert value["effects"] == ["audio_eq_tilt"]
+        assert value["runs"] == 8 and value["successes"] == 8 and value["failures"] == 0
+        params = AudioEqTiltParams.model_validate(value["params"])
+        assert params.audio_eq_tilt_probability_min == 1.0
+        assert params.audio_eq_tilt_probability_max == 1.0
+        assert params.audio_eq_tilt_enabled is True
+        assert params.audio_eq_tilt_channel_skip_min == 0.0
+        assert params.audio_eq_tilt_tilt_db_min == params.audio_eq_tilt_tilt_db_max
+        applied = value["applied"]
+        assert applied["probability"] == 1.0 and applied["channel_skip"] == 0.0
+        assert applied["audio"] == "modify"
+        for key in ("tilt_db", "pivot_hz", "mix"):
+            assert applied[key] == round(applied[key], 6)
+        assert applied["tilt_db"] == value["strength_params"]["audio_eq_tilt_tilt_db"]
+        assert applied["pivot_hz"] == value["strength_params"]["audio_eq_tilt_pivot_hz"]
+        assert applied["mix"] == value["strength_params"]["audio_eq_tilt_mix"]
+
+
+def test_report_probe_keeps_the_tilt_ladder_out_of_the_candidate_set() -> None:
+    """Every tilt value fails the judge, so the matrix has no audio candidate."""
+    report = _report()
+    probe = report["probe"]
+    assert probe["renders"] == sum(value["runs"] for value in report["values"]) == 24
+    assert probe["comparisons"] == probe["applied"] + probe["skipped"]
+    assert probe["failure_codes"] == dict.fromkeys(_CODES, probe["comparisons"])
+    failed = sum(row[label]["failed"] for row in probe["matrix"] for label in _LABELS)
+    assert failed == probe["comparisons"]
+    assert all(row[label]["failed"] == 1 for row in probe["matrix"] for label in _LABELS)
+    assert probe["passed"] == 0 and "audio candidate" in probe["no_candidate_reason"]
+    assert {row["video_id"] for row in probe["matrix"]} == set(_TUNE)
+
+
+def test_report_precheck_and_strict_size_gate() -> None:
+    """Every shown value passed the technical precheck and stays below L."""
+    report = _report()
+    precheck = report["precheck"]
+    assert precheck["status"] == "pass"
+    assert precheck["format"] == "1080x1920"
+    assert precheck["video_unchanged"] is True
+    assert precheck["audio_stream"] is True
+    assert precheck["audio_level"] == "pass"
+    assert precheck["original_audible_dominant"] is True
+    assert precheck["speech_audible"] is True
+    assert precheck["timbre_changed"] is True
+    assert precheck["no_noise"] is True
+    assert precheck["no_replace"] is True
+    assert precheck["frames"] == 3
+    assert precheck["source_properties"]["sample_rate"] == 32000
+    assert precheck["source_properties"]["channels"] == 2
+    assert precheck["source_properties"]["channel_layout"] == "stereo"
+
+    size = report["size"]
+    assert size["S"] == _SOURCE
+    assert size["M"] == _MAX
+    assert size["L"] == min(_MAX, 2 * _SOURCE) == _LIMIT
+    for value in report["values"]:
+        row = size["values"][value["label"]]
+        assert row["actual"] < size["L"] < size["M"]
+        assert row["ratio_source"] < 1.0
+        assert row["ratio_limit"] < 1.0
+        assert row["status"] == "pass"
+        assert row["cap_hit"] is False
+    assert size["all_renders"]["count"] == 24
+    assert size["all_renders"]["all_under_limit"] is True
+    assert size["all_renders"]["cap_hits"] == 0
+
+
+def test_report_album_is_sent_once_and_no_verdict_is_invented() -> None:
+    """One corrected three-file album was sent; the verdict stays pending."""
+    report = _report()
+    album = report["album"]
+    assert album["sent"] is True
+    assert album["message_ids"] == [1978]
+    assert album["superseded_message_ids"] == [1975]
+    assert album["batches"] == 1
+    assert len(album["files"]) == 3
+    assert len(album["messages"]) == 1
+    assert album["messages"][0]["kind"] == "album"
+    assert album["messages"][0]["id"] == 1978
+    caption = " ".join(album["captions"])
+    for needle in (
+        "audio_eq_tilt",
+        "слабый",
+        "средний",
+        "сильный",
+        "ок / перебор / херня",
+        "200–4000",
+        "0.1–1.0",
+    ):
+        assert needle in caption
+    assert "voice/53_02_04" in caption
+    assert report["verdicts"] == []
+    assert report["rejected_effects"] == []
+    assert report["status"] == "awaiting_verdict"
+
+
+def test_committed_reports_are_compact_and_free_of_forbidden_tokens() -> None:
+    """Both reports respect size limits, token policy and external placeholders."""
+    assert _REPORT_JSON.stat().st_size < 200_000
+    assert _REPORT_MD.stat().st_size < 100_000
+    for path in (_CASES, _REPORT_JSON, _REPORT_MD):
+        text = path.read_text(encoding="utf-8").lower()
+        for token in _FORBIDDEN_TOKENS:
+            assert token not in text, (path.name, token)
+    report = _report()
+    assert report["status"] == "awaiting_verdict"
+    assert report["external"]["sweep_dir"].startswith("$OUT/")
+    assert report["rerun_commands"] and all(
+        "$CORPUS_DIR" in item for item in report["rerun_commands"]
+    )
+    markdown = _REPORT_MD.read_text(encoding="utf-8")
+    assert "audio_eq_tilt" in markdown
+    assert "-6.0..+6.0" in markdown and "0.1–1.0" in markdown
+    assert "awaiting_verdict" in markdown
+    assert "1978" in markdown and "1975" in markdown

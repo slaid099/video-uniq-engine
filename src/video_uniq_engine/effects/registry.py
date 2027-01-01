@@ -17,6 +17,8 @@ from video_uniq_engine.effects.audio_compression import (
     EFFECT_NAME as COMPRESSION_NAME,
 )
 from video_uniq_engine.effects.audio_compression import plan_audio_compression
+from video_uniq_engine.effects.audio_eq_tilt import EFFECT_NAME as EQ_TILT_NAME
+from video_uniq_engine.effects.audio_eq_tilt import plan_audio_eq_tilt
 from video_uniq_engine.effects.audio_flanger import EFFECT_NAME as FLANGER_NAME
 from video_uniq_engine.effects.audio_flanger import plan_audio_flanger
 from video_uniq_engine.effects.audio_modulation import (
@@ -69,6 +71,7 @@ from video_uniq_engine.effects.time_trim import plan_time_trim
 from video_uniq_engine.schemas.effect.audio_params import (
     AudioChorusParams,
     AudioCompressionParams,
+    AudioEqTiltParams,
     AudioFlangerParams,
     AudioModulationParams,
     AudioQuietBedParams,
@@ -116,6 +119,7 @@ EFFECT_REGISTRY: dict[str, EffectDefinition] = {
     CHORUS_NAME: EffectDefinition(AudioChorusParams, plan_audio_chorus),
     FLANGER_NAME: EffectDefinition(AudioFlangerParams, plan_audio_flanger),
     COMPRESSION_NAME: EffectDefinition(AudioCompressionParams, plan_audio_compression),
+    EQ_TILT_NAME: EffectDefinition(AudioEqTiltParams, plan_audio_eq_tilt),
     QUIET_BED_NAME: EffectDefinition(AudioQuietBedParams, plan_audio_quiet_bed),
     REPLACE_NAME: EffectDefinition(AudioReplaceParams, plan_audio_replace),
     **TEXTURE_EFFECT_DEFINITIONS,

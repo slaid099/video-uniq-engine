@@ -9,7 +9,8 @@ from pathlib import Path
 
 from video_uniq_engine.schemas.effect.models import AssetInput, EncodingSettings
 from video_uniq_engine.schemas.qc.models import OutputColor, is_positive_int
-from video_uniq_engine.utils.ffmpeg import metadata_strip_args, run_ffmpeg
+from video_uniq_engine.utils.ffmpeg import run_ffmpeg
+from video_uniq_engine.utils.metadata import metadata_strip_args
 
 __all__ = ["render_ffmpeg_args", "run_render_ffmpeg"]
 

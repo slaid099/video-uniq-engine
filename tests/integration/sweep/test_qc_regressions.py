@@ -22,6 +22,20 @@ pytestmark = pytest.mark.integration
 
 _SHA_A = "a" * 64
 _SHA_B = "b" * 64
+_FORMAT_TAG_KEYS = {"compatible_brands", "major_brand", "minor_version"}
+_STREAM_TAG_KEYS = {
+    "video": {"encoder", "handler_name", "language", "vendor_id"},
+    "audio": {"handler_name", "language", "vendor_id"},
+}
+_SOURCE_TAG_KEYS = {
+    "comment",
+    "creation_time",
+    "device",
+    "encoder",
+    "exif",
+    "location",
+    "title",
+}
 
 
 def _report(path: Path, expect: QcExpectations) -> QcReport:
@@ -222,9 +236,23 @@ def test_render_strips_metadata_from_a_tagged_rotated_source(
     )
     source = _probe_document(tagged)
     source_info = probe_media(tagged)
+    source_values = _tag_values(source)
     assert (source_info.display_width, source_info.display_height) == (240, 320)
-    assert any("SourceSecret" in value for value in _tag_values(source))
+    source_format_keys = {str(key).lower() for key in source.get("format", {}).get("tags", {})}
+    assert {"comment", "creation_time", "encoder", "location", "title"} <= source_format_keys
+    assert "SourceSecretTitle" in source_values
+    assert "SourceSecretPlace" in source_values
+    assert "SourceVideoHandler" in source_values
+    assert "SourceAudioHandler" in source_values
+    assert any("2020-01-01" in value for value in source_values)
     assert source.get("chapters")
+    source_encoders = {
+        str(value)
+        for stream in source.get("streams", [])
+        for key, value in stream.get("tags", {}).items()
+        if str(key).lower() == "encoder"
+    }
+    assert source_encoders
 
     profile = register_effect(
         monkeypatch,
@@ -247,8 +275,23 @@ def test_render_strips_metadata_from_a_tagged_rotated_source(
     assert rendered.rotation == 0
     document = _probe_document(output)
     assert document.get("chapters", []) == []
-    assert not any("SourceSecret" in value for value in _tag_values(document))
+    format_tags = {
+        str(key).lower(): str(value)
+        for key, value in document.get("format", {}).get("tags", {}).items()
+    }
+    assert set(format_tags) <= _FORMAT_TAG_KEYS
+    assert not _SOURCE_TAG_KEYS & set(format_tags)
+    assert not any("Source" in value for value in format_tags.values())
+    assert not any("2020-01-01" in value for value in format_tags.values())
     for stream in document.get("streams", []):
+        stream_tags = {
+            str(key).lower(): str(value) for key, value in stream.get("tags", {}).items()
+        }
+        assert set(stream_tags) <= _STREAM_TAG_KEYS[stream["codec_type"]]
+        assert not {"creation_time", "title", "comment"} & set(stream_tags)
+        assert not any(value.startswith("Source") for value in stream_tags.values())
+        assert not any("2020-01-01" in value for value in stream_tags.values())
+        assert not source_encoders & set(stream_tags.values())
         for side_data in stream.get("side_data_list", []):
             assert side_data.get("rotation", 0) in (0, None)
 

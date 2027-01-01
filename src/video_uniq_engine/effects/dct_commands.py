@@ -16,8 +16,8 @@ from video_uniq_engine.utils.ffmpeg import (
     CANONICAL_COLORSPACE,
     CANONICAL_PIX_FMT,
     ffmpeg_binary,
-    metadata_strip_args,
 )
+from video_uniq_engine.utils.metadata import metadata_strip_args
 
 __all__ = ["build_encode_command", "build_extract_command"]
 

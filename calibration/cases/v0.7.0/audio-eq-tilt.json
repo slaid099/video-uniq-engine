@@ -1,0 +1,76 @@
+{
+  "cases": [
+    {
+      "id": "audio-eq-tilt-weak",
+      "effects": [
+        {
+          "name": "audio_eq_tilt",
+          "params": {
+            "audio_eq_tilt_enabled": true,
+            "audio_eq_tilt_probability_min": 1.0,
+            "audio_eq_tilt_probability_max": 1.0,
+            "audio_eq_tilt_channel_skip_min": 0.0,
+            "audio_eq_tilt_channel_skip_max": 0.0,
+            "audio_eq_tilt_tilt_db_min": 2.0,
+            "audio_eq_tilt_tilt_db_max": 2.0,
+            "audio_eq_tilt_pivot_hz_min": 1000.0,
+            "audio_eq_tilt_pivot_hz_max": 1000.0,
+            "audio_eq_tilt_mix_min": 0.35,
+            "audio_eq_tilt_mix_max": 0.35
+          }
+        }
+      ],
+      "attempts": [
+        0
+      ]
+    },
+    {
+      "id": "audio-eq-tilt-medium",
+      "effects": [
+        {
+          "name": "audio_eq_tilt",
+          "params": {
+            "audio_eq_tilt_enabled": true,
+            "audio_eq_tilt_probability_min": 1.0,
+            "audio_eq_tilt_probability_max": 1.0,
+            "audio_eq_tilt_channel_skip_min": 0.0,
+            "audio_eq_tilt_channel_skip_max": 0.0,
+            "audio_eq_tilt_tilt_db_min": 4.0,
+            "audio_eq_tilt_tilt_db_max": 4.0,
+            "audio_eq_tilt_pivot_hz_min": 1000.0,
+            "audio_eq_tilt_pivot_hz_max": 1000.0,
+            "audio_eq_tilt_mix_min": 0.6,
+            "audio_eq_tilt_mix_max": 0.6
+          }
+        }
+      ],
+      "attempts": [
+        0
+      ]
+    },
+    {
+      "id": "audio-eq-tilt-strong",
+      "effects": [
+        {
+          "name": "audio_eq_tilt",
+          "params": {
+            "audio_eq_tilt_enabled": true,
+            "audio_eq_tilt_probability_min": 1.0,
+            "audio_eq_tilt_probability_max": 1.0,
+            "audio_eq_tilt_channel_skip_min": 0.0,
+            "audio_eq_tilt_channel_skip_max": 0.0,
+            "audio_eq_tilt_tilt_db_min": 6.0,
+            "audio_eq_tilt_tilt_db_max": 6.0,
+            "audio_eq_tilt_pivot_hz_min": 1000.0,
+            "audio_eq_tilt_pivot_hz_max": 1000.0,
+            "audio_eq_tilt_mix_min": 1.0,
+            "audio_eq_tilt_mix_max": 1.0
+          }
+        }
+      ],
+      "attempts": [
+        0
+      ]
+    }
+  ]
+}

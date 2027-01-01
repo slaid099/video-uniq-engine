@@ -1,9 +1,9 @@
 """Typed parameter models for the clean audio effect wave.
 
-Chorus, flanger and compression are normal audio effects. Chorus and flanger
-have a dry/wet mix; compression changes the original dynamics in place. Their
-``probability`` and ``channel_skip`` fields are application gates only; they do
-not scale the effect amount.
+Chorus, flanger, compression and the spectral tilt are normal audio effects.
+Chorus, flanger and tilt have a dry/wet mix; compression changes the original
+dynamics in place. Their ``probability`` and ``channel_skip`` fields are
+application gates only; they do not scale the effect amount.
 """
 
 from __future__ import annotations
@@ -12,7 +12,12 @@ from pydantic import Field
 
 from video_uniq_engine.schemas.effect.range import RangeModel
 
-__all__ = ["AudioChorusParams", "AudioCompressionParams", "AudioFlangerParams"]
+__all__ = [
+    "AudioChorusParams",
+    "AudioCompressionParams",
+    "AudioEqTiltParams",
+    "AudioFlangerParams",
+]
 
 
 class AudioChorusParams(RangeModel):
@@ -57,6 +62,28 @@ class AudioCompressionParams(RangeModel):
     audio_compression_release_ms_max: float = Field(default=120.0, ge=50.0, le=400.0, strict=True)
     audio_compression_makeup_db_min: float = Field(default=0.0, ge=0.0, le=6.0, strict=True)
     audio_compression_makeup_db_max: float = Field(default=0.0, ge=0.0, le=6.0, strict=True)
+
+
+class AudioEqTiltParams(RangeModel):
+    """Parameters of the clean ``audio_eq_tilt`` spectral tilt.
+
+    The tilt is one natural symmetric window: ``-6.0..+6.0`` dB around the
+    pivot, where positive means brighter and negative means warmer. The pivot
+    sits at ``200..4000`` Hz and the wet share at ``0.1..1.0``;
+    ``probability`` and ``channel_skip`` are application gates only.
+    """
+
+    audio_eq_tilt_enabled: bool = True
+    audio_eq_tilt_probability_min: float = Field(default=1.0, ge=0.0, le=1.0, strict=True)
+    audio_eq_tilt_probability_max: float = Field(default=1.0, ge=0.0, le=1.0, strict=True)
+    audio_eq_tilt_channel_skip_min: float = Field(default=0.0, ge=0.0, le=1.0, strict=True)
+    audio_eq_tilt_channel_skip_max: float = Field(default=0.0, ge=0.0, le=1.0, strict=True)
+    audio_eq_tilt_tilt_db_min: float = Field(default=0.0, ge=-6.0, le=6.0, strict=True)
+    audio_eq_tilt_tilt_db_max: float = Field(default=0.0, ge=-6.0, le=6.0, strict=True)
+    audio_eq_tilt_pivot_hz_min: float = Field(default=1000.0, ge=200.0, le=4000.0, strict=True)
+    audio_eq_tilt_pivot_hz_max: float = Field(default=1000.0, ge=200.0, le=4000.0, strict=True)
+    audio_eq_tilt_mix_min: float = Field(default=1.0, ge=0.1, le=1.0, strict=True)
+    audio_eq_tilt_mix_max: float = Field(default=1.0, ge=0.1, le=1.0, strict=True)
 
 
 class AudioFlangerParams(RangeModel):

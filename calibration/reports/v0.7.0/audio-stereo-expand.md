@@ -27,7 +27,9 @@ recorded as `mono_source` and keeps the source audio untouched.
   0 judge errors, 0 render errors.
 - Both fingerprints matched on all 24 comparisons:
   `video_fingerprint_match` 24, `audio_fingerprint_match` 24.
-- Audio broken 24, video broken 24, both broken 24, audio candidate false.
+- Audio broken 0, video broken 0, both broken 0, audio candidate false: a
+  comparison that kept a fingerprint is not broken, so these counters follow
+  `failure_codes` and are not its negation.
 - Judge pass is non-blocking for this cycle, so the album was sent.
 
 | video | weak | medium | strong |

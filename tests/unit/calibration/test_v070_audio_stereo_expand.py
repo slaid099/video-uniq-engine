@@ -167,9 +167,39 @@ def test_report_probe_keeps_the_widening_ladder_out_of_the_candidate_set() -> No
     failed = sum(row[label]["failed"] for row in probe["matrix"] for label in _LABELS)
     assert failed == probe["comparisons"]
     assert all(row[label]["failed"] == 1 for row in probe["matrix"] for label in _LABELS)
-    assert probe["audio_broken"] == probe["video_broken"] == probe["both_broken"] == 24
+    assert probe["audio_broken"] == probe["video_broken"] == probe["both_broken"] == 0
     assert probe["passed"] == 0 and "audio candidate" in probe["no_candidate_reason"]
     assert {row["video_id"] for row in probe["matrix"]} == set(_TUNE)
+
+
+def test_broken_counters_follow_the_failure_codes_rule() -> None:
+    """A comparison that kept a fingerprint is not broken, per the repo rule."""
+    probe = _report()["probe"]
+    comparisons = probe["comparisons"]
+    codes = probe["failure_codes"]
+    assert probe["audio_broken"] == comparisons - codes["audio_fingerprint_match"]
+    assert probe["video_broken"] == comparisons - codes["video_fingerprint_match"]
+    assert probe["both_broken"] <= min(probe["audio_broken"], probe["video_broken"])
+    for row in probe["matrix"]:
+        for label in _LABELS:
+            cell = row[label]
+            assert cell["audio_broken"] == 0
+            assert cell["video_broken"] == 0
+            assert cell["both_broken"] == 0
+            assert cell["audio_broken"] <= cell["failed"]
+            assert cell["video_broken"] <= cell["failed"]
+    assert (
+        sum(row[label]["audio_broken"] for row in probe["matrix"] for label in _LABELS)
+        == (probe["audio_broken"])
+    )
+    assert (
+        sum(row[label]["video_broken"] for row in probe["matrix"] for label in _LABELS)
+        == (probe["video_broken"])
+    )
+    assert (
+        sum(row[label]["both_broken"] for row in probe["matrix"] for label in _LABELS)
+        == (probe["both_broken"])
+    )
 
 
 def test_report_precheck_and_strict_size_gate() -> None:

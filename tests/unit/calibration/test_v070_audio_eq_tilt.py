@@ -217,16 +217,17 @@ def test_report_precheck_and_strict_size_gate() -> None:
 
 
 def test_report_album_is_sent_once_and_no_verdict_is_invented() -> None:
-    """One three-file album was sent; the verbatim verdict is still pending."""
+    """One corrected three-file album was sent; the verdict stays pending."""
     report = _report()
     album = report["album"]
     assert album["sent"] is True
-    assert album["message_ids"] == [1975]
+    assert album["message_ids"] == [1978]
+    assert album["superseded_message_ids"] == [1975]
     assert album["batches"] == 1
     assert len(album["files"]) == 3
     assert len(album["messages"]) == 1
     assert album["messages"][0]["kind"] == "album"
-    assert album["messages"][0]["id"] == 1975
+    assert album["messages"][0]["id"] == 1978
     caption = " ".join(album["captions"])
     for needle in (
         "audio_eq_tilt",
@@ -262,4 +263,4 @@ def test_committed_reports_are_compact_and_free_of_forbidden_tokens() -> None:
     assert "audio_eq_tilt" in markdown
     assert "-6.0..+6.0" in markdown and "0.1–1.0" in markdown
     assert "awaiting_verdict" in markdown
-    assert "1975" in markdown
+    assert "1978" in markdown and "1975" in markdown

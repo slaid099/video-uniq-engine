@@ -8,7 +8,7 @@
     "kind": "audio_eq_tilt",
     "effect": "audio_eq_tilt",
     "slot": "audio",
-    "selection_reason": "Clean deterministic spectral tilt: low and high shelves around one pivot reshape the original timbre in place, with no noise source, external asset or replacement.",
+    "selection_reason": "Clean deterministic spectral tilt: low and high shelves reshape only the wet branch around one pivot, while the untouched dry branch keeps the source dominant; no noise source, external asset or replacement.",
     "ladder_parameter": "audio_eq_tilt_tilt_db, audio_eq_tilt_mix"
   },
   "case_file": "calibration/cases/v0.7.0/audio-eq-tilt.json",
@@ -365,10 +365,10 @@
       "duration_s": 5.167
     },
     "original_audible_dominant": true,
-    "original_audible_dominant_method": "the filtered wet branch keeps the original performance; source RMS falls by at most 2.8 dB and the voice stays dominant",
+    "original_audible_dominant_method": "the dry branch bypasses the shelves at 1-mix (0.65/0.40/0.00) and the filtered wet branch keeps the original performance; source RMS falls by at most 2.8 dB",
     "speech_audible": true,
     "timbre_changed": true,
-    "timbre_changed_method": "high-band minus low-band balance rises from -31.68 dB (weak) to -27.32 dB (strong) against -33.75 dB on the source",
+    "timbre_changed_method": "high-band minus low-band balance moves from -33.06 dB (weak) through -31.22 dB (medium) to -27.32 dB (strong) against -33.75 dB on the source; two 6 dB profiles that differ only in mix (0.1 vs 1.0) decode to different PCM and balance",
     "no_noise": true,
     "no_replace": true,
     "frames": 3,
@@ -379,16 +379,16 @@
     ],
     "sizes": {
       "weak": {
-        "actual": 3639277,
-        "ratio_source": 0.962172,
-        "ratio_limit": 0.481086,
+        "actual": 3639721,
+        "ratio_source": 0.96229,
+        "ratio_limit": 0.481145,
         "cap_hit": false,
         "status": "pass"
       },
       "medium": {
-        "actual": 3638509,
-        "ratio_source": 0.961969,
-        "ratio_limit": 0.480985,
+        "actual": 3638336,
+        "ratio_source": 0.961923,
+        "ratio_limit": 0.480962,
         "cap_hit": false,
         "status": "pass"
       },
@@ -408,16 +408,16 @@
     "L": 7564710,
     "values": {
       "weak": {
-        "actual": 3639277,
-        "ratio_source": 0.962172,
-        "ratio_limit": 0.481086,
+        "actual": 3639721,
+        "ratio_source": 0.96229,
+        "ratio_limit": 0.481145,
         "cap_hit": false,
         "status": "pass"
       },
       "medium": {
-        "actual": 3638509,
-        "ratio_source": 0.961969,
-        "ratio_limit": 0.480985,
+        "actual": 3638336,
+        "ratio_source": 0.961923,
+        "ratio_limit": 0.480962,
         "cap_hit": false,
         "status": "pass"
       },
@@ -432,20 +432,23 @@
     "all_renders": {
       "count": 24,
       "all_under_limit": true,
-      "max_source_ratio": 1.049163,
-      "max_limit_ratio": 0.524581,
+      "max_source_ratio": 1.049158,
+      "max_limit_ratio": 0.524579,
       "cap_hits": 0
     }
   },
   "album": {
     "sent": true,
     "message_ids": [
+      1978
+    ],
+    "superseded_message_ids": [
       1975
     ],
     "messages": [
       {
         "kind": "album",
-        "id": 1975,
+        "id": 1978,
         "files": [
           "audio-eq-tilt-weak/voice_53_02_04",
           "audio-eq-tilt-medium/voice_53_02_04",

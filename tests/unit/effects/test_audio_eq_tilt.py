@@ -111,19 +111,6 @@ def test_channel_skip_and_disabled_are_explicit_skips() -> None:
     assert (disabled.applied, disabled.reason, plan) == (False, "disabled_by_default", None)
 
 
-def test_tilt_and_mix_change_the_graph_within_the_natural_window() -> None:
-    """Each ladder value changes the shelf gains and stays inside the schema."""
-    graphs = {}
-    for tilt_db, mix in ((-3.0, 0.3), (3.0, 0.6), (6.0, 1.0)):
-        plan = plan_audio_eq_tilt(context(seed=7), _exact(tilt_db, mix=mix))
-        graph = plan.filter_complex
-        assert graph is not None
-        assert f"volume={mix:.6f}[aeqmix]" in graph
-        assert f"volume={1.0 - mix:.6f}[aeqorig]" in graph
-        graphs[(tilt_db, mix)] = graph
-    assert len(set(graphs.values())) == 3
-
-
 def test_positive_tilt_brightens_and_negative_tilt_warms() -> None:
     """Positive tilt cuts lows and boosts highs; negative tilt swaps them."""
     bright = plan_audio_eq_tilt(context(seed=7), _exact(4.0)).filter_complex

@@ -44,11 +44,15 @@ is an exact identity: the effect emits no filter at all.
   output; audio stream present, 32000 Hz, 2 channels, stereo layout.
 - Video frames decode identically across weak, medium and strong; the audio
   effect does not change the video stream.
-- The wet branch carries the original performance through the shelves, and the
-  source RMS falls by at most 2.8 dB, so the voice stays audible and dominant.
-  The high-band minus low-band balance rises monotonically from `-31.68` dB
-  (weak) to `-27.32` dB (strong) against `-33.75` dB on the source, so the
-  timbre changes in the declared direction and differs between values.
+- The dry branch bypasses the shelves and carries `1-mix` of the source
+  (0.65 / 0.40 / 0.00); the filtered wet branch carries the rest. The original
+  performance remains audible and dominant, and the source RMS falls by at most
+  2.8 dB.
+- The high-band minus low-band balance moves from `-33.06` dB (weak) through
+  `-31.22` dB (medium) to `-27.32` dB (strong) against `-33.75` dB on the
+  source, so the timbre changes in the declared direction and differs between
+  values. Two 6 dB profiles that differ only in mix (0.1 vs 1.0) decode to
+  different PCM and balance.
 - No noise or hiss is added and no replacement is used.
 - Three temporary frames were decoded for the technical check; they are not
   committed or sent.
@@ -57,17 +61,22 @@ is an exact identity: the effect emits no filter at all.
 
 | label | actual bytes | ratio to S | ratio to L | cap hit | status |
 |---|---:|---:|---:|---|---|
-| weak | 3,639,277 | 0.9622 | 0.4811 | no | pass |
-| medium | 3,638,509 | 0.9620 | 0.4810 | no | pass |
+| weak | 3,639,721 | 0.9623 | 0.4811 | no | pass |
+| medium | 3,638,336 | 0.9619 | 0.4810 | no | pass |
 | strong | 3,638,922 | 0.9621 | 0.4810 | no | pass |
 
 All 24 sweep renders stay strictly below their own `L`; no cap hits.
 
 ## Album and verdict
 
-- One Telegram album sent, message id `1975`, one batch, three real clips in
-  order weak, medium, strong, with a short caption for the ladder, natural
-  ranges, verdict format `ок / перебор / херня` and the upper-bound rule.
+- One corrected Telegram album sent, message id `1978`, one batch, three real
+  clips in order weak, medium, strong, with a short caption for the ladder,
+  natural ranges, verdict format `ок / перебор / херня` and the upper-bound
+  rule.
+- The first album `1975` was superseded: its graph split the signal after the
+  shelves, so every branch was wet and the mix values were not audible. The
+  graph now splits before the shelves, only the wet branch is filtered, and the
+  probe was re-run from scratch in new external output directories.
 - No auto rejections: all three values passed format, size and integrity.
 - No verbatim verdict has been received yet; the work order stops here.
 - Status: `awaiting_verdict`. The next effect, admission and held-out do not

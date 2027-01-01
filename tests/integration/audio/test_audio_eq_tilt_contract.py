@@ -155,6 +155,12 @@ def test_audio_eq_tilt_changes_the_balance_and_keeps_the_video_contract(
             ("strong", (6.0,)),
         )
     }
+    profiles["dry"] = register_effect(
+        monkeypatch,
+        "audio_eq_tilt",
+        _values(6.0, mix=0.1),
+        profile_id="test/eq-tilt-dry",
+    )
     reports: dict[str, dict[str, Any]] = {}
     outputs: dict[str, Path] = {}
     for name, profile in profiles.items():
@@ -198,12 +204,18 @@ def test_audio_eq_tilt_changes_the_balance_and_keeps_the_video_contract(
     neutral_balance = _balance(ffmpeg_path, outputs["neutral"])
     weak_balance = _balance(ffmpeg_path, outputs["weak"])
     strong_balance = _balance(ffmpeg_path, outputs["strong"])
+    dry_balance = _balance(ffmpeg_path, outputs["dry"])
     assert warm_balance < neutral_balance < weak_balance < strong_balance
     assert strong_balance - warm_balance > 3.0
+    # Both renders use the same 6 dB tilt and differ only in mix: the dry branch
+    # must bypass the shelves, so the mostly-dry render stays close to neutral.
+    assert dry_balance < strong_balance
+    assert abs(dry_balance - neutral_balance) < abs(strong_balance - neutral_balance)
 
     neutral_pcm = decode_pcm(ffmpeg_path, outputs["neutral"])
     neutral_rms = _rms(neutral_pcm)
-    for name in ("warm", "weak", "strong"):
+    assert decode_pcm(ffmpeg_path, outputs["dry"]) != decode_pcm(ffmpeg_path, outputs["strong"])
+    for name in ("warm", "weak", "strong", "dry"):
         samples = decode_pcm(ffmpeg_path, outputs[name])
         assert samples != neutral_pcm, name
         assert _rms(samples) > 0.01, name

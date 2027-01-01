@@ -17,9 +17,19 @@ from video_uniq_engine.schemas.result.models import QcReport
 
 _DEFAULT_TAIL = [
     "-map_metadata",
-    "0",
+    "-1",
+    "-map_metadata:s",
+    "-1",
+    "-map_chapters",
+    "-1",
     "-metadata:s:v:0",
     "rotate=0",
+    "-fflags",
+    "+bitexact",
+    "-flags:v",
+    "+bitexact",
+    "-flags:a",
+    "+bitexact",
     "-c:v",
     "libx264",
     "-preset",
@@ -47,6 +57,19 @@ _DEFAULT_TAIL = [
 ]
 
 
+def _assert_strip_contract(args: list[str], *, has_audio: bool) -> None:
+    """Assert the shared metadata-strip contract of one output command."""
+    values = [args[index + 1] for index, arg in enumerate(args) if arg == "-map_metadata"]
+    assert values == ["-1"]
+    assert args[args.index("-map_metadata:s") + 1] == "-1"
+    assert args[args.index("-map_chapters") + 1] == "-1"
+    assert args[args.index("-metadata:s:v:0") + 1] == "rotate=0"
+    assert args[args.index("-fflags") + 1] == "+bitexact"
+    assert args[args.index("-flags:v") + 1] == "+bitexact"
+    assert ("-flags:a" in args) is has_audio
+    assert [arg for arg in args if arg.startswith("-metadata")] == ["-metadata:s:v:0"]
+
+
 def test_default_output_args_match_the_previous_contract(tmp_path: Path) -> None:
     """Without encoding the command is byte-for-byte the previous argument list."""
     temporary = tmp_path / "temp.mp4"
@@ -66,6 +89,33 @@ def test_default_output_args_match_the_previous_contract(tmp_path: Path) -> None
         "[aout]",
     ]
     assert args[11:] == [*_DEFAULT_TAIL, str(temporary)]
+
+
+def test_output_command_strips_source_metadata_with_audio(tmp_path: Path) -> None:
+    """The audio branch clears tags, chapters and rotation before encoding."""
+    args = render_ffmpeg_args(tmp_path / "input.mp4", tmp_path / "temp.mp4", "graph", True)
+
+    _assert_strip_contract(args, has_audio=True)
+    assert args[args.index("-c:a") + 1] == "aac"
+    assert args[args.index("-fps_mode") + 1] == "vfr"
+
+
+def test_output_command_strips_source_metadata_without_audio(tmp_path: Path) -> None:
+    """The silent branch strips exactly the same source metadata."""
+    args = render_ffmpeg_args(tmp_path / "input.mp4", tmp_path / "temp.mp4", "graph", False)
+
+    _assert_strip_contract(args, has_audio=False)
+    assert "-c:a" not in args
+    assert args[args.index("-fps_mode") + 1] == "vfr"
+
+
+def test_output_command_never_copies_metadata_or_chapters(tmp_path: Path) -> None:
+    """Metadata and chapters are cleared exactly once and never mapped."""
+    args = render_ffmpeg_args(tmp_path / "input.mp4", tmp_path / "temp.mp4", "graph", True)
+
+    assert [args[index + 1] for index, arg in enumerate(args) if arg == "-map_metadata"] == ["-1"]
+    assert [args[index + 1] for index, arg in enumerate(args) if arg == "-map_metadata:s"] == ["-1"]
+    assert [args[index + 1] for index, arg in enumerate(args) if arg == "-map_chapters"] == ["-1"]
 
 
 def test_averaged_noise_forces_single_filter_thread(tmp_path: Path) -> None:

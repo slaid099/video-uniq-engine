@@ -613,8 +613,13 @@ def test_channel_profile_request_seed_result_and_audio_video_metadata(
     assert captured
     for args in captured:
         assert "channel/ch-3" not in " ".join(args)
-        assert args[args.index("-map_metadata") + 1] == "0"
+        assert args[args.index("-map_metadata") + 1] == "-1"
+        assert args[args.index("-map_metadata:s") + 1] == "-1"
+        assert args[args.index("-map_chapters") + 1] == "-1"
         assert args[args.index("-metadata:s:v:0") + 1] == "rotate=0"
+        assert args[args.index("-fflags") + 1] == "+bitexact"
+        assert args[args.index("-flags:v") + 1] == "+bitexact"
+        assert args[args.index("-flags:a") + 1] == "+bitexact"
         assert [arg for arg in args if arg.startswith("-metadata")] == ["-metadata:s:v:0"]
 
 

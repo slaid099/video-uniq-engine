@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import json
+import shutil
 import subprocess
 from dataclasses import replace
 from pathlib import Path
@@ -20,6 +22,20 @@ pytestmark = pytest.mark.integration
 
 _SHA_A = "a" * 64
 _SHA_B = "b" * 64
+_FORMAT_TAG_KEYS = {"compatible_brands", "major_brand", "minor_version"}
+_STREAM_TAG_KEYS = {
+    "video": {"encoder", "handler_name", "language", "vendor_id"},
+    "audio": {"handler_name", "language", "vendor_id"},
+}
+_SOURCE_TAG_KEYS = {
+    "comment",
+    "creation_time",
+    "device",
+    "encoder",
+    "exif",
+    "location",
+    "title",
+}
 
 
 def _report(path: Path, expect: QcExpectations) -> QcReport:
@@ -121,6 +137,163 @@ def test_rotation_metadata_uses_the_display_size(rotated_source: Path) -> None:
     assert (info.display_width, info.display_height) == (240, 320)
     report = _report(rotated_source, QcExpectations())
     assert _check(report, "frame_size").status == "pass"
+
+
+def _probe_document(path: Path) -> dict[str, Any]:
+    """Return the full FFprobe document, including tags and chapters."""
+    ffprobe = shutil.which("ffprobe")
+    assert ffprobe is not None
+    completed = subprocess.run(
+        [
+            ffprobe,
+            "-v",
+            "error",
+            "-print_format",
+            "json",
+            "-show_format",
+            "-show_streams",
+            "-show_chapters",
+            str(path),
+        ],
+        check=True,
+        capture_output=True,
+    )
+    document: dict[str, Any] = json.loads(completed.stdout)
+    return document
+
+
+def _tagged_rotated_source(source: Path, destination: Path, ffmpeg: str, meta: Path) -> Path:
+    """Remux a source with global tags, stream tags, chapters and rotation."""
+    meta.write_text(
+        ";FFMETADATA1\n"
+        "title=SourceSecretTitle\n"
+        "comment=SourceSecretComment\n"
+        "location=SourceSecretPlace\n"
+        "encoder=SourceSecretEncoder\n"
+        "creation_time=2020-01-01T00:00:00Z\n"
+        "\n"
+        "[CHAPTER]\n"
+        "TIMEBASE=1/1000\n"
+        "START=0\n"
+        "END=1000\n"
+        "title=SourceSecretChapter\n",
+        encoding="utf-8",
+    )
+    subprocess.run(
+        [
+            ffmpeg,
+            "-v",
+            "error",
+            "-y",
+            "-display_rotation",
+            "90",
+            "-i",
+            str(source),
+            "-i",
+            str(meta),
+            "-map",
+            "0:v:0",
+            "-map",
+            "0:a:0",
+            "-map_metadata",
+            "1",
+            "-map_chapters",
+            "1",
+            "-c",
+            "copy",
+            "-metadata:s:v:0",
+            "handler_name=SourceVideoHandler",
+            "-metadata:s:a:0",
+            "handler_name=SourceAudioHandler",
+            str(destination),
+        ],
+        check=True,
+        capture_output=True,
+    )
+    return destination
+
+
+def _tag_values(document: dict[str, Any]) -> list[str]:
+    """Return every tag value of the container and its streams."""
+    values = [str(value) for value in document.get("format", {}).get("tags", {}).values()]
+    for stream in document.get("streams", []):
+        values.extend(str(value) for value in stream.get("tags", {}).values())
+    return values
+
+
+def test_render_strips_metadata_from_a_tagged_rotated_source(
+    synthetic_source: Path,
+    tmp_path: Path,
+    ffmpeg_path: str,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """The DCT pre-pass and the main render leave no source metadata behind."""
+    tagged = _tagged_rotated_source(
+        synthetic_source,
+        tmp_path / "tagged.mkv",
+        ffmpeg_path,
+        tmp_path / "source-metadata.txt",
+    )
+    source = _probe_document(tagged)
+    source_info = probe_media(tagged)
+    source_values = _tag_values(source)
+    assert (source_info.display_width, source_info.display_height) == (240, 320)
+    source_format_keys = {str(key).lower() for key in source.get("format", {}).get("tags", {})}
+    assert {"comment", "creation_time", "encoder", "location", "title"} <= source_format_keys
+    assert "SourceSecretTitle" in source_values
+    assert "SourceSecretPlace" in source_values
+    assert "SourceVideoHandler" in source_values
+    assert "SourceAudioHandler" in source_values
+    assert any("2020-01-01" in value for value in source_values)
+    assert source.get("chapters")
+    source_encoders = {
+        str(value)
+        for stream in source.get("streams", [])
+        for key, value in stream.get("tags", {}).items()
+        if str(key).lower() == "encoder"
+    }
+    assert source_encoders
+
+    profile = register_effect(
+        monkeypatch,
+        "dct_perturb",
+        {
+            "dct_perturb_channel_skip_min": 0.0,
+            "dct_perturb_channel_skip_max": 0.0,
+            "dct_perturb_strength_min": 0.1,
+            "dct_perturb_strength_max": 0.1,
+        },
+        profile_id="test/metadata-strip",
+    )
+    output = tmp_path / "output.mp4"
+    result = tmp_path / "result.json"
+
+    assert render(tagged, output, result, profile) == 0
+
+    rendered = probe_media(output)
+    assert (rendered.display_width, rendered.display_height) == (240, 320)
+    assert rendered.rotation == 0
+    document = _probe_document(output)
+    assert document.get("chapters", []) == []
+    format_tags = {
+        str(key).lower(): str(value)
+        for key, value in document.get("format", {}).get("tags", {}).items()
+    }
+    assert set(format_tags) <= _FORMAT_TAG_KEYS
+    assert not _SOURCE_TAG_KEYS & set(format_tags)
+    assert not any("Source" in value for value in format_tags.values())
+    assert not any("2020-01-01" in value for value in format_tags.values())
+    for stream in document.get("streams", []):
+        stream_tags = {
+            str(key).lower(): str(value) for key, value in stream.get("tags", {}).items()
+        }
+        assert set(stream_tags) <= _STREAM_TAG_KEYS[stream["codec_type"]]
+        assert not {"creation_time", "title", "comment"} & set(stream_tags)
+        assert not any(value.startswith("Source") for value in stream_tags.values())
+        assert not any("2020-01-01" in value for value in stream_tags.values())
+        assert not source_encoders & set(stream_tags.values())
+        for side_data in stream.get("side_data_list", []):
+            assert side_data.get("rotation", 0) in (0, None)
 
 
 def test_intentional_bars_are_declared(bars_source: Path) -> None:

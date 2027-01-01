@@ -18,6 +18,7 @@ from video_uniq_engine.schemas.effect.audio_clean_params import (
     AudioCompressionParams,
     AudioEqTiltParams,
     AudioFlangerParams,
+    AudioRoomReverbParams,
     AudioStereoExpandParams,
 )
 from video_uniq_engine.schemas.effect.range import RangeModel
@@ -38,6 +39,7 @@ __all__ = [
     "AudioRateParams",
     "AudioReplaceParams",
     "AudioReverbParams",
+    "AudioRoomReverbParams",
     "AudioSpectralPoisonParams",
     "AudioStereoExpandParams",
     "AudioStereoSwapParams",

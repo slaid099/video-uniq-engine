@@ -224,10 +224,10 @@ def test_tilt_graph_is_stable_for_a_fixed_plan() -> None:
     assert "aformat=sample_rates=44100:channel_layouts=stereo[aout]" in graph
 
 
-def test_registry_grows_to_sixty_seven_without_touching_existing_effects() -> None:
+def test_registry_grows_to_sixty_eight_without_touching_existing_effects() -> None:
     """The registry keeps every existing effect and adds exactly the new one."""
     definition = EFFECT_REGISTRY[EFFECT_NAME]
-    assert len(EFFECT_REGISTRY) == 67
+    assert len(EFFECT_REGISTRY) == 68
     assert len(AUDIO_EFFECT_NAMES) == 14
     assert definition.params_model is AudioEqTiltParams
     assert definition.group is None

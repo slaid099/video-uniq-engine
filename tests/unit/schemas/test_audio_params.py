@@ -21,6 +21,7 @@ from video_uniq_engine.schemas.effect.audio_params import (
     AudioRateParams,
     AudioReplaceParams,
     AudioReverbParams,
+    AudioRoomReverbParams,
     AudioSpectralPoisonParams,
     AudioStereoExpandParams,
     AudioStereoSwapParams,
@@ -980,3 +981,115 @@ def test_stereo_expand_rejects_inverted_ranges(field: str, low: float, high: flo
     """A min above its paired max is rejected before planning."""
     with pytest.raises(ValidationError):
         AudioStereoExpandParams.model_validate({f"{field}_min": low, f"{field}_max": high})
+
+
+def test_room_reverb_defaults_are_natural_and_the_gates_are_open() -> None:
+    """The clean room reverb defaults to a natural small-room tail, gates open."""
+    params = AudioRoomReverbParams()
+    assert params.audio_room_reverb_enabled is True
+    assert (
+        params.audio_room_reverb_probability_min,
+        params.audio_room_reverb_probability_max,
+    ) == (1.0, 1.0)
+    assert (
+        params.audio_room_reverb_channel_skip_min,
+        params.audio_room_reverb_channel_skip_max,
+    ) == (0.0, 0.0)
+    assert (
+        params.audio_room_reverb_decay_min,
+        params.audio_room_reverb_decay_max,
+    ) == (0.3, 0.3)
+    assert (
+        params.audio_room_reverb_pre_delay_ms_min,
+        params.audio_room_reverb_pre_delay_ms_max,
+    ) == (20.0, 20.0)
+    assert (
+        params.audio_room_reverb_mix_min,
+        params.audio_room_reverb_mix_max,
+    ) == (0.25, 0.25)
+
+
+def test_room_reverb_accepts_every_natural_endpoint() -> None:
+    """Decay, pre-delay and mix accept both schema endpoints of their windows."""
+    params = AudioRoomReverbParams(
+        audio_room_reverb_decay_min=0.1,
+        audio_room_reverb_decay_max=0.6,
+        audio_room_reverb_pre_delay_ms_min=5.0,
+        audio_room_reverb_pre_delay_ms_max=60.0,
+        audio_room_reverb_mix_min=0.1,
+        audio_room_reverb_mix_max=0.4,
+    )
+    assert (
+        params.audio_room_reverb_decay_min,
+        params.audio_room_reverb_decay_max,
+    ) == (0.1, 0.6)
+    assert (
+        params.audio_room_reverb_pre_delay_ms_min,
+        params.audio_room_reverb_pre_delay_ms_max,
+    ) == (5.0, 60.0)
+    assert (
+        params.audio_room_reverb_mix_min,
+        params.audio_room_reverb_mix_max,
+    ) == (0.1, 0.4)
+
+
+@pytest.mark.parametrize(
+    ("field", "value"),
+    [
+        ("audio_room_reverb_decay_min", 0.09),
+        ("audio_room_reverb_decay_max", 0.61),
+        ("audio_room_reverb_pre_delay_ms_min", 4.99),
+        ("audio_room_reverb_pre_delay_ms_max", 60.01),
+        ("audio_room_reverb_mix_min", 0.09),
+        ("audio_room_reverb_mix_max", 0.41),
+        ("audio_room_reverb_probability_min", -0.01),
+        ("audio_room_reverb_probability_max", 1.01),
+        ("audio_room_reverb_channel_skip_min", -0.01),
+        ("audio_room_reverb_channel_skip_max", 1.01),
+    ],
+)
+def test_room_reverb_rejects_values_outside_the_natural_windows(
+    field: str,
+    value: float,
+) -> None:
+    """Every room reverb field stays on its documented natural interval."""
+    with pytest.raises(ValidationError):
+        AudioRoomReverbParams.model_validate({field: value})
+
+
+@pytest.mark.parametrize("value", [True, False, float("nan"), float("inf"), float("-inf")])
+@pytest.mark.parametrize(
+    "field",
+    [
+        "audio_room_reverb_decay_min",
+        "audio_room_reverb_decay_max",
+        "audio_room_reverb_pre_delay_ms_min",
+        "audio_room_reverb_pre_delay_ms_max",
+        "audio_room_reverb_mix_min",
+        "audio_room_reverb_mix_max",
+        "audio_room_reverb_probability_min",
+        "audio_room_reverb_probability_max",
+        "audio_room_reverb_channel_skip_min",
+        "audio_room_reverb_channel_skip_max",
+    ],
+)
+def test_room_reverb_rejects_bool_and_non_finite_values(field: str, value: object) -> None:
+    """Every amount and gate is a strict finite float."""
+    with pytest.raises(ValidationError):
+        AudioRoomReverbParams.model_validate({field: value})
+
+
+@pytest.mark.parametrize(
+    ("field", "low", "high"),
+    [
+        ("audio_room_reverb_decay", 0.4, 0.2),
+        ("audio_room_reverb_pre_delay_ms", 40.0, 10.0),
+        ("audio_room_reverb_mix", 0.3, 0.15),
+        ("audio_room_reverb_probability", 0.8, 0.5),
+        ("audio_room_reverb_channel_skip", 0.6, 0.2),
+    ],
+)
+def test_room_reverb_rejects_inverted_ranges(field: str, low: float, high: float) -> None:
+    """A min above its paired max is rejected before planning."""
+    with pytest.raises(ValidationError):
+        AudioRoomReverbParams.model_validate({f"{field}_min": low, f"{field}_max": high})

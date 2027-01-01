@@ -30,6 +30,10 @@ from video_uniq_engine.effects.audio_quiet_bed import (
 )
 from video_uniq_engine.effects.audio_quiet_bed import plan_audio_quiet_bed
 from video_uniq_engine.effects.audio_replace import REPLACE_NAME, plan_audio_replace
+from video_uniq_engine.effects.audio_room_reverb import (
+    EFFECT_NAME as ROOM_REVERB_NAME,
+)
+from video_uniq_engine.effects.audio_room_reverb import plan_audio_room_reverb
 from video_uniq_engine.effects.audio_stereo_expand import (
     EFFECT_NAME as STEREO_EXPAND_NAME,
 )
@@ -80,6 +84,7 @@ from video_uniq_engine.schemas.effect.audio_params import (
     AudioModulationParams,
     AudioQuietBedParams,
     AudioReplaceParams,
+    AudioRoomReverbParams,
     AudioStereoExpandParams,
     AudioTimeWarpParams,
 )
@@ -129,6 +134,7 @@ EFFECT_REGISTRY: dict[str, EffectDefinition] = {
         AudioStereoExpandParams,
         plan_audio_stereo_expand,
     ),
+    ROOM_REVERB_NAME: EffectDefinition(AudioRoomReverbParams, plan_audio_room_reverb),
     QUIET_BED_NAME: EffectDefinition(AudioQuietBedParams, plan_audio_quiet_bed),
     REPLACE_NAME: EffectDefinition(AudioReplaceParams, plan_audio_replace),
     **TEXTURE_EFFECT_DEFINITIONS,

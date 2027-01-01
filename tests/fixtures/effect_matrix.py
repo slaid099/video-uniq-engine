@@ -1,4 +1,4 @@
-"""The explicit objective sweep matrix: 67 registry effects.
+"""The explicit objective sweep matrix: 68 registry effects.
 
 Every registry name appears exactly once. The three parameter vectors are a
 lower boundary, the donor defaults and an upper boundary; they are never a
@@ -55,6 +55,7 @@ EFFECT_NAMES: tuple[str, ...] = (
     "audio_compression",
     "audio_eq_tilt",
     "audio_stereo_expand",
+    "audio_room_reverb",
     "audio_replace",
     "noise_main",
     "noise_dust",
@@ -255,6 +256,24 @@ _BOUNDS: dict[str, tuple[dict[str, Any], dict[str, Any]]] = {
             "audio_stereo_expand_mix_max": 0.5,
         },
     ),
+    "audio_room_reverb": (
+        {
+            "audio_room_reverb_decay_min": 0.1,
+            "audio_room_reverb_decay_max": 0.1,
+            "audio_room_reverb_pre_delay_ms_min": 5.0,
+            "audio_room_reverb_pre_delay_ms_max": 5.0,
+            "audio_room_reverb_mix_min": 0.1,
+            "audio_room_reverb_mix_max": 0.1,
+        },
+        {
+            "audio_room_reverb_decay_min": 0.6,
+            "audio_room_reverb_decay_max": 0.6,
+            "audio_room_reverb_pre_delay_ms_min": 60.0,
+            "audio_room_reverb_pre_delay_ms_max": 60.0,
+            "audio_room_reverb_mix_min": 0.4,
+            "audio_room_reverb_mix_max": 0.4,
+        },
+    ),
     "aspect_ratio_fill": (
         {"target_width": 240, "target_height": 360},
         {"target_width": 480, "target_height": 360},
@@ -293,7 +312,7 @@ class SweepCase:
 
 
 def sweep_cases() -> tuple[SweepCase, ...]:
-    """Build the 67 effects times three valid parameter vectors."""
+    """Build the 68 effects times three valid parameter vectors."""
     cases: list[SweepCase] = []
     for name in EFFECT_NAMES:
         fixture = _FIXTURES.get(name, "synthetic_source")

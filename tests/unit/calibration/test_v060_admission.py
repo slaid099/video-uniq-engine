@@ -257,7 +257,7 @@ def test_default_approval_legacy_and_catalog(monkeypatch: pytest.MonkeyPatch) ->
     for version in ("v0.1.0", "v0.2.0", "v0.3.0", "v0.5.0"):
         path = ROOT / "calibration" / "approvals" / f"{version}.json"
         assert load_approvals(path) == _load(path)["approved_profile_ids"]
-    assert len(EFFECT_REGISTRY) == 67
+    assert len(EFFECT_REGISTRY) == 68
     for name in (*NEW_VERDICTS, "audio_time_warp"):
         assert name in EFFECT_REGISTRY
 

@@ -1,0 +1,488 @@
+{
+  "version": "v0.7.0",
+  "work_order": "audio-room-reverb",
+  "corpus_manifest": "calibration/corpus/manifest.json",
+  "split": "tune",
+  "review_clip": "voice/53_02_04",
+  "lever": {
+    "kind": "audio_room_reverb",
+    "effect": "audio_room_reverb",
+    "slot": "audio",
+    "selection_reason": "Clean deterministic short room reverb: six early reflections built from FFmpeg aecho at pre-delay 5-60 ms with a geometric decay ladder, no external impulse, no noise source and no replacement. The wet branch carries reflections only (in_gain=0), so the original track stays at unity and dominant.",
+    "ladder_parameter": "audio_room_reverb_decay, audio_room_reverb_pre_delay_ms, audio_room_reverb_mix"
+  },
+  "case_file": "calibration/cases/v0.7.0/audio-room-reverb.json",
+  "values": [
+    {
+      "label": "weak",
+      "case_id": "audio-room-reverb-weak",
+      "effects": [
+        "audio_room_reverb"
+      ],
+      "params": {
+        "audio_room_reverb_enabled": true,
+        "audio_room_reverb_probability_min": 1.0,
+        "audio_room_reverb_probability_max": 1.0,
+        "audio_room_reverb_channel_skip_min": 0.0,
+        "audio_room_reverb_channel_skip_max": 0.0,
+        "audio_room_reverb_decay_min": 0.15,
+        "audio_room_reverb_decay_max": 0.15,
+        "audio_room_reverb_pre_delay_ms_min": 15.0,
+        "audio_room_reverb_pre_delay_ms_max": 15.0,
+        "audio_room_reverb_mix_min": 0.15,
+        "audio_room_reverb_mix_max": 0.15
+      },
+      "strength_params": {
+        "audio_room_reverb_decay": 0.15,
+        "audio_room_reverb_pre_delay_ms": 15.0,
+        "audio_room_reverb_mix": 0.15
+      },
+      "seed": 529310560059642161,
+      "applied": {
+        "probability": 1.0,
+        "roll": 0.776307,
+        "channel_skip": 0.0,
+        "channel_skip_roll": 0.955133,
+        "decay": 0.15,
+        "pre_delay_ms": 15.0,
+        "mix": 0.15,
+        "audio": "modify"
+      },
+      "runs": 8,
+      "successes": 8,
+      "failures": 0
+    },
+    {
+      "label": "medium",
+      "case_id": "audio-room-reverb-medium",
+      "effects": [
+        "audio_room_reverb"
+      ],
+      "params": {
+        "audio_room_reverb_enabled": true,
+        "audio_room_reverb_probability_min": 1.0,
+        "audio_room_reverb_probability_max": 1.0,
+        "audio_room_reverb_channel_skip_min": 0.0,
+        "audio_room_reverb_channel_skip_max": 0.0,
+        "audio_room_reverb_decay_min": 0.35,
+        "audio_room_reverb_decay_max": 0.35,
+        "audio_room_reverb_pre_delay_ms_min": 30.0,
+        "audio_room_reverb_pre_delay_ms_max": 30.0,
+        "audio_room_reverb_mix_min": 0.28,
+        "audio_room_reverb_mix_max": 0.28
+      },
+      "strength_params": {
+        "audio_room_reverb_decay": 0.35,
+        "audio_room_reverb_pre_delay_ms": 30.0,
+        "audio_room_reverb_mix": 0.28
+      },
+      "seed": 2455897014672169319,
+      "applied": {
+        "probability": 1.0,
+        "roll": 0.278787,
+        "channel_skip": 0.0,
+        "channel_skip_roll": 0.206585,
+        "decay": 0.35,
+        "pre_delay_ms": 30.0,
+        "mix": 0.28,
+        "audio": "modify"
+      },
+      "runs": 8,
+      "successes": 8,
+      "failures": 0
+    },
+    {
+      "label": "strong",
+      "case_id": "audio-room-reverb-strong",
+      "effects": [
+        "audio_room_reverb"
+      ],
+      "params": {
+        "audio_room_reverb_enabled": true,
+        "audio_room_reverb_probability_min": 1.0,
+        "audio_room_reverb_probability_max": 1.0,
+        "audio_room_reverb_channel_skip_min": 0.0,
+        "audio_room_reverb_channel_skip_max": 0.0,
+        "audio_room_reverb_decay_min": 0.6,
+        "audio_room_reverb_decay_max": 0.6,
+        "audio_room_reverb_pre_delay_ms_min": 45.0,
+        "audio_room_reverb_pre_delay_ms_max": 45.0,
+        "audio_room_reverb_mix_min": 0.4,
+        "audio_room_reverb_mix_max": 0.4
+      },
+      "strength_params": {
+        "audio_room_reverb_decay": 0.6,
+        "audio_room_reverb_pre_delay_ms": 45.0,
+        "audio_room_reverb_mix": 0.4
+      },
+      "seed": 902795260910934933,
+      "applied": {
+        "probability": 1.0,
+        "roll": 0.444499,
+        "channel_skip": 0.0,
+        "channel_skip_roll": 0.079467,
+        "decay": 0.6,
+        "pre_delay_ms": 45.0,
+        "mix": 0.4,
+        "audio": "modify"
+      },
+      "runs": 8,
+      "successes": 8,
+      "failures": 0
+    }
+  ],
+  "probe": {
+    "judge_version": "2026-12-21.1",
+    "renders": 24,
+    "comparisons": 24,
+    "passed": 0,
+    "failed": 24,
+    "audio_broken": 0,
+    "video_broken": 0,
+    "both_broken": 0,
+    "failure_codes": {
+      "video_fingerprint_match": 24,
+      "audio_fingerprint_match": 24
+    },
+    "applied": 24,
+    "skipped": 0,
+    "no_candidate_reason": "Every comparison kept both fingerprints, so no case qualified as an audio candidate; the album was sent anyway because a judge pass is non-blocking.",
+    "matrix": [
+      {
+        "video_id": "music/009",
+        "weak": {
+          "passed": 0,
+          "failed": 1,
+          "audio_broken": 0,
+          "video_broken": 0,
+          "both_broken": 0
+        },
+        "medium": {
+          "passed": 0,
+          "failed": 1,
+          "audio_broken": 0,
+          "video_broken": 0,
+          "both_broken": 0
+        },
+        "strong": {
+          "passed": 0,
+          "failed": 1,
+          "audio_broken": 0,
+          "video_broken": 0,
+          "both_broken": 0
+        }
+      },
+      {
+        "video_id": "music/010",
+        "weak": {
+          "passed": 0,
+          "failed": 1,
+          "audio_broken": 0,
+          "video_broken": 0,
+          "both_broken": 0
+        },
+        "medium": {
+          "passed": 0,
+          "failed": 1,
+          "audio_broken": 0,
+          "video_broken": 0,
+          "both_broken": 0
+        },
+        "strong": {
+          "passed": 0,
+          "failed": 1,
+          "audio_broken": 0,
+          "video_broken": 0,
+          "both_broken": 0
+        }
+      },
+      {
+        "video_id": "music/011",
+        "weak": {
+          "passed": 0,
+          "failed": 1,
+          "audio_broken": 0,
+          "video_broken": 0,
+          "both_broken": 0
+        },
+        "medium": {
+          "passed": 0,
+          "failed": 1,
+          "audio_broken": 0,
+          "video_broken": 0,
+          "both_broken": 0
+        },
+        "strong": {
+          "passed": 0,
+          "failed": 1,
+          "audio_broken": 0,
+          "video_broken": 0,
+          "both_broken": 0
+        }
+      },
+      {
+        "video_id": "music/022",
+        "weak": {
+          "passed": 0,
+          "failed": 1,
+          "audio_broken": 0,
+          "video_broken": 0,
+          "both_broken": 0
+        },
+        "medium": {
+          "passed": 0,
+          "failed": 1,
+          "audio_broken": 0,
+          "video_broken": 0,
+          "both_broken": 0
+        },
+        "strong": {
+          "passed": 0,
+          "failed": 1,
+          "audio_broken": 0,
+          "video_broken": 0,
+          "both_broken": 0
+        }
+      },
+      {
+        "video_id": "music/023",
+        "weak": {
+          "passed": 0,
+          "failed": 1,
+          "audio_broken": 0,
+          "video_broken": 0,
+          "both_broken": 0
+        },
+        "medium": {
+          "passed": 0,
+          "failed": 1,
+          "audio_broken": 0,
+          "video_broken": 0,
+          "both_broken": 0
+        },
+        "strong": {
+          "passed": 0,
+          "failed": 1,
+          "audio_broken": 0,
+          "video_broken": 0,
+          "both_broken": 0
+        }
+      },
+      {
+        "video_id": "voice/53_02_04",
+        "weak": {
+          "passed": 0,
+          "failed": 1,
+          "audio_broken": 0,
+          "video_broken": 0,
+          "both_broken": 0
+        },
+        "medium": {
+          "passed": 0,
+          "failed": 1,
+          "audio_broken": 0,
+          "video_broken": 0,
+          "both_broken": 0
+        },
+        "strong": {
+          "passed": 0,
+          "failed": 1,
+          "audio_broken": 0,
+          "video_broken": 0,
+          "both_broken": 0
+        }
+      },
+      {
+        "video_id": "voice/53_02_05",
+        "weak": {
+          "passed": 0,
+          "failed": 1,
+          "audio_broken": 0,
+          "video_broken": 0,
+          "both_broken": 0
+        },
+        "medium": {
+          "passed": 0,
+          "failed": 1,
+          "audio_broken": 0,
+          "video_broken": 0,
+          "both_broken": 0
+        },
+        "strong": {
+          "passed": 0,
+          "failed": 1,
+          "audio_broken": 0,
+          "video_broken": 0,
+          "both_broken": 0
+        }
+      },
+      {
+        "video_id": "voice/53_02_06",
+        "weak": {
+          "passed": 0,
+          "failed": 1,
+          "audio_broken": 0,
+          "video_broken": 0,
+          "both_broken": 0
+        },
+        "medium": {
+          "passed": 0,
+          "failed": 1,
+          "audio_broken": 0,
+          "video_broken": 0,
+          "both_broken": 0
+        },
+        "strong": {
+          "passed": 0,
+          "failed": 1,
+          "audio_broken": 0,
+          "video_broken": 0,
+          "both_broken": 0
+        }
+      }
+    ]
+  },
+  "precheck": {
+    "status": "pass",
+    "method": "technical_proxy_then_user_review",
+    "format": "1080x1920",
+    "video_unchanged": true,
+    "video_unchanged_method": "identical video stream digest across weak, medium and strong",
+    "audio_stream": true,
+    "audio_level": "pass",
+    "source_properties": {
+      "sample_rate": 32000,
+      "channels": 2,
+      "channel_layout": "stereo",
+      "fps": 24.0,
+      "duration_s": 5.167
+    },
+    "output_properties": {
+      "sample_rate": 32000,
+      "channels": 2,
+      "channel_layout": "stereo",
+      "fps": 24.0,
+      "duration_s": 5.167
+    },
+    "original_audible_dominant": true,
+    "original_audible_dominant_method": "the dry branch stays at volume 1.0 and amix runs with normalize=0, so the source is kept exactly; the room residual is -35.3 / -22.4 / -13.7 dB relative to the source and the output RMS -22.04 / -22.05 / -21.82 dBFS stays at the source -22.02 dBFS",
+    "speech_audible": true,
+    "speech_audible_method": "the 250-4000 Hz band moves by -0.034 / -0.019 / +0.283 dB and the correlation with the source is 0.99985 / 0.99710 / 0.97959",
+    "natural_reverb": true,
+    "natural_reverb_method": "the wet branch carries only the aecho early-reflection ladder (six taps at pre-delay + 10 + 25*decay ms, gains 0.7*decay^(k+1)), so the added energy grows from -35.3 dB at weak to -13.7 dB at strong and differs between values",
+    "tail_not_extending": true,
+    "tail_not_extending_method": "the graph trims with atrim=duration=5.166667; audio duration stays 5.167 s on the source and on every value",
+    "no_noise": true,
+    "no_noise_method": "no noise source appears in the graph and the 7-15.5 kHz energy changes by -0.096 / -0.129 / +0.114 dB",
+    "no_replace": true,
+    "no_replace_method": "the original track stays in place at unity and the wet branch holds reflections only (in_gain=0), so nothing is replaced, swapped or removed",
+    "frames": 3,
+    "frame_times_s": [
+      0.5,
+      1.5,
+      2.5
+    ],
+    "frame_note": "three temporary frames were decoded for the technical check only",
+    "sizes": {
+      "weak": {
+        "actual": 3639444,
+        "ratio_source": 0.962216,
+        "ratio_limit": 0.481108,
+        "cap_hit": false,
+        "status": "pass"
+      },
+      "medium": {
+        "actual": 3640242,
+        "ratio_source": 0.962427,
+        "ratio_limit": 0.481214,
+        "cap_hit": false,
+        "status": "pass"
+      },
+      "strong": {
+        "actual": 3638628,
+        "ratio_source": 0.962001,
+        "ratio_limit": 0.481,
+        "cap_hit": false,
+        "status": "pass"
+      }
+    }
+  },
+  "size": {
+    "review_clip": "voice/53_02_04",
+    "S": 3782355,
+    "M": 50000000,
+    "L": 7564710,
+    "values": {
+      "weak": {
+        "actual": 3639444,
+        "ratio_source": 0.962216,
+        "ratio_limit": 0.481108,
+        "cap_hit": false,
+        "status": "pass"
+      },
+      "medium": {
+        "actual": 3640242,
+        "ratio_source": 0.962427,
+        "ratio_limit": 0.481214,
+        "cap_hit": false,
+        "status": "pass"
+      },
+      "strong": {
+        "actual": 3638628,
+        "ratio_source": 0.962001,
+        "ratio_limit": 0.481,
+        "cap_hit": false,
+        "status": "pass"
+      }
+    },
+    "all_renders": {
+      "count": 24,
+      "all_under_limit": true,
+      "max_source_ratio": 1.049027,
+      "max_limit_ratio": 0.524513,
+      "cap_hits": 0
+    }
+  },
+  "album": {
+    "sent": true,
+    "message_ids": [
+      1986
+    ],
+    "messages": [
+      {
+        "kind": "album",
+        "id": 1986,
+        "files": [
+          "audio-room-reverb-weak/voice_53_02_04",
+          "audio-room-reverb-medium/voice_53_02_04",
+          "audio-room-reverb-strong/voice_53_02_04"
+        ]
+      }
+    ],
+    "files": [
+      "audio-room-reverb-weak/voice_53_02_04",
+      "audio-room-reverb-medium/voice_53_02_04",
+      "audio-room-reverb-strong/voice_53_02_04"
+    ],
+    "batches": 1,
+    "captions": [
+      "audio_room_reverb · слот audio · voice/53_02_04\nслабый — decay 0.15, pre_delay 15 мс, mix 0.15 (audio-room-reverb-weak)\nсредний — decay 0.35, pre_delay 30 мс, mix 0.28 (audio-room-reverb-medium)\nсильный — decay 0.6, pre_delay 45 мс, mix 0.4 (audio-room-reverb-strong)\nдиапазоны: decay 0.1–0.6, pre_delay 5–60 мс, mix 0.1–0.4\nответ: ок / перебор / херня. Верхний предел — по самому сильному одобренному варианту."
+    ]
+  },
+  "verdicts": [],
+  "rejected_effects": [],
+  "status": "awaiting_verdict",
+  "external": {
+    "corpus": "$CORPUS_DIR",
+    "sweep_dir": "$OUT/audio-room-reverb-sweep",
+    "baseline_dir": "$OUT/audio-room-reverb-baseline",
+    "judge": "$CONTENT_ID_DIR",
+    "ffmpeg_dir": "$FFMPEG_DIR",
+    "uv_cache_dir": "$UV_CACHE_DIR",
+    "heavy_lock": "$HEAVY_LOCK"
+  },
+  "rerun_commands": [
+    "PATH=$FFMPEG_DIR:$PATH UV_CACHE_DIR=$UV_CACHE_DIR flock $HEAVY_LOCK nice -n 10 uv run python -m video_uniq_engine.calibration sweep --manifest calibration/corpus/manifest.json --corpus-dir $CORPUS_DIR --cases calibration/cases/v0.7.0/audio-room-reverb.json --output-dir $OUT/audio-room-reverb-sweep --split tune --no-contact-sheets",
+    "PATH=$FFMPEG_DIR:$PATH UV_CACHE_DIR=$UV_CACHE_DIR flock $HEAVY_LOCK nice -n 10 uv run python -m video_uniq_engine.calibration baseline --manifest calibration/corpus/manifest.json --corpus-dir $CORPUS_DIR --output-dir $OUT/audio-room-reverb-baseline --split tune --copies 1 --renders-dir $OUT/audio-room-reverb-sweep --judge-cmd \"uv run --directory $CONTENT_ID_DIR --no-sync content-id\" --timeout 120"
+  ]
+}

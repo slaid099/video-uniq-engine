@@ -221,10 +221,10 @@ def test_graph_keeps_layout_and_duration_for_mono() -> None:
     assert profile.expected_audio_channel_layout == "mono"
 
 
-def test_registry_grows_to_sixty_seven_without_touching_existing_effects() -> None:
+def test_registry_grows_to_sixty_eight_without_touching_existing_effects() -> None:
     """The registry keeps every existing effect and adds exactly the new one."""
     definition = EFFECT_REGISTRY[EFFECT_NAME]
-    assert len(EFFECT_REGISTRY) == 67
+    assert len(EFFECT_REGISTRY) == 68
     assert len(AUDIO_EFFECT_NAMES) == 14
     assert definition.params_model is AudioCompressionParams
     assert definition.group is None

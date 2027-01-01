@@ -16,6 +16,7 @@ __all__ = [
     "NoisePlan",
     "QuietBedPlan",
     "ReplaceRolls",
+    "RoomReverbPlan",
     "SpectralDraw",
     "SpectralPlan",
     "StereoExpandPlan",
@@ -135,6 +136,15 @@ class SpectralDraw:
     resolved: dict[str, Any] = field(default_factory=dict)
     applied: bool = False
     reason: str | None = None
+
+
+@dataclass(frozen=True)
+class RoomReverbPlan:
+    """Resolved decay, pre-delay and wet share of one small-room reverb."""
+
+    decay: float
+    pre_delay_ms: float
+    mix: float
 
 
 @dataclass(frozen=True)

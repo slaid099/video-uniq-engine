@@ -243,10 +243,10 @@ def test_graph_keeps_layout_and_duration() -> None:
     assert profile.expected_audio_sample_rate == 32000
 
 
-def test_registry_grows_to_sixty_seven_without_touching_existing_effects() -> None:
+def test_registry_grows_to_sixty_eight_without_touching_existing_effects() -> None:
     """The registry keeps every existing effect and adds exactly the new one."""
     definition = EFFECT_REGISTRY[EFFECT_NAME]
-    assert len(EFFECT_REGISTRY) == 67
+    assert len(EFFECT_REGISTRY) == 68
     assert len(AUDIO_EFFECT_NAMES) == 14
     assert definition.params_model is AudioStereoExpandParams
     assert definition.group is None

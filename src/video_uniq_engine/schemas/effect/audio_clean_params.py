@@ -18,6 +18,7 @@ __all__ = [
     "AudioCompressionParams",
     "AudioEqTiltParams",
     "AudioFlangerParams",
+    "AudioRoomReverbParams",
     "AudioStereoExpandParams",
 ]
 
@@ -111,6 +112,31 @@ class AudioFlangerParams(RangeModel):
     audio_flanger_feedback_max: float = Field(default=0.3, ge=0.0, le=0.7, strict=True)
     audio_flanger_mix_min: float = Field(default=0.3, ge=0.1, le=0.5, strict=True)
     audio_flanger_mix_max: float = Field(default=0.3, ge=0.1, le=0.5, strict=True)
+
+
+class AudioRoomReverbParams(RangeModel):
+    """Parameters of the clean ``audio_room_reverb`` small-room reverb.
+
+    ``decay`` is how fast the early reflections fade and therefore how long the
+    natural room tail is (``0.1..0.6``), ``pre_delay_ms`` is the gap before the
+    first reflection (``5.0..60.0`` ms) and ``mix`` is the wet share of the
+    dry/wet balance (``0.1..0.4``) so the original track stays dominant. The
+    tail is built from FFmpeg's own multi-tap echo, never from an external
+    impulse or a noise source, and ``probability``/``channel_skip`` are
+    application gates only; neither changes the reverb amount.
+    """
+
+    audio_room_reverb_enabled: bool = True
+    audio_room_reverb_probability_min: float = Field(default=1.0, ge=0.0, le=1.0, strict=True)
+    audio_room_reverb_probability_max: float = Field(default=1.0, ge=0.0, le=1.0, strict=True)
+    audio_room_reverb_channel_skip_min: float = Field(default=0.0, ge=0.0, le=1.0, strict=True)
+    audio_room_reverb_channel_skip_max: float = Field(default=0.0, ge=0.0, le=1.0, strict=True)
+    audio_room_reverb_decay_min: float = Field(default=0.3, ge=0.1, le=0.6, strict=True)
+    audio_room_reverb_decay_max: float = Field(default=0.3, ge=0.1, le=0.6, strict=True)
+    audio_room_reverb_pre_delay_ms_min: float = Field(default=20.0, ge=5.0, le=60.0, strict=True)
+    audio_room_reverb_pre_delay_ms_max: float = Field(default=20.0, ge=5.0, le=60.0, strict=True)
+    audio_room_reverb_mix_min: float = Field(default=0.25, ge=0.1, le=0.4, strict=True)
+    audio_room_reverb_mix_max: float = Field(default=0.25, ge=0.1, le=0.4, strict=True)
 
 
 class AudioStereoExpandParams(RangeModel):

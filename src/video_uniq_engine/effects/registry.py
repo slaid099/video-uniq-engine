@@ -30,6 +30,10 @@ from video_uniq_engine.effects.audio_quiet_bed import (
 )
 from video_uniq_engine.effects.audio_quiet_bed import plan_audio_quiet_bed
 from video_uniq_engine.effects.audio_replace import REPLACE_NAME, plan_audio_replace
+from video_uniq_engine.effects.audio_stereo_expand import (
+    EFFECT_NAME as STEREO_EXPAND_NAME,
+)
+from video_uniq_engine.effects.audio_stereo_expand import plan_audio_stereo_expand
 from video_uniq_engine.effects.audio_time_warp import EFFECT_NAME as TIME_WARP_NAME
 from video_uniq_engine.effects.audio_time_warp import plan_audio_time_warp
 from video_uniq_engine.effects.camera import (
@@ -76,6 +80,7 @@ from video_uniq_engine.schemas.effect.audio_params import (
     AudioModulationParams,
     AudioQuietBedParams,
     AudioReplaceParams,
+    AudioStereoExpandParams,
     AudioTimeWarpParams,
 )
 from video_uniq_engine.schemas.effect.encoding_params import EncodingParams
@@ -120,6 +125,10 @@ EFFECT_REGISTRY: dict[str, EffectDefinition] = {
     FLANGER_NAME: EffectDefinition(AudioFlangerParams, plan_audio_flanger),
     COMPRESSION_NAME: EffectDefinition(AudioCompressionParams, plan_audio_compression),
     EQ_TILT_NAME: EffectDefinition(AudioEqTiltParams, plan_audio_eq_tilt),
+    STEREO_EXPAND_NAME: EffectDefinition(
+        AudioStereoExpandParams,
+        plan_audio_stereo_expand,
+    ),
     QUIET_BED_NAME: EffectDefinition(AudioQuietBedParams, plan_audio_quiet_bed),
     REPLACE_NAME: EffectDefinition(AudioReplaceParams, plan_audio_replace),
     **TEXTURE_EFFECT_DEFINITIONS,

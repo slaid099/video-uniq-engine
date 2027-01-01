@@ -217,7 +217,7 @@ def test_rejected_and_forbidden_effects_are_absent() -> None:
         assert effect_names.isdisjoint(FORBIDDEN)
     assert build_profile("calib/audio-chorus-71", _family(CHORUS).effects).effects
     assert generate_profile("calib/audio-chorus-71").effects
-    assert len(EFFECT_REGISTRY) == 66
+    assert len(EFFECT_REGISTRY) == 67
     for name in ("audio_chorus", "audio_flanger", "audio_compression"):
         assert name in EFFECT_REGISTRY
 

@@ -1,0 +1,478 @@
+{
+  "version": "v0.7.0",
+  "work_order": "audio-stereo-expand",
+  "corpus_manifest": "calibration/corpus/manifest.json",
+  "split": "tune",
+  "review_clip": "voice/53_02_04",
+  "lever": {
+    "kind": "audio_stereo_expand",
+    "effect": "audio_stereo_expand",
+    "slot": "audio",
+    "selection_reason": "Clean deterministic mid/side stereo widener: the mid component stays at unity and the side component is multiplied by 1 + width, so the centre and the mono fold-down are preserved exactly. No noise source, no channel swap, no replacement and no external asset.",
+    "ladder_parameter": "audio_stereo_expand_width, audio_stereo_expand_mix"
+  },
+  "case_file": "calibration/cases/v0.7.0/audio-stereo-expand.json",
+  "values": [
+    {
+      "label": "weak",
+      "case_id": "audio-stereo-expand-weak",
+      "effects": [
+        "audio_stereo_expand"
+      ],
+      "params": {
+        "audio_stereo_expand_enabled": true,
+        "audio_stereo_expand_probability_min": 1.0,
+        "audio_stereo_expand_probability_max": 1.0,
+        "audio_stereo_expand_channel_skip_min": 0.0,
+        "audio_stereo_expand_channel_skip_max": 0.0,
+        "audio_stereo_expand_width_min": 0.2,
+        "audio_stereo_expand_width_max": 0.2,
+        "audio_stereo_expand_mix_min": 0.2,
+        "audio_stereo_expand_mix_max": 0.2
+      },
+      "strength_params": {
+        "audio_stereo_expand_width": 0.2,
+        "audio_stereo_expand_mix": 0.2
+      },
+      "seed": 11328095605357241513,
+      "applied": {
+        "probability": 1.0,
+        "roll": 0.87222,
+        "channel_skip": 0.0,
+        "channel_skip_roll": 0.159185,
+        "width": 0.2,
+        "mix": 0.2,
+        "audio": "modify"
+      },
+      "runs": 8,
+      "successes": 8,
+      "failures": 0
+    },
+    {
+      "label": "medium",
+      "case_id": "audio-stereo-expand-medium",
+      "effects": [
+        "audio_stereo_expand"
+      ],
+      "params": {
+        "audio_stereo_expand_enabled": true,
+        "audio_stereo_expand_probability_min": 1.0,
+        "audio_stereo_expand_probability_max": 1.0,
+        "audio_stereo_expand_channel_skip_min": 0.0,
+        "audio_stereo_expand_channel_skip_max": 0.0,
+        "audio_stereo_expand_width_min": 0.4,
+        "audio_stereo_expand_width_max": 0.4,
+        "audio_stereo_expand_mix_min": 0.3,
+        "audio_stereo_expand_mix_max": 0.3
+      },
+      "strength_params": {
+        "audio_stereo_expand_width": 0.4,
+        "audio_stereo_expand_mix": 0.3
+      },
+      "seed": 5206963626919323083,
+      "applied": {
+        "probability": 1.0,
+        "roll": 0.523655,
+        "channel_skip": 0.0,
+        "channel_skip_roll": 0.667375,
+        "width": 0.4,
+        "mix": 0.3,
+        "audio": "modify"
+      },
+      "runs": 8,
+      "successes": 8,
+      "failures": 0
+    },
+    {
+      "label": "strong",
+      "case_id": "audio-stereo-expand-strong",
+      "effects": [
+        "audio_stereo_expand"
+      ],
+      "params": {
+        "audio_stereo_expand_enabled": true,
+        "audio_stereo_expand_probability_min": 1.0,
+        "audio_stereo_expand_probability_max": 1.0,
+        "audio_stereo_expand_channel_skip_min": 0.0,
+        "audio_stereo_expand_channel_skip_max": 0.0,
+        "audio_stereo_expand_width_min": 0.6,
+        "audio_stereo_expand_width_max": 0.6,
+        "audio_stereo_expand_mix_min": 0.5,
+        "audio_stereo_expand_mix_max": 0.5
+      },
+      "strength_params": {
+        "audio_stereo_expand_width": 0.6,
+        "audio_stereo_expand_mix": 0.5
+      },
+      "seed": 11484306796594898914,
+      "applied": {
+        "probability": 1.0,
+        "roll": 0.917171,
+        "channel_skip": 0.0,
+        "channel_skip_roll": 0.461784,
+        "width": 0.6,
+        "mix": 0.5,
+        "audio": "modify"
+      },
+      "runs": 8,
+      "successes": 8,
+      "failures": 0
+    }
+  ],
+  "probe": {
+    "judge_version": "2026-12-21.1",
+    "renders": 24,
+    "comparisons": 24,
+    "passed": 0,
+    "failed": 24,
+    "audio_broken": 0,
+    "video_broken": 0,
+    "both_broken": 0,
+    "failure_codes": {
+      "video_fingerprint_match": 24,
+      "audio_fingerprint_match": 24
+    },
+    "applied": 24,
+    "skipped": 0,
+    "no_candidate_reason": "Every comparison kept both fingerprints, so no case qualified as an audio candidate; the album was sent anyway because a judge pass is non-blocking.",
+    "matrix": [
+      {
+        "video_id": "music/009",
+        "weak": {
+          "passed": 0,
+          "failed": 1,
+          "audio_broken": 0,
+          "video_broken": 0,
+          "both_broken": 0
+        },
+        "medium": {
+          "passed": 0,
+          "failed": 1,
+          "audio_broken": 0,
+          "video_broken": 0,
+          "both_broken": 0
+        },
+        "strong": {
+          "passed": 0,
+          "failed": 1,
+          "audio_broken": 0,
+          "video_broken": 0,
+          "both_broken": 0
+        }
+      },
+      {
+        "video_id": "music/010",
+        "weak": {
+          "passed": 0,
+          "failed": 1,
+          "audio_broken": 0,
+          "video_broken": 0,
+          "both_broken": 0
+        },
+        "medium": {
+          "passed": 0,
+          "failed": 1,
+          "audio_broken": 0,
+          "video_broken": 0,
+          "both_broken": 0
+        },
+        "strong": {
+          "passed": 0,
+          "failed": 1,
+          "audio_broken": 0,
+          "video_broken": 0,
+          "both_broken": 0
+        }
+      },
+      {
+        "video_id": "music/011",
+        "weak": {
+          "passed": 0,
+          "failed": 1,
+          "audio_broken": 0,
+          "video_broken": 0,
+          "both_broken": 0
+        },
+        "medium": {
+          "passed": 0,
+          "failed": 1,
+          "audio_broken": 0,
+          "video_broken": 0,
+          "both_broken": 0
+        },
+        "strong": {
+          "passed": 0,
+          "failed": 1,
+          "audio_broken": 0,
+          "video_broken": 0,
+          "both_broken": 0
+        }
+      },
+      {
+        "video_id": "music/022",
+        "weak": {
+          "passed": 0,
+          "failed": 1,
+          "audio_broken": 0,
+          "video_broken": 0,
+          "both_broken": 0
+        },
+        "medium": {
+          "passed": 0,
+          "failed": 1,
+          "audio_broken": 0,
+          "video_broken": 0,
+          "both_broken": 0
+        },
+        "strong": {
+          "passed": 0,
+          "failed": 1,
+          "audio_broken": 0,
+          "video_broken": 0,
+          "both_broken": 0
+        }
+      },
+      {
+        "video_id": "music/023",
+        "weak": {
+          "passed": 0,
+          "failed": 1,
+          "audio_broken": 0,
+          "video_broken": 0,
+          "both_broken": 0
+        },
+        "medium": {
+          "passed": 0,
+          "failed": 1,
+          "audio_broken": 0,
+          "video_broken": 0,
+          "both_broken": 0
+        },
+        "strong": {
+          "passed": 0,
+          "failed": 1,
+          "audio_broken": 0,
+          "video_broken": 0,
+          "both_broken": 0
+        }
+      },
+      {
+        "video_id": "voice/53_02_04",
+        "weak": {
+          "passed": 0,
+          "failed": 1,
+          "audio_broken": 0,
+          "video_broken": 0,
+          "both_broken": 0
+        },
+        "medium": {
+          "passed": 0,
+          "failed": 1,
+          "audio_broken": 0,
+          "video_broken": 0,
+          "both_broken": 0
+        },
+        "strong": {
+          "passed": 0,
+          "failed": 1,
+          "audio_broken": 0,
+          "video_broken": 0,
+          "both_broken": 0
+        }
+      },
+      {
+        "video_id": "voice/53_02_05",
+        "weak": {
+          "passed": 0,
+          "failed": 1,
+          "audio_broken": 0,
+          "video_broken": 0,
+          "both_broken": 0
+        },
+        "medium": {
+          "passed": 0,
+          "failed": 1,
+          "audio_broken": 0,
+          "video_broken": 0,
+          "both_broken": 0
+        },
+        "strong": {
+          "passed": 0,
+          "failed": 1,
+          "audio_broken": 0,
+          "video_broken": 0,
+          "both_broken": 0
+        }
+      },
+      {
+        "video_id": "voice/53_02_06",
+        "weak": {
+          "passed": 0,
+          "failed": 1,
+          "audio_broken": 0,
+          "video_broken": 0,
+          "both_broken": 0
+        },
+        "medium": {
+          "passed": 0,
+          "failed": 1,
+          "audio_broken": 0,
+          "video_broken": 0,
+          "both_broken": 0
+        },
+        "strong": {
+          "passed": 0,
+          "failed": 1,
+          "audio_broken": 0,
+          "video_broken": 0,
+          "both_broken": 0
+        }
+      }
+    ]
+  },
+  "precheck": {
+    "status": "pass",
+    "method": "technical_proxy_then_user_review",
+    "format": "1080x1920",
+    "video_unchanged": true,
+    "video_unchanged_method": "identical video stream digest across weak, medium and strong",
+    "audio_stream": true,
+    "audio_level": "pass",
+    "source_properties": {
+      "sample_rate": 32000,
+      "channels": 2,
+      "channel_layout": "stereo",
+      "fps": 24.0,
+      "duration_s": 5.167
+    },
+    "output_properties": {
+      "sample_rate": 32000,
+      "channels": 2,
+      "channel_layout": "stereo",
+      "fps": 24.0,
+      "duration_s": 5.167
+    },
+    "original_audible_dominant": true,
+    "original_audible_dominant_method": "the dry branch bypasses the widener at 1-mix (0.80 / 0.70 / 0.50), the mid gain stays at 0.9997 / 0.9998 / 0.9996 of the source, and the mid component 0.0790 still dominates the widened side 0.0069 at strong",
+    "speech_audible": true,
+    "speech_audible_method": "the mid correlation with the source is 0.99999 and the 250-4000 Hz band moves by at most 0.005 dB on every value",
+    "stereo_wider": true,
+    "stereo_wider_method": "side RMS ratio to the source is 1.0347 / 1.1134 / 1.2950 for weak, medium and strong, matching 1 + mix * width",
+    "mono_compatible": true,
+    "mono_compatible_method": "mono-sum RMS ratio is 0.9997 / 0.9998 / 0.9996; both pan rows sum to one, so L + R is preserved and the fold-down cannot cancel",
+    "no_swap": true,
+    "no_swap_method": "the side signal correlates 0.9994 / 0.9992 / 0.9992 with the source side; a channel swap would invert that sign",
+    "no_noise": true,
+    "no_noise_method": "no noise source appears in the graph and the 7-15.5 kHz energy changes by -0.09 / -0.10 / -0.11 dB",
+    "no_replace": true,
+    "no_replace_method": "the original track stays in place and only the wet branch of the same stream is widened; no replacement or second track is added",
+    "frames": 3,
+    "frame_times_s": [
+      0.5,
+      1.5,
+      2.5
+    ],
+    "frame_note": "three temporary frames were decoded for the technical check only",
+    "sizes": {
+      "weak": {
+        "actual": 3640395,
+        "ratio_source": 0.962468,
+        "ratio_limit": 0.481234,
+        "cap_hit": false,
+        "status": "pass"
+      },
+      "medium": {
+        "actual": 3638797,
+        "ratio_source": 0.962045,
+        "ratio_limit": 0.481023,
+        "cap_hit": false,
+        "status": "pass"
+      },
+      "strong": {
+        "actual": 3641300,
+        "ratio_source": 0.962707,
+        "ratio_limit": 0.481354,
+        "cap_hit": false,
+        "status": "pass"
+      }
+    }
+  },
+  "size": {
+    "review_clip": "voice/53_02_04",
+    "S": 3782355,
+    "M": 50000000,
+    "L": 7564710,
+    "values": {
+      "weak": {
+        "actual": 3640395,
+        "ratio_source": 0.962468,
+        "ratio_limit": 0.481234,
+        "cap_hit": false,
+        "status": "pass"
+      },
+      "medium": {
+        "actual": 3638797,
+        "ratio_source": 0.962045,
+        "ratio_limit": 0.481023,
+        "cap_hit": false,
+        "status": "pass"
+      },
+      "strong": {
+        "actual": 3641300,
+        "ratio_source": 0.962707,
+        "ratio_limit": 0.481354,
+        "cap_hit": false,
+        "status": "pass"
+      }
+    },
+    "all_renders": {
+      "count": 24,
+      "all_under_limit": true,
+      "max_source_ratio": 1.049077,
+      "max_limit_ratio": 0.524539,
+      "cap_hits": 0
+    }
+  },
+  "album": {
+    "sent": true,
+    "message_ids": [
+      1983
+    ],
+    "messages": [
+      {
+        "kind": "album",
+        "id": 1983,
+        "files": [
+          "audio-stereo-expand-weak/voice_53_02_04",
+          "audio-stereo-expand-medium/voice_53_02_04",
+          "audio-stereo-expand-strong/voice_53_02_04"
+        ]
+      }
+    ],
+    "files": [
+      "audio-stereo-expand-weak/voice_53_02_04",
+      "audio-stereo-expand-medium/voice_53_02_04",
+      "audio-stereo-expand-strong/voice_53_02_04"
+    ],
+    "batches": 1,
+    "captions": [
+      "audio_stereo_expand · слот audio · voice/53_02_04\nслабый — width 0.2, mix 0.2 (audio-stereo-expand-weak)\nсредний — width 0.4, mix 0.3 (audio-stereo-expand-medium)\nсильный — width 0.6, mix 0.5 (audio-stereo-expand-strong)\nдиапазоны: width 0.0–0.6, mix 0.1–0.5\nответ: ок / перебор / херня. Верхний предел — по самому сильному одобренному варианту."
+    ]
+  },
+  "verdicts": [],
+  "rejected_effects": [],
+  "status": "awaiting_verdict",
+  "external": {
+    "corpus": "$CORPUS_DIR",
+    "sweep_dir": "$OUT/audio-stereo-expand-sweep",
+    "baseline_dir": "$OUT/audio-stereo-expand-baseline",
+    "judge": "$CONTENT_ID_DIR",
+    "ffmpeg_dir": "$FFMPEG_DIR",
+    "uv_cache_dir": "$UV_CACHE_DIR",
+    "heavy_lock": "$HEAVY_LOCK"
+  },
+  "rerun_commands": [
+    "PATH=$FFMPEG_DIR:$PATH UV_CACHE_DIR=$UV_CACHE_DIR flock $HEAVY_LOCK nice -n 10 uv run python -m video_uniq_engine.calibration sweep --manifest calibration/corpus/manifest.json --corpus-dir $CORPUS_DIR --cases calibration/cases/v0.7.0/audio-stereo-expand.json --output-dir $OUT/audio-stereo-expand-sweep --split tune --no-contact-sheets",
+    "PATH=$FFMPEG_DIR:$PATH UV_CACHE_DIR=$UV_CACHE_DIR flock $HEAVY_LOCK nice -n 10 uv run python -m video_uniq_engine.calibration baseline --manifest calibration/corpus/manifest.json --corpus-dir $CORPUS_DIR --output-dir $OUT/audio-stereo-expand-baseline --split tune --copies 1 --renders-dir $OUT/audio-stereo-expand-sweep --judge-cmd \"uv run --directory $CONTENT_ID_DIR --no-sync content-id\" --timeout 120"
+  ]
+}

@@ -1,8 +1,9 @@
 """Typed parameter models for the clean audio effect wave.
 
-Chorus, flanger, compression and the spectral tilt are normal audio effects.
-Chorus, flanger and tilt have a dry/wet mix; compression changes the original
-dynamics in place. Their ``probability`` and ``channel_skip`` fields are
+Chorus, flanger, compression, the spectral tilt and the stereo widener are
+normal audio effects. Chorus, flanger, tilt and stereo expand have a dry/wet
+mix; compression changes the original dynamics in place and stereo expand only
+raises the side component. Their ``probability`` and ``channel_skip`` fields are
 application gates only; they do not scale the effect amount.
 """
 
@@ -17,6 +18,7 @@ __all__ = [
     "AudioCompressionParams",
     "AudioEqTiltParams",
     "AudioFlangerParams",
+    "AudioStereoExpandParams",
 ]
 
 
@@ -109,3 +111,25 @@ class AudioFlangerParams(RangeModel):
     audio_flanger_feedback_max: float = Field(default=0.3, ge=0.0, le=0.7, strict=True)
     audio_flanger_mix_min: float = Field(default=0.3, ge=0.1, le=0.5, strict=True)
     audio_flanger_mix_max: float = Field(default=0.3, ge=0.1, le=0.5, strict=True)
+
+
+class AudioStereoExpandParams(RangeModel):
+    """Parameters of the clean ``audio_stereo_expand`` mid/side widener.
+
+    ``width`` is the extra side gain over the source: the mid component stays
+    at unity and the side component is multiplied by ``1 + width``, so ``0.0``
+    is an exact identity and the natural ceiling ``0.6`` widens the side by
+    about 4 dB. ``mix`` is the wet share of the dry/wet crossfade and stays in
+    ``0.1..0.5`` so the original centre always dominates. ``probability`` and
+    ``channel_skip`` are application gates only; neither changes the amount.
+    """
+
+    audio_stereo_expand_enabled: bool = True
+    audio_stereo_expand_probability_min: float = Field(default=1.0, ge=0.0, le=1.0, strict=True)
+    audio_stereo_expand_probability_max: float = Field(default=1.0, ge=0.0, le=1.0, strict=True)
+    audio_stereo_expand_channel_skip_min: float = Field(default=0.0, ge=0.0, le=1.0, strict=True)
+    audio_stereo_expand_channel_skip_max: float = Field(default=0.0, ge=0.0, le=1.0, strict=True)
+    audio_stereo_expand_width_min: float = Field(default=0.3, ge=0.0, le=0.6, strict=True)
+    audio_stereo_expand_width_max: float = Field(default=0.3, ge=0.0, le=0.6, strict=True)
+    audio_stereo_expand_mix_min: float = Field(default=0.3, ge=0.1, le=0.5, strict=True)
+    audio_stereo_expand_mix_max: float = Field(default=0.3, ge=0.1, le=0.5, strict=True)

@@ -330,6 +330,7 @@ def test_registry_is_an_explicit_effect_dictionary() -> None:
         "audio_flanger",
         "audio_compression",
         "audio_eq_tilt",
+        "audio_stereo_expand",
         "audio_replace",
         "encoding",
     }
@@ -351,6 +352,7 @@ def test_registry_is_an_explicit_effect_dictionary() -> None:
         "audio_flanger",
         "audio_compression",
         "audio_eq_tilt",
+        "audio_stereo_expand",
         "encoding",
     }
     assert EFFECT_REGISTRY["dct_perturb"].normalizes_geometry is True

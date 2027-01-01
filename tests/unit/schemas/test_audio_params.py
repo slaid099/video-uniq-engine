@@ -22,6 +22,7 @@ from video_uniq_engine.schemas.effect.audio_params import (
     AudioReplaceParams,
     AudioReverbParams,
     AudioSpectralPoisonParams,
+    AudioStereoExpandParams,
     AudioStereoSwapParams,
     AudioStereoWidenParams,
     AudioTimeWarpParams,
@@ -885,3 +886,97 @@ def test_eq_tilt_rejects_inverted_ranges(field: str, low: float, high: float) ->
     """A min above its paired max is rejected before planning."""
     with pytest.raises(ValidationError):
         AudioEqTiltParams.model_validate({f"{field}_min": low, f"{field}_max": high})
+
+
+def test_stereo_expand_defaults_are_natural_and_the_gates_are_open() -> None:
+    """The clean widener defaults to a natural width with both gates open."""
+    params = AudioStereoExpandParams()
+    assert params.audio_stereo_expand_enabled is True
+    assert (
+        params.audio_stereo_expand_probability_min,
+        params.audio_stereo_expand_probability_max,
+    ) == (1.0, 1.0)
+    assert (
+        params.audio_stereo_expand_channel_skip_min,
+        params.audio_stereo_expand_channel_skip_max,
+    ) == (0.0, 0.0)
+    assert (
+        params.audio_stereo_expand_width_min,
+        params.audio_stereo_expand_width_max,
+    ) == (0.3, 0.3)
+    assert (
+        params.audio_stereo_expand_mix_min,
+        params.audio_stereo_expand_mix_max,
+    ) == (0.3, 0.3)
+
+
+def test_stereo_expand_accepts_every_natural_endpoint() -> None:
+    """Width and mix accept both schema endpoints, including the zero identity."""
+    params = AudioStereoExpandParams(
+        audio_stereo_expand_width_min=0.0,
+        audio_stereo_expand_width_max=0.6,
+        audio_stereo_expand_mix_min=0.1,
+        audio_stereo_expand_mix_max=0.5,
+    )
+    assert (
+        params.audio_stereo_expand_width_min,
+        params.audio_stereo_expand_width_max,
+    ) == (0.0, 0.6)
+    assert (
+        params.audio_stereo_expand_mix_min,
+        params.audio_stereo_expand_mix_max,
+    ) == (0.1, 0.5)
+
+
+@pytest.mark.parametrize(
+    ("field", "value"),
+    [
+        ("audio_stereo_expand_width_min", -0.01),
+        ("audio_stereo_expand_width_max", 0.61),
+        ("audio_stereo_expand_mix_min", 0.09),
+        ("audio_stereo_expand_mix_max", 0.51),
+        ("audio_stereo_expand_probability_min", -0.01),
+        ("audio_stereo_expand_probability_max", 1.01),
+        ("audio_stereo_expand_channel_skip_min", -0.01),
+        ("audio_stereo_expand_channel_skip_max", 1.01),
+    ],
+)
+def test_stereo_expand_rejects_values_outside_the_natural_windows(field: str, value: float) -> None:
+    """Every widener field stays on its documented natural interval."""
+    with pytest.raises(ValidationError):
+        AudioStereoExpandParams.model_validate({field: value})
+
+
+@pytest.mark.parametrize("value", [True, False, float("nan"), float("inf"), float("-inf")])
+@pytest.mark.parametrize(
+    "field",
+    [
+        "audio_stereo_expand_width_min",
+        "audio_stereo_expand_width_max",
+        "audio_stereo_expand_mix_min",
+        "audio_stereo_expand_mix_max",
+        "audio_stereo_expand_probability_min",
+        "audio_stereo_expand_probability_max",
+        "audio_stereo_expand_channel_skip_min",
+        "audio_stereo_expand_channel_skip_max",
+    ],
+)
+def test_stereo_expand_rejects_bool_and_non_finite_values(field: str, value: object) -> None:
+    """Every amount and gate is a strict finite float."""
+    with pytest.raises(ValidationError):
+        AudioStereoExpandParams.model_validate({field: value})
+
+
+@pytest.mark.parametrize(
+    ("field", "low", "high"),
+    [
+        ("audio_stereo_expand_width", 0.4, 0.2),
+        ("audio_stereo_expand_mix", 0.4, 0.2),
+        ("audio_stereo_expand_probability", 0.8, 0.5),
+        ("audio_stereo_expand_channel_skip", 0.6, 0.2),
+    ],
+)
+def test_stereo_expand_rejects_inverted_ranges(field: str, low: float, high: float) -> None:
+    """A min above its paired max is rejected before planning."""
+    with pytest.raises(ValidationError):
+        AudioStereoExpandParams.model_validate({f"{field}_min": low, f"{field}_max": high})

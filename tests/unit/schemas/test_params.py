@@ -185,6 +185,7 @@ def test_seed_offsets_match_the_donor() -> None:
         "audio_flanger": 1550,
         "audio_compression": 1560,
         "audio_eq_tilt": 1570,
+        "audio_stereo_expand": 1580,
         "encoding": 1400,
     }
 

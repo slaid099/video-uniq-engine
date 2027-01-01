@@ -193,10 +193,10 @@ def test_applied_entry_matches_the_manifest_contract() -> None:
     assert not any(token in key for key in entry.params for token in ("asset", "replace", "dir"))
 
 
-def test_registry_grows_to_sixty_six_without_touching_existing_effects() -> None:
+def test_registry_grows_to_sixty_seven_without_touching_existing_effects() -> None:
     """The registry keeps every existing effect and adds exactly the new one."""
     definition = EFFECT_REGISTRY[EFFECT_NAME]
-    assert len(EFFECT_REGISTRY) == 66
+    assert len(EFFECT_REGISTRY) == 67
     assert definition.params_model is AudioTimeWarpParams
     assert definition.group is None
     assert "audio_replace" in EFFECT_REGISTRY

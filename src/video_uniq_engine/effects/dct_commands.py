@@ -16,6 +16,7 @@ from video_uniq_engine.utils.ffmpeg import (
     CANONICAL_COLORSPACE,
     CANONICAL_PIX_FMT,
     ffmpeg_binary,
+    metadata_strip_args,
 )
 
 __all__ = ["build_encode_command", "build_extract_command"]
@@ -39,6 +40,7 @@ def build_extract_command(input_path: Path, prepass: DctPrepass) -> list[str]:
         video_filter,
         "-fps_mode",
         "passthrough",
+        *metadata_strip_args(has_audio=False),
         "-f",
         "rawvideo",
         "-pix_fmt",
@@ -91,13 +93,17 @@ def _raw_input_args(prepass: DctPrepass) -> list[str]:
 
 
 def _video_output_args(has_audio: bool) -> list[str]:
-    """Return the canonical BT.709/tv video encoding arguments."""
+    """Return the canonical BT.709/tv video encoding arguments.
+
+    ``has_audio`` selects the matching audio stream bit-exact flag; both
+    branches use the shared strip contract, so the source tags never reach the
+    pre-pass output.
+    """
     return [
         "-vf",
         f"scale=out_color_matrix={CANONICAL_COLORSPACE}:out_range={CANONICAL_COLOR_RANGE},"
         f"format={CANONICAL_PIX_FMT}",
-        "-map_metadata",
-        "1" if has_audio else "0",
+        *metadata_strip_args(has_audio=has_audio),
         "-c:v",
         "libx264",
         "-preset",

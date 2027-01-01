@@ -9,7 +9,7 @@ from pathlib import Path
 
 from video_uniq_engine.schemas.effect.models import AssetInput, EncodingSettings
 from video_uniq_engine.schemas.qc.models import OutputColor, is_positive_int
-from video_uniq_engine.utils.ffmpeg import run_ffmpeg
+from video_uniq_engine.utils.ffmpeg import metadata_strip_args, run_ffmpeg
 
 __all__ = ["render_ffmpeg_args", "run_render_ffmpeg"]
 
@@ -109,16 +109,15 @@ def _output_args(
     size_limit_bytes: int | None = None,
     expected_duration: float | None = None,
 ) -> list[str]:
-    """Build the engine output contract and container arguments."""
+    """Build the engine output contract and container arguments.
+
+    Every output inherits the shared metadata-strip contract: no container or
+    stream tags, no chapters and no inherited display matrix. The frames are
+    already rotated by FFmpeg's autorotate before the graph, so the cleared
+    rotation tag cannot double-rotate or lose the orientation.
+    """
     vbv = _vbv_args(size_limit_bytes, expected_duration, encoding, has_audio)
-    args: list[str] = [
-        "-map_metadata",
-        "0",
-        "-metadata:s:v:0",
-        "rotate=0",
-        "-c:v",
-        "libx264",
-    ]
+    args: list[str] = [*metadata_strip_args(has_audio=has_audio), "-c:v", "libx264"]
     if vbv:
         # x264's VBV rate control is not byte-reproducible with frame threads;
         # one encoding thread keeps replay-identical outputs.

@@ -10,6 +10,7 @@ import pytest
 
 from video_uniq_engine.exceptions import EngineError
 from video_uniq_engine.utils import ffmpeg
+from video_uniq_engine.utils.probe_parse import _rotation
 
 
 def _probe_payload(
@@ -502,3 +503,66 @@ def test_execute_wraps_process_start_errors(
         ffmpeg._execute(["ffmpeg", "-version"])
 
     assert excinfo.value.code == code
+
+
+@pytest.mark.parametrize(
+    ("stream", "expected"),
+    [
+        ({"side_data_list": [{"rotation": 90}], "tags": {"rotate": "180"}}, 90),
+        ({"side_data_list": [{"rotation": -90}], "tags": {"rotate": "180"}}, 270),
+        ({"side_data_list": [{"rotation": 0}], "tags": {"rotate": "90"}}, 0),
+        (
+            {"side_data_list": [{"side_data_type": "Display Matrix"}], "tags": {"rotate": "180"}},
+            180,
+        ),
+        ({"tags": {"rotate": "90"}}, 90),
+        ({"tags": {"rotate": -90}}, 270),
+        ({"tags": {"rotate": "450"}}, 90),
+        ({"tags": {"rotate": "720"}}, 0),
+        ({"tags": {"rotate": "-450"}}, 270),
+        ({"tags": {"rotate": "not-a-number"}}, 0),
+        ({"side_data_list": [{"rotation": "inf"}], "tags": {"rotate": "90"}}, 0),
+        ({}, 0),
+        ({"tags": {}}, 0),
+        ({"tags": {"rotate": True}}, 0),
+    ],
+)
+def test_rotation_reads_side_data_first_and_normalizes_tags(
+    stream: dict[str, Any],
+    expected: int,
+) -> None:
+    """Side-data rotation wins; a tag fallback is reduced modulo 360."""
+    assert _rotation(stream) == expected
+
+
+@pytest.mark.parametrize(
+    ("rotation", "display"),
+    [
+        (0, (640, 360)),
+        (90, (360, 640)),
+        (180, (640, 360)),
+        (270, (360, 640)),
+        (-90, (360, 640)),
+    ],
+)
+def test_display_dimensions_follow_the_normalized_rotation(
+    rotation: int,
+    display: tuple[int, int],
+) -> None:
+    """A quarter turn swaps width and height exactly like FFmpeg autorotate."""
+    payload = _probe_payload(
+        streams=[
+            {
+                "codec_type": "video",
+                "width": 640,
+                "height": 360,
+                "avg_frame_rate": "30/1",
+                "r_frame_rate": "30/1",
+                "side_data_list": [{"rotation": rotation}],
+            }
+        ]
+    )
+
+    info = ffmpeg.parse_probe(Path("video.mp4"), payload)
+
+    assert (info.display_width, info.display_height) == display

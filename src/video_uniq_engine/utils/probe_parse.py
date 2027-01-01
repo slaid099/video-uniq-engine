@@ -188,7 +188,7 @@ def _rotation(stream: Mapping[str, Any]) -> int:
         return 0
     try:
         degrees = int(round(float(raw)))
-    except (TypeError, ValueError):
+    except (TypeError, ValueError, OverflowError):
         return 0
     return degrees % 360
 

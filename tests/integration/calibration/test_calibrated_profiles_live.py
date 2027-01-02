@@ -60,6 +60,7 @@ def _probe_document(path: Path) -> dict[str, Any]:
             "error",
             "-show_format",
             "-show_streams",
+            "-show_chapters",
             "-of",
             "json",
             str(path),

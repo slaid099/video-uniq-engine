@@ -426,8 +426,8 @@ def test_v020_approval_record_stays_frozen_and_consistent() -> None:
 def test_default_approvals_load_v060_and_resolve_its_profiles(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """The default approval path points at v0.7.0 and resolves its profile list."""
-    assert Path("calibration/approvals/v0.7.0.json") == DEFAULT_APPROVALS_PATH
+    """The default approval path points at v0.8.0 and resolves its profile list."""
+    assert Path("calibration/approvals/v0.8.0.json") == DEFAULT_APPROVALS_PATH
     monkeypatch.chdir(ROOT)
     record = _load(ROOT / DEFAULT_APPROVALS_PATH)
     loaded = load_approvals(DEFAULT_APPROVALS_PATH)

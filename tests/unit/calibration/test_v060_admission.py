@@ -246,8 +246,8 @@ def test_size_policy_and_checks_are_strict() -> None:
 
 
 def test_default_approval_legacy_and_catalog(monkeypatch: pytest.MonkeyPatch) -> None:
-    """The default points at v0.7.0; legacy approvals still load explicitly."""
-    assert Path("calibration/approvals/v0.7.0.json") == DEFAULT_APPROVALS_PATH
+    """The default points at v0.8.0; legacy approvals still load explicitly."""
+    assert Path("calibration/approvals/v0.8.0.json") == DEFAULT_APPROVALS_PATH
     assert not (ROOT / "calibration" / "approvals" / "v0.4.0.json").exists()
     monkeypatch.chdir(ROOT)
     assert (

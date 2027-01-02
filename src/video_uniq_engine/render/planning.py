@@ -11,6 +11,7 @@ from video_uniq_engine.effects import (
     plan_effect_group,
 )
 from video_uniq_engine.effects.effect_order import effect_groups
+from video_uniq_engine.effects.plan import resolution_cover_crop_graph
 from video_uniq_engine.exceptions import EngineError
 from video_uniq_engine.render.profiles import Profile, build_stage_context
 from video_uniq_engine.render.timemap import last_frame_map, time_map_digest
@@ -56,7 +57,11 @@ def plan_profile(
     version: str,
     overlay_pool: OverlayAssetPool | None = None,
 ) -> ProfilePlan:
-    """Plan every effect in profile order and merge its timing/QC contract."""
+    """Plan every effect in profile order and merge its timing/QC contract.
+
+    A profile that carries a resolution class gets one leading scale-to-cover
+    and crop stage, so every later effect plans against the class frame.
+    """
     state = _StageState(
         duration=source.timeline_duration,
         audio_available=source.has_audio,
@@ -64,6 +69,12 @@ def plan_profile(
         fps=source.fps,
         audio_duration=source.audio_duration,
     )
+    if not profile.effects:
+        raise EngineError("invalid_job", f"profile {profile.id} has no effects", "plan")
+    prefix = _resolution_prefix_plan(profile, source)
+    if prefix is not None:
+        state.plans.append(prefix)
+        state.geometry = prefix.geometry
     names: set[str] = set()
     strip_fps = setpts_strip_fps_supported(version)
     try:
@@ -92,6 +103,20 @@ def plan_profile(
     if not state.plans:
         raise EngineError("invalid_job", f"profile {profile.id} has no effects", "plan")
     return _profile_plan(state, merge_qc_profiles(state.plans))
+
+
+def _resolution_prefix_plan(profile: Profile, source: MediaInfo) -> EffectPlan | None:
+    """Return the leading class-normalization stage, or ``None`` for a bare recipe."""
+    target = profile.target_geometry
+    if target is None:
+        return None
+    return EffectPlan(
+        segments=None,
+        filter_complex=resolution_cover_crop_graph(target.width, target.height),
+        expected_duration=source.timeline_duration,
+        geometry=target,
+        qc_profile=QcProfile(expected_geometry=target),
+    )
 
 
 def _profile_plan(state: _StageState, qc_profile: QcProfile) -> ProfilePlan:

@@ -1,11 +1,9 @@
 """Profile family registry, admission gate and deterministic profile generation.
 
 A family describes calibrated effect ranges and an evidence-backed budget.
-Production generation hashes an external ``profile_id`` with SHA-256 to pick
-one approved family, then samples a deterministic sub-range for every
-``*_min``/``*_max`` pair inside the family bounds. The render seed (derived or
-explicit) keeps choosing concrete points inside those ranges, so a profile and
-its ``recipe_version`` depend only on the profile id and the family set.
+Generation hashes the profile id to pick one approved family, then samples a
+deterministic sub-range for every min/max pair, so a profile and its
+``recipe_version`` depend only on the profile id and the family set.
 """
 
 from __future__ import annotations
@@ -34,6 +32,7 @@ if TYPE_CHECKING:
 __all__ = [
     "FAMILIES",
     "REPO_ROOT",
+    "V080_PROFILE_BLUEPRINTS",
     "generate_profile",
     "is_reserved_profile_id",
     "validate_external_profile_id",
@@ -41,6 +40,12 @@ __all__ = [
     "validate_profile_family",
 ]
 
+# v0.8.0 adds no families: approved ids keep their explicit v0.5-v0.7 blueprint.
+V080_PROFILE_BLUEPRINTS: dict[str, tuple[str, ...]] = {
+    **V050_PROFILE_BLUEPRINTS,
+    **V060_PROFILE_BLUEPRINTS,
+    **V070_PROFILE_BLUEPRINTS,
+}
 _VALID_PROFILE_ID = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._/-]{0,127}$")
 _RESERVED_PREFIXES = ("legacy/", "uniq/")
 _EVIDENCE_ROOTS = ("calibration", "reports")
@@ -69,12 +74,9 @@ def validate_profile_family(
 ) -> tuple[ProfileEffect, ...]:
     """Validate one family's recipe and its declared calibration evidence file.
 
-    Approved families always require evidence; a non-empty candidate evidence
-    path is checked too. An evidence-less synthetic candidate remains usable
-    only through the stand API so generator unit tests can exercise sampling.
+    Approved families require evidence. A synthetic candidate without evidence
+    remains usable only through the stand API for generator unit tests.
     """
-    # Candidate evidence is optional for synthetic stand tests, but once set it
-    # must resolve to a real committed calibration report.
     effects = _canonical_effects(family)
     if family.status == "approved" or family.evidence:
         _validate_evidence(family, _default_repo_root() if repo_root is None else repo_root)
@@ -104,9 +106,8 @@ def validate_families(
 def generate_profile(profile_id: str, *, allow_candidates: bool = False) -> Profile:
     """Generate a deterministic profile for a valid external id.
 
-    Production callers keep ``allow_candidates=False`` and can only use
-    ``approved`` families. The calibration stand may pass
-    ``allow_candidates=True`` to also select from ``candidate`` families.
+    Production keeps ``allow_candidates=False``; only the calibration stand may
+    select from ``candidate`` families too.
     """
     validate_external_profile_id(profile_id)
     families = _eligible_families(allow_candidates)
@@ -114,17 +115,17 @@ def generate_profile(profile_id: str, *, allow_candidates: bool = False) -> Prof
         raise _not_calibrated(profile_id)
     _reject_duplicate_ids(families)
     validated = [(family, validate_profile_family(family)) for family in families]
-    blueprint = V050_PROFILE_BLUEPRINTS.get(profile_id)
-    if blueprint is None:
-        blueprint = V060_PROFILE_BLUEPRINTS.get(profile_id)
-    if blueprint is None:
-        blueprint = V070_PROFILE_BLUEPRINTS.get(profile_id)
+    blueprint = V080_PROFILE_BLUEPRINTS.get(profile_id)
+    from video_uniq_engine.render.profiles import attach_resolution_class
+
     if blueprint is not None:
-        return _generate_blueprint(profile_id, blueprint, validated)
+        return attach_resolution_class(_generate_blueprint(profile_id, blueprint, validated))
     family, effects = validated[_profile_hash(profile_id) % len(validated)]
     from video_uniq_engine.render.profiles import build_profile
 
-    return build_profile(profile_id, _sample_effects(profile_id, family.id, effects))
+    return attach_resolution_class(
+        build_profile(profile_id, _sample_effects(profile_id, family.id, effects))
+    )
 
 
 def _generate_blueprint(

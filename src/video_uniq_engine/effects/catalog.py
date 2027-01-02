@@ -189,6 +189,26 @@ def _rewrite_asset_inputs(
     )
 
 
+def _split_reused_input(graph: str, token: str, label: str, index: int) -> str:
+    """Fan out one stage output that the graph consumes more than once.
+
+    A source stream specifier may be referenced many times, but a filter output
+    label may be consumed only once. Segment speed, for example, trims the same
+    input per segment, so a class prefix makes an explicit split necessary.
+    """
+    count = graph.count(token)
+    if count < 2 or not label.startswith(("[vstage", "[astage")):
+        return graph
+    audio = token == "[ain]"
+    filter_name = "asplit" if audio else "split"
+    stem = "as" if audio else "vs"
+    outputs = [f"[{stem}{index}_{position}]" for position in range(count)]
+    split = f"{label}{filter_name}={count}{''.join(outputs)};"
+    for output in outputs:
+        graph = graph.replace(token, output, 1)
+    return split + graph
+
+
 def _stage_graph(
     graph: str,
     index: int,
@@ -202,10 +222,12 @@ def _stage_graph(
         raise EngineError("invalid_effect", "effect graph has no video output")
     if "[ain]" in graph and "[aout]" not in graph:
         raise EngineError("invalid_effect", "effect consumes audio without an audio output")
-    rendered = graph.replace("[vin]", video_label)
+    rendered = _split_reused_input(graph, "[vin]", video_label, index)
+    rendered = rendered.replace("[vin]", video_label)
     if "[ain]" in rendered:
         if audio_label is None:
             raise EngineError("invalid_effect", "effect requires audio from a silent source")
+        rendered = _split_reused_input(rendered, "[ain]", audio_label, index)
         rendered = rendered.replace("[ain]", audio_label)
     rendered = rendered.replace("[vout]", video_stage)
     if "[aout]" in rendered:

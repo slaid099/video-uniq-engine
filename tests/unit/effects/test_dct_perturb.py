@@ -158,6 +158,26 @@ def test_dct_perturb_empty_mask_is_an_explicit_noop(
     assert entry.reason == "empty_mask"
 
 
+def test_dct_perturb_class_skip_keeps_the_class_geometry() -> None:
+    """A skipped pre-pass leaves the class frame and never crops to the source."""
+    from dataclasses import replace
+
+    class_frame = Geometry(width=1080, height=1920)
+    context = replace(_context(width=240, height=320), geometry=class_frame)
+    plan = plan_dct_perturb(
+        context,
+        DctPerturbParams(
+            dct_perturb_channel_skip_min=1.0,
+            dct_perturb_channel_skip_max=1.0,
+        ),
+    )
+
+    assert plan.prepass_dct is None
+    assert plan.geometry == class_frame
+    assert plan.qc_profile.expected_geometry == class_frame
+    assert "crop=" not in (plan.filter_complex or "")
+
+
 def test_dct_perturb_plans_are_deterministic_and_seed_sensitive() -> None:
     """The same seed replays the skip roll, strength and threshold."""
     first = plan_dct_perturb(_context(seed=11), _params())

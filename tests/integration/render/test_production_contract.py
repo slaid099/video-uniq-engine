@@ -19,7 +19,7 @@ pytestmark = pytest.mark.integration
 RELEASE_VERSION = "0.7.0"
 
 UNIQ_SEGMENT_SPEED_V1_RECIPE_VERSION = (
-    "460a14ae91839aa7c0fb1b636fa83685bcc558342ae3c0b2d21ef221ac0d48c6"
+    "ae0f474f50bab26d19440b6977cac8db75a885e3c7282c0460b1f47a0b457ab9"
 )
 
 

@@ -30,7 +30,7 @@ from video_uniq_engine.render.seed import derive_seed
 from video_uniq_engine.schemas.media.models import MediaInfo
 from video_uniq_engine.schemas.profile.models import ProfileFamily
 
-UNIQ_RECIPE_VERSION = "460a14ae91839aa7c0fb1b636fa83685bcc558342ae3c0b2d21ef221ac0d48c6"
+UNIQ_RECIPE_VERSION = "ae0f474f50bab26d19440b6977cac8db75a885e3c7282c0460b1f47a0b457ab9"
 
 
 @pytest.fixture
@@ -91,8 +91,8 @@ def test_generated_profile_is_deterministic_and_within_family_bounds(
     assert 0.04 <= params["intensity_min"] <= params["intensity_max"] <= 0.08
     assert 0.96 <= params["factor_min"] <= params["factor_max"] <= 1.04
     assert params["distribution"] == "uniform"
-    assert first.recipe_version == recipe_version(first.effects)
-    assert build_profile(first.id, first.effects) == first
+    assert first.recipe_version == recipe_version(first.effects, first.id)
+    assert build_profile(first.id, first.effects, with_resolution_class=True) == first
 
 
 def test_different_ids_change_profile_recipe_and_seed(

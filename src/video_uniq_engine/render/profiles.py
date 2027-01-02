@@ -2,9 +2,8 @@
 
 from __future__ import annotations
 
-import hashlib
-import json
 from collections.abc import Sequence
+from dataclasses import replace
 from pathlib import Path
 
 from pydantic import ValidationError
@@ -14,9 +13,15 @@ from video_uniq_engine.effects.overlay_manifest import load_overlay_manifest
 from video_uniq_engine.exceptions import EngineError
 from video_uniq_engine.render.channel_profiles import assemble_channel_profile
 from video_uniq_engine.render.profile_families import (
+    V080_PROFILE_BLUEPRINTS,
     generate_profile,
     is_reserved_profile_id,
     validate_external_profile_id,
+)
+from video_uniq_engine.render.recipe import canonical_recipe, recipe_version
+from video_uniq_engine.render.resolution_class import (
+    RESOLUTION_CLASS_VERSION,
+    map_profile_resolution_class,
 )
 from video_uniq_engine.schemas.common.validation import format_validation_error
 from video_uniq_engine.schemas.job.models import Job, ProfileEffect
@@ -31,6 +36,7 @@ __all__ = [
     "PROFILE_REGISTRY",
     "UNIQ_OVERLAY_V1_ID",
     "UNIQ_SEGMENT_SPEED_V1_ID",
+    "V080_PROFILE_BLUEPRINTS",
     "Profile",
     "build_profile",
     "build_stage_context",
@@ -44,6 +50,7 @@ __all__ = [
     "register_production_profiles",
     "register_profile",
     "resolve_profile",
+    "attach_resolution_class",
 ]
 
 LEGACY_PROFILE_ID = "legacy/job-v1"
@@ -54,19 +61,18 @@ UNIQ_OVERLAY_V1_ID = "uniq/overlay-v1"
 PROFILE_REGISTRY: dict[str, Profile] = {}
 
 
-def canonical_recipe(effects: Sequence[ProfileEffect]) -> str:
-    """Serialize a recipe into its canonical, order-preserving JSON form."""
-    payload = [{"name": effect.name, "params": effect.params} for effect in effects]
-    return json.dumps(payload, sort_keys=True, separators=(",", ":"), ensure_ascii=False)
-
-
-def recipe_version(effects: Sequence[ProfileEffect]) -> str:
-    """Return the SHA-256 of the canonical recipe."""
-    return hashlib.sha256(canonical_recipe(effects).encode("utf-8")).hexdigest()
-
-
-def build_profile(profile_id: str, effects: Sequence[ProfileEffect]) -> Profile:
+def build_profile(
+    profile_id: str,
+    effects: Sequence[ProfileEffect],
+    *,
+    with_resolution_class: bool = False,
+) -> Profile:
     """Validate a recipe and build an immutable profile.
+
+    ``with_resolution_class`` attaches the deterministic class frame and folds
+    it into ``recipe_version``. Production resolution paths (generated,
+    channel and explicit production profiles) enable it; a bare recipe keeps
+    the legacy effects-only version.
 
     Raises:
         EngineError: ``unknown_effect`` for an unregistered name and
@@ -81,10 +87,30 @@ def build_profile(profile_id: str, effects: Sequence[ProfileEffect]) -> Profile:
     if len(set(names)) != len(names):
         raise EngineError("invalid_job", f"profile {profile_id} duplicates an effect", "validate")
     canonical = tuple(_canonical_effect(effect) for effect in effects)
-    return Profile(
+    profile = Profile(
         id=profile_id,
         recipe_version=recipe_version(canonical),
         effects=canonical,
+    )
+    return attach_resolution_class(profile) if with_resolution_class else profile
+
+
+def attach_resolution_class(profile: Profile) -> Profile:
+    """Return ``profile`` with its deterministic class, class version and frame.
+
+    The class is derived from the profile id only, so every copy of a channel
+    and every rebuild of an approved profile keeps the same target geometry.
+    """
+    resolution_class = map_profile_resolution_class(profile.id)
+    return replace(
+        profile,
+        recipe_version=recipe_version(profile.effects, profile.id),
+        resolution_class=resolution_class.id,
+        resolution_class_version=RESOLUTION_CLASS_VERSION,
+        target_geometry=Geometry(
+            width=resolution_class.width,
+            height=resolution_class.height,
+        ),
     )
 
 
@@ -137,8 +163,16 @@ _UNIQ_OVERLAY_V1_EFFECTS: tuple[ProfileEffect, ...] = (
 )
 
 PRODUCTION_PROFILES: tuple[Profile, ...] = (
-    build_profile(UNIQ_SEGMENT_SPEED_V1_ID, _UNIQ_SEGMENT_SPEED_V1_EFFECTS),
-    build_profile(UNIQ_OVERLAY_V1_ID, _UNIQ_OVERLAY_V1_EFFECTS),
+    build_profile(
+        UNIQ_SEGMENT_SPEED_V1_ID,
+        _UNIQ_SEGMENT_SPEED_V1_EFFECTS,
+        with_resolution_class=True,
+    ),
+    build_profile(
+        UNIQ_OVERLAY_V1_ID,
+        _UNIQ_OVERLAY_V1_EFFECTS,
+        with_resolution_class=True,
+    ),
 )
 
 
@@ -190,14 +224,20 @@ def resolve_profile(profile_id: str) -> Profile:
 
 
 def profile_from_job(job: Job) -> Profile:
-    """Build the internal legacy profile for a version 1 job document."""
+    """Build the internal legacy profile for a version 1 job document.
+
+    The legacy job contract keeps the source frame; only resolved profiles and
+    channels receive a resolution class.
+    """
     effect = job.recipe.effects[0]
     entry = ProfileEffect(name=effect.name, params=effect.params.model_dump(mode="json"))
     return build_profile(LEGACY_PROFILE_ID, (entry,))
 
 
 def profile_normalizes_geometry(profile: Profile) -> bool:
-    """Return whether any profile effect guarantees an even output frame."""
+    """Return whether the profile guarantees an even, class-sized output frame."""
+    if profile.target_geometry is not None:
+        return True
     return any(
         definition is not None and definition.normalizes_geometry
         for definition in (EFFECT_REGISTRY.get(effect.name) for effect in profile.effects)

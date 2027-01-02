@@ -44,8 +44,16 @@ DCT_SKIP_ZERO = "zero_strength"
 
 
 def plan_dct_perturb(context: EffectContext, params: DctPerturbParams) -> EffectPlan:
-    """Plan the DCT pre-pass or one of its explicit no-op branches."""
-    geometry = input_geometry(context)
+    """Plan the DCT pre-pass or one of its explicit no-op branches.
+
+    The pipe always decodes the source frame, so its block-aligned crop comes
+    from the source display size. When a class prefix precedes the effect, the
+    prefix alone turns that pre-pass output into the class frame.
+    """
+    source_frame = Geometry(
+        width=context.source.display_width,
+        height=context.source.display_height,
+    )
     rng = effect_rng(context.seed, DCT_NAME)
     skip_threshold = rng.uniform(
         params.dct_perturb_channel_skip_min,
@@ -59,8 +67,8 @@ def plan_dct_perturb(context: EffectContext, params: DctPerturbParams) -> Effect
     if roll < skip_threshold:
         return _skip(context, params, resolved, DCT_SKIP_CHANNEL)
     block_size = params.dct_perturb_block_size
-    width = _even_block_dimension(geometry.width, block_size)
-    height = _even_block_dimension(geometry.height, block_size)
+    width = _even_block_dimension(source_frame.width, block_size)
+    height = _even_block_dimension(source_frame.height, block_size)
     if width == 0 or height == 0:
         return _skip(context, params, resolved, DCT_SKIP_SMALL)
     strength = rng.uniform(
@@ -100,6 +108,7 @@ def _applied(
     """Build the active pre-pass plan and its manifest entry."""
     seed = effect_seed(context.seed, DCT_NAME)
     cropped = Geometry(width=width, height=height)
+    output = input_geometry(context) if context.geometry is not None else cropped
     resolved["seed"] = seed
     prepass = DctPrepass(
         block_size=block_size,
@@ -123,8 +132,8 @@ def _applied(
         segments=None,
         filter_complex=None,
         expected_duration=context.input_duration,
-        geometry=cropped,
-        qc_profile=QcProfile(expected_geometry=cropped, output_color=OutputColor()),
+        geometry=output,
+        qc_profile=QcProfile(expected_geometry=output, output_color=OutputColor()),
         prepass_dct=prepass,
         applied_effects=(entry,),
     )
@@ -143,7 +152,7 @@ def _skip(
         applied=False,
         reason=reason,
     )
-    target = source_geometry(context)
+    target = input_geometry(context) if context.geometry is not None else source_geometry(context)
     current = input_geometry(context)
     filters = []
     if (current.width, current.height) != (target.width, target.height):

@@ -22,6 +22,7 @@ __all__ = [
     "composite_plan",
     "input_geometry",
     "normalize_video_graph",
+    "resolution_cover_crop_graph",
     "skipped_effect_plan",
     "skip_plan",
     "source_geometry",
@@ -35,6 +36,20 @@ def normalize_video_graph(width: int, height: int) -> str | None:
     if (even_width, even_height) == (width, height):
         return None
     return f"[vin]crop={even_width}:{even_height}[vout]"
+
+
+def resolution_cover_crop_graph(width: int, height: int) -> str:
+    """Return the scale-to-cover and centered-crop graph of one class frame.
+
+    The scale preserves the source aspect ratio until both target dimensions
+    are covered, then the crop removes only the excess. There is no pad,
+    letterbox or stretch, so the output frame is exactly ``width`` x
+    ``height`` for any source size and display orientation.
+    """
+    return (
+        f"[vin]scale={width}:{height}:force_original_aspect_ratio=increase,"
+        f"crop={width}:{height},setsar=1[vout]"
+    )
 
 
 def input_geometry(context: EffectContext) -> Geometry:

@@ -29,7 +29,6 @@ from video_uniq_engine.render.planning import plan_profile
 from video_uniq_engine.render.profile_family_data import FAMILIES
 from video_uniq_engine.render.profiles import (
     PROFILE_REGISTRY,
-    Profile,
     build_profile,
     recipe_version,
     resolve_profile,
@@ -170,13 +169,17 @@ def test_assemble_channel_profile_is_deterministic_and_matches_pure_hash() -> No
             if effect.name not in prepass_names | {"segment_speed"}
         ],
     ]
-    expected = build_profile("channel/ch-2", tuple(expected_effects))
+    expected = build_profile(
+        "channel/ch-2",
+        tuple(expected_effects),
+        with_resolution_class=True,
+    )
 
     assert profile == assemble_channel_profile("ch-2")
     assert profile == resolve_profile("channel/ch-2")
     assert profile.id == "channel/ch-2"
     assert profile.effects == expected.effects
-    assert profile.recipe_version == recipe_version(profile.effects)
+    assert profile.recipe_version == recipe_version(profile.effects, profile.id)
     names = [effect.name for effect in profile.effects]
     for later in ("speed", "frame_repeat"):
         if later in names and "segment_speed" in names:
@@ -234,7 +237,11 @@ def test_each_slot_chooses_at_most_one_option_or_nothing(
         profile = assemble_channel_profile(channel_id)
 
         assert profile.effects == tuple(expected)
-        assert profile == build_profile(f"channel/{channel_id}", tuple(expected))
+        assert profile == build_profile(
+            f"channel/{channel_id}",
+            tuple(expected),
+            with_resolution_class=True,
+        )
 
     assert seen_color_nothing
     assert seen_grain_nothing
@@ -498,6 +505,22 @@ def test_cascade_with_segment_speed_plans_segment_map_before_ghosting() -> None:
     assert planned.index("segment_speed") < planned.index("frame_repeat")
 
 
+def test_prepass_and_segment_speed_split_the_class_frame_once() -> None:
+    """A pre-pass without a filter graph still leaves one split for segment speed."""
+    from video_uniq_engine.effects import compose_filter
+
+    profile = assemble_channel_profile("chan-19")
+    plan = plan_profile(_media(), profile, 42, "8.0.0")
+    graph = compose_filter(plan.plans, has_audio=True)
+
+    assert [effect.name for effect in profile.effects[:2]] == ["dct_perturb", "segment_speed"]
+    assert plan.prepass_dct is not None
+    assert plan.plans[0].filter_complex is not None
+    assert plan.plans[1].filter_complex is None
+    assert graph.count("[vstage0]split=") == 1
+    assert graph.index("[vstage0]split=") < graph.index("trim=start=")
+
+
 def test_cross_slot_temporal_and_audio_combinations_plan_segment_speed_first() -> None:
     """segment_speed pairs with audio_rate and speed+frame_repeat in slot order."""
     channel_id = _find_channel_id(
@@ -716,10 +739,57 @@ def test_judge_argv_receives_only_original_and_candidate_paths(tmp_path: Path) -
 def test_channel_profile_is_deterministic_across_independent_rebuilds() -> None:
     """Rebuilding from the fixed table reproduces identical effects and ranges."""
     first = assemble_channel_profile("stable-channel")
-    second = Profile(
-        id=first.id,
-        recipe_version=recipe_version(first.effects),
-        effects=build_profile(first.id, first.effects).effects,
+    second = build_profile(
+        first.id,
+        first.effects,
+        with_resolution_class=True,
     )
 
     assert first == second
+    assert first.resolution_class == second.resolution_class
+    assert first.target_geometry == second.target_geometry
+
+
+def test_channel_classes_match_goldens_and_are_identical_for_every_copy() -> None:
+    """A channel keeps one golden class and target frame across all copies."""
+    from tests.fixtures.resolution_classes import CHANNEL_RESOLUTION_CLASS_GOLDENS
+
+    from video_uniq_engine.render.resolution_class import (
+        RESOLUTION_CLASS_VERSION,
+        map_profile_resolution_class,
+    )
+
+    for channel_id, expected in CHANNEL_RESOLUTION_CLASS_GOLDENS.items():
+        profile = assemble_channel_profile(channel_id)
+        resolution_class = map_profile_resolution_class(f"channel/{channel_id}")
+
+        assert profile.resolution_class == expected == resolution_class.id
+        assert profile.resolution_class_version == RESOLUTION_CLASS_VERSION
+        assert profile.target_geometry is not None
+        assert (profile.target_geometry.width, profile.target_geometry.height) == (
+            resolution_class.width,
+            resolution_class.height,
+        )
+        for _ in range(3):
+            repeat = assemble_channel_profile(channel_id)
+            assert repeat.resolution_class == profile.resolution_class
+            assert repeat.target_geometry == profile.target_geometry
+            assert repeat.recipe_version == profile.recipe_version
+
+
+def test_channel_plan_starts_with_the_class_cover_and_crop_stage() -> None:
+    """An assembled channel plans the class normalization before its effects."""
+    profile = assemble_channel_profile("ch-3")
+    target = profile.target_geometry
+    assert target is not None
+
+    plan = plan_profile(_media(), profile, 42, "8.0.0")
+    prefix_graph = plan.plans[0].filter_complex or ""
+
+    assert plan.plans[0].geometry == target
+    assert plan.qc_profile.expected_geometry == target
+    assert f"scale={target.width}:{target.height}:force_original_aspect_ratio=increase" in (
+        prefix_graph
+    )
+    assert f"crop={target.width}:{target.height}" in prefix_graph
+    assert "pad=" not in prefix_graph

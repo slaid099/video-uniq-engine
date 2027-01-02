@@ -12,6 +12,7 @@ from video_uniq_engine.render.profile_family_data import FAMILIES
 from video_uniq_engine.render.profiles import (
     build_profile,
     generate_profile,
+    recipe_version,
     resolve_profile,
 )
 from video_uniq_engine.schemas.job.models import ProfileEffect
@@ -73,7 +74,8 @@ def test_profiles_cover_every_family_and_stay_inside_bounds() -> None:
         profile = generate_profile(entry["profile_id"])
         expected = _family(entry["family_id"])
         assert profile.id == entry["profile_id"]
-        assert profile.recipe_version == entry["recipe_version"]
+        assert profile.recipe_version == recipe_version(profile.effects, profile.id)
+        assert entry["recipe_version"] == recipe_version(profile.effects)
         assert [effect.name for effect in profile.effects] == [
             effect.name for effect in expected.effects
         ]
@@ -107,7 +109,8 @@ def test_all_approved_profiles_resolve_to_their_summary_recipe() -> None:
         entry = entries[profile_id]
         profile = resolve_profile(profile_id)
         assert profile.id == profile_id
-        assert profile.recipe_version == entry["recipe_version"]
+        assert profile.recipe_version == recipe_version(profile.effects, profile.id)
+        assert entry["recipe_version"] == recipe_version(profile.effects)
         assert [effect.model_dump(mode="json") for effect in profile.effects] == entry["effects"]
         assert generate_profile(profile_id) == profile
         assert generate_profile(profile_id, allow_candidates=True) == profile
@@ -193,8 +196,10 @@ def test_combined_profiles_pick_video_and_each_audio_lever() -> None:
             ProfileEffect(name=effect["name"], params=effect["params"])
             for effect in entry["effects"]
         )
-        assert build_profile(profile_id, effects).recipe_version == entry["recipe_version"]
-        assert build_profile(profile_id, effects) == profile
+        rebuilt = build_profile(profile_id, effects, with_resolution_class=True)
+        assert rebuilt.recipe_version == recipe_version(profile.effects, profile_id)
+        assert rebuilt == profile
+        assert entry["recipe_version"] == recipe_version(effects)
         assert "overlay" not in names
         assert all(effect.name != "overlay" for effect in profile.effects)
     assert set(approval["approved_profile_ids"]) >= set(combined)

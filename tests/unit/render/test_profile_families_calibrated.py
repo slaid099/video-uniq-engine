@@ -275,7 +275,7 @@ def test_color_family_hue_shift_stays_in_natural_range() -> None:
         assert params["hue_shift_min"] >= 5.0
         assert params["hue_shift_max"] <= 15.0
         assert params["hue_shift_min"] <= params["hue_shift_max"]
-        assert build_profile(profile.id, profile.effects) == profile
+        assert build_profile(profile.id, profile.effects, with_resolution_class=True) == profile
 
 
 def test_summary_describes_current_families_and_fixed_slots() -> None:
@@ -331,13 +331,14 @@ def test_summary_profiles_generate_deterministically_inside_family_bounds() -> N
             continue
         profile = resolve_profile(profile_id)
         assert profile.id == profile_id
-        assert build_profile(profile.id, profile.effects) == profile
-        assert profile.recipe_version == recipe_version(profile.effects)
+        assert build_profile(profile.id, profile.effects, with_resolution_class=True) == profile
+        assert profile.recipe_version == recipe_version(profile.effects, profile.id)
         assert generate_profile(profile_id) == profile
         assert generate_profile(profile_id, allow_candidates=True) == profile
         family = families[entry["family_id"]]
         covered.add(family.id)
-        assert profile.recipe_version == entry["recipe_version"]
+        assert profile.recipe_version == recipe_version(profile.effects, profile.id)
+        assert entry["recipe_version"] == recipe_version(profile.effects)
         assert entry["effects"] == [effect.model_dump(mode="json") for effect in profile.effects]
         _assert_profile_inside_family(profile.effects, family)
         recipes.add(canonical_recipe(profile.effects))

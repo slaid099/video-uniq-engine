@@ -86,9 +86,9 @@ def assemble_channel_profile(channel_id: str) -> Profile:
     if not selected:
         selected.extend(_fallback_effects(slot_effects))
     selected = _planning_order(selected)
-    from video_uniq_engine.render.profiles import build_profile
+    from video_uniq_engine.render.profiles import attach_resolution_class, build_profile
 
-    return build_profile(profile_id, tuple(selected))
+    return attach_resolution_class(build_profile(profile_id, tuple(selected)))
 
 
 def _channel_profile_id(channel_id: str) -> str:

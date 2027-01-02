@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import subprocess
 from pathlib import Path
 from typing import Any
 
@@ -12,7 +13,7 @@ import pytest
 from video_uniq_engine import __version__
 from video_uniq_engine.cli import main
 from video_uniq_engine.render.profiles import UNIQ_SEGMENT_SPEED_V1_ID, Profile
-from video_uniq_engine.utils.ffmpeg import probe_media
+from video_uniq_engine.utils.ffmpeg import ffprobe_binary, probe_media
 
 pytestmark = pytest.mark.integration
 
@@ -31,6 +32,48 @@ def _sha256(path: Path) -> str:
 def _result(path: Path) -> dict[str, Any]:
     """Read a result document."""
     return json.loads(path.read_text(encoding="utf-8"))
+
+
+def _probe_document(path: Path) -> dict[str, Any]:
+    """Return the ffprobe document of a rendered output."""
+    completed = subprocess.run(
+        [
+            ffprobe_binary(),
+            "-v",
+            "error",
+            "-show_format",
+            "-show_streams",
+            "-show_chapters",
+            "-of",
+            "json",
+            str(path),
+        ],
+        check=True,
+        capture_output=True,
+        text=True,
+    )
+    return json.loads(completed.stdout)
+
+
+def _assert_source_metadata_is_gone(path: Path) -> None:
+    """Assert no source tag, chapter or rotation side data reaches the output."""
+    document = _probe_document(path)
+    format_tags = {
+        str(key).lower(): str(value)
+        for key, value in document.get("format", {}).get("tags", {}).items()
+    }
+    assert set(format_tags) <= {"compatible_brands", "major_brand", "minor_version"}
+    assert document.get("chapters", []) == []
+    for stream in document.get("streams", []):
+        stream_tags = {
+            str(key).lower(): str(value) for key, value in stream.get("tags", {}).items()
+        }
+        assert not {"comment", "creation_time", "device", "exif", "location", "title"} & set(
+            stream_tags
+        )
+        assert not any("Source" in value or "2020-01-01" in value for value in stream_tags.values())
+        for side_data in stream.get("side_data_list", []):
+            assert side_data.get("rotation", 0) in (0, None)
 
 
 def _render(
@@ -236,6 +279,7 @@ def test_production_uniq_profile_renders_a_reproducible_v2_result(
     assert first["output_sha256"] == _sha256(first_output)
     assert first["source_sha256"] == _sha256(synthetic_source)
     assert [effect["name"] for effect in first["effects"]] == ["segment_speed"]
+    _assert_source_metadata_is_gone(first_output)
     assert first["effects"][0]["params"] == {
         "distribution": "uniform",
         "factor_max": 1.04,

@@ -255,8 +255,8 @@ def test_audio_replace_absent_from_families_slots_and_sources() -> None:
 
 
 def test_no_v040_approval_and_default_path_points_at_v070() -> None:
-    """No v0.4.0 approval exists; the default approvals file is v0.7.0."""
-    expected_default = Path("calibration/approvals/v0.7.0.json")
+    """No v0.4.0 approval exists; the default approvals file is v0.8.0."""
+    expected_default = Path("calibration/approvals/v0.8.0.json")
     assert not V040_APPROVAL.exists()
     assert expected_default == DEFAULT_APPROVALS_PATH
     for approval_path in (V01_APPROVAL, V02_APPROVAL, V030_APPROVAL):
@@ -265,7 +265,7 @@ def test_no_v040_approval_and_default_path_points_at_v070() -> None:
         assert record["approved_profile_ids"]
     assert (
         load_approvals(ROOT / DEFAULT_APPROVALS_PATH)
-        == _load(APPROVALS / "v0.7.0.json")["approved_profile_ids"]
+        == _load(APPROVALS / "v0.8.0.json")["approved_profile_ids"]
     )
 
 

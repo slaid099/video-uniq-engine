@@ -237,15 +237,16 @@ def test_evidence_and_summary_agree_on_families_slots_and_profiles() -> None:
 
 
 def test_default_approval_legacy_and_catalog(monkeypatch: pytest.MonkeyPatch) -> None:
-    """The default points at v0.7.0; legacy approvals still load explicitly."""
-    assert Path("calibration/approvals/v0.7.0.json") == DEFAULT_APPROVALS_PATH
+    """The default points at v0.8.0; v0.7.0 still loads explicitly."""
+    v080 = ROOT / "calibration" / "approvals" / "v0.8.0.json"
+    assert Path("calibration/approvals/v0.8.0.json") == DEFAULT_APPROVALS_PATH
     assert not (ROOT / "calibration" / "approvals" / "v0.4.0.json").exists()
     monkeypatch.chdir(ROOT)
-    assert load_approvals(DEFAULT_APPROVALS_PATH) == _load(APPROVAL)["approved_profile_ids"]
+    assert load_approvals(DEFAULT_APPROVALS_PATH) == _load(v080)["approved_profile_ids"]
     assert resolve_profiles(["calib/audio-eq-tilt-75"], DEFAULT_APPROVALS_PATH) == [
         "calib/audio-eq-tilt-75"
     ]
-    for version in ("v0.1.0", "v0.2.0", "v0.3.0", "v0.5.0", "v0.6.0"):
+    for version in ("v0.1.0", "v0.2.0", "v0.3.0", "v0.5.0", "v0.6.0", "v0.7.0"):
         path = ROOT / "calibration" / "approvals" / f"{version}.json"
         assert load_approvals(path) == _load(path)["approved_profile_ids"]
     assert len(EFFECT_REGISTRY) == 68

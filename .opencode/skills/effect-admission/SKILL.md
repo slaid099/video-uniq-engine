@@ -93,16 +93,23 @@ failure codes, tune для проб и held-out для финального эк
 
 ## Формат кадра 9:16
 
-Выходной ролик сохраняет исходный формат Shorts `1080x1920` (9:16).
+Выходной ролик всегда получает ровно один класс разрешения профиля/канала
+(9:16): `full_hd_1080x1920` — 1080x1920, либо `hd_720x1280` — 720x1280.
+Класс задаёт версионированный `resolution-class-v1` по `profile_id`, а не
+исходник; перекос — в Full HD. Прежний формат Shorts `1080x1920` остаётся
+классом большинства.
 
+- Подгонка — scale-to-cover плюс центрированный crop; pad, letterbox,
+  aspect fill и растяжение запрещены.
 - Эффекты, меняющие соотношение сторон, формат или размер кадра, запрещены по
   умолчанию. Они допустимы только по явному запросу пользователя, дословно
   записанному в `visual_approval.messages`/`user_request`.
 - Перед показом каждого эффекта/значения фактический ролик проверяется
-  `ffprobe` на `width == 1080`, `height == 1920` и на `size < L` (раздел
-  размера ниже). Значение с другим форматом помечается `rejected`
-  (`format_check: "rejected"`, причина `format_changed`) и не показывается;
-  эффект, меняющий формат у weak или у части значений, отклоняется целиком.
+  `ffprobe` на точную геометрию класса профиля (`1080x1920` или `720x1280`) и
+  на `size < L` (раздел размера ниже). Значение с другим форматом помечается
+  `rejected` (`format_check: "rejected"`, причина `format_changed`) и не
+  показывается; эффект, меняющий формат у weak или у части значений,
+  отклоняется целиком.
 - Отклонённые format-changing эффекты фиксируются в
   `visual_approval.format_rejections`/summary с причиной и не входят в
   `FAMILIES`, `SLOT_OPTIONS`, профили и admission.
@@ -167,8 +174,8 @@ content-id не будет обойдён. `both_fingerprints_broken=false`, `pa
 одобренное значение. `needs-decision` остаётся только для отсутствующего,
 неоднозначного или противоречивого вердикта пользователя и противоречивых
 данных approval. Подгонка эффектов, диапазонов и профилей под судью
-запрещена. Новый default approval — `calibration/approvals/v0.7.0.json`;
-исторические `v0.1.0`–`v0.6.0` доступны только через явный `--approvals`.
+запрещена. Новый default approval — `calibration/approvals/v0.8.0.json`;
+исторические `v0.1.0`–`v0.7.0` доступны только через явный `--approvals`.
 
 - Одобренный видео-рычаг: `family/cascade-all-no-edge` без `edge_detect`,
   `brightness` <= 1.18, `rotate` <= 4.0, `rotation_wobble` <= 2.0,
@@ -223,8 +230,57 @@ content-id не будет обойдён. `both_fingerprints_broken=false`, `pa
 - Combined-профили видео + каждый новый эффект и видео + пять аудио-эффектов
   без overlay и без ассетов.
 
+### v0.8.0: чистые метаданные и класс разрешения
+
+- Чистые метаданные везде: основной рендер, DCT extract, DCT pre-pass и
+  финальный файл используют `-map_metadata -1`, `-map_metadata:s -1`,
+  `-map_chapters -1`, `rotate=0`, `-fflags +bitexact`, `-flags:v +bitexact` и
+  аудио-флаг `-flags:a +bitexact`. Теги/главы/stream tags/display matrix
+  источника не копируются; структурные поля контейнера и собственное имя
+  компрессора движка источником не являются и значений источника не несут.
+- Поворот применяется один раз по display-ориентации источника; `rotate=0` и
+  очистка side data не дают двойного вращения; fps/VFR/длительность/аудио не
+  меняются (`fps_policy = source_unchanged`), устройства вне scope.
+- Класс разрешения — атрибут профиля/канала, не семейства/эффекта. Версия
+  `resolution-class-v1`, фиксированная соль, `sha256(salt + profile_id)`,
+  3 бакета, HD-бакет 2, Full HD-бакеты 0/1; перекос `full_hd_majority`.
+- Классов ровно два: `full_hd_1080x1920` (1080x1920, 9:16) и `hd_720x1280`
+  (720x1280, 9:16). 4K/540x960/1440x2560 и иные классы не добавляются.
+- Один и тот же `profile_id`, включая `channel/<id>`, всегда даёт один и тот
+  же класс; золотые значения фиксируют все 40 approved профилей и
+  представителей channel-профилей. Смена соли/формулы/порога/версии возможна
+  только новой версией и новым approval.
+- Класс и версия маппинга входят в canonical профиль и `recipe_version`, seed
+  зависит от `recipe_version`; маппинг не зависит от исходника, его размера,
+  поворота или fps.
+- Подгонка — scale-to-cover + центрированный crop без pad; QC проверяет
+  `expected_geometry` класса; source 720/1080/240x320 rotated/16:9 дают ровно
+  целевой кадр; `validate_source` разрешает odd source только при
+  нормализации геометрии.
+- Пользователь 2027-01-02 сказал «Go» и дословно согласовал чистые метаданные,
+  ровно два класса и перекос в Full HD. Отдельный альбом
+  weak/medium/strong не требовался: у класса нет лестницы силы,
+  `album.required=false`; фиктивный показ/вердикт не создаётся.
+- Новых эффектов/семейств/профилей/слотов нет: 29 approved семейств, 40
+  профилей (38 non-overlay + 2 overlay), 68 эффектов, 9 слотов; `FAMILIES`,
+  `ProfileFamily`, `SLOT_OPTIONS`, `CHANNEL_SLOTS`, `PRODUCTION_PROFILES` не
+  переписаны. v0.1.0–v0.7.0 остаются frozen и доступны через `--approvals`;
+  production использует только approved, candidate — через
+  `allow_candidates=True`. Pass судьи не блокирует admission.
+
 ## История отказов
 
+- **v0.8.0, чистые метаданные и класс разрешения** — пользователь сказал «Go»
+  2027-01-02 и дословно согласовал оба пункта: «Короче, предлагаешь чистые
+  метаданные, да...»; «...в рамках одного канала нелогичнее ли делать одно и то
+  же разрешение, вне зависимости от того, какой исходник?»; «...тогда будут
+  ролики либо HD, либо Full HD, да, то есть два варианта будет.»; «Full HD
+  обычно чаще всего в 1080, да, экспортируют люди.»; «...устройство мы же решили
+  не делать. А FPS тоже ничего не трогаем...». Альбом weak/medium/strong не
+  требовался и не выдумывался. Новый default approval — v0.8.0; v0.5.0–v0.7.0
+  frozen, 29/40/68/9 сохранены, pass судьи не блокирует admission.
+  `audio_time_warp`, `edge_detect`, `audio_replace` и `audio_noise` не
+  возвращаются.
 - **v0.7.0, чистые аудио-эффекты** — `audio_eq_tilt` показан альбомом `1978`,
   вердикт «Он несколько эффектов не прислал в телегу, одобряя всё по самому
   сильному.» и уточнение «Там ничего не выдумывай. Всё только по моему
@@ -236,8 +292,8 @@ content-id не будет обойдён. `both_fingerprints_broken=false`, `pa
   не знаю, правильно ли ты меня понимаешь или нет. Я сказал, по самому
   сильному одобряем то, что он мне прислал в Телеграм.»; combo-tune v0.7.0:
   `both_fingerprints_broken=false`,
-  `passed=0`, `failed=48` — честный факт, не блокирует admission. Новый
-  default approval — v0.7.0. `audio_time_warp`, `edge_detect`, `audio_replace`
+  `passed=0`, `failed=48` — честный факт, не блокирует admission. Тогдашний
+  default approval v0.7.0. `audio_time_warp`, `edge_detect`, `audio_replace`
   и `audio_noise` не возвращаются.
 - **v0.6.0, чистые аудио-эффекты** — `audio_chorus` показан альбомом `1966`,
   вердикт «Одобряю самый сильный» и уточнение «слабее и равные strong
@@ -517,12 +573,16 @@ Approval-файл `calibration/approvals/<version>.json` сохраняет су
 - метрики сходства и визуальные пороги в approval не записываются; approval
   без `visual_approval` или без явного подтверждения пользователя не
   считается approved;
-- approval v0.1.0/v0.2.0/v0.3.0 не изменяются; для v0.3.0, v0.5.0, v0.6.0 и
-  v0.7.0 используются отдельные файлы `calibration/approvals/v0.3.0.json`,
-  `calibration/approvals/v0.5.0.json`,
-  `calibration/approvals/v0.6.0.json` и
-  `calibration/approvals/v0.7.0.json`; default указывает на v0.7.0, старые
+- approval v0.1.0/v0.2.0/v0.3.0 не изменяются; для v0.3.0, v0.5.0, v0.6.0,
+  v0.7.0 и v0.8.0 используются отдельные файлы
+  `calibration/approvals/v0.3.0.json`, `calibration/approvals/v0.5.0.json`,
+  `calibration/approvals/v0.6.0.json`, `calibration/approvals/v0.7.0.json` и
+  `calibration/approvals/v0.8.0.json`; default указывает на v0.8.0, старые
   доступны через явный `--approvals`.
+- v0.8.0 approval дополнительно фиксирует `resolution_class` (версия, соль,
+  алгоритм, порог, два класса, перекос, золотые значения, recipe versions) и
+  `metadata_policy` (strip тегов/глав/stream tags, rotation, fps, device) без
+  выдуманного альбома; отсутствие подтверждения — `needs-decision`.
 
 ## Граничные случаи
 
@@ -615,14 +675,18 @@ uv run pytest
 - Судья описан как чёрный ящик: только pass/fail, failure codes и
   `judge_version`; tune отделён от held-out; цикл обновления судьи на месте;
   формулировки не противоречат integrity-only QC.
-- В навыке есть правило верхнего предела/диапазона, правило 9:16
-  (`1080x1920`), политика размера `max_output_bytes` + `L = min(M, 2*S)` и
-  правила SELF-BLUR (no asset, scale `0.85` upper bound, 3 weak mp4, album
-  1938 INVALID); similarity/порогов нет.
+- В навыке есть правило верхнего предела/диапазона, правило 9:16 с двумя
+  классами (`1080x1920` и `720x1280`), политика размера `max_output_bytes` +
+  `L = min(M, 2*S)` и правила SELF-BLUR (no asset, scale `0.85` upper bound,
+  3 weak mp4, album 1938 INVALID); similarity/порогов судьи нет.
+- История v0.8.0 на месте: чистые метаданные во всех путях, класс разрешения
+  `resolution-class-v1` (два класса, перекос Full HD, золотые значения,
+  scale-to-cover без pad), подтверждение 2027-01-02, альбом не требовался,
+  default approval v0.8.0, v0.1–v0.7 frozen, 29/40/68/9.
 - История v0.7.0 на месте: `audio_eq_tilt` strong (альбом 1978),
   `audio_stereo_expand` strong (1983), `audio_room_reverb` strong (1986),
   joint chorus/flanger/compression strong + B weak + C 0.25, combo-факты
-  честные, default approval v0.7.0. История v0.6.0 сохранена:
+  честные, default approval по состоянию на v0.7.0. История v0.6.0 сохранена:
   `audio_chorus` strong (альбом 1966), `audio_flanger`
   strong (1969), `audio_compression` strong (1972), joint B weak + C 0.25,
   combo-факты честные. История v0.5.0 сохранена:
